@@ -28,7 +28,7 @@ M = dict(
     white=K.material('paint_white', (.86, .85, .81), .5),
     gilt=K.material('gilt', (1.0, .76, .33), .28, 1.0),
     plaster=K.material('ceiling_plaster', (.88, .87, .83), .7),
-    marble=K.material('marble_floor', tex='marble_tiles', tex_scale=2.2, rough=.12, bump=.15),
+    marble=K.material('marble_floor', tex='tennessee_marble', tex_scale=2.44, rough=.11, bump=.25),
     stone=K.material('hall_stone', (.80, .77, .70), .35),
     parquet=K.material('oak_parquet', tex='herringbone_parquet', tex_scale=2.0, rough=.42, bump=.3, tint=(.62, .5, .4)),
     mahogany=K.material('mahogany', (.16, .05, .03), .22),
@@ -61,7 +61,7 @@ ROOMS = dict(
 DOORS = [
     ('halls', 'east_room', 13.27, -.4, 2.3, 3.7), ('halls', 'state_dining', -12.62, -2.1, 1.9, 3.5), ('halls', 'blue_room', 0, -3.37, 1.7, 3.4),
     ('halls', 'green_room', 9.3, -3.37, 1.5, 3.3), ('halls', 'red_room', -9.0, -3.37, 1.5, 3.3), ('halls', 'grand_stair', 6.92, 7.4, 2.6, 3.9),
-    ('green_room', 'east_room', 13.27, -7.85, 1.5, 3.3), ('red_room', 'state_dining', -12.62, -7.85, 1.5, 3.3),
+    ('green_room', 'east_room', 13.27, -10.3, 1.5, 3.3), ('red_room', 'state_dining', -12.62, -10.3, 1.5, 3.3),
     ('state_dining', 'family_dining', -20.4, 1.05, 1.5, 3.3), ('halls', None, 0, Y1 + WALL_OUT / 2, 2.0, 3.9),
 ]
 # Blue Room's doors to Green and Red pass through the oval's flanks
@@ -129,7 +129,7 @@ def build_room(key, r):
                         if h - entH - 1.5 > 1.5 and r['wall'] in ('paint', 'white', 'stone', 'blue'): trim.merge(K.frame_rect(K.PANEL_MOULD.scaled(1.2), pw_, h - entH - 1.55), Mx @ T((0, 0, 1.15)))
                 a = max(end, a + .3) + .24 if end < a1 else a1
     # doors: lining through the wall, architrave, frieze and cap; mahogany leaves folded back
-    leaves = K.Geo()
+    leaves = K.Geo(); sill = K.Geo()
     for d in doors:
         depth = WALL_OUT if d['outside'] else WALL_IN / 2 + .003
         trim.merge(K.reveal_geo(o, d['a'], d['w'], 0, d['h'], depth, sill=False))
@@ -143,8 +143,9 @@ def build_room(key, r):
             lw = d['w'] / 2
             for sx in (-1, 1):
                 leaf = K.door_leaf(lw, d['h'] - .02)
-                hinge = Mx @ T((sx * d['w'] / 2, .03, 0)) @ Matrix.Rotation(math.radians(96) * sx + (math.pi if sx > 0 else 0), 4, 'Z')
+                hinge = Mx @ T((sx * (d['w'] / 2 + .035), .035, 0)) @ Matrix.Rotation(math.radians(90 - 7 * sx), 4, 'Z')
                 leaves.merge(leaf, hinge)
+            sill.merge(K.Geo().box(-d['w'] / 2, d['w'] / 2, -WALL_IN - .02, .02, -.05, .002), Mx)   # the floor carried through the wall
     # windows: splayed reveal, sash, night glass, architrave, curtains and pelmet
     sashg, glassg, cloth = K.Geo(), K.Geo(), K.Geo()
     for w in wins:
@@ -168,7 +169,7 @@ def build_room(key, r):
         mirror.merge(K.Geo().quad((-mw / 2, .02, hh + .3), (mw / 2, .02, hh + .3), (mw / 2, .02, hh + .3 + mh), (-mw / 2, .02, hh + .3 + mh)), Mx)
         gilt.merge(K.frame_rect(K.ARCHITRAVE.scaled(.55).moved(-.11, 0), mw + .22, mh + .22) if False else K.architrave(K.ARCHITRAVE.scaled(.6), mw, mh), Mx @ T((0, .02, hh + .3)))
         g2 = K.Geo().box(-mw / 2 - .12, mw / 2 + .12, .0, .05, hh + .2, hh + .3); gilt.merge(g2, Mx)
-    for g, nm, mt in ((trim, 'trim', trim_m), (gilt, 'gilt', M['gilt']), (leaves, 'doors', M['mahogany']), (sashg, 'sash', M['white']), (glassg, 'glass', M['glass']), (cloth, 'curtains', M[r['curtain']]), (marble, 'mantel', M['white']), (dark, 'firebox', M['black'])):
+    for g, nm, mt in ((trim, 'trim', trim_m), (gilt, 'gilt', M['gilt']), (leaves, 'doors', M['mahogany']), (sill, 'sills', M[r['floor']]), (sashg, 'sash', M['white']), (glassg, 'glass', M['glass']), (cloth, 'curtains', M[r['curtain']]), (marble, 'mantel', M['white']), (dark, 'firebox', M['black'])):
         if g.v: g.obj(f'{key}_{nm}', mt, coll=coll, uv_scale=1)
     if mirror.v:
         mm = K.material('mirror', (.9, .9, .9), .02, 1.0); mirror.obj(f'{key}_mirror', mm, coll=coll, smooth=0)
@@ -209,6 +210,10 @@ sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium H
 sc.render.resolution_x, sc.render.resolution_y = 1120, 700
 OUT.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'state_floor.blend'))
+import json
+json.dump(dict(rooms={k: dict(name=r['name'], h=r['h'], outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in ROOMS.items()},
+               doors=[dict(a=a, b=b, x=x, y=y, w=w, h=h) for a, b, x, y, w, h in DOORS], wall=WALL_IN,
+               columns=[[x, 2.35, .36] for x in (-5.6, -4.5, -1.6, 1.6, 4.5, 5.6)]), open(OUT / 'plan.json', 'w'))
 tris = sum(len(p.vertices) - 2 for ob in bpy.data.objects if ob.type == 'MESH' for p in ob.data.polygons)
 print('BUILT', len(bpy.data.objects), 'objects', tris, 'triangles')
 

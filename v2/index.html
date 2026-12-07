@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>REDACTED</title>
+<meta name="description" content="An installation in a virtual White House: the objects in the DOJ's Epstein files, one for each photograph that shows them. The people are redacted.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* A dark house; the only white things on screen are the museum labels. */
+  :root {
+    --ink: #0b0a08; --card: #f4f1e8; --card-ink: #16140f; --rule: #cfc9ba; --gilt: #d2a948; --gilt-dim: #8f7330; --muted: #6d665a;
+    --display: "Cormorant SC", "Cormorant", Georgia, "Times New Roman", serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--ink); color: var(--card); overflow: hidden; font-family: var(--mono); -webkit-user-select: none; user-select: none; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .bar { background: var(--card); color: transparent; padding: 0 .08em; border-radius: 1px; }
+  .screen { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--ink); overflow-y: auto; -webkit-user-select: text; user-select: text;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: max(24px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-bottom, 0px)); }
+  #intro { background: color-mix(in srgb, var(--ink) 80%, transparent); }
+  .screen .inner { max-width: 32rem; display: grid; gap: 1.1rem; }
+  .screen h1 { margin: 0; font-family: var(--display); font-weight: 700; color: var(--gilt); font-size: clamp(2.2rem, 9vw, 3.6rem); letter-spacing: .06em; line-height: .95; }
+  .screen p { margin: 0; font-size: .84rem; line-height: 1.6; color: #d9d3c4; }
+  .screen .small { font-size: .72rem; color: #a49c8a; }
+  .screen a { color: var(--gilt); }
+  .err { color: #f0b8a8 !important; }
+  kbd { font: 600 .68rem var(--mono); border: 1px solid var(--gilt-dim); border-radius: 2px; padding: 0 .3em; color: var(--card); }
+  .dob { display: flex; gap: 10px; flex-wrap: wrap; }
+  .dob label { display: grid; gap: .3rem; font-size: .6rem; letter-spacing: .12em; text-transform: uppercase; color: #a49c8a; }
+  .dob select, .dob input { font: 400 1rem var(--mono); color: var(--card); background: #17150f; border: 1px solid var(--gilt-dim); border-radius: 2px; height: 44px; padding: 0 .6rem; }
+  .dob input#dob-d { width: 4.5rem; } .dob input#dob-y { width: 6.5rem; } .dob select { min-width: 9rem; }
+  .btn { font: 600 .82rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; border-radius: 2px; padding: .95rem 1.35rem; cursor: pointer; color: var(--ink); background: var(--gilt); border: 0; justify-self: start; }
+  .btn:hover { background: #e3bd5d; } .btn[disabled] { opacity: .5; cursor: progress; }
+  :focus-visible { outline: 2px solid var(--card); outline-offset: 3px; }
+
+  /* Museum labels */
+  .label { position: fixed; z-index: 10; background: var(--card); color: var(--card-ink); border-radius: 1px; box-shadow: 0 6px 30px rgba(0, 0, 0, .5); -webkit-user-select: text; user-select: text; }
+  .label h2 { margin: 0; font: 600 .95rem/1.25 var(--mono); }
+  .label p { margin: .35rem 0 0; font-size: .72rem; line-height: 1.5; color: #3c382f; }
+  .label .eyebrow { font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 .35rem; }
+  #work { left: max(16px, env(safe-area-inset-left, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); width: min(21rem, calc(100vw - 32px)); padding: .9rem 1rem 1rem; transition: opacity .4s; }
+  #work.off { opacity: 0; pointer-events: none; }
+  #info { right: max(16px, env(safe-area-inset-right, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); width: min(19rem, calc(100vw - 32px)); padding: .9rem 1rem 1rem; }
+  #info a { color: var(--card-ink); font-weight: 600; }
+  #info button { position: absolute; top: .35rem; right: .45rem; border: 0; background: none; font: 400 1.1rem var(--mono); color: var(--muted); cursor: pointer; padding: .2rem .4rem; }
+  #room { position: fixed; z-index: 9; left: 50%; top: max(14px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); font: 600 .62rem var(--mono); letter-spacing: .22em; text-transform: uppercase; color: #cfc6b2; text-shadow: 0 1px 6px #000; transition: opacity .6s; white-space: nowrap; }
+  #cross { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: rgba(244, 241, 232, .75); z-index: 8; pointer-events: none; }
+  #hint { position: fixed; z-index: 9; left: 50%; bottom: max(18px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); font-size: .66rem; color: #cfc6b2; text-shadow: 0 1px 6px #000; text-align: center; max-width: 90vw; transition: opacity .8s; pointer-events: none; }
+  @media (max-width: 720px) { #hint { bottom: auto; top: 44px; } }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="The State Floor of the White House at night, its rooms filled with installations of objects from the DOJ's Epstein files"></canvas>
+
+<div id="gate" class="screen" role="dialog" aria-labelledby="gate-title">
+  <form class="inner" id="gate-form" novalidate>
+    <h1 id="gate-title">RE<span class="bar">DAC</span>TED</h1>
+    <p>This piece is built from evidence in a child sex-trafficking case. It is for adults. Enter your date of birth to continue.</p>
+    <div class="dob">
+      <label>Month<select id="dob-m" required><option value="">—</option></select></label>
+      <label>Day<input id="dob-d" type="number" inputmode="numeric" min="1" max="31" placeholder="DD" required></label>
+      <label>Year<input id="dob-y" type="number" inputmode="numeric" min="1900" max="2100" placeholder="YYYY" required></label>
+    </div>
+    <p class="err" id="gate-err" hidden></p>
+    <button class="btn" type="submit">Enter</button>
+  </form>
+</div>
+
+<div id="intro" class="screen" role="dialog" aria-labelledby="intro-title" hidden>
+  <div class="inner">
+    <h1 id="intro-title">RE<span class="bar">DAC</span>TED</h1>
+    <p>The Department of Justice released the Epstein files with the people blacked out. What is left is the ground they stood on: telephones, banker's boxes, sofas, towels, a dental chair.</p>
+    <p>Here that ground is installed in the State Floor of the White House. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov.</p>
+    <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse looks · <kbd>Shift</kbd> faster · click an object for its source · <kbd>Esc</kbd> frees the pointer. On a phone: drag the left half to walk, the right half to look, tap an object.</p>
+    <button class="btn" id="begin" disabled>Loading…</button>
+    <p class="small">Work in progress: the State Floor, first four rooms. <a href="../site/">The earlier version</a> is still up.</p>
+  </div>
+</div>
+
+<div id="room" style="opacity:0"></div>
+<div id="cross" hidden></div>
+<aside id="work" class="label off" aria-live="polite"><p class="eyebrow" id="work-room"></p><h2 id="work-title"></h2><p id="work-medium"></p><p id="work-count"></p></aside>
+<aside id="info" class="label" hidden><button id="info-x" aria-label="Close">×</button><p class="eyebrow" id="info-kind"></p><h2 id="info-file"></h2><p id="info-text"></p><p><a id="info-link" target="_blank" rel="noopener">Open the file at justice.gov ↗</a></p><p class="eyebrow" style="margin-top:.6rem">The DOJ asks your age before it shows a file.</p></aside>
+<div id="hint" style="opacity:0"></div>
+
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = (id) => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const coarse = matchMedia('(pointer: coarse)').matches;
+
+// Age gate: 18 or older, checked against the date entered. Remembered on this device only.
+{
+  const sel = $('dob-m');
+  ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].forEach((m, i) => { const o = document.createElement('option'); o.value = i + 1; o.textContent = m; sel.append(o); });
+  let ok = false; try { ok = localStorage.getItem('redacted-18') === '1'; } catch (_) {}
+  const pass = () => { $('gate').hidden = true; $('intro').hidden = false; };
+  if (ok) pass();
+  $('gate-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const m = +sel.value, d = +$('dob-d').value, y = +$('dob-y').value, err = $('gate-err');
+    const dob = new Date(y, m - 1, d);
+    if (!m || !d || !y || dob.getFullYear() !== y || dob.getMonth() !== m - 1 || dob.getDate() !== d || y < 1900) { err.hidden = false; err.textContent = 'Enter a real date: month, day and four-digit year.'; return; }
+    const now = new Date(); let age = now.getFullYear() - y; if (now.getMonth() < m - 1 || (now.getMonth() === m - 1 && now.getDate() < d)) age--;
+    if (age < 18) { err.hidden = false; err.textContent = 'This piece is for adults 18 and over.'; return; }
+    try { localStorage.setItem('redacted-18', '1'); } catch (_) {}
+    pass();
+  });
+}
+
+// ------------------------------------------------------------------ renderer
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2));
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = +(Q.get('exp') || 1.25);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x010204);
+const camera = new THREE.PerspectiveCamera(68, 1, .06, 120);
+{ const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .12; pm.dispose(); }
+const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+addEventListener('resize', resize); resize();
+
+// ------------------------------------------------------------------ load
+const DATA = 'data/';
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const status = (t) => { $('begin').textContent = t; };
+const [plan, floorGltf, worksGltf] = await Promise.all([
+  fetch(DATA + 'floor.json').then((r) => r.json()),
+  loader.loadAsync(DATA + 'floor.glb', (e) => e.total && status(`Loading the house ${Math.round(100 * e.loaded / e.total)}%`)),
+  loader.loadAsync(DATA + 'works.glb'),
+]);
+
+// Baked light. Flat surfaces carry a lightmap on their second UV set; mouldings and joinery carry it in vertex colours.
+// Either way the stored value is the radiance of a white surface over the room's scale, and it replaces all diffuse light;
+// the lamps in the scene still add their highlights.
+const texLoader = new THREE.TextureLoader();
+const DIFFUSE = 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;';
+const baked = (src, kind, scale, lm) => {
+  const m = src.clone(); m.envMapIntensity = 1;
+  if (kind === 'flat') { m.lightMap = lm; m.lightMapIntensity = scale; }
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uLm = { value: scale };
+    if (kind === 'flat') sh.fragmentShader = sh.fragmentShader.replace(DIFFUSE, 'vec3 totalDiffuse = material.diffuseColor * texture2D( lightMap, vLightMapUv ).rgb * lightMapIntensity;');
+    else sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '').replace(DIFFUSE, 'vec3 totalDiffuse = material.diffuseColor * vColor.rgb * uLm;').replace('void main() {', 'uniform float uLm;\nvoid main() {');
+  };
+  m.customProgramCacheKey = () => 'baked-' + kind;
+  return m;
+};
+floorGltf.scene.traverse((o) => {
+  if (!o.isMesh) return;
+  let n = o; while (n && !/^arch_/.test(n.name)) n = n.parent;
+  const mm = n && /^arch_(.+)_(flat|trim|raw)$/.exec(n.name); if (!mm) return;
+  const [, key, kind] = mm, room = plan.rooms[key];
+  if (kind === 'raw' || !room || !room.lm) { if (o.material.name === 'night_glass') { o.material = o.material.clone(); o.material.emissive.set(0x04070f); } return; }
+  let lm = null;
+  if (kind === 'flat') { lm = room._lm ||= texLoader.load(DATA + room.lm); lm.flipY = false; lm.channel = 1; lm.colorSpace = THREE.SRGBColorSpace; lm.anisotropy = 4; }
+  o.material = baked(o.material, kind, room.scale, lm);
+});
+scene.add(floorGltf.scene);
+
+// Lamps: Blender watts to candela.
+const K_LIGHT = +(Q.get('k') || 1) / (4 * Math.PI);
+for (const L of plan.lights) {
+  let l;
+  if (L.type === 'spot') { l = new THREE.SpotLight(new THREE.Color(...L.color), L.watts * K_LIGHT, 0, L.angle, L.blend, 2); l.target.position.set(...L.t); scene.add(l.target); }
+  else l = new THREE.PointLight(new THREE.Color(...L.color), L.watts * K_LIGHT, 0, 2);
+  l.position.set(...L.p); scene.add(l);
+}
+
+// The works: one InstancedMesh per material of each kind of object; every instance remembers its DOJ file.
+const clean = (s) => s.replace(/\s/g, '_').replace(/[\[\]\.:\/]/g, '');
+const kinds = new Map(); worksGltf.scene.children.forEach((c) => kinds.set(c.name, c));
+const pickables = [], solids = [], M4 = new THREE.Matrix4(), workCentre = {};
+const works = Object.fromEntries(plan.works.map((w) => [w.id, w]));
+for (const [name, list] of Object.entries(plan.placed)) {
+  const src = kinds.get(clean('kind_' + name)); if (!src) { console.warn('no mesh for', name); continue; }
+  src.updateMatrixWorld(true); const box = new THREE.Box3();
+  src.traverse((o) => {
+    if (!o.isMesh) return;
+    const room = plan.rooms[works[list[0].work].room];
+    const mat = list.length === 1 && list[0].baked && o.geometry.attributes.color && room.lm ? baked(o.material, 'trim', room.scale, null) : o.material;
+    const im = new THREE.InstancedMesh(o.geometry, mat, list.length); im.userData.list = list;
+    o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+    list.forEach((r, i) => im.setMatrixAt(i, M4.fromArray(r.m).multiply(o.matrixWorld)));
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); scene.add(im); pickables.push(im);
+  });
+  for (const r of list) {
+    const b = box.clone().applyMatrix4(M4.fromArray(r.m)); const c = (workCentre[r.work] ||= { x: 0, z: 0, n: 0 }); c.x += r.m[12]; c.z += r.m[14]; c.n++;
+    if (r.kind !== 'floor' && r.kind !== 'mask' && b.min.y < 1.7) solids.push([b.min.x, b.max.x, b.min.z, b.max.z]);
+  }
+}
+worksGltf.scene.children.filter((c) => c.name.startsWith('extra_')).forEach((c) => scene.add(c));
+for (const [id, c] of Object.entries(workCentre)) { works[id].cx = c.x / c.n; works[id].cz = c.z / c.n; }
+
+// ------------------------------------------------------------------ the plan: where a visitor can stand
+// Plan coordinates are (x, y) with north = +y; the scene has y up and z = -y.
+const R = .3, rooms = Object.entries(plan.rooms).map(([key, r]) => ({ key, ...r }));
+const inPoly = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const edgeDist = (P, x, y) => { let d = 1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i], ux = bx - ax, uy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / (ux * ux + uy * uy))); d = Math.min(d, Math.hypot(x - ax - t * ux, y - ay - t * uy)); } return d; };
+const doors = plan.doors.filter((d) => d.b).map((d) => {   // along-wall direction from the nearest edge of room a
+  const P = plan.rooms[d.a].outline; let best = 1e9, t = [1, 0];
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i], ux = bx - ax, uy = by - ay, L = Math.hypot(ux, uy), s = Math.max(0, Math.min(1, ((d.x - ax) * ux + (d.y - ay) * uy) / (L * L))), dd = Math.hypot(d.x - ax - s * ux, d.y - ay - s * uy); if (dd < best) { best = dd; t = [ux / L, uy / L]; } }
+  return { ...d, t };
+});
+const roomAt = (x, y) => rooms.find((r) => inPoly(r.outline, x, y));
+const canStand = (x, y) => {
+  for (const d of doors) { const dx = x - d.x, dy = y - d.y, a = Math.abs(dx * d.t[0] + dy * d.t[1]), c = Math.abs(-dx * d.t[1] + dy * d.t[0]); if (a < d.w / 2 - R * .6 && c < plan.wall / 2 + 1.0) return clearOfThings(x, y); }
+  const r = roomAt(x, y); if (!r || edgeDist(r.outline, x, y) < R) return false;
+  return clearOfThings(x, y);
+};
+const clearOfThings = (x, y) => {
+  for (const [cx, cy, cr] of plan.columns) if (Math.hypot(x - cx, y - cy) < cr + R) return false;
+  const z = -y; for (const s of solids) if (x > s[0] - R * .7 && x < s[1] + R * .7 && z > s[2] - R * .7 && z < s[3] + R * .7) return false;
+  return true;
+};
+
+// ------------------------------------------------------------------ walking and looking
+const pos = { x: +(Q.get('x') ?? 3.2), y: +(Q.get('y') ?? 10.6) }; let yaw = +(Q.get('yaw') ?? Math.PI), pitch = +(Q.get('pitch') ?? 0); const EYE = 1.62;
+const keys = new Set(); let moveTouch = null, lookTouch = null, started = false;
+addEventListener('keydown', (e) => { keys.add(e.code); if (e.code === 'Escape') closeInfo(); });
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+const look = (dx, dy) => { yaw -= dx * .0022; pitch = Math.max(-1.3, Math.min(1.3, pitch - dy * .0022)); };
+document.addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) look(e.movementX, e.movementY); });
+document.addEventListener('pointerlockchange', () => { $('cross').hidden = document.pointerLockElement !== canvas; });
+canvas.addEventListener('click', (e) => {
+  if (!started || coarse) return;
+  if (document.pointerLockElement !== canvas) { canvas.requestPointerLock?.(); return; }
+  pick(0, 0);
+});
+canvas.addEventListener('touchstart', (e) => { for (const t of e.changedTouches) { const side = t.clientX < innerWidth / 2 ? 'move' : 'look', rec = { id: t.identifier, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, t0: performance.now() }; if (side === 'move' && !moveTouch) moveTouch = rec; else if (!lookTouch) lookTouch = rec; } e.preventDefault(); }, { passive: false });
+canvas.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) { if (moveTouch && t.identifier === moveTouch.id) { moveTouch.x = t.clientX; moveTouch.y = t.clientY; } if (lookTouch && t.identifier === lookTouch.id) { look((t.clientX - lookTouch.x) * 2.2, (t.clientY - lookTouch.y) * 2.2); lookTouch.x = t.clientX; lookTouch.y = t.clientY; } } e.preventDefault(); }, { passive: false });
+const endTouch = (e) => { for (const t of e.changedTouches) for (const k of ['move', 'look']) { const rec = k === 'move' ? moveTouch : lookTouch; if (rec && t.identifier === rec.id) { if (performance.now() - rec.t0 < 300 && Math.hypot(t.clientX - rec.x0, t.clientY - rec.y0) < 10) pick((t.clientX / innerWidth) * 2 - 1, -(t.clientY / innerHeight) * 2 + 1); if (k === 'move') moveTouch = null; else lookTouch = null; } } };
+canvas.addEventListener('touchend', endTouch); canvas.addEventListener('touchcancel', endTouch);
+
+// ------------------------------------------------------------------ labels
+const ray = new THREE.Raycaster(); ray.far = 14;
+const ds = (v) => { const m = /(\d+)/.exec(String(v)); return m ? m[1] : ''; };
+const closeInfo = () => { $('info').hidden = true; };
+$('info-x').addEventListener('click', closeInfo);
+function pick(nx, ny) {
+  ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
+  const hit = ray.intersectObjects(pickables, false)[0]; if (!hit || hit.instanceId == null) return closeInfo();
+  const r = hit.object.userData.list[hit.instanceId], w = works[r.work]; if (!r.efta) return closeInfo();
+  $('info-kind').textContent = `${w.title} · ${r.kind.replace(/_/g, ' ')}`; $('info-file').textContent = r.efta;
+  $('info-text').textContent = w.files ? 'One of the photographs this room was rebuilt from.' : `A photograph in Data Set ${ds(r.ds)} of the release shows ${/^[aeiou]/.test(w.object.toLowerCase()) ? 'an' : 'a'} ${w.object.toLowerCase()}. This one stands for it.`;
+  $('info-link').href = `https://www.justice.gov/epstein/files/DataSet%20${ds(r.ds)}/${r.efta}.pdf`; $('info').hidden = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+let shownWork = null, shownRoom = null, roomTimer = 0;
+function updateLabels() {
+  const r = roomAt(pos.x, pos.y);
+  if (r && r.key !== shownRoom) { shownRoom = r.key; $('room').textContent = r.name; $('room').style.opacity = 1; clearTimeout(roomTimer); roomTimer = setTimeout(() => { $('room').style.opacity = 0; }, 4000); }
+  let best = null, bd = 1e9;
+  for (const w of plan.works) { if (w.cx == null || !r || w.room !== r.key) continue; const d = Math.hypot(pos.x - w.cx, -pos.y - w.cz); if (d < bd) { bd = d; best = w; } }
+  if (best !== shownWork) {
+    shownWork = best; $('work').classList.toggle('off', !best);
+    if (best) {
+      $('work-room').textContent = plan.rooms[best.room].name; $('work-title').textContent = best.title; $('work-medium').textContent = best.medium;
+      $('work-count').textContent = best.files ? `Rebuilt from ${best.files.split(',').length} photographs taken in the search of the island.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${/^[aeiou]/.test(best.object.toLowerCase()) ? 'an' : 'a'} ${best.object.toLowerCase()}.`;
+    }
+  }
+}
+
+// ------------------------------------------------------------------ frame
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), .05);
+  let f = 0, s = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
+  if (keys.has('KeyD')) s += 1; if (keys.has('KeyA')) s -= 1;
+  if (keys.has('ArrowLeft')) yaw += 1.6 * dt; if (keys.has('ArrowRight')) yaw -= 1.6 * dt;
+  if (moveTouch) { f -= Math.max(-1, Math.min(1, (moveTouch.y - moveTouch.y0) / 60)); s += Math.max(-1, Math.min(1, (moveTouch.x - moveTouch.x0) / 60)); }
+  if (started && (f || s)) {
+    const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 4.6 : 2.3) * dt, n = Math.max(1, Math.hypot(f, s));
+    // heading: yaw 0 looks north (+y in plan, -z in the scene)
+    const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) / n * sp, dy = (Math.cos(yaw) * f + Math.sin(yaw) * s) / n * sp;
+    if (canStand(pos.x + dx, pos.y + dy)) { pos.x += dx; pos.y += dy; } else if (canStand(pos.x + dx, pos.y)) pos.x += dx; else if (canStand(pos.x, pos.y + dy)) pos.y += dy;
+  }
+  camera.position.set(pos.x, EYE, -pos.y); camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  updateLabels(); renderer.render(scene, camera); requestAnimationFrame(frame);
+}
+const hint = (t, ms = 6000) => { const h = $('hint'); h.textContent = t; h.style.opacity = 1; setTimeout(() => { h.style.opacity = 0; }, ms); };
+$('begin').disabled = false; status('Enter the house');
+$('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; if (!coarse) canvas.requestPointerLock?.(); hint(coarse ? 'Left half walks · right half looks · tap an object' : 'Click to look around · W A S D to walk · click an object for its source'); });
+if (Q.has('shot')) { $('gate').hidden = true; $('intro').hidden = true; started = true; }
+window.__ready = true;
+frame();
+</script>
+</body>
+</html>

@@ -449,8 +449,8 @@ def material(name, color=(0.8, 0.8, 0.8), rough=.5, metal=0.0, tex=None, tex_sca
         tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / tex_scale,) * 3; nt.links.new(tc.outputs['UV'], mp.inputs['Vector'])
         d = nt.nodes.new('ShaderNodeTexImage'); d.image = image(TEX / f'{tex}_diff.jpg'); nt.links.new(mp.outputs['Vector'], d.inputs['Vector'])
         if tint:
-            mix = nt.nodes.new('ShaderNodeMixRGB'); mix.blend_type = 'MULTIPLY'; mix.inputs['Fac'].default_value = 1; mix.inputs['Color2'].default_value = (*tint, 1)
-            nt.links.new(d.outputs['Color'], mix.inputs['Color1']); nt.links.new(mix.outputs['Color'], b.inputs['Base Color'])
+            mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs[0].default_value = 1; mix.inputs[7].default_value = (*tint, 1)   # exports as the glTF colour factor
+            nt.links.new(d.outputs['Color'], mix.inputs[6]); nt.links.new(mix.outputs[2], b.inputs['Base Color'])
         else: nt.links.new(d.outputs['Color'], b.inputs['Base Color'])
         if (TEX / f'{tex}_arm.jpg').exists():
             a = nt.nodes.new('ShaderNodeTexImage'); a.image = image(TEX / f'{tex}_arm.jpg', 'Non-Color'); nt.links.new(mp.outputs['Vector'], a.inputs['Vector'])

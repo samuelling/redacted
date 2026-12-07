@@ -25,6 +25,10 @@ def mats():
         white_enamel=K.material('white_enamel', (.85, .85, .83), .25), green_glow=K.material('exit_green', (.0, .3, .1), .4, emit=(.05, 1.0, .3), emit_strength=6),
         exit_red=K.material('exit_red', (.3, .0, .0), .4, emit=(1.0, .08, .04), emit_strength=6), towel=K.material('towel', tex='poly_wool_herringbone', tex_scale=.25, tint=(.93, .92, .88), rough=.9),
         leather_tan=K.material('leather_tan', (.62, .45, .22), .45), vinyl=K.material('vinyl_cream', (.8, .76, .66), .4), chrome=K.material('chrome', (.8, .8, .82), .08, 1.0),
+        orange_vinyl=K.material('orange_vinyl', (.82, .30, .04), .42), grey_enamel=K.material('grey_enamel', (.36, .37, .38), .35),
+        mask_yellow=K.material('mask_yellow', (.72, .52, .14), .55), mask_brown=K.material('mask_brown', (.36, .2, .09), .55), mask_hair=K.material('mask_hair', (.025, .02, .018), .7),
+        wicker=K.material('wicker', (.52, .38, .2), .8), turtle=K.material('turtle_green', (.1, .35, .16), .3), screen=K.material('screen_off', (.01, .01, .012), .08),
+        alu=K.material('aluminium', (.75, .76, .77), .3, 1.0), plank=K.material('dark_plank', tex='dark_planks', tex_scale=2.4, rough=.4, bump=.5),
         wood=K.material('table_wood', tex='dark_paneled_wood', tex_scale=1.2, rough=.35), linen=K.material('linen', (.9, .89, .86), .85), glass=K.material('clear_glass', (.9, .95, .95), .02, 0, alpha=.25),
     )
 
@@ -114,9 +118,13 @@ def massage_table(M):
     return [(legs, M['wood']), (pad, M['vinyl']), (sheet, M['linen'])]
 
 
-def dental_chair(M):
-    """The dental chair with its lamp arm, from EFTA01340956: tan upholstery, white pedestal, articulated light."""
+def dental_chair(M, upholstery='leather_tan', base_mat='white_enamel', wheels=False):
+    """The dental chair with its lamp arm. Tan on a white pedestal in EFTA01340956; orange on a grey wheeled base in the
+    room of masks (EFTA00001853, EFTA00002013)."""
     up, base, arm, lamp = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    if wheels:
+        for sx in (-1, 1):
+            for sy in (-1, 1): arm.merge(K.lathe(K.Profile().to(.035, 0).up(.03).to(0, .03), 10), T((sx * .27, sy * .42, .035)) @ RY(math.pi / 2) @ T((0, 0, -.015)))
     base.merge(rounded_box(.5, .8, .12, .12, 5)); base.merge(K.lathe(K.Profile().to(.13, 0).up(.36).to(0, .36), 16), T((0, .05, .12)))
     up.merge(rounded_box(.52, .52, .1, .1, 5), T((0, .05, .48)))                                       # seat
     up.merge(rounded_box(.5, .8, .09, .12, 5), T((0, .62, .5)) @ RX(math.radians(52)) @ T((0, .3, 0)))  # back
@@ -127,7 +135,109 @@ def dental_chair(M):
     seg = K.sweep(K.Profile(-.018, -.018).to(.018, -.018).to(.018, .018).to(-.018, .018), [(-.42, .5, 1.85), (-.1, .25, 2.05), (.25, .05, 1.85)], up=(0, 0, 1)); arm.merge(seg)
     lamp.merge(rounded_box(.26, .18, .08, .05, 4), T((.25, .05, 1.72)) @ RX(math.radians(-25))); arm.merge(K.Geo().box(-.42 - .22, -.42 + .22, .5 - .15, .5 + .15, .98, 1.01))
     glow = K.Geo().box(-.1, .1, -.06, .06, -.004, 0)
-    return [(up, M['leather_tan']), (base, M['white_enamel']), (arm, M['white_enamel']), (lamp, M['white_enamel']), (K.Geo().merge(glow, T((.25, .05, 1.72)) @ RX(math.radians(-25))), K.material('exam_light', (1, 1, 1), .3, emit=(1, .97, .9), emit_strength=30))]
+    return [(up, M[upholstery]), (base, M[base_mat]), (arm, M['white_enamel']), (lamp, M['white_enamel']), (K.Geo().merge(glow, T((.25, .05, 1.72)) @ RX(math.radians(-25))), K.material('exam_light', (1, 1, 1), .3, emit=(1, .97, .9), emit_strength=30))]
+
+
+def mask(M, seed=0):
+    """A wall mask shaped like a human face, yellow or brown with dark hair, as the room of the dental chair has them at
+    different heights (EFTA00001858, EFTA00001862, EFTA00002013). The features are generic: nobody's likeness."""
+    import random
+    r = random.Random(seed); W, H = r.uniform(.22, .28), r.uniform(.31, .4); N = r.uniform(.045, .08); tash = r.random() < .6; hair = r.random() < .8
+    D = r.uniform(.08, .11); brow = r.uniform(.012, .022); lip = r.uniform(.012, .02); hl = r.uniform(.5, .68)
+    g = math.exp
+
+    def depth(u, v):
+        rr = min(1, u * u + v * v); z = D * math.sqrt(1 - rr); au = abs(u)
+        if v > .3: n = .35 * g(-((v - .3) / .15) ** 2); su = .09
+        elif v > -.2: t = (.3 - v) / .5; n = .35 + .65 * t; su = .09 + .09 * t
+        else: n = g(-((v + .2) / .06) ** 2); su = .18
+        z += N * n * g(-(u / su) ** 2)
+        z -= .02 * g(-((au - .42) / .2) ** 2 - ((v - .18) / .1) ** 2); z += brow * g(-((au - .42) / .28) ** 2 - ((v - .36) / .07) ** 2)
+        z += .01 * g(-((au - .55) / .25) ** 2 - ((v + .12) / .22) ** 2)
+        z += lip * (g(-(u / .28) ** 2 - ((v + .47) / .045) ** 2) + g(-(u / .24) ** 2 - ((v + .58) / .05) ** 2)) - .6 * lip * g(-(u / .3) ** 2 - ((v + .525) / .02) ** 2)
+        z += .012 * g(-(u / .3) ** 2 - ((v + .8) / .12) ** 2)
+        if tash and -.44 < v < -.27 and au < .42: z += .007
+        return z * (1 - rr * rr) + .004
+
+    nr, ns = 16, 40; face, dark = K.Geo(), K.Geo()
+    P = lambda i, j: ((i / nr) * math.cos(j * math.tau / ns), (i / nr) * math.sin(j * math.tau / ns))
+    pos = lambda u, v: (u * W / 2, depth(u, v), v * H / 2)
+    for i in range(nr):
+        for j in range(ns):
+            q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; cu = sum(p[0] for p in q) / 4; cv = sum(p[1] for p in q) / 4
+            is_dark = (hair and cv > hl - .25 * cu * cu) or (tash and -.44 < cv < -.27 and abs(cu) < .42)
+            (dark if is_dark else face).add([pos(*p) for p in (q if i else q[1:])], [(0, 3, 2, 1) if i else (0, 2, 1)])
+    rim = K.Geo().add([pos(*P(nr, j)) for j in range(ns)] + [(P(nr, j)[0] * W / 2, 0, P(nr, j)[1] * H / 2) for j in range(ns)], [(j, ns + j, ns + (j + 1) % ns, (j + 1) % ns) for j in range(ns)])
+    face.merge(rim)
+    return [(face, M['mask_yellow' if r.random() < .6 else 'mask_brown']), (dark, M['mask_hair'])]
+
+
+def dental_unit(M):
+    """The white delivery unit beside the chair: cart, articulated arm, tray of handpieces, hoses."""
+    body, hose, dark = K.Geo(), K.Geo(), K.Geo()
+    body.merge(rounded_box(.42, .5, .78, .05, 4)); body.merge(K.lathe(K.Profile().to(.03, 0).up(.5).to(0, .5), 10), T((0, .1, .78)))
+    body.merge(K.sweep(K.Profile(-.02, -.015).to(.02, -.015).to(.02, .015).to(-.02, .015), [(0, .1, 1.26), (.3, -.1, 1.34), (.62, -.2, 1.12)], up=(0, 0, 1)))
+    body.merge(rounded_box(.34, .24, .035, .03, 3), T((.62, -.2, 1.08))); dark.box(.5, .74, -.335, -.325, 1.085, 1.11)
+    for k in range(4):
+        x = .5 + k * .08; hose.merge(K.sweep(K.Profile(-.005, -.005).to(.005, -.005).to(.005, .005).to(-.005, .005), [(x, -.33, 1.09), (x, -.37, .9), (x * .6, -.3, .55), (.1, -.26, .62)], up=(1, 0, 0), caps=False))
+        body.merge(K.lathe(K.Profile().to(.008, 0).up(.11).to(0, .11), 8), T((x, -.33, 1.09)) @ RX(math.radians(25)))
+    body.merge(rounded_box(.2, .05, .14, .012), T((-.05, -.27, .82)))
+    for sx in (-1, 1):
+        for sy in (-1, 1): dark.merge(K.lathe(K.Profile().to(.03, 0).up(.025).to(0, .025), 10), T((sx * .17, sy * .2, .03)) @ RY(math.pi / 2) @ T((0, 0, -.0125)))
+    return [(body, M['white_enamel']), (hose, M['grey_enamel']), (dark, M['phone_dark'])]
+
+
+def operatory_counter(M):
+    """The long white cabinet of drawers with its sink, and what stands on it: an iMac, an office telephone, a green
+    turtle, a tray with binoculars (EFTA00001858, EFTA00002014)."""
+    L, Dp, Hc = 2.6, .58, .9; body, pulls, top, things, screen, turtle, dark = K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    body.box(-L / 2, L / 2, -Dp / 2 + .03, Dp / 2, .08, Hc - .04); top.box(-L / 2 - .01, L / 2 + .01, -Dp / 2, Dp / 2 + .01, Hc - .04, Hc)
+    for c in range(5):
+        x0 = -L / 2 + .02 + c * (L - .04) / 5; x1 = x0 + (L - .04) / 5 - .012
+        for rI in range(4):
+            z0 = .1 + rI * .19; body.box(x0, x1, -Dp / 2 + .012, -Dp / 2 + .03, z0, z0 + .178); pulls.box((x0 + x1) / 2 - .06, (x0 + x1) / 2 + .06, -Dp / 2, -Dp / 2 + .012, z0 + .12, z0 + .132)
+    top.merge(rounded_box(.42, .34, .015, .06, 4), T((-.85, .02, Hc))); dark.merge(rounded_box(.36, .28, .004, .05, 4), T((-.85, .02, Hc + .0125)))   # basin
+    pulls.merge(K.sweep(K.Profile(-.009, -.009).to(.009, -.009).to(.009, .009).to(-.009, .009), [(-.85, .22, Hc), (-.85, .22, Hc + .2), (-.85, .1, Hc + .24), (-.85, .06, Hc + .19)], up=(1, 0, 0)))
+    things.merge(rounded_box(.2, .16, .008, .02), T((-.2, .12, Hc))); things.merge(K.Geo().box(-.035, .035, -.004, .004, 0, .16), T((-.2, .15, Hc)) @ RX(math.radians(-8)))
+    things.merge(K.Geo().box(-.27, .27, -.008, .008, 0, .42), T((-.2, .1, Hc + .1)) @ RX(math.radians(-5))); screen.merge(K.Geo().box(-.255, .255, -.001, .001, .09, .405), T((-.2, .091, Hc + .1)) @ RX(math.radians(-5)))
+    shell = K.lathe(K.Profile().to(.07, 0).curve(-.07, .05, lambda u: (1 - math.cos(u * math.pi / 2), math.sin(u * math.pi / 2)), 6), 14); turtle.merge(shell, T((.72, .02, Hc + .012)) @ Matrix.Diagonal((1.25, 1, 1, 1)))
+    turtle.merge(rounded_box(.04, .04, .03, .015), T((.83, .02, Hc + .012)))
+    for sx in (-1, 1):
+        for sy in (-1, 1): turtle.merge(rounded_box(.03, .03, .014, .01), T((.72 + sx * .06, .02 + sy * .055, Hc)))
+    things.merge(rounded_box(.3, .2, .012, .02), T((1.02, .0, Hc)))
+    for sy in (-1, 1): dark.merge(K.lathe(K.Profile().to(.022, 0).up(.1).to(.03, .11).up(.03).to(0, .14), 12), T((1.02 - .07, sy * .033, Hc + .04)) @ RY(math.pi / 2))
+    return [(body, M['white_enamel']), (top, M['white_enamel']), (pulls, M['chrome']), (things, M['alu']), (screen, M['screen']), (turtle, M['turtle']), (dark, M['phone_dark'])]
+
+
+def basket_stack(M, n=3):
+    """Woven baskets of varying sizes stacked on the floor (EFTA00001857)."""
+    g = K.Geo(); z = 0
+    for i in range(n):
+        r0 = .26 - i * .055; h = .3 - i * .05
+        g.merge(K.lathe(K.Profile().to(r0 * .8, 0).curve(r0 * .2, h * .5, lambda u: (math.sin(u * math.pi / 2), u), 5).curve(-r0 * .12, h * .5, lambda u: (u * u, u), 4).to(r0 * .82, h + .012).to(r0 * .8, h - .01).to(r0 * .75, .02).to(0, .02), 22), T((.02 * math.sin(i * 2.3), .02 * math.cos(i * 1.7), z))); z += h * .96
+    return [(g, M['wicker'])]
+
+
+def exam_table(M):
+    """The white examination table with white cushions stacked on it (EFTA00002013)."""
+    frame, pad = K.Geo(), K.Geo()
+    frame.box(-.36, .36, -.92, .92, .5, .62)
+    for sx in (-1, 1):
+        for sy in (-1, 1): frame.box(sx * .3 - .025, sx * .3 + .025, sy * .82 - .025, sy * .82 + .025, 0, .5)
+    pad.merge(rounded_box(.74, 1.88, .09, .08, 5), T((0, 0, .62)))
+    for i in range(3): pad.merge(rounded_box(.62, .62, .11, .1, 5), T((.02 * i, -.5 + .03 * i, .71 + i * .112)) @ RZ(.06 * i))
+    return [(frame, M['white_enamel']), (pad, M['vinyl'])]
+
+
+def white_chair(M):
+    g = K.Geo(); g.merge(rounded_box(.44, .44, .035, .06, 4), T((0, 0, .43))); g.merge(rounded_box(.44, .035, .42, .015, 3), T((0, .2, .46)) @ RX(math.radians(-7)))
+    for sx in (-1, 1):
+        for sy in (-1, 1): g.merge(K.lathe(K.Profile().to(.014, 0).up(.43).to(0, .43), 8), T((sx * .18, sy * .18, 0)))
+    return [(g, M['white_enamel'])]
+
+
+def hourglass_stool(M):
+    return [(K.lathe(K.Profile().to(.17, 0).curve(-.08, .23, lambda u: (math.sin(u * math.pi / 2), u), 6).curve(.08, .23, lambda u: (1 - math.cos(u * math.pi / 2), u), 6).to(0, .46), 22), M['white_enamel'])]
 
 
 def make(name, parts, coll=None):

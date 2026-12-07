@@ -33,6 +33,11 @@ def mats():
         tarp=K.material('blue_tarp', (.01, .12, .62), .38), fur=K.material('dark_fur', (.05, .03, .02), 1.0, spec=.1), horn=K.material('horn', (.2, .15, .1), .25), bone=K.material('bone', (.8, .76, .66), .6),
         stone_grey=K.material('stone_grey', (.36, .36, .35), .85), stone_brown=K.material('stone_brown', (.32, .23, .16), .85), stone_tan=K.material('stone_tan', (.55, .46, .33), .85), mortar=K.material('mortar', (.25, .24, .22), .95),
         terracotta=K.material('terracotta', tex='large_floor_tiles_02', tex_scale=1.2, tint=(.75, .3, .17), rough=.5),
+        book_red=K.material('book_red', (.35, .05, .04), .6), book_green=K.material('book_green', (.05, .18, .1), .6), book_navy=K.material('book_navy', (.04, .06, .2), .6),
+        book_tan=K.material('book_tan', (.55, .42, .25), .7), book_black=K.material('book_black', (.03, .03, .03), .5), carpet_dark=K.material('carpet_dark', tex='poly_wool_herringbone', tex_scale=.6, tint=(.12, .1, .16), rough=.95),
+        shade=K.material('lamp_shade', (.9, .85, .7), .8, emit=(1, .8, .5), emit_strength=3), sheet=K.material('dust_sheet', (.78, .77, .73), .9),
+        towel_blue=K.material('towel_blue', tex='poly_wool_herringbone', tex_scale=.25, tint=(.12, .2, .5), rough=.9), bronze=K.material('bronze', (.25, .17, .09), .4, 1.0), paving=K.material('paving', tex='rectangular_paving', tex_scale=1.2, rough=.8),
+        case_black=K.material('case_black', (.03, .03, .035), .55), case_navy=K.material('case_navy', (.04, .06, .14), .5), case_tan=K.material('case_tan', (.42, .3, .18), .6), case_alu=K.material('case_alu', (.6, .61, .62), .3, 1.0),
         wood=K.material('table_wood', tex='dark_paneled_wood', tex_scale=1.2, rough=.35), linen=K.material('linen', (.9, .89, .86), .85), glass=K.material('clear_glass', (.9, .95, .95), .02, 0, alpha=.25),
     )
 
@@ -106,10 +111,10 @@ def exit_sign(M, green=False):
     return [(case, M['white_enamel']), (face, M['green_glow' if green else 'exit_red'])]
 
 
-def towel_stack(M, n=8):
+def towel_stack(M, n=8, mat='towel'):
     g = K.Geo()
     for i in range(n): g.merge(rounded_box(.34, .26, .034, .016, 4), T((0, 0, i * .035)) @ RZ(.02 * math.sin(i * 2.1)))
-    return [(g, M['towel'])]
+    return [(g, M[mat])]
 
 
 def massage_table(M):
@@ -345,6 +350,82 @@ def stone_wall(M, w=2.4, h=2.7, t=.34, seed=0):
         z += ch
     core = K.Geo().box(-w / 2 + .03, w / 2 - .03, -t / 2 + .06, t / 2 - .06, 0, h - .02)
     return [(gs[0], M['stone_grey']), (gs[1], M['stone_brown']), (gs[2], M['stone_tan']), (core, M['mortar'])]
+
+
+def four_poster(M):
+    """A white four-poster bed made up in white, as in the guest rooms (EFTA00001611 to EFTA00001680)."""
+    fr, bed = K.Geo(), K.Geo(); w, l, h = 1.2, 2.0, 2.05
+    for sx in (-1, 1):
+        for sy in (-1, 1): fr.box(sx * w / 2 - .035, sx * w / 2 + .035, sy * l / 2 - .035, sy * l / 2 + .035, 0, h)
+        fr.box(sx * w / 2 - .025, sx * w / 2 + .025, -l / 2, l / 2, h - .06, h); fr.box(sx * w / 2 - .02, sx * w / 2 + .02, -l / 2, l / 2, .3, .42)
+    for sy in (-1, 1): fr.box(-w / 2, w / 2, sy * l / 2 - .025, sy * l / 2 + .025, h - .06, h); fr.box(-w / 2, w / 2, sy * l / 2 - .02, sy * l / 2 + .02, .3, .42 if sy < 0 else 1.05)
+    bed.merge(rounded_box(w - .06, l - .06, .24, .06, 3), T((0, 0, .4))); bed.merge(rounded_box(w - .02, l * .72, .07, .08, 3), T((0, -l * .12, .62))); bed.merge(rounded_box(.62, .36, .13, .1, 4), T((0, l / 2 - .28, .64)))
+    return [(fr, M['white_enamel']), (bed, M['linen'])]
+
+
+def bookcase(M, w=3.0, h=3.0, d=.36, seed=0):
+    """Floor-to-ceiling shelves of books (EFTA00000691)."""
+    import random
+    r = random.Random(seed); case = K.Geo(); books = {k: K.Geo() for k in ('book_red', 'book_green', 'book_navy', 'book_tan', 'book_black')}
+    case.box(-w / 2, w / 2, d / 2 - .02, d / 2, 0, h); case.box(-w / 2, -w / 2 + .04, -d / 2, d / 2, 0, h); case.box(w / 2 - .04, w / 2, -d / 2, d / 2, 0, h); z = .08
+    while z < h - .3:
+        case.box(-w / 2, w / 2, -d / 2, d / 2, z - .03, z); x = -w / 2 + .05; gap = r.uniform(.3, .38)
+        while x < w / 2 - .08:
+            bw = r.uniform(.022, .06); bh = gap - r.uniform(.03, .12)
+            if r.random() < .06: x += r.uniform(.05, .2); continue
+            books[r.choice(list(books))].box(x, x + bw, -d / 2 + .03 + r.uniform(0, .03), d / 2 - .03, z, z + bh); x += bw + .002
+        z += gap + .03
+    case.box(-w / 2, w / 2, -d / 2, d / 2, h - .06, h)
+    return [(case, M['wood'])] + [(g, M[k]) for k, g in books.items()]
+
+
+def white_sofa(M):
+    g, p = K.Geo(), K.Geo(); g.merge(rounded_box(2.2, .95, .4, .1, 4), T((0, 0, .05))); g.merge(rounded_box(2.2, .24, .5, .1, 4), T((0, .36, .42)))
+    for sx in (-1, 1): g.merge(rounded_box(.26, .95, .32, .1, 4), T((sx * .97, 0, .42))); g.merge(rounded_box(.8, .66, .14, .08, 4), T((sx * .42, -.1, .44)))
+    for sx in (-1, 1): p.merge(rounded_box(.46, .14, .46, .06, 4), T((sx * .62, .16, .56)) @ RX(math.radians(-14)))
+    return [(g, M['linen']), (p, M['book_red'])]
+
+
+def table_lamp(M):
+    """A lamp with a crystal base and a pleated cream shade, on a small table."""
+    wood, glass, shade = K.Geo(), K.Geo(), K.Geo()
+    wood.merge(K.lathe(K.Profile().to(.2, 0).up(.03).to(.05, .06).up(.5).to(.27, .58).up(.03).to(0, .61), 16))
+    glass.merge(K.lathe(K.Profile().to(.07, 0).curve(.03, .14, lambda u: (math.sin(u * math.pi), u), 6).to(.02, .3).up(.1).to(0, .4), 12), T((0, 0, .61)))
+    shade.merge(K.lathe(K.Profile(.13, 0).to(.2, -.26).to(.21, -.26).to(.14, 0), 24), T((0, 0, 1.3)))
+    return [(wood, M['wood']), (glass, M['glass']), (shade, M['shade'])]
+
+
+def wood_desk(M):
+    wood, dark, alu = K.Geo(), K.Geo(), K.Geo(); wood.box(-.8, .8, -.4, .4, .71, .76)
+    for sx in (-1, 1): wood.box(sx * .78 - .02 * sx - .2 * (sx > 0), sx * .78 - .02 * sx + .2 * (sx < 0), -.36, .36, 0, .71)
+    alu.box(-.26, .26, .12, .14, .86, 1.2); alu.box(-.03, .03, .1, .14, .76, .9); alu.box(-.1, .1, .04, .2, .76, .77); dark.box(-.25, .25, .118, .12, .87, 1.19)
+    alu.merge(K.Geo().box(-.16, .16, -.11, .11, 0, .012), T((.48, -.1, .76))); dark.merge(K.Geo().box(-.16, .16, -.005, .005, 0, .21), T((.48, .02, .77)) @ RX(math.radians(12)))
+    return [(wood, M['wood']), (dark, M['screen']), (alu, M['alu'])]
+
+
+def dust_sheet(M, w=1.8, h=2.4):
+    """A hanging under a sheet: what the wall held is not shown."""
+    g = K.Geo(); n = 12; P = {}; g.box(-w / 2 - .06, w / 2 + .06, .02, .05, h, h + .03)
+    for i in range(n + 1):
+        for j in range(n + 1): u, v = i / n, j / n; P[i, j] = (-w / 2 + w * u, .05 + .035 * math.sin(u * 11) * (1 - v * .5) + .02 * math.sin(v * 5 + u * 2), h * v)
+    g.add([P[i, j] for i in range(n + 1) for j in range(n + 1)], [(i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j) for i in range(n) for j in range(n)])
+    return [(g, M['sheet'])]
+
+
+def gnomon(M, r=1.15, h=1.5):
+    """The sundial's blade on its paved disc (EFTA00003093): a dark angled slab on a circle."""
+    blade, disc = K.Geo(), K.Geo(); t = .05
+    blade.add([(-t, -r * .7, .08), (t, -r * .7, .08), (t, r * .75, .08), (-t, r * .75, .08), (-t, r * .75, h), (t, r * .75, h)], [(0, 3, 2, 1), (0, 4, 3), (1, 2, 5), (0, 1, 5, 4), (2, 3, 4, 5)])
+    disc.merge(K.lathe(K.Profile().to(r, 0).up(.06).to(r - .04, .08).to(0, .08), 40))
+    return [(blade, M['bronze']), (disc, M['paving'])]
+
+
+def suitcase(M, mat='case_black', w=.5, l=.75, h=.27):
+    """A suitcase lying flat: shell, the seam where it opens, a handle, two wheels."""
+    shell, trim = K.Geo(), K.Geo(); shell.merge(rounded_box(w, l, h, .05, 3)); trim.box(-w / 2 - .003, w / 2 + .003, -l / 2 - .003, l / 2 + .003, h / 2 - .008, h / 2 + .008)
+    trim.merge(K.sweep(K.Profile(-.008, -.008).to(.008, -.008).to(.008, .008).to(-.008, .008), [(-.07, l / 2, h / 2), (-.07, l / 2 + .035, h / 2), (.07, l / 2 + .035, h / 2), (.07, l / 2, h / 2)], up=(0, 0, 1), caps=True))
+    for sx in (-1, 1): trim.merge(K.lathe(K.Profile().to(.025, 0).up(.03).to(0, .03), 8), T((sx * (w / 2 - .07), -l / 2 - .01, .03)) @ RY(math.pi / 2) @ T((0, 0, -.015)))
+    return [(shell, M[mat]), (trim, M['case_alu' if mat != 'case_alu' else 'case_black'])]
 
 
 def make(name, parts, coll=None):

@@ -75,11 +75,11 @@
   <div class="inner">
     <h1 id="intro-title">RE<span class="bar">DAC</span>TED</h1>
     <p>The Department of Justice released the Epstein files with the people blacked out. What is left is the ground they stood on: telephones, banker's boxes, sofas, towels, a dental chair.</p>
-    <p>Here that ground is installed in the State Floor of the White House. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov.</p>
+    <p>Here that ground is installed in the State Floor of the White House and set out on its North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov.</p>
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse looks · <kbd>Shift</kbd> faster · click an object for its source · <kbd>Esc</kbd> frees the pointer. On a phone: drag the left half to walk, the right half to look, tap an object.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
-    <p class="small">Work in progress: the State Floor, first five rooms and the North Lawn. <a href="../site/">The earlier version</a> is still up.</p>
-    <p class="small">Models on the lawn, all CC BY 4.0 via Objaverse: "Jet Ranger" by rtulloch, "Dirty Old Truck" by Jace B., "boat" by Damco, "JCB 409 Loader" by EmilyESwan, "Airplane" by Yo Boy. Furniture and textures from Poly Haven, CC0. Everything else is modelled for this piece.</p>
+    <p class="small">Work in progress: the State Floor and the North Lawn are built; the Ground Floor is next. <a href="../site/">The earlier version</a> is still up.</p>
+    <p class="small">Models, all CC BY 4.0 via Objaverse: "Tiger" by daniel.jibi, "Jet Ranger" by rtulloch, "Dirty Old Truck" by Jace B., "boat" by Damco, "JCB 409 Loader" by EmilyESwan, "Airplane" by Yo Boy. Furniture and textures from Poly Haven, CC0. Everything else is modelled for this piece.</p>
   </div>
 </div>
 
@@ -175,7 +175,9 @@ floorGltf.scene.traverse((o) => {
   const ARCH = /^arch_(.+)_(flat|trim|raw)$/; let n = o; while (n && !ARCH.test(n.name)) n = n.parent;
   const mm = n && ARCH.exec(n.name); if (!mm) return;
   const [, key, kind] = mm, room = plan.rooms[key];
-  if (kind === 'raw' || !room || !room.lm) { if (o.material.name === 'night_glass') { o.material = o.material.clone(); o.material.emissive.set(0x04070f); } return; }
+  if (kind === 'raw' || !room || !room.lm) { if (o.material.name === 'night_glass') { o.material = o.material.clone(); o.material.emissive.set(0x04070f); }
+    if (o.material.name === 'mirror') { o.material = o.material.clone(); o.material.metalness = 1; o.material.roughness = .05; o.material.color.set(0x8a9098); o.material.envMapIntensity = 5; }   // a dim glass until the rooms have their own reflections
+    return; }
   let lm = null;
   if (kind === 'flat') { lm = room._lm ||= texLoader.load(DATA + room.lm); lm.flipY = false; lm.channel = 1; lm.colorSpace = THREE.SRGBColorSpace; lm.anisotropy = 4; }
   o.material = baked(o.material, kind, room.scale, lm);
@@ -284,7 +286,7 @@ function updateLabels() {
     shownWork = best; $('work').classList.toggle('off', !best);
     if (best) {
       $('work-room').textContent = plan.rooms[best.room].name; $('work-title').textContent = best.title; $('work-medium').textContent = best.medium;
-      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length} photographs taken in the search of the island.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${/^[aeiou]/.test(best.object.toLowerCase()) ? 'an' : 'a'} ${best.object.toLowerCase()}.`;
+      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length === 1 ? 'a photograph' : best.files.split(',').length + ' photographs'} taken in the searches.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${/^[aeiou]/.test(best.object.toLowerCase()) ? 'an' : 'a'} ${best.object.toLowerCase()}.`;
     }
   }
 }

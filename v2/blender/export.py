@@ -36,7 +36,7 @@ def listopt(k):
 
 
 ONLY = listopt('--rooms'); REUSE = listopt('--reuse') or []   # --reuse rooms keep the lightmap already in WEB_DIR (their walls, floor and works must be unchanged)
-VSAMPLES = 256
+VSAMPLES = 96
 bpy.ops.wm.open_mainfile(filepath=str(OUT / 'state_floor_works.blend'))
 plan = json.load(open(OUT / 'plan.json'))
 sc = bpy.context.scene; vl = bpy.context.view_layer

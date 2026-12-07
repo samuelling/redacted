@@ -226,13 +226,125 @@ def green_room_octagon():
     return n
 
 
-counts = dict(octagon=green_room_octagon(), phones=cross_hall_phones(), boxes=entrance_boxes(), hung=east_room_hanging(), operatory=red_room_operatory())
+def import_glb_file(path, name, length):
+    """A downloaded model as one object: its longest side along y and `length` metres long, standing on z = 0."""
+    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(path)); new = list(set(bpy.data.objects) - before); names = [o.name for o in new]; ms = [o for o in new if o.type == 'MESH' and len(o.data.polygons) > 2]
+    for o in bpy.context.selected_objects: o.select_set(False)
+    for o in ms: o.select_set(True)
+    bpy.context.view_layer.objects.active = ms[0]; bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.join(); ob = bpy.context.view_layer.objects.active
+    for nm in names:
+        o = bpy.data.objects.get(nm)
+        if o is not None and o != ob: bpy.data.objects.remove(o, do_unlink=True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); vs = [v.co for v in ob.data.vertices]
+    lo = Vector(map(min, zip(*vs))); hi = Vector(map(max, zip(*vs))); turn = RZ(math.pi / 2) if hi.x - lo.x > hi.y - lo.y else Matrix(); s = length / max(hi.x - lo.x, hi.y - lo.y); c = (lo + hi) / 2
+    ob.data.transform(turn @ Matrix.Diagonal((s, s, s, 1)) @ T((-c.x, -c.y, -lo.z))); ob.name = name; ob.data.name = name
+    for cc in list(ob.users_collection): cc.objects.unlink(ob)
+    return ob
+
+
+# ------------------------------------------------------------------ State Dining Room: Guest Rooms
+BED_FILES = 'EFTA00001611,EFTA00001612,EFTA00001613,EFTA00001615,EFTA00001616,EFTA00001618,EFTA00001619,EFTA00001620,EFTA00001621,EFTA00001632,EFTA00001633,EFTA00001635,EFTA00001637,EFTA00001638,EFTA00001646,EFTA00001647,EFTA00001648,EFTA00001650,EFTA00001651,EFTA00001654,EFTA00001655,EFTA00001657,EFTA00001658,EFTA00001666,EFTA00001667,EFTA00001668,EFTA00001669,EFTA00001671,EFTA00001672,EFTA00001674,EFTA00001675,EFTA00001676,EFTA00001677,EFTA00001680,EFTA00002034,EFTA00002035,EFTA00002038,EFTA00002039,EFTA00002040,EFTA00002041,EFTA00002044'.split(',')
+
+
+def state_dining_beds():
+    """Forty-one photographs of the island's guest rooms show the same white four-poster bed made up in white.
+    Forty-one beds, wall to wall: there is nowhere to stand but the doorways."""
+    c = bpy.data.collections.new('work_state_dining_beds'); bpy.data.collections['state_dining'].children.link(c)
+    c['title'] = 'Guest Rooms'; c['photographs'] = len(BED_FILES); c['object'] = 'White four-poster bed'; c['medium'] = 'White four-poster beds, made up in white, wall to wall'
+    src = O.make('four_poster', O.four_poster(MM), c); src.hide_render = True; src.hide_viewport = True; n = 0; x0, y0 = -24.7 + .73, -12.1 + 1.13; own = random.Random(3)   # its own dice, so the other works keep the places their baked shadows were made for
+    for row in range(5):
+        for col in range(9):
+            if col >= 7 and row in (0, 4): continue      # the two doorways stay clear
+            ob = O.place(src, T((x0 + col * 1.3, y0 + row * 2.15, 0)) @ RZ(own.uniform(-.006, .006)), c, dict(efta=BED_FILES[n], ds=1, kind='bed')); ob.hide_render = False; ob.hide_viewport = False; n += 1
+    dim('state_dining', 0)
+    for x in (-22.2, -18.8, -15.4):
+        for y in (-9.4, -4.0): spot(c, (x, y, 5.3), (x, y, 0), 330, 95, .9, (.9, .95, 1.0))
+    return n
+
+
+# ------------------------------------------------------------------ Family Dining Room: The Library
+TIGER = Path('/mnt/user-data/uploads/MEGA/EpsteinFiles/_models/objaverse/glb/10cf99350bfe4435a75868381a61abad.glb')
+
+
+def family_dining_library():
+    """The library of the search photograph EFTA00000691: shelves to the ceiling, a white sofa between two lamps, a desk,
+    and a taxidermied tiger on a dark carpet. The tapestries with their figures hang under sheets."""
+    c = work('family_dining', 'The Library', 'taxidermy', 'Bookshelves, a white sofa, two lamps, a desk, a dark carpet, hangings under sheets, and a taxidermied tiger')
+    c['files'] = 'EFTA00000691'; cx, cy = -20.45, 7.5; n = 0; Z = .03
+
+    def put(name, parts, M, kind, ob=None):
+        nonlocal n
+        ob = ob or O.make(name, parts, c)
+        if ob.name not in c.objects: c.objects.link(ob)
+        ob.matrix_world = M; ob['efta'] = 'EFTA00000691'; ob['ds'] = 1; ob['kind'] = kind; n += 1; return ob
+
+    put('library_carpet', [(K.Geo().box(-3.1, 3.1, -3.3, 3.3, 0, Z), MM['carpet_dark'])], T((cx, cy, 0)), 'floor')
+    for i, x in enumerate((-2.15, 0, 2.15)): put(f'bookcase_{i}', O.bookcase(MM, 2.1, 3.3, seed=i), T((cx + x, cy + 3.1, Z)), 'bookcase')
+    for i, y in enumerate((-1.2, 1.2)): put(f'bookcase_w{i}', O.bookcase(MM, 2.3, 3.3, seed=5 + i), T((cx - 2.92, cy + y, Z)) @ RZ(math.pi / 2), 'bookcase')
+    put('white_sofa', O.white_sofa(MM), T((cx + .2, cy + .3, Z)), 'sofa')
+    for i, sx in enumerate((-1, 1)): put(f'table_lamp_{i}', O.table_lamp(MM), T((cx + .2 + sx * 1.55, cy + .35, Z)), 'lamp')
+    put('wood_desk', O.wood_desk(MM), T((cx + .3, cy + 1.75, Z)) @ RZ(math.pi), 'desk')
+    for i, y in enumerate((-1.5, 1.2)): put(f'covered_hanging_{i}', O.dust_sheet(MM, 1.9, 2.5), T((-16.23, cy + y, .9)) @ RZ(math.pi / 2), 'hanging, covered')
+    if TIGER.exists(): put('tiger', None, T((cx - .3, cy - 1.75, Z)) @ RZ(math.radians(100)), 'taxidermied tiger', import_glb_file(TIGER, 'tiger', 2.75))
+    else: print('MISSING tiger model')
+    dim('family_dining', 6)
+    for sx in (-1, 1):
+        L = bpy.data.lights.new('table_lamp', 'POINT'); L.energy = 55; L.color = (1, .78, .5); L.shadow_soft_size = .1; o = bpy.data.objects.new('table_lamp', L); c.objects.link(o); o.location = (cx + .2 + sx * 1.55, cy + .35, Z + 1.18)
+    spot(c, (cx - .3, cy - 1.2, 5.2), (cx - .3, cy - 1.75, .5), 420, 42, .6); spot(c, (cx, cy + 1.2, 5.2), (cx, cy + 3.1, 1.6), 300, 70, .8)
+    return n
+
+
+# ------------------------------------------------------------------ Blue Room: Hours
+def blue_room_hours():
+    """Massage tables set round the oval like the hours of a dial, heads to the wall, a stack of blue towels on each;
+    the island's sundial stands in the middle and one low lamp throws its shadow across them."""
+    c = work('blue_room', 'Hours', 'massage_table', 'Massage tables made up in white, folded blue towels, and a sundial')
+    nt = OBJ['massage_table']['photos']; ntw = OBJ['towel']['photos']; ft, fw = files('massage_table'), files('towel'); c['medium'] = f"{nt} massage tables made up in white, {ntw} folded blue towels, and a sundial"
+    table = O.make('massage_table', O.massage_table(MM), c); table.hide_render = True; table.hide_viewport = True
+    cx, cy = 0.0, -9.7; gaps = (0, 90, 180); angs = [a for a in range(0, 360, 3) if all(min(abs(a - g), 360 - abs(a - g)) > 15 for g in gaps)]
+    pick = [angs[round(i * (len(angs) - 1) / (nt - 1))] for i in range(nt)]; per = [ntw // nt + (1 if i < ntw % nt else 0) for i in range(nt)]; stacks = {}; n = 0
+    for i, a in enumerate(pick):
+        t = math.radians(a); p = Vector((cx + 3.2 * math.cos(t), cy + 4.7 * math.sin(t), 0)); yaw = math.atan2(4.7 * math.sin(t), 3.2 * math.cos(t)) - math.pi / 2; M = T(p) @ RZ(yaw); k, ds = next(ft)
+        ob = O.place(table, M, c, dict(efta=k, ds=ds, kind='massage table')); ob.hide_render = False; ob.hide_viewport = False; n += 1
+        if per[i] not in stacks: stacks[per[i]] = O.make(f'towels_{per[i]}', O.towel_stack(MM, per[i], 'towel_blue'), c); stacks[per[i]].hide_render = True; stacks[per[i]].hide_viewport = True
+        k, ds = next(fw); ob = O.place(stacks[per[i]], M @ T((0, .55, .768)), c, dict(efta=k, ds=ds, kind=f'{per[i]} towels')); ob.hide_render = False; ob.hide_viewport = False; n += 1
+        for _ in range(per[i] - 1): next(fw)
+    g = O.make('sundial', O.gnomon(MM), c); g.matrix_world = T((cx, cy, 0)) @ RZ(math.radians(20)); k, ds = next(files('sundial')); g['efta'] = k; g['ds'] = ds; g['kind'] = 'sundial'; n += 1
+    dim('blue_room', 4)
+    spot(c, (cx + 1.2, cy + 4.6, 2.6), (cx - .3, cy - 1.5, 0), 900, 100, .9, (1, .82, .6), .03); spot(c, (cx, cy, 5.3), (cx, cy, 0), 260, 120, 1.0, (.8, .88, 1.0))
+    return n
+
+
+# ------------------------------------------------------------------ Grand Staircase: Departures
+def grand_stair_luggage():
+    """One suitcase for every photograph that shows luggage, built into a stepped mound that fills the stair hall."""
+    c = work('grand_stair', 'Departures', 'luggage', 'Suitcases, stacked'); n = OBJ['luggage']['photos']; f = files('luggage'); own = random.Random(9); c['medium'] = f'{n} suitcases, stacked in steps to above head height'
+    srcs = []
+    for m in ('case_black', 'case_black', 'case_navy', 'case_tan', 'case_alu'):
+        o = O.make(f'suitcase_{len(srcs)}', O.suitcase(MM, m), c); o.hide_render = True; o.hide_viewport = True; srcs.append(o)
+    cx, cy = 10.1, 7.75; placed = 0; layer = 0; nx, ny = 8, 10
+    while placed < n and nx > 0 and ny > 0:
+        for i in range(nx):
+            for j in range(ny):
+                if placed >= n: break
+                if layer == 0 and j < 2 and i < 3: continue     # the corner by the door stays open
+                k, ds = next(f); M = T((cx + (i - (nx - 1) / 2) * .54 + own.uniform(-.02, .02), cy + (j - (ny - 1) / 2) * .8 + own.uniform(-.02, .02) + layer * .1, layer * .285)) @ RZ(own.choice((0, math.pi)) + own.uniform(-.05, .05))
+                ob = O.place(own.choice(srcs), M, c, dict(efta=k, ds=ds, kind='suitcase')); ob.hide_render = False; ob.hide_viewport = False; placed += 1
+        layer += 1
+        if layer % 2 == 0: nx -= 1
+        else: ny -= 1
+    print('LUGGAGE', placed, 'of', n, 'layers', layer); dim('grand_stair', 5)
+    spot(c, (cx, cy - 1, 5.3), (cx, cy + .5, 1.2), 850, 80, .8); spot(c, (cx - 2.4, cy - 4.2, 3.2), (cx, cy, 1.4), 200, 80, .9, (1, .85, .65))
+    return placed
+
+
+counts = dict(luggage=grand_stair_luggage(), hours=blue_room_hours(), beds=state_dining_beds(), library=family_dining_library(), octagon=green_room_octagon(), phones=cross_hall_phones(), boxes=entrance_boxes(), hung=east_room_hanging(), operatory=red_room_operatory())
 print('PLACED', counts)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'state_floor_works.blend'))
 
 sc = bpy.context.scene; sc.cycles.samples = 96; sc.view_settings.exposure = .25
 VIEWS = dict(
-    hold_please=((-11.6, -2.2, .6), (9, -.1, .4), 20), release=((.9, 2.6, 1.6), (-3.2, 10.5, 2.9), 17), sitting=((14.6, -10.9, 1.6), (20.5, 3.0, 3.2), 15), sitting2=((23.6, 10.6, 1.5), (16.8, -2, 3.0), 15), operatory=((-9.0, -3.9, 1.6), (-8.95, -8.4, 1.25), 17), operatory2=((-6.0, -4.1, 1.6), (-10.2, -9.0, 1.2), 17), masks=((-9.4, -7.2, 1.6), (-5.5, -5.9, 2.1), 20), octagon=((9.3, -4.0, 1.6), (9.25, -8.6, 1.2), 17), octagon2=((6.6, -5.6, 1.6), (10.2, -9.2, 1.2), 18),
+    hold_please=((-11.6, -2.2, .6), (9, -.1, .4), 20), release=((.9, 2.6, 1.6), (-3.2, 10.5, 2.9), 17), sitting=((14.6, -10.9, 1.6), (20.5, 3.0, 3.2), 15), sitting2=((23.6, 10.6, 1.5), (16.8, -2, 3.0), 15), operatory=((-9.0, -3.9, 1.6), (-8.95, -8.4, 1.25), 17), operatory2=((-6.0, -4.1, 1.6), (-10.2, -9.0, 1.2), 17), masks=((-9.4, -7.2, 1.6), (-5.5, -5.9, 2.1), 20), octagon=((9.3, -4.0, 1.6), (9.25, -8.6, 1.2), 17), beds=((-13.3, -2.0, 1.6), (-22, -9.5, .8), 15), hours=((0, -4.3, 1.6), (0, -10.5, .7), 15), luggage=((7.5, 3.3, 1.6), (10.6, 8.5, 1.5), 15), library=((-17.2, 4.2, 1.6), (-21.2, 8.6, 1.2), 16), octagon2=((6.6, -5.6, 1.6), (10.2, -9.2, 1.2), 18),
 )
 if '--draft' in argv: sc.cycles.samples = 20; sc.render.resolution_x, sc.render.resolution_y = 640, 400
 if '--render' in argv:

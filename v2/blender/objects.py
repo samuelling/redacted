@@ -42,6 +42,7 @@ def mats():
         passport_navy=K.material('passport_navy', (.03, .05, .16), .5), passport_red=K.material('passport_red', (.25, .04, .06), .5), disc=K.material('disc_case', (.75, .78, .8), .15),
         cloth_white=K.material('cloth_white', (.84, .83, .79), .9), cloth_black=K.material('cloth_black', (.03, .03, .035), .85), cloth_navy=K.material('cloth_navy', (.05, .07, .17), .85), cloth_beige=K.material('cloth_beige', (.58, .48, .36), .9), cloth_blue=K.material('cloth_blue', (.42, .52, .68), .9), cloth_red=K.material('cloth_red', (.45, .05, .07), .85), cloth_pink=K.material('cloth_pink', (.78, .55, .6), .9), cloth_grey=K.material('cloth_grey', (.3, .3, .32), .9),
         lamp_white=K.material('lamp_white', (.9, .9, .88), .4, emit=(1, .95, .86), emit_strength=2.5), carpet_beige=K.material('carpet_beige', tex='poly_wool_herringbone', tex_scale=.5, tint=(.6, .52, .4), rough=.75), laminate=K.material('laminate', (.7, .58, .42), .35),
+        pine=K.material('pine', (.62, .5, .33), .7), beacon=K.material('beacon', (.3, 0, 0), .4, emit=(1, .06, .03), emit_strength=12),
         wood=K.material('table_wood', tex='dark_paneled_wood', tex_scale=1.2, rough=.35), linen=K.material('linen', (.9, .89, .86), .85), glass=K.material('clear_glass', (.9, .95, .95), .02, 0, alpha=.25),
     )
 
@@ -664,6 +665,99 @@ def cubby_unit(M):
     a.merge(rounded_box(.5, .4, .34, .1, 4), T((-w / 4, .22, z(3)))); b.merge(rounded_box(.48, .34, .16, .02, 3), T((-w / 4, .2, z(2)))); c.merge(rounded_box(.46, .36, .3, .03, 3), T((-w / 4, .2, z(1)))); e.merge(rounded_box(.5, .4, .46, .02, 3), T((-w / 4, .22, z(0))))
     a.merge(rounded_box(.44, .3, .22, .08, 4), T((w / 4, .22, z(1)))); e.merge(rounded_box(.2, .16, .28, .02, 3), T((w / 4 - .14, .2, z(2)))); e.merge(rounded_box(.2, .16, .28, .02, 3), T((w / 4 + .14, .2, z(2))))
     return [(g, M['white_enamel']), (a, M['linen']), (b, M['case_alu']), (c, M['chrome']), (e, M['phone_dark'])]
+
+
+RX = lambda a: Matrix.Rotation(a, 4, 'X')
+
+
+def tripod_camera(M):
+    """A camera on a tripod, lens towards -y."""
+    g, k = K.Geo(), K.Geo(); g.merge(rounded_box(.16, .1, .11, .015, 2), T((0, 0, 1.42))); g.merge(cyl(.042, .1, 10), T((0, -.05, 1.475)) @ RX(math.pi / 2)); g.box(-.03, .03, -.02, .02, 1.53, 1.56)
+    k.merge(cyl(.03, .07, 6), T((0, 0, 1.35)))
+    for a in range(3): k.merge(tube([(0, 0, 1.37), (.4 * math.cos(a * 2.094 + .5), .4 * math.sin(a * 2.094 + .5), 0)], [.013, .01], 4))
+    return [(g, M['phone_dark']), (k, M['chrome'])]
+
+
+def lectern(M):
+    g, t = K.Geo(), K.Geo(); g.merge(rounded_box(.62, .46, 1.08, .03, 3)); t.merge(K.Geo().box(-.36, .36, -.28, .28, 0, .04), T((0, 0, 1.1)) @ RX(math.radians(-14)))
+    return [(g, M['passport_navy']), (t, M['wood'])]
+
+
+def canvas_back(M, w=.7, h=.9):
+    """A painting turned to the wall: the picture faces +y; the room sees stretcher bars, raw canvas and the hanging wire."""
+    b, c, k = K.Geo(), K.Geo(), K.Geo(); x, bw = w / 2, .045
+    b.box(-x, -x + bw, -.02, 0, 0, h); b.box(x - bw, x, -.02, 0, 0, h); b.box(-x + bw, x - bw, -.02, 0, 0, bw); b.box(-x + bw, x - bw, -.02, 0, h - bw, h); b.box(-x + bw, x - bw, -.018, 0, h / 2 - bw / 2, h / 2 + bw / 2)
+    c.box(-x, x, 0, .004, 0, h); k.merge(tube([(-x + bw, -.022, h * .72), (0, -.022, h * .78), (x - bw, -.022, h * .72)], [.002] * 3, 3))
+    return [(b, M['pine']), (c, M['linen']), (k, M['chrome'])]
+
+
+def stack_chair(M, seat='cloth_navy'):
+    """A plain stacking chair, front towards -y."""
+    g, p = K.Geo(), K.Geo()
+    for sx in (-1, 1): g.merge(tube([(sx * .21, -.2, 0), (sx * .2, -.19, .44), (sx * .2, .2, .44), (sx * .2, .25, .84)], [.011] * 4, 4)); g.merge(tube([(sx * .21, .26, 0), (sx * .2, .2, .44)], [.011] * 2, 4))
+    p.merge(rounded_box(.42, .4, .035, .04, 3), T((0, 0, .44))); p.merge(rounded_box(.4, .03, .26, .012, 2), T((0, .235, .58)) @ RX(math.radians(-8)))
+    return [(g, M['chrome']), (p, M[seat])]
+
+
+def page(M, seed=0):
+    """A sheet of paper lying flat, every line of it struck out."""
+    import random
+    r = random.Random(seed); sh, bars = K.Geo(), K.Geo(); w, h = .216, .279; q = lambda g, x0, x1, y0, y1, z: g.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z))
+    q(sh, -w / 2, w / 2, -h / 2, h / 2, .003); y = h / 2 - .03
+    while y > -h / 2 + .025:
+        x = -w / 2 + .022
+        while x < w / 2 - .03: L = min(r.uniform(.03, .15), w / 2 - .022 - x); q(bars, x, x + L, y - .008, y, .0045); x += L + r.uniform(.004, .012)
+        y -= r.choice((.013, .013, .013, .026))
+    return [(sh, M['paper']), (bars, M['black'])]
+
+
+def pallet(M):
+    g = K.Geo(); w, d = 1.2, 1.0
+    for y in (-d / 2 + .05, 0, d / 2 - .05): g.box(-w / 2, w / 2, y - .045, y + .045, .022, .122)
+    for i in range(7): x = -w / 2 + .05 + i * (w - .1) / 6; g.box(x - .05, x + .05, -d / 2, d / 2, .122, .144)
+    for x in (-w / 2 + .05, 0, w / 2 - .05): g.box(x - .05, x + .05, -d / 2, d / 2, 0, .022)
+    return [(g, M['pine'])]
+
+
+def cinder_block(M):
+    g, k = K.Geo(), K.Geo(); g.box(-.195, .195, -.095, .095, 0, .19)
+    for x in (-.095, .095): k.quad((x - .065, -.06, .191), (x + .065, -.06, .191), (x + .065, .06, .191), (x - .065, .06, .191))
+    return [(g, M['stone_grey']), (k, M['black'])]
+
+
+def tarp_heap(M, seed=0, w=1.25, d=.95, h=.5):
+    """Something on the ground under a blue tarpaulin."""
+    import random
+    r = random.Random(seed); n = 8; g = K.Geo(); P = {}; ph = [r.uniform(0, 6) for _ in range(4)]
+    for i in range(n + 1):
+        for j in range(n + 1):
+            u, v = i / n, j / n; e = (math.sin(u * math.pi) * math.sin(v * math.pi)) ** .45
+            P[i, j] = ((u - .5) * w, (v - .5) * d, .01 + h * e * (.75 + .25 * math.sin(u * 5 + ph[0]) * math.sin(v * 4 + ph[1])) + .02 * math.sin(u * 17 + ph[2]) * math.sin(v * 13 + ph[3]) * e)
+    g.add([P[i, j] for i in range(n + 1) for j in range(n + 1)], [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)])
+    return [(g, M['tarp'])]
+
+
+def ladder(M, h=2.6):
+    g = K.Geo()
+    for sx in (-1, 1): g.box(sx * .2 - .012, sx * .2 + .012, -.03, .03, 0, h)
+    for i in range(int(h / .28)): g.box(-.2, .2, -.012, .012, .25 + i * .28, .275 + i * .28)
+    return [(g, M['alu'])]
+
+
+def tower_crane(h=40.0, jib=38.0):
+    """A tower crane, its mast at the origin and its jib along +x: (steel Geo, lamp Geo)."""
+    g, l = K.Geo(), K.Geo(); s = .9
+    for sx in (-1, 1):
+        for sy in (-1, 1): g.box(sx * s - .07, sx * s + .07, sy * s - .07, sy * s + .07, 0, h)
+    for i in range(int(h / 2.4)):
+        z = i * 2.4
+        for a in range(4): g.merge(tube([(s, -s, z), (s, s, z + 2.4)] if i % 2 else [(s, s, z), (s, -s, z + 2.4)], [.035, .035], 4), RZ(a * math.pi / 2))
+    g.box(-12, jib, -.5, -.42, h, h + .08); g.box(-12, jib, .42, .5, h, h + .08); g.box(-12, jib, -.05, .05, h + 1.1, h + 1.18)
+    for i in range(int((jib + 12) / 2)): x = -12 + i * 2; g.merge(tube([(x, -.46, h), (x + 1, 0, h + 1.14), (x + 2, .46, h)], [.03] * 3, 4))
+    g.box(-1.1, 1.1, -1.1, 1.1, h - 2.2, h); g.box(-.06, .06, -.06, .06, h, h + 7); g.merge(tube([(0, 0, h + 7), (jib * .8, 0, h + 1.2)], [.02, .02], 4)); g.merge(tube([(0, 0, h + 7), (-11, 0, h + 1.2)], [.02, .02], 4)); g.box(-12, -9, -.8, .8, h - 1.4, h)
+    g.merge(tube([(jib * .6, 0, h), (jib * .6, 0, h - 22)], [.012, .012], 4)); g.box(jib * .6 - .2, jib * .6 + .2, -.2, .2, h - 22.5, h - 22)
+    for x, z in ((0, h + 7.1), (jib - .3, h + 1.3), (-11.8, h + 1.3)): l.merge(cyl(.14, .22, 8), T((x, 0, z)))
+    return g, l
 
 
 def make(name, parts, coll=None):

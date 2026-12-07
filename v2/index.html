@@ -80,7 +80,7 @@
     <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov.</p>
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse looks · <kbd>Shift</kbd> faster · click an object for its source · <kbd>Esc</kbd> frees the pointer. On a phone: drag the left half to walk, the right half to look, tap an object.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
-    <p class="small">Work in progress: the State Floor, the North Lawn and part of the Ground Floor (down the stair, past the luggage) are built. <a href="../site/">The earlier version</a> is still up.</p>
+    <p class="small">Work in progress: the State Floor, the North Lawn and the Ground Floor (down the stair, past the luggage) are built. <a href="../site/">The earlier version</a> is still up.</p>
     <p class="small">Models, all CC BY 4.0 via Objaverse: "Tiger" by daniel.jibi, "Jet Ranger" by rtulloch, "Dirty Old Truck" by Jace B., "boat" by Damco, "JCB 409 Loader" by EmilyESwan, "Airplane" by Yo Boy. Furniture and textures from Poly Haven, CC0. Everything else is modelled for this piece.</p>
   </div>
 </div>
@@ -144,7 +144,7 @@ const DATA = 'data/';
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const status = (t) => { $('begin').textContent = t; };
 const EMPTY = { rooms: {}, works: [], placed: {}, lights: [] };
-const [plan, grounds, ground, groundsGltf, floorGltf, worksGltf, groundGltf, groundWorksGltf] = await Promise.all([
+const [plan, grounds, ground, groundsGltf, floorGltf, worksGltf, groundGltf, groundWorksGltf, wingsGltf] = await Promise.all([
   fetch(DATA + 'floor.json').then((r) => r.json()),
   fetch(DATA + 'grounds.json').then((r) => r.json()),
   fetch(DATA + 'ground.json').then((r) => r.ok ? r.json() : EMPTY).catch(() => EMPTY),          // the Ground Floor is optional: the house stands without it
@@ -153,21 +153,24 @@ const [plan, grounds, ground, groundsGltf, floorGltf, worksGltf, groundGltf, gro
   loader.loadAsync(DATA + 'works.glb'),
   loader.loadAsync(DATA + 'ground.glb').catch(() => ({ scene: new THREE.Group() })),
   loader.loadAsync(DATA + 'ground_works.glb').catch(() => ({ scene: new THREE.Group() })),
+  loader.loadAsync(DATA + 'wings.glb').catch(() => ({ scene: new THREE.Group() })),          // the wings as the lawn sees them
 ]);
 
 // The North Lawn joins the plan as one more room, reached through the north door.
-plan.columns = plan.columns.map((c) => [...c, 'halls']).concat(grounds.columns.map((c) => [...c, 'grounds']));
+plan.columns = plan.columns.filter((c) => !c[3] || c[3] === 'halls').map((c) => [c[0], c[1], c[2], 'halls']).concat(grounds.columns.map((c) => [...c, 'grounds']), (ground.columns || []).filter((c) => c[3] && c[3] !== 'halls'));
 plan.rooms.grounds = grounds.room; plan.works.push(...grounds.works); Object.assign(plan.placed, grounds.placed);
 // The Ground Floor, one storey down, reached by the stair in the Grand Staircase hall.
 Object.assign(plan.rooms, ground.rooms); plan.works.push(...ground.works); Object.assign(plan.placed, ground.placed);
 plan.doors = plan.doors.filter((d) => d.b).concat([grounds.door]);
+const sky = new THREE.Group(); scene.add(sky);
 const outdoor = new THREE.Group(), outdoorLights = new THREE.Group(), indoorLights = new THREE.Group(), groundLights = new THREE.Group(); scene.add(outdoor, outdoorLights, indoorLights, groundLights);
 [...groundsGltf.scene.children].filter((c) => !c.name.startsWith('kind_')).forEach((c) => outdoor.add(c));
+outdoor.add(wingsGltf.scene); { const l = new THREE.PointLight(0xffd9a8, 60, 0, 2); l.position.set(-59, 2.9, -11.6); outdoorLights.add(l); }   // the lamp under the West Wing's porch
 outdoorLights.add(new THREE.HemisphereLight(0x5a6c9a, 0x0a0d08, .5));
 { const far = new THREE.Mesh(new THREE.CircleGeometry(1500, 48), new THREE.MeshStandardMaterial({ color: 0x0b1408, roughness: 1 })); far.rotation.x = -Math.PI / 2; far.position.set(0, -.08, -60); outdoor.add(far); }   // the dark ground beyond the lawn
 { // stars
   const n = 1400, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, e = Math.asin(Math.random() * .98 + .02), r = 900; p[i * 3] = r * Math.cos(e) * Math.cos(a); p[i * 3 + 1] = r * Math.sin(e); p[i * 3 + 2] = r * Math.cos(e) * Math.sin(a); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); outdoor.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 1.6, sizeAttenuation: false, fog: false })));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); sky.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 1.6, sizeAttenuation: false, fog: false })));
 }
 
 // Baked light. Flat surfaces carry a lightmap on their second UV set; mouldings and joinery carry it in vertex colours.
@@ -233,7 +236,7 @@ for (const [name, list] of Object.entries(plan.placed)) {
     const b = box.clone().applyMatrix4(M4.fromArray(r.m)); (workPts[r.work] ||= []).push([r.m[12], r.m[14]]);
     const rk = works[r.work].room, fz = plan.rooms[rk].z || 0;
     if (r.rad !== undefined) { if (r.rad > 0) trunks.push([r.m[12], -r.m[14], r.rad, rk]); }
-    else if (r.kind !== 'floor' && r.kind !== 'mask' && r.kind !== 'security_cam' && r.kind !== 'sign' && b.min.y < fz + 1.7) solids.push([b.min.x, b.max.x, b.min.z, b.max.z, rk]);
+    else if (r.kind !== 'floor' && r.kind !== 'page' && r.kind !== 'mask' && r.kind !== 'security_cam' && r.kind !== 'sign' && b.min.y < fz + 1.7) solids.push([b.min.x, b.max.x, b.min.z, b.max.z, rk]);
   }
 }
 [...worksGltf.scene.children, ...groundWorksGltf.scene.children].filter((c) => c.name.startsWith('extra_')).forEach((c) => scene.add(c));
@@ -318,7 +321,7 @@ function pick(nx, ny) {
 let shownWork = null, shownRoom = null, roomTimer = 0;
 function updateLabels() {
   const r = { key: cur, ...plan.rooms[cur] };
-  if (r.key !== shownRoom) { const out = r.key === 'grounds', hall = r.key === 'halls', low = (r.z || 0) < 0, stair = r.key === 'grand_stair'; outdoor.visible = outdoorLights.visible = out || hall; indoorLights.visible = !out && !low; groundLights.visible = low || stair; scene.background.set(out ? 0x03050c : 0x010204);
+  if (r.key !== shownRoom) { const out = r.key === 'grounds', hall = r.key === 'halls', low = (r.z || 0) < 0, stair = r.key === 'grand_stair'; outdoor.visible = outdoorLights.visible = out || hall; sky.visible = out || hall || !!r.open; indoorLights.visible = !out && !low; groundLights.visible = low || stair; scene.background.set(out || r.open ? 0x03050c : 0x010204);
     shownRoom = r.key; $('room').textContent = r.name; $('room').style.opacity = 1; clearTimeout(roomTimer); roomTimer = setTimeout(() => { $('room').style.opacity = 0; }, 4000); }
   let best = null, bd = 1e9;
   for (const w of plan.works) { if (!w.pts || !r || w.room !== r.key) continue; for (const [x, z] of w.pts) { const d = Math.hypot(pos.x - x, -pos.y - z); if (d < bd) { bd = d; best = w; } } }

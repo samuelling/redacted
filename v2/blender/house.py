@@ -213,16 +213,36 @@ GROUND = dict(
     china_room=dict(name='China Room', o=R(5.5, -Y1, 12.4, -3.6), h=3.9, wall='red', floor='parquet', cornice=.3, curtain='red', lights=[]),
     vermeil=dict(name='Vermeil Room', o=R(12.85, -Y1, X1, -3.6), h=3.9, wall='paint', floor='parquet', cornice=.3, curtain='gold_silk', lights=[]),
     doctor=dict(name="Doctor's Office", o=R(-X1, -Y1, -12.85, -3.6), h=3.9, wall='brown', floor='parquet', cornice=.3, curtain='red', lights=[]),
+    press_room=dict(name='Press Briefing Room', o=R(-48.0, -4.2, -X1 - .45, 3.4), h=3.9, wall='white', floor='parquet', cornice=.3, curtain='red', lights=[]),
+    ww_hall=dict(name='West Wing', o=R(-72.0, -1.5, -48.45, 1.1), h=3.9, wall='paint', floor='marble', cornice=.3, curtain='red', lights=[]),
+    cabinet_room=dict(name='Cabinet Room', o=R(-60.5, -11.0, -49.5, -1.95), h=3.9, wall='paint', floor='parquet', cornice=.3, curtain='red', lights=[]),
+    oval_office=dict(name='Oval Office', o=K.Outline.oval(-66.8, -7.35, 4.4, 5.4, 72), h=3.9, wall='paint', floor='parquet', cornice=.3, curtain='gold_silk', lights=[]),
+    roosevelt_room=dict(name='Roosevelt Room', o=R(-62.0, 1.55, -53.0, 9.5), h=3.9, wall='paint', floor='parquet', cornice=.3, curtain='red', lights=[]),
     theater=dict(name='Family Theater', o=R(X1 + .45, -4.6, X1 + 12.3, 3.8), h=3.9, wall='red', floor='parquet', cornice=.3, curtain='red', lights=[]),
 )
 GDOORS = [('center_hall', 'dip_room', 0, -3.37, 1.6, 2.7), ('center_hall', 'map_room', -9.0, -3.37, 1.3, 2.6), ('center_hall', 'china_room', 9.0, -3.37, 1.3, 2.6),
-          ('center_hall', 'theater', X1 + .22, -.4, 1.6, 2.7), ('center_hall', 'vermeil', 18.75, -3.37, 1.3, 2.6), ('center_hall', 'doctor', -18.75, -3.37, 1.3, 2.6), ('center_hall', 'grand_stair', 11.7, 2.57, 1.4, 2.6)]
+          ('center_hall', 'theater', X1 + .22, -.4, 1.6, 2.7), ('center_hall', 'vermeil', 18.75, -3.37, 1.3, 2.6), ('center_hall', 'doctor', -18.75, -3.37, 1.3, 2.6),
+          ('center_hall', 'press_room', -X1 - .22, -.4, 1.6, 2.7), ('press_room', 'ww_hall', -48.22, -.2, 1.4, 2.6), ('ww_hall', 'cabinet_room', -55.0, -1.72, 1.4, 2.6),
+          ('ww_hall', 'oval_office', -66.8, -1.72, 1.3, 2.6), ('ww_hall', 'roosevelt_room', -57.5, 1.32, 1.4, 2.6), ('theater', 'east_wing', 37.22, 2.85, 1.3, 2.6), ('center_hall', 'grand_stair', 11.7, 2.57, 1.4, 2.6)]
 WELL = dict(x0=10.4, x1=13.05, y_bot=4.0, y_top=10.6, y0=2.8)          # the stair well in the Grand Staircase hall
 keep = DOORS, WINDOWS; DOORS, WINDOWS = GDOORS, []
 for key, r in GROUND.items():
     build_room(key, r)
     for ob in r['coll'].objects: ob.location.z += ZG
 DOORS, WINDOWS = keep
+# the East Wing: gone. A building site behind hoarding, open to the sky, with the steel of the ballroom going up
+EW = R(37.45, -16.0, 67.45, 12.0); ew = collection('east_wing'); M['concrete'] = K.material('site_concrete', (.4, .39, .37), .9); M['plywood'] = K.material('site_plywood', (.5, .38, .22), .8); M['steel'] = K.material('site_steel', (.42, .14, .08), .6)
+K.wall_geo(EW, 3.0, [(EW.project(37.45, 2.85), 1.3, 0, 2.6)], z0=ZG).obj('east_wing_walls', M['plywood'], coll=ew, uv_scale=1)
+K.flat_geo(EW, ZG).obj('east_wing_floor', M['concrete'], coll=ew, smooth=0)
+st = K.Geo(); EW_COLS = [(x, y) for x in (43.45, 52.45, 61.45) for y in (-10.0, -2.0, 6.0)]
+for x, y in EW_COLS: st.box(x - .16, x + .16, y - .16, y + .16, ZG, ZG + 9.0)
+for y in (-10.0, -2.0, 6.0): st.box(43.45, 61.45, y - .12, y + .12, ZG + 8.7, ZG + 9.0)
+for x in (43.45, 52.45, 61.45): st.box(x - .12, x + .12, -10.0, 6.0, ZG + 8.7, ZG + 9.0); st.box(x - .12, x + .12, -10.0, 6.0, ZG + 4.4, ZG + 4.7)
+st.obj('east_wing_steel', M['steel'], coll=ew, smooth=0)
+import objects as O
+cg, cl = O.tower_crane(); Mc = T((63.5, 8.6, ZG)) @ Matrix.Rotation(math.radians(205), 4, 'Z')
+K.Geo().merge(cg, Mc).obj('east_wing_crane', K.material('crane_yellow', (.75, .55, .08), .6), coll=ew, smooth=0)
+K.Geo().merge(cl, Mc).obj('east_wing_beacons', K.material('beacon', (.3, 0, 0), .4, emit=(1, .06, .03), emit_strength=12), coll=ew)
 # the stair: the hall's floor opens along its east side and a single flight goes down to the corridor
 gs = bpy.data.collections['grand_stair']; bpy.data.objects.remove(bpy.data.objects['grand_stair_floor'], do_unlink=True)
 fl = K.Geo().quad((7.15, 2.8, 0), (WELL['x0'], 2.8, 0), (WELL['x0'], Y1, 0), (7.15, Y1, 0)).quad((WELL['x0'], WELL['y_top'], 0), (WELL['x1'], WELL['y_top'], 0), (WELL['x1'], Y1, 0), (WELL['x0'], Y1, 0))
@@ -248,9 +268,10 @@ import json
 rooms_out = {k: dict(name=r['name'], h=r['h'], outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in ROOMS.items()}
 rooms_out.update({k: dict(name=r['name'], h=r['h'], z=ZG, outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in GROUND.items()})
 rooms_out['grand_stair']['ramp'] = dict(WELL, z=ZG)
+rooms_out['east_wing'] = dict(name='East Wing', h=3.0, z=ZG, open=1, outline=[[round(p.x, 3), round(p.y, 3)] for p in EW.p])
 json.dump(dict(rooms=rooms_out,
                doors=[dict(a=a, b=b, x=x, y=y, w=w, h=h) for a, b, x, y, w, h in DOORS + GDOORS], wall=WALL_IN,
-               columns=[[x, 2.35, .36] for x in (-5.6, -4.5, -1.6, 1.6, 4.5, 5.6)]), open(OUT / 'plan.json', 'w'))
+               columns=[[x, 2.35, .36, 'halls'] for x in (-5.6, -4.5, -1.6, 1.6, 4.5, 5.6)] + [[x, y, .26, 'east_wing'] for x, y in EW_COLS]), open(OUT / 'plan.json', 'w'))
 tris = sum(len(p.vertices) - 2 for ob in bpy.data.objects if ob.type == 'MESH' for p in ob.data.polygons)
 print('BUILT', len(bpy.data.objects), 'objects', tris, 'triangles')
 

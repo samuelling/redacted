@@ -25,7 +25,7 @@ argv = sys.argv[sys.argv.index('--') + 1:]
 OUT, WEB = Path(argv[0]), Path(argv[1]); WEB.mkdir(parents=True, exist_ok=True)
 opt = lambda k, d: type(d)(argv[argv.index(k) + 1]) if k in argv else d
 LMS, SAMPLES, BAKE = opt('--lm', 2048), opt('--samples', 32), '--no-bake' not in argv
-BIG = ('halls', 'east_room', 'center_hall')   # the rest bake at half the size
+BIG = ('halls', 'east_room', 'center_hall', 'east_wing')   # the rest bake at half the size
 def listopt(k):
     if k not in argv: return None
     out = []
@@ -43,7 +43,7 @@ plan = json.load(open(OUT / 'plan.json'))
 sc = bpy.context.scene; vl = bpy.context.view_layer
 C = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))); Ci = C.inverted()
 FLAT = ('_walls', '_floor', '_ceiling', '_sills', '_carpet', '_beam')
-RAW_MATS = {'gilt', 'mirror', 'night_glass', 'void', 'bulb', 'screen_glow'}
+RAW_MATS = {'gilt', 'mirror', 'night_glass', 'void', 'bulb', 'screen_glow', 'beacon'}
 
 
 def gl(M):

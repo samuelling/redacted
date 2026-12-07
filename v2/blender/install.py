@@ -541,6 +541,113 @@ def doctor_tableaux():
     return n
 
 
+# ------------------------------------------------------------------ the West Wing
+def press_room_cameras():
+    """One camera on a tripod for every photograph that shows a camera, all of them trained on an empty lectern."""
+    c = work('press_room', 'No Questions', 'camera', 'Cameras on tripods, a lectern'); nc = OBJ['camera']['photos']; own = random.Random(31); f = files('camera')
+    c['medium'] = f'{nc} cameras on tripods, one for each photograph that shows a camera, all trained on an empty lectern.'
+    cam = source(c, 'tripod_camera', O.tripod_camera(MM)); L = Vector((-46.6, -2.7)); n = 0
+    lec = O.make('lectern', O.lectern(MM), c); lec.matrix_world = T((L.x, L.y, ZG)) @ RZ(-math.pi / 2); lec['efta'] = ''; lec['ds'] = ''; lec['kind'] = 'lectern'
+    cur = O.make('press_curtain', O.dust_sheet(MM, 2.8, 3.2, 'cloth_navy'), c); cur.matrix_world = T((-47.98, -2.7, ZG + .3)) @ RZ(-math.pi / 2); cur['efta'] = ''; cur['ds'] = ''; cur['kind'] = 'curtain'
+    for i in range(nc):
+        row, col = divmod(i, 10); p = Vector((-28.0 - row * .56 + own.uniform(-.05, .05), -3.85 + col * .54 + own.uniform(-.05, .05))); d = L - p
+        field(c, cam, T((p.x, p.y, ZG)) @ RZ(math.atan2(d.y, d.x) + math.pi / 2) @ Matrix.Scale(own.uniform(.9, 1.06), 4, (0, 0, 1)), 'camera', 'camera', f); n += 1
+    spot(c, (-45.2, -2.7, ZG + 3.7), (L.x, L.y, ZG + 1.0), 1100, 46, .5, (1, .97, .92))
+    for x in (-30.5, -36.5, -42.5): spot(c, (x, 1.2, ZG + 3.75), (x, -.6, ZG), 420, 130, .9)
+    return n
+
+
+def roosevelt_verso():
+    """One painting for every photograph that shows paintings, every one of them turned to the wall: hung backs-out, and stacked leaning in ranks."""
+    c = work('roosevelt_room', 'Verso', 'painting', 'Paintings, turned to the wall'); npt = OBJ['painting']['photos']; own = random.Random(32); f = files('painting'); n = 0
+    c['medium'] = f'{npt} paintings, one for each photograph that shows them, all turned to the wall.'
+    sizes = [(.6, .8), (.9, .7), (1.0, 1.3), (.5, .5), (.75, 1.0)]; src = [source(c, f'canvas_{i}', O.canvas_back(MM, w, h)) for i, (w, h) in enumerate(sizes)]
+    walls = [(lambda u, o_: T((-61.99 + o_, 2.2 + u, ZG)) @ RZ(math.pi / 2), 6.9), (lambda u, o_: T((-61.4 + u, 9.49 - o_, ZG)), 7.8), (lambda u, o_: T((-53.01 - o_, 8.9 - u, ZG)) @ RZ(-math.pi / 2), 6.9)]
+    for Mw, L in walls:                                     # hung, backs out
+        u = .5
+        while u < L - .4 and n < npt:
+            i = own.randrange(len(sizes)); w, h = sizes[i]
+            if n < npt: field(c, src[i], Mw(u + w / 2, .03) @ T((0, 0, 2.75 - h)), 'painting', 'painting', f); n += 1
+            u += w + own.uniform(.12, .3)
+    ranks = [(Mw, L, .3) for Mw, L in walls] + [(lambda u, o_: T((-60.2 + u, 5.3 - o_, ZG)), 5.4, 0), (lambda u, o_: T((-60.2 + u, 5.3 + .05 + o_, ZG)) @ RZ(math.pi), 5.4, 0)]
+    k = 0
+    while n < npt:                                         # leaning in stacks, a rank deeper each pass
+        for Mw, L, base in ranks:
+            u = .45
+            while u < L - .45 and n < npt:
+                i = own.randrange(len(sizes)); w, h = sizes[i]
+                field(c, src[i], Mw(u + w / 2 + own.uniform(-.03, .03), base + .32 + k * .05) @ O.RX(math.radians(-11 - own.uniform(0, 2))), 'painting', 'painting', f); n += 1; u += w + .06
+        k += 1
+    spot(c, (-57.5, 4.0, ZG + 3.75), (-57.5, 5.3, ZG), 380, 130, .9); spot(c, (-57.5, 7.6, ZG + 3.75), (-57.5, 9.3, ZG + 1.2), 200, 110, .9)
+    return n
+
+
+def cabinet_chairs():
+    """One chair for every photograph that shows a chair. Twenty are at the table. The rest are stacked along the walls."""
+    c = work('cabinet_room', 'Quorum', 'chair', 'Chairs, a table'); nch = OBJ['chair']['photos']; own = random.Random(33); f = files('chair'); n = 0; cx, cy = -55.0, -6.7
+    c['medium'] = f'{nch} chairs, one for each photograph that shows a chair. Twenty at the table; the rest stacked.'
+    ch = [source(c, f'stack_chair_{m}', O.stack_chair(MM, m)) for m in ('cloth_navy', 'cloth_black', 'cloth_red')]
+    tb = O.make('cabinet_table', [(K.Geo().merge(O.rounded_box(6.4, 1.9, .05, .9, 8), T((0, 0, .72))), MM['wood']), (K.Geo().box(-2.6, 2.6, -.3, .3, 0, .72), MM['phone_dark'])], c); tb.matrix_world = T((cx, cy, ZG)); tb['efta'] = ''; tb['ds'] = ''; tb['kind'] = 'table'
+    for i in range(9):
+        for sy in (-1, 1): field(c, ch[0], T((cx - 2.6 + i * .65, cy + sy * 1.2, ZG)) @ RZ(0 if sy > 0 else math.pi), 'chair', 'chair', f); n += 1
+    for sx in (-1, 1): field(c, ch[0], T((cx + sx * 3.45, cy, ZG)) @ RZ(-sx * math.pi / 2), 'chair', 'chair', f); n += 1
+    slots = [(T((-60.15 + r_ * .5, -10.5 + i * .5, ZG)) @ RZ(-math.pi / 2)) for r_ in range(2) for i in range(17)] + [(T((-59.0 + i * .5, -10.65 + r_ * .5, ZG)) @ RZ(math.pi)) for r_ in range(2) for i in range(17)] + [(T((-49.85 - r_ * .5, -10.5 + i * .5, ZG)) @ RZ(math.pi / 2)) for r_ in range(2) for i in range(17)]
+    per = math.ceil((nch - n) / len(slots))
+    for Ms in slots:
+        m = own.choice(ch)
+        for k in range(per):
+            if n >= nch: break
+            field(c, m, Ms @ T((0, .012 * k, .105 * k)), 'chair', 'chair', f); n += 1
+    spot(c, (cx, cy, ZG + 3.75), (cx, cy, ZG), 800, 130, .9); spot(c, (cx - 3.6, cy, ZG + 3.75), (cx - 5, cy, ZG + .8), 420, 120, .9); spot(c, (cx + 3.6, cy, ZG + 3.75), (cx + 5, cy, ZG + .8), 420, 120, .9); return n
+
+
+def oval_office_pages():
+    """One page for every photograph that shows papers, every line struck out, laid edge to edge over the floor; what would not fit is on the desk."""
+    c = work('oval_office', 'Released', 'paper', 'Pages'); npg = OBJ['paper']['photos']; own = random.Random(34); f = files('paper'); n = 0; cx, cy = -66.8, -7.35
+    c['medium'] = f'{npg:,} pages, one for each photograph that shows papers, every line struck out. They cover the floor; the rest are on the desk.'
+    pg = [source(c, f'page_{i}', O.page(MM, i)) for i in range(6)]
+    dk = O.make('oval_desk', O.wood_desk(MM), c); dk.matrix_world = T((cx, cy - 3.1, ZG)); dk['efta'] = ''; dk['ds'] = ''; dk['kind'] = 'desk'
+    y = cy + 5.2
+    while y > cy - 5.2:
+        x = cx - 4.3
+        while x < cx + 4.3:
+            if ((x - cx) / 4.18) ** 2 + ((y - cy) / 5.18) ** 2 < 1 and not (abs(x - cx) < .95 and abs(y - (cy - 3.1)) < .5) and n < npg:
+                field(c, own.choice(pg), T((x, y, ZG)) @ RZ(own.uniform(-.03, .03) + (math.pi if own.random() < .5 else 0)), 'page', 'page', f); n += 1
+            x += .229
+        y -= .292
+    k = 0
+    while n < npg: field(c, own.choice(pg), T((cx - .5 + (k % 4) * .3, cy - 3.1 + own.uniform(-.02, .02), ZG + .76 + (k // 4) * .0045)) @ RZ(own.uniform(-.15, .15)), 'page', 'page', f); n += 1; k += 1
+    spot(c, (cx, cy + 1.0, ZG + 3.75), (cx, cy + 1.0, ZG), 520, 140, .95); spot(c, (cx, cy - 2.4, ZG + 3.75), (cx, cy - 3.1, ZG + .8), 160, 50, .6)
+    return n
+
+
+def west_wing_hall():
+    c = work('ww_hall', 'West Wing', 'lamp', 'A corridor'); c['medium'] = 'The corridor between the rooms.'
+    for x in (-51.5, -57.5, -63.5, -69.5): glight(c, (x, -.2, ZG + 3.3), 60, (1, .86, .68), .3)
+    return 0
+
+
+# ------------------------------------------------------------------ the East Wing: a building site
+def east_wing_site():
+    """Where the East Wing stood, the files' own building materials: pallets, cinder blocks, tarpaulins, ladders, generators."""
+    c = work('east_wing', 'Ballroom', 'pallet', 'Building materials'); N = {k: OBJ[k]['photos'] for k in ('pallet', 'cinder', 'tarp', 'ladder', 'generator')}; own = random.Random(35); n = 0
+    c['medium'] = f"{N['pallet']} pallets, {N['cinder']} cinder blocks, {N['tarp']} tarpaulins, {N['ladder']} ladders and {N['generator']} generators, on the site of the East Wing."
+    pl = source(c, 'pallet', O.pallet(MM)); f = files('pallet')
+    for i in range(N['pallet']): st, k = divmod(i, 12); field(c, pl, T((45.5 + (st % 8) * 1.45, 8.0 + (st // 8) * 1.25, ZG + k * .146)) @ RZ(own.uniform(-.04, .04)), 'pallet', 'pallet', f); n += 1
+    cb = source(c, 'cinder_block', O.cinder_block(MM)); f = files('cinder')
+    for i in range(N['cinder']): course, k = divmod(i, 31); field(c, cb, T((44.2 + k * .4 + (.2 if course % 2 else 0), -13.4, ZG + course * .19)), 'cinder', 'cinder block', f); n += 1
+    tp = [source(c, f'tarp_heap_{i}', O.tarp_heap(MM, i)) for i in range(5)]; f = files('tarp')
+    for i in range(N['tarp']): r_, k = divmod(i, 15); field(c, own.choice(tp), T((44.6 + k * 1.5 + own.uniform(-.1, .1), -11.6 + r_ * 1.16 + own.uniform(-.08, .08), ZG)) @ RZ(own.uniform(-.3, .3) + own.choice((0, math.pi / 2))), 'tarp', 'tarpaulin', f); n += 1
+    ld = source(c, 'ladder', O.ladder(MM)); f = files('ladder')
+    for i in range(N['ladder']): field(c, ld, T((67.43, -15.2 + i * .2, ZG)) @ RZ(-math.pi / 2) @ O.RX(math.radians(-13)) @ T((0, -.6, 0)), 'ladder', 'ladder', f); n += 1
+    try:
+        gen = import_model('portable_generator'); c.objects.link(gen); gen.hide_render = True; gen.hide_viewport = True; f = files('generator')
+        for i in range(N['generator']): field(c, gen, T((38.7, -15.0 + i * .52, ZG)) @ RZ(math.pi / 2), 'generator', 'generator', f); n += 1
+    except Exception as e: print('MODEL FAILED generator', e)
+    for x, y in ((43.45, -2.0), (52.45, -2.0), (61.45, -2.0), (52.45, 6.0)): spot(c, (x + .5, y + .5, ZG + 8.4), (x + 4, y - 3, ZG), 1500, 110, .8, (.85, .92, 1))
+    return n
+
+
 # ------------------------------------------------------------------ Family Theater: In Camera
 SCREENS = [dict(c=(31.075, 3.74), n=(0, -1), w=3.6, h=2.7, z=2.05), dict(c=(36.94, -.4), n=(-1, 0), w=3.6, h=2.7, z=2.05),
            dict(c=(31.075, -4.54), n=(0, 1), w=3.6, h=2.7, z=2.05), dict(c=(25.21, -2.95), n=(1, 0), w=2.8, h=2.1, z=1.95)]
@@ -574,13 +681,13 @@ def theater_in_camera():
     return n
 
 
-counts = dict(egress=center_hall_egress(), likenesses=center_hall_frames(), watching=map_room_watching(), exhibits=dip_room_exhibits(), spines=china_room_spines(), camera=theater_in_camera(), wardrobe=vermeil_wardrobe(), doctor=doctor_tableaux(), luggage=grand_stair_luggage(), hours=blue_room_hours(), beds=state_dining_beds(), library=family_dining_library(), octagon=green_room_octagon(), phones=cross_hall_phones(), boxes=entrance_boxes(), hung=east_room_hanging(), operatory=red_room_operatory())
+counts = dict(egress=center_hall_egress(), likenesses=center_hall_frames(), watching=map_room_watching(), exhibits=dip_room_exhibits(), spines=china_room_spines(), camera=theater_in_camera(), wardrobe=vermeil_wardrobe(), doctor=doctor_tableaux(), press=press_room_cameras(), verso=roosevelt_verso(), quorum=cabinet_chairs(), released=oval_office_pages(), hall=west_wing_hall(), site=east_wing_site(), luggage=grand_stair_luggage(), hours=blue_room_hours(), beds=state_dining_beds(), library=family_dining_library(), octagon=green_room_octagon(), phones=cross_hall_phones(), boxes=entrance_boxes(), hung=east_room_hanging(), operatory=red_room_operatory())
 print('PLACED', counts)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'state_floor_works.blend'))
 
 sc = bpy.context.scene; sc.cycles.samples = 96; sc.view_settings.exposure = .25
 VIEWS = dict(
-    hold_please=((-11.6, -2.2, .6), (9, -.1, .4), 20), release=((.9, 2.6, 1.6), (-3.2, 10.5, 2.9), 17), sitting=((14.6, -10.9, 1.6), (20.5, 3.0, 3.2), 15), sitting2=((23.6, 10.6, 1.5), (16.8, -2, 3.0), 15), operatory=((-9.0, -3.9, 1.6), (-8.95, -8.4, 1.25), 17), operatory2=((-6.0, -4.1, 1.6), (-10.2, -9.0, 1.2), 17), masks=((-9.4, -7.2, 1.6), (-5.5, -5.9, 2.1), 20), octagon=((9.3, -4.0, 1.6), (9.25, -8.6, 1.2), 17), beds=((-13.3, -2.0, 1.6), (-22, -9.5, .8), 15), hours=((0, -4.3, 1.6), (0, -10.5, .7), 15), luggage=((7.6, 11.4, 1.6), (11.6, 5.0, -1.0), 14), egress=((-23.5, -.4, -3.3), (10, -.4, -3.0), 16), watching=((-6.3, -4.4, -3.3), (-11.5, -9.5, -3.4), 15), exhibits=((0, -4.4, -3.3), (0, -11, -4.2), 15), spines=((9.0, -4.4, -3.3), (9.0, -12, -3.6), 16), camera=((26.0, .6, -3.3), (36.9, -1.2, -3.0), 14), wardrobe=((18.75, -4.2, -3.3), (18.9, -12, -3.9), 14), likenesses=((14.0, -.6, -3.3), (30, 2.2, -3.2), 16), appointment=((-19.3, -5.0, -3.3), (-23.2, -8.6, -4.1), 15), closet=((-18.6, -7.0, -3.3), (-15.2, -11.0, -4.2), 15), library=((-17.2, 4.2, 1.6), (-21.2, 8.6, 1.2), 16), octagon2=((6.6, -5.6, 1.6), (10.2, -9.2, 1.2), 18),
+    hold_please=((-11.6, -2.2, .6), (9, -.1, .4), 20), release=((.9, 2.6, 1.6), (-3.2, 10.5, 2.9), 17), sitting=((14.6, -10.9, 1.6), (20.5, 3.0, 3.2), 15), sitting2=((23.6, 10.6, 1.5), (16.8, -2, 3.0), 15), operatory=((-9.0, -3.9, 1.6), (-8.95, -8.4, 1.25), 17), operatory2=((-6.0, -4.1, 1.6), (-10.2, -9.0, 1.2), 17), masks=((-9.4, -7.2, 1.6), (-5.5, -5.9, 2.1), 20), octagon=((9.3, -4.0, 1.6), (9.25, -8.6, 1.2), 17), beds=((-13.3, -2.0, 1.6), (-22, -9.5, .8), 15), hours=((0, -4.3, 1.6), (0, -10.5, .7), 15), luggage=((7.6, 11.4, 1.6), (11.6, 5.0, -1.0), 14), egress=((-23.5, -.4, -3.3), (10, -.4, -3.0), 16), watching=((-6.3, -4.4, -3.3), (-11.5, -9.5, -3.4), 15), exhibits=((0, -4.4, -3.3), (0, -11, -4.2), 15), spines=((9.0, -4.4, -3.3), (9.0, -12, -3.6), 16), camera=((26.0, .6, -3.3), (36.9, -1.2, -3.0), 14), wardrobe=((18.75, -4.2, -3.3), (18.9, -12, -3.9), 14), likenesses=((14.0, -.6, -3.3), (30, 2.2, -3.2), 16), press=((-26.3, 2.6, -3.3), (-46, -2.5, -3.9), 15), verso=((-57.5, 2.0, -3.3), (-58.5, 9, -4.0), 14), quorum=((-55.0, -2.4, -3.3), (-55.5, -9, -4.2), 14), released=((-66.8, -2.6, -3.3), (-66.8, -9, -4.7), 14), site=((38.3, 2.85, -3.3), (58, -4, -2.0), 14), appointment=((-19.3, -5.0, -3.3), (-23.2, -8.6, -4.1), 15), closet=((-18.6, -7.0, -3.3), (-15.2, -11.0, -4.2), 15), library=((-17.2, 4.2, 1.6), (-21.2, 8.6, 1.2), 16), octagon2=((6.6, -5.6, 1.6), (10.2, -9.2, 1.2), 18),
 )
 if '--draft' in argv: sc.cycles.samples = 20; sc.render.resolution_x, sc.render.resolution_y = 640, 400
 if '--render' in argv:

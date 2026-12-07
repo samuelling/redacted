@@ -128,3 +128,36 @@ panelled linings, glazing bars, curtains and swagged pelmets.
 The Entrance Hall's diagonal checkerboard floor, the veined marble of the halls and the
 boiserie and chimneypieces of the state rooms follow 3D Warehouse models of those rooms,
 used for reference only. None of their geometry is published here.
+
+## The rebuild (`v2/`)
+
+A second version is being built at `/v2/` and will replace the first when it is complete. It treats the house as a
+gallery at night and the files as the collection: each work is either a **census** (one object for every photograph in
+the release that shows one), a **tableau** (a photographed room rebuilt piece by piece from the written descriptions of
+the search photographs), or a **planting** (the island's nursery invoice set out line by line).
+
+| Where | Work | What |
+|---|---|---|
+| Entrance Hall | The Release | banker's boxes in columns to the ceiling |
+| Cross Hall | Hold, Please | telephones off the hook |
+| East Room | Sitting Room, Interrupted | sitting-room furniture hung round one bulb |
+| Red Room | Operatory | the dental chair and the masks |
+| Green Room | The Octagon | the stone room, trunk table, horn chairs, the frame found covered |
+| Blue Room | Hours | massage tables round the oval, blue towels, the sundial |
+| State Dining Room | Guest Rooms | white four-poster beds, wall to wall |
+| Family Dining Room | The Library | shelves, white sofa, the tiger |
+| Grand Staircase | Departures | suitcases, stacked |
+| North Lawn | Plants Available for Shipment | the nursery invoice (EFTA01734105), planted |
+| North Lawn | Motor Pool, Dry Dock, Flight Line, Plant, Rotorcraft | trucks, boats, jets, loaders, helicopters in ranks |
+
+How it is made:
+
+- `v2/blender/kit.py` is the architecture kit (profiles, sweeps, orders); `house.py` builds the State Floor;
+  `objects.py` models the things; `install.py` places the works; `grounds.py` builds the north front and the lawn.
+- `export.py` bakes the light in Cycles (lightmaps for walls, floors and ceilings; vertex light for mouldings and
+  one-off pieces) and writes GLB and JSON to `v2/data/`. `v2/index.html` is the runtime.
+- Every placed object carries the DOJ file number of a photograph or document it stands for; clicking it opens that
+  file at justice.gov, which asks the visitor's age itself.
+- Masks, hangings and frames that depict people are generic or shown covered. No likeness of anyone is modelled.
+- Models not made for this piece are credited on the opening screen and listed in `v2/blender/ranks.json`
+  (Objaverse, CC BY 4.0) or come from Poly Haven (CC0).

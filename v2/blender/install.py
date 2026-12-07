@@ -372,7 +372,8 @@ def center_hall_egress():
     sign = source(c, 'exit_sign', O.exit_sign(MM)); ext = source(c, 'fire_extinguisher', O.fire_extinguisher(MM)); f, fe = files('sign'), files('extinguisher'); rows = math.ceil(ns / 5); n = 0
     for i in range(ns):
         r_, j = divmod(i, 5); x = -24.1 + r_ * 48.2 / (rows - 1); field(c, sign, T((x + own.uniform(-.05, .05), -.4 + (j - 2) * 1.02 + own.uniform(-.1, .1), ZG + 3.1 + own.uniform(0, .5))) @ RZ(math.pi / 2), 'sign', 'EXIT sign', f); n += 1
-    for i in range(ne): field(c, ext, T((-24.2 + i * 48.4 / (ne - 1), 2.16, ZG)) @ RZ(math.pi + own.uniform(-.2, .2)), 'extinguisher', 'fire extinguisher', fe); n += 1
+    span = 48.4 - 2.2; pos = lambda u: -24.2 + u if u < 34.8 else -24.2 + u + 2.2                 # the rank breaks at the foot of the stair (x = 10.6 to 12.8)
+    for i in range(ne): field(c, ext, T((pos(i * span / (ne - 1)), 2.16, ZG)) @ RZ(math.pi + own.uniform(-.2, .2)), 'extinguisher', 'fire extinguisher', fe); n += 1
     for i in range(13): glight(c, (-24 + i * 4, -.4, ZG + 2.7), 16, (1, .1, .06), .5)
     return n
 

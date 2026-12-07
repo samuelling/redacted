@@ -214,7 +214,7 @@ for (const L of plan.lights.concat(grounds.lights, ground.lights)) {
 // The works: one InstancedMesh per material of each kind of object; every instance remembers its DOJ file.
 const clean = (s) => s.replace(/\s/g, '_').replace(/[\[\]\.:\/]/g, '');
 const kinds = new Map(); [...worksGltf.scene.children, ...groundsGltf.scene.children, ...groundWorksGltf.scene.children].forEach((c) => kinds.set(c.name, c));
-for (const g of [worksGltf, groundWorksGltf]) g.scene.traverse((o) => { if (o.isMesh && o.material.name === 'exit_red') o.material.emissiveIntensity = 1.5; });   // keep the signs red: brighter, and the tone curve bleaches them
+for (const g of [worksGltf, groundWorksGltf]) g.scene.traverse((o) => { if (o.isMesh && o.material.name === 'exit_red') o.material.emissiveIntensity = .9; });   // keep the signs red: any brighter and the tone curve bleaches them
 const pickables = [], solids = [], trunks = [], M4 = new THREE.Matrix4(), workPts = {};
 const works = Object.fromEntries(plan.works.map((w) => [w.id, w]));
 for (const [name, list] of Object.entries(plan.placed)) {
@@ -258,7 +258,7 @@ const tryStand = (x, y, px, py) => {          // returns the room the visitor wo
   for (const d of doors) {
     if (d.a !== cur && d.b !== cur || !inZone(d, x, y)) continue;
     if (ramp && (plan.rooms[d.a === cur ? d.b : d.a].z || 0) < 0 && !(x > ramp.x0 && y < ramp.y_bot)) continue;   // the lower door is reached only from the foot of the stair
-    const other = d.a === cur ? d.b : d.a; if (!clearOfThings(x, y, cur)) return null;
+    const other = d.a === cur ? d.b : d.a; if (!clearOfThings(x, y, cur) || !clearOfThings(x, y, other)) return null;
     return inPoly(plan.rooms[other].outline, x, y) && !inPoly(r.outline, x, y) ? other : inPoly(plan.rooms[other].outline, x, y) && other === 'grand_stair' ? other : cur;
   }
   if (!inPoly(r.outline, x, y) || edgeDist(r.outline, x, y) < R) return null;
@@ -336,7 +336,7 @@ function updateLabels() {
 // Four projectors throw photographs from the release onto the four walls. They are off until the visitor turns them on.
 // Every photograph shown was looked at before it was put here and has no one in it. A black slide stands for a
 // photograph described as showing a person; it carries the file number and nothing else.
-const TH = { work: plan.works.find((w) => w.screens), on: false, level: .3, screens: [], data: null, period: 7 };
+const TH = { work: plan.works.find((w) => w.screens), on: false, level: .3, screens: [], data: null, period: +(Q.get('period') || 7) };
 if (TH.work) {
   fetch(DATA + 'photos.json').then((r) => r.json()).then((d) => {
     TH.data = d; TH.work.note = `${d.shown.length} photographs from Data Set 1, each looked at first: no one is in them. The black slides stand for photographs described as showing a person.`;

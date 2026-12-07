@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>REDACTED relay</title><body>relay
+<script>
+fetch('data/screen_pass.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
+  (window.opener || window.parent).postMessage({ redacted: d }, 'https://www.justice.gov'); document.body.textContent = 'sent ' + d.files.length;
+}).catch((e) => { document.body.textContent = 'failed ' + e; });
+</script>

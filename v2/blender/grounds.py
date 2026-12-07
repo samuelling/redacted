@@ -28,6 +28,7 @@ T = Matrix.Translation; RZ = O.RZ; RX = O.RX; rnd = random.Random(11)
 sc = bpy.context.scene; coll = bpy.data.collections.new('grounds'); sc.collection.children.link(coll)
 YF, XH, HT = 13.0, 25.6, 13.2     # the north face's plane, the half-width of the house, the height to the cornice
 MAT = dict(
+    jet_white=K.material('jet_white', (.82, .83, .84), .3),
     stone=K.material('wh_white', (.86, .85, .80), .6), glass=K.material('lit_glass', (.9, .7, .4), .3, emit=(1.0, .72, .38), emit_strength=2.2), dark=K.material('ext_dark', (.02, .02, .025), .5),
     grass=K.material('lawn', tex='leafy_grass', tex_scale=3.0, rough=.9, tint=(.4, .62, .36)), drive=K.material('drive', tex='asphalt_02', tex_scale=3.0, rough=.85), water=K.material('water', (.02, .05, .07), .05),
     bark=K.material('trunk_bark', tex='bark_brown_02', tex_scale=.8, rough=.9), palm_trunk=K.material('palm_trunk', (.32, .27, .2), .85),
@@ -89,7 +90,7 @@ K.Geo().merge(K.lathe(K.Profile().to(.22, 0).up(.5).to(.1, .62).to(0, .62), 8), 
 K.Geo().box(-.012, .012, 16.188, 16.212, PH - 1.3, PH).obj('lantern_chain', MAT['dark'], coll=coll, smooth=0)
 
 # ------------------------------------------------------------------ lawn, drive, fountain
-LAWN = (-150.0, 150.0, YF, 140.0); CX, CY, RXD, RYD = 0.0, 57.0, 39.0, 34.5
+LAWN = (-160.0, 160.0, YF, 452.0); CX, CY, RXD, RYD = 0.0, 57.0, 39.0, 34.5
 K.Geo().quad((LAWN[0], LAWN[2], -.03), (LAWN[1], LAWN[2], -.03), (LAWN[1], LAWN[3], -.03), (LAWN[0], LAWN[3], -.03)).obj('lawn', MAT['grass'], coll=coll, smooth=0)
 drv = K.Geo(); n = 96
 for i in range(n):
@@ -222,9 +223,10 @@ for bot, common, qty, form in INVOICE:
 for x, y in ((-30, 40), (30, 40), (-30, 72), (30, 72)): light('grove', (x, y, 12), (x, y, 0), 6000, (.8, .9, 1.0), 110, 1.0)
 
 # ------------------------------------------------------------------ the giant things, in ranks
-def import_glb(path, name, length, yaw=0.0):
+def import_glb(path, name, length, yaw=0.0, tris=None, mat=None):
     """A downloaded model, joined, turned so its length lies along y, scaled to its real length, standing on z = 0."""
-    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(path)); new = list(set(bpy.data.objects) - before); ms = [o for o in new if o.type == 'MESH']; names = [o.name for o in new]
+    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(path)); new = list(set(bpy.data.objects) - before); names = [o.name for o in new]
+    ms = [o for o in new if o.type == 'MESH' and len(o.data.polygons) > 2]        # a two-face mesh is a backdrop card, not part of the thing
     for o in bpy.context.selected_objects: o.select_set(False)
     for o in ms: o.select_set(True)
     bpy.context.view_layer.objects.active = ms[0]; bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.join(); ob = bpy.context.view_layer.objects.active
@@ -235,25 +237,32 @@ def import_glb(path, name, length, yaw=0.0):
     lo = Vector(map(min, zip(*[v.co for v in ob.data.vertices]))); hi = Vector(map(max, zip(*[v.co for v in ob.data.vertices])))
     if hi.x - lo.x > hi.y - lo.y: ob.rotation_euler.z = math.pi / 2; bpy.ops.object.transform_apply(rotation=True); lo = Vector(map(min, zip(*[v.co for v in ob.data.vertices]))); hi = Vector(map(max, zip(*[v.co for v in ob.data.vertices])))
     s = length / (hi.y - lo.y); c = (lo + hi) / 2; ob.data.transform(Matrix.Diagonal((s, s, s, 1)) @ T((-c.x, -c.y, -lo.z)))
+    n0 = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    if tris and n0 > tris * 1.15:                      # thinned for the ranks: these are seen by the hundred
+        m = ob.modifiers.new('thin', 'DECIMATE'); m.ratio = tris / n0; bpy.ops.object.modifier_apply(modifier='thin')
+    if mat: ob.data.materials.clear(); ob.data.materials.append(mat)
     for cc in list(ob.users_collection): cc.objects.unlink(ob)
     coll.objects.link(ob); return ob
 
 
-def rank(key, title, medium, model, length, origin, cols, dx, dy, n=None, yaw=0.0, label=None, face=0.0):
+def rank(key, title, medium, model, length, origin, cols, dx, dy, n=None, yaw=0.0, label=None, face=0.0, tris=None, mat=None, stagger=0.0):
     """One object per photograph that shows one, parked in rows on the grass."""
     files = MANIFEST[key]['files'] or [['', '']]; n = n or MANIFEST[key]['photos']; wid = f'work_grounds_{key}'
     works.append(dict(id=wid, room='grounds', title=title, medium=medium, object=MANIFEST[key]['label'], photographs=MANIFEST[key]['photos'], files=''))
-    kind(key, ob=import_glb(model, key, length, yaw))
+    kind(key, ob=import_glb(model, key, length, yaw, tris, MAT.get(mat) if mat else None))
     for i in range(n):
-        r_, c_ = divmod(i, cols); x = origin[0] + (c_ - (cols - 1) / 2) * dx; y = origin[1] + r_ * dy; f = files[i % len(files)]
+        r_, c_ = divmod(i, cols); x = origin[0] + (c_ - (cols - 1) / 2) * dx; y = origin[1] + r_ * dy + (c_ % 2) * stagger; f = files[i % len(files)]
         put(key, T((x + rnd.uniform(-.05, .05), y + rnd.uniform(-.05, .05), 0)) @ RZ(face + rnd.uniform(-.02, .02)), wid, f[0], f[1], label or MANIFEST[key]['label'].lower(), rad=min(dx, length) * .42)
-    light('rank', (origin[0], origin[1] + (n // cols) * dy / 2, 16), (origin[0], origin[1] + (n // cols) * dy / 2, 0), 16000, (1, .96, .9), 120, 1.0)
+    W, D = cols * dx, math.ceil(n / cols) * dy; nx, ny = max(1, round(W / 55)), max(1, round(D / 55))     # floodlights on a grid over the field
+    for i in range(nx):
+        for j in range(ny):
+            p = (origin[0] - W / 2 + (i + .5) * W / nx, origin[1] - dy / 2 + (j + .5) * D / ny); light('rank', (p[0], p[1], 18), (p[0], p[1], 0), 22000, (1, .96, .9), 125, 1.0)
 
 
 G = Path('/mnt/user-data/uploads/MEGA/EpsteinFiles/_models/objaverse/glb')
 RANKS = json.load(open(Path(__file__).parent / 'ranks.json')) if (Path(__file__).parent / 'ranks.json').exists() else []
 for r in RANKS:
-    if (G / r['file']).exists(): rank(r['key'], r['title'], r['medium'], G / r['file'], r['length'], r['origin'], r['cols'], r['dx'], r['dy'], r.get('n'), math.radians(r.get('yaw', 0)), r.get('label'), math.radians(r.get('face', 0)))
+    if (G / r['file']).exists(): rank(r['key'], r['title'], r['medium'], G / r['file'], r['length'], r['origin'], r['cols'], r['dx'], r['dy'], r.get('n'), math.radians(r.get('yaw', 0)), r.get('label'), math.radians(r.get('face', 0)), r.get('tris'), r.get('mat'), r.get('stagger', 0))
     else: print('MISSING MODEL', r['file'])
 
 # ------------------------------------------------------------------ write
@@ -262,7 +271,7 @@ sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.use_denoising = T
 OUT.mkdir(parents=True, exist_ok=True); WEB.mkdir(parents=True, exist_ok=True); bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'grounds.blend'))
 inst = [o for o in coll.objects if o.name.startswith('i_')]
 for o in inst: o.hide_render = False
-VIEWS = dict(front=((0, 74, 1.7), (0, 13, 7), 24), drive=((-30, 40, 1.7), (6, 14, 6), 22), ranks=((40, 30, 1.7), (30, 60, 2), 20), air=((0, 120, 45), (0, 40, 0), 28))
+VIEWS = dict(front=((0, 74, 1.7), (0, 13, 7), 24), drive=((-30, 40, 1.7), (6, 14, 6), 22), ranks=((40, 30, 1.7), (30, 60, 2), 20), air=((0, 120, 45), (0, 40, 0), 28), north=((0, -30, 95), (0, 170, 0), 18))
 if '--render' in argv:
     if '--draft' in argv: sc.cycles.samples = 16; sc.render.resolution_x, sc.render.resolution_y = 800, 500
     for name in [a for a in argv[argv.index('--render') + 1:] if a in VIEWS]:

@@ -146,18 +146,31 @@ the search photographs), or a **planting** (the island's nursery invoice set out
 | Blue Room | Hours | massage tables round the oval, blue towels, the sundial |
 | State Dining Room | Guest Rooms | white four-poster beds, wall to wall |
 | Family Dining Room | The Library | shelves, white sofa, the tiger |
-| Grand Staircase | Departures | suitcases, stacked |
+| Grand Staircase | Departures | suitcases, stacked, and down the stair |
+| Ground Floor Corridor | Egress | EXIT signs, the only light, and fire extinguishers |
+| Ground Floor Corridor | Likenesses | framed photographs along both walls, every picture blacked out |
+| Map Room | Watching | television sets tuned to nothing, servers, cameras, one chair |
+| Diplomatic Reception Room | Exhibits | passports, hard drives, discs, binders, shredders, safes |
+| China Room | Spines In | books shelved with their spines to the wall |
+| Vermeil Room | Wardrobe | garments on hangers, on double rails; nobody is in them |
+| Doctor's Office | Appointment, Closet | the massage room and the closet of treatment machines, as photographed |
+| Family Theater | In Camera | projectors; four throw photographs from the release on the walls |
 | North Lawn | Plants Available for Shipment | the nursery invoice (EFTA01734105), planted |
 | North Lawn | Motor Pool, Dry Dock, Flight Line, Plant, Rotorcraft | trucks, boats, jets, loaders, helicopters in ranks |
 
 How it is made:
 
-- `v2/blender/kit.py` is the architecture kit (profiles, sweeps, orders); `house.py` builds the State Floor;
+- `v2/blender/kit.py` is the architecture kit (profiles, sweeps, orders); `house.py` builds the State Floor and the Ground Floor;
   `objects.py` models the things; `install.py` places the works; `grounds.py` builds the north front and the lawn.
 - `export.py` bakes the light in Cycles (lightmaps for walls, floors and ceilings; vertex light for mouldings and
   one-off pieces) and writes GLB and JSON to `v2/data/`. `v2/index.html` is the runtime.
 - Every placed object carries the DOJ file number of a photograph or document it stands for; clicking it opens that
   file at justice.gov, which asks the visitor's age itself.
 - Masks, hangings and frames that depict people are generic or shown covered. No likeness of anyone is modelled.
+- The Family Theater is the one place photographs from the release are shown. The projectors are off until the visitor
+  turns them on. Every photograph in `v2/data/photos/` was looked at before it was put there and shows no one; the
+  black slides are photographs whose descriptions mention a person, and carry only a file number (`photos.json`).
+- The runtime measures frame time against the display's refresh and moves the pixel ratio between half and the
+  screen's full density, so the same page runs on a phone and on a workstation (`?q=1.5` fixes it).
 - Models not made for this piece are credited on the opening screen and listed in `v2/blender/ranks.json`
   (Objaverse, CC BY 4.0) or come from Poly Haven (CC0).

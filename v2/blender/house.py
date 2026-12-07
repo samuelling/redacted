@@ -34,6 +34,7 @@ M = dict(
     mahogany=K.material('mahogany', (.16, .05, .03), .22),
     green=K.material('silk_green', tex='quatrefoil_jacquard_fabric', tex_scale=.9, tint=(.25, .52, .33), rough=.5),
     red=K.material('silk_red', tex='quatrefoil_jacquard_fabric', tex_scale=.9, tint=(.62, .08, .09), rough=.5),
+    brown=K.material('silk_brown', tex='quatrefoil_jacquard_fabric', tex_scale=.9, tint=(.2, .125, .085), rough=.55),
     blue=K.material('paint_blue', (.75, .76, .72), .5),
     carpet=K.material('red_carpet', tex='poly_wool_herringbone', tex_scale=.5, tint=(.55, .04, .05), rough=.6),
     glass=K.material('night_glass', (.01, .012, .02), .03, 0, emit=(.02, .035, .07), emit_strength=1.0),
@@ -203,6 +204,39 @@ for key, r in ROOMS.items():
     build_room(key, r)
 colonnade()
 
+# ------------------------------------------------------------------ the Ground Floor, one storey down
+ZG = -4.9
+GROUND = dict(
+    center_hall=dict(name='Ground Floor Corridor', o=R(-X1, -3.15, X1, 2.35), h=3.9, wall='white', floor='marble', cornice=.3, curtain='red', lights=[]),
+    dip_room=dict(name='Diplomatic Reception Room', o=K.Outline.oval(0, -9.7, 4.6, 6.1, 72), h=3.9, wall='paint', floor='parquet', cornice=.3, curtain='gold_silk', lights=[]),
+    map_room=dict(name='Map Room', o=R(-12.4, -Y1, -5.5, -3.6), h=3.9, wall='paint', floor='parquet', cornice=.3, curtain='red', lights=[]),
+    china_room=dict(name='China Room', o=R(5.5, -Y1, 12.4, -3.6), h=3.9, wall='red', floor='parquet', cornice=.3, curtain='red', lights=[]),
+    vermeil=dict(name='Vermeil Room', o=R(12.85, -Y1, X1, -3.6), h=3.9, wall='paint', floor='parquet', cornice=.3, curtain='gold_silk', lights=[]),
+    doctor=dict(name="Doctor's Office", o=R(-X1, -Y1, -12.85, -3.6), h=3.9, wall='brown', floor='parquet', cornice=.3, curtain='red', lights=[]),
+    theater=dict(name='Family Theater', o=R(X1 + .45, -4.6, X1 + 12.3, 3.8), h=3.9, wall='red', floor='parquet', cornice=.3, curtain='red', lights=[]),
+)
+GDOORS = [('center_hall', 'dip_room', 0, -3.37, 1.6, 2.7), ('center_hall', 'map_room', -9.0, -3.37, 1.3, 2.6), ('center_hall', 'china_room', 9.0, -3.37, 1.3, 2.6),
+          ('center_hall', 'theater', X1 + .22, -.4, 1.6, 2.7), ('center_hall', 'vermeil', 18.75, -3.37, 1.3, 2.6), ('center_hall', 'doctor', -18.75, -3.37, 1.3, 2.6), ('center_hall', 'grand_stair', 11.7, 2.57, 1.4, 2.6)]
+WELL = dict(x0=10.4, x1=13.05, y_bot=4.0, y_top=10.6, y0=2.8)          # the stair well in the Grand Staircase hall
+keep = DOORS, WINDOWS; DOORS, WINDOWS = GDOORS, []
+for key, r in GROUND.items():
+    build_room(key, r)
+    for ob in r['coll'].objects: ob.location.z += ZG
+DOORS, WINDOWS = keep
+# the stair: the hall's floor opens along its east side and a single flight goes down to the corridor
+gs = bpy.data.collections['grand_stair']; bpy.data.objects.remove(bpy.data.objects['grand_stair_floor'], do_unlink=True)
+fl = K.Geo().quad((7.15, 2.8, 0), (WELL['x0'], 2.8, 0), (WELL['x0'], Y1, 0), (7.15, Y1, 0)).quad((WELL['x0'], WELL['y_top'], 0), (WELL['x1'], WELL['y_top'], 0), (WELL['x1'], Y1, 0), (WELL['x0'], Y1, 0))
+fl.obj('grand_stair_floor', M['marble'], coll=gs, smooth=0)
+wo = R(WELL['x0'], WELL['y0'], WELL['x1'], WELL['y_top'])
+K.wall_geo(wo, -ZG, [(wo.project(11.7, WELL['y0']), 1.4, 0, 2.6)], z0=ZG).obj('grand_stair_well_walls', M['stone'], coll=gs, uv_scale=1)
+K.flat_geo(wo, ZG).obj('grand_stair_well_floor', M['marble'], coll=gs, smooth=0)
+steps = K.Geo(); NS = 27; run = (WELL['y_top'] - WELL['y_bot']) / NS; rise = -ZG / NS
+for i in range(NS): steps.box(WELL['x0'], WELL['x1'], WELL['y_top'] - (i + 1) * run, WELL['y_top'] - i * run, ZG, -(i + 1) * rise)
+steps.obj('grand_stair_steps', M['stone'], coll=gs, smooth=0)
+rail = K.Geo(); rail.box(WELL['x0'] - .04, WELL['x0'] + .04, WELL['y0'], WELL['y_top'], .9, .97)
+for i in range(int((WELL['y_top'] - WELL['y0']) / .22) + 1): rail.box(WELL['x0'] - .02, WELL['x0'] + .02, WELL['y0'] + i * .22 - .02, WELL['y0'] + i * .22 + .02, 0, .9)
+rail.obj('grand_stair_rail', M['white'], coll=gs, smooth=0)
+
 sc = bpy.context.scene
 sc.world = bpy.data.worlds.new('night'); sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.004, .006, .012, 1)
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 64; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6
@@ -211,8 +245,11 @@ sc.render.resolution_x, sc.render.resolution_y = 1120, 700
 OUT.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'state_floor.blend'))
 import json
-json.dump(dict(rooms={k: dict(name=r['name'], h=r['h'], outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in ROOMS.items()},
-               doors=[dict(a=a, b=b, x=x, y=y, w=w, h=h) for a, b, x, y, w, h in DOORS], wall=WALL_IN,
+rooms_out = {k: dict(name=r['name'], h=r['h'], outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in ROOMS.items()}
+rooms_out.update({k: dict(name=r['name'], h=r['h'], z=ZG, outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in GROUND.items()})
+rooms_out['grand_stair']['ramp'] = dict(WELL, z=ZG)
+json.dump(dict(rooms=rooms_out,
+               doors=[dict(a=a, b=b, x=x, y=y, w=w, h=h) for a, b, x, y, w, h in DOORS + GDOORS], wall=WALL_IN,
                columns=[[x, 2.35, .36] for x in (-5.6, -4.5, -1.6, 1.6, 4.5, 5.6)]), open(OUT / 'plan.json', 'w'))
 tris = sum(len(p.vertices) - 2 for ob in bpy.data.objects if ob.type == 'MESH' for p in ob.data.polygons)
 print('BUILT', len(bpy.data.objects), 'objects', tris, 'triangles')

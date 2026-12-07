@@ -49,13 +49,15 @@
   #info a { color: var(--card-ink); font-weight: 600; }
   #info button { position: absolute; top: .35rem; right: .45rem; border: 0; background: none; font: 400 1.1rem var(--mono); color: var(--muted); cursor: pointer; padding: .2rem .4rem; }
   #room { position: fixed; z-index: 9; left: 50%; top: max(14px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); font: 600 .62rem var(--mono); letter-spacing: .22em; text-transform: uppercase; color: #cfc6b2; text-shadow: 0 1px 6px #000; transition: opacity .6s; white-space: nowrap; }
+  #proj { left: 50%; top: max(44px, calc(env(safe-area-inset-top, 0px) + 30px)); transform: translateX(-50%); width: min(22rem, calc(100vw - 32px)); padding: .9rem 1rem 1rem; display: grid; gap: .55rem; }
+  #proj p { margin: 0; } #proj .btn { background: var(--card-ink); color: var(--card); font-size: .68rem; padding: .8rem .9rem; justify-self: stretch; } #proj .btn:hover { background: #000; }
   #cross { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: rgba(244, 241, 232, .75); z-index: 8; pointer-events: none; }
   #hint { position: fixed; z-index: 9; left: 50%; bottom: max(18px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); font-size: .66rem; color: #cfc6b2; text-shadow: 0 1px 6px #000; text-align: center; max-width: 90vw; transition: opacity .8s; pointer-events: none; }
   @media (max-width: 720px) { #hint { bottom: auto; top: 44px; } }
 </style>
 </head>
 <body>
-<canvas id="gl" aria-label="The State Floor of the White House at night, its rooms filled with installations of objects from the DOJ's Epstein files"></canvas>
+<canvas id="gl" aria-label="The White House at night, its rooms and lawn filled with installations of objects from the DOJ's Epstein files"></canvas>
 
 <div id="gate" class="screen" role="dialog" aria-labelledby="gate-title">
   <form class="inner" id="gate-form" novalidate>
@@ -75,10 +77,10 @@
   <div class="inner">
     <h1 id="intro-title">RE<span class="bar">DAC</span>TED</h1>
     <p>The Department of Justice released the Epstein files with the people blacked out. What is left is the ground they stood on: telephones, banker's boxes, sofas, towels, a dental chair.</p>
-    <p>Here that ground is installed in the State Floor of the White House and set out on its North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov.</p>
+    <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov.</p>
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse looks · <kbd>Shift</kbd> faster · click an object for its source · <kbd>Esc</kbd> frees the pointer. On a phone: drag the left half to walk, the right half to look, tap an object.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
-    <p class="small">Work in progress: the State Floor and the North Lawn are built; the Ground Floor is next. <a href="../site/">The earlier version</a> is still up.</p>
+    <p class="small">Work in progress: the State Floor, the North Lawn and part of the Ground Floor (down the stair, past the luggage) are built. <a href="../site/">The earlier version</a> is still up.</p>
     <p class="small">Models, all CC BY 4.0 via Objaverse: "Tiger" by daniel.jibi, "Jet Ranger" by rtulloch, "Dirty Old Truck" by Jace B., "boat" by Damco, "JCB 409 Loader" by EmilyESwan, "Airplane" by Yo Boy. Furniture and textures from Poly Haven, CC0. Everything else is modelled for this piece.</p>
   </div>
 </div>
@@ -87,6 +89,7 @@
 <div id="cross" hidden></div>
 <aside id="work" class="label off" aria-live="polite"><p class="eyebrow" id="work-room"></p><h2 id="work-title"></h2><p id="work-medium"></p><p id="work-count"></p></aside>
 <aside id="info" class="label" hidden><button id="info-x" aria-label="Close">×</button><p class="eyebrow" id="info-kind"></p><h2 id="info-file"></h2><p id="info-text"></p><p><a id="info-link" target="_blank" rel="noopener">Open the file at justice.gov ↗</a></p><p class="eyebrow" style="margin-top:.6rem">The DOJ asks your age before it shows a file.</p></aside>
+<aside id="proj" class="label" hidden><p class="eyebrow">Family Theater</p><h2>The projectors are off</h2><p>They show photographs the FBI took in the searches: rooms and things with no one in them, as the Department of Justice released them. Where a photograph is described as showing a person, the slide is black.</p><button class="btn" id="proj-on">I am 18 or over · turn them on</button><p class="eyebrow" id="proj-key">or press E</p></aside>
 <div id="hint" style="opacity:0"></div>
 
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
@@ -122,7 +125,13 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 // ------------------------------------------------------------------ renderer
 const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2));
+// Resolution follows the machine. A software renderer starts at half resolution, anything else at 1x; after that the
+// measured frame time, set against the display's own refresh interval, moves the pixel ratio between half and the
+// screen's full density (see frame()). ?q=1.5 fixes it.
+const gpu = (() => { try { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; } catch (_) { return ''; } })();
+const DPR_MAX = Math.min(devicePixelRatio, coarse ? 1.5 : 2), DPR_MIN = Math.min(.5, DPR_MAX), fixedQ = Q.get('q');
+let dpr = fixedQ ? Math.max(.3, Math.min(2, +fixedQ)) : /swiftshader|llvmpipe|software|basic render/i.test(gpu) ? DPR_MIN : Math.min(1, DPR_MAX), dprCeil = DPR_MAX;
+renderer.setPixelRatio(dpr);
 renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = +(Q.get('exp') || 1.25);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x010204);
 const camera = new THREE.PerspectiveCamera(68, 1, .06, 980);
@@ -134,18 +143,25 @@ addEventListener('resize', resize); resize();
 const DATA = 'data/';
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const status = (t) => { $('begin').textContent = t; };
-const [plan, grounds, groundsGltf, floorGltf, worksGltf] = await Promise.all([
+const EMPTY = { rooms: {}, works: [], placed: {}, lights: [] };
+const [plan, grounds, ground, groundsGltf, floorGltf, worksGltf, groundGltf, groundWorksGltf] = await Promise.all([
   fetch(DATA + 'floor.json').then((r) => r.json()),
   fetch(DATA + 'grounds.json').then((r) => r.json()),
+  fetch(DATA + 'ground.json').then((r) => r.ok ? r.json() : EMPTY).catch(() => EMPTY),          // the Ground Floor is optional: the house stands without it
   loader.loadAsync(DATA + 'grounds.glb'),
   loader.loadAsync(DATA + 'floor.glb', (e) => e.total && status(`Loading the house ${Math.round(100 * e.loaded / e.total)}%`)),
   loader.loadAsync(DATA + 'works.glb'),
+  loader.loadAsync(DATA + 'ground.glb').catch(() => ({ scene: new THREE.Group() })),
+  loader.loadAsync(DATA + 'ground_works.glb').catch(() => ({ scene: new THREE.Group() })),
 ]);
 
 // The North Lawn joins the plan as one more room, reached through the north door.
-plan.rooms.grounds = grounds.room; plan.works.push(...grounds.works); Object.assign(plan.placed, grounds.placed); plan.columns.push(...grounds.columns);
+plan.columns = plan.columns.map((c) => [...c, 'halls']).concat(grounds.columns.map((c) => [...c, 'grounds']));
+plan.rooms.grounds = grounds.room; plan.works.push(...grounds.works); Object.assign(plan.placed, grounds.placed);
+// The Ground Floor, one storey down, reached by the stair in the Grand Staircase hall.
+Object.assign(plan.rooms, ground.rooms); plan.works.push(...ground.works); Object.assign(plan.placed, ground.placed);
 plan.doors = plan.doors.filter((d) => d.b).concat([grounds.door]);
-const outdoor = new THREE.Group(), outdoorLights = new THREE.Group(), indoorLights = new THREE.Group(); scene.add(outdoor, outdoorLights, indoorLights);
+const outdoor = new THREE.Group(), outdoorLights = new THREE.Group(), indoorLights = new THREE.Group(), groundLights = new THREE.Group(); scene.add(outdoor, outdoorLights, indoorLights, groundLights);
 [...groundsGltf.scene.children].filter((c) => !c.name.startsWith('kind_')).forEach((c) => outdoor.add(c));
 outdoorLights.add(new THREE.HemisphereLight(0x5a6c9a, 0x0a0d08, .5));
 { const far = new THREE.Mesh(new THREE.CircleGeometry(1500, 48), new THREE.MeshStandardMaterial({ color: 0x0b1408, roughness: 1 })); far.rotation.x = -Math.PI / 2; far.position.set(0, -.08, -60); outdoor.add(far); }   // the dark ground beyond the lawn
@@ -159,35 +175,37 @@ outdoorLights.add(new THREE.HemisphereLight(0x5a6c9a, 0x0a0d08, .5));
 // the lamps in the scene still add their highlights.
 const texLoader = new THREE.TextureLoader();
 const DIFFUSE = 'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;';
-const baked = (src, kind, scale, lm) => {
-  const m = src.clone(); m.envMapIntensity = 1;
+const bakedMats = [];
+const baked = (src, kind, scale, lm, key) => {
+  const m = src.clone(); m.envMapIntensity = 1; m.userData.uLm = { value: scale }; m.userData.scale = scale; m.userData.room = key; bakedMats.push(m);
   if (kind === 'flat') { m.lightMap = lm; m.lightMapIntensity = scale; }
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uLm = { value: scale }; m.userData.sh = sh;
+    sh.uniforms.uLm = m.userData.uLm;
     if (kind === 'flat') sh.fragmentShader = sh.fragmentShader.replace(DIFFUSE, 'vec3 totalDiffuse = material.diffuseColor * texture2D( lightMap, vLightMapUv ).rgb * lightMapIntensity;');
     else sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '').replace(DIFFUSE, 'vec3 totalDiffuse = material.diffuseColor * vColor.rgb * uLm;').replace('void main() {', 'uniform float uLm;\nvoid main() {');
   };
   m.customProgramCacheKey = () => 'baked-' + kind;
   return m;
 };
-floorGltf.scene.traverse((o) => {
+for (const g of [floorGltf, groundGltf]) g.scene.traverse((o) => {
   if (!o.isMesh) return;
   const ARCH = /^arch_(.+)_(flat|trim|raw)$/; let n = o; while (n && !ARCH.test(n.name)) n = n.parent;
   const mm = n && ARCH.exec(n.name); if (!mm) return;
   const [, key, kind] = mm, room = plan.rooms[key];
+  if (o.material.name === 'screen_glow') { o.visible = false; return; }   // the theater's screens are drawn by its projectors, below
   if (kind === 'raw' || !room || !room.lm) { if (o.material.name === 'night_glass') { o.material = o.material.clone(); o.material.emissive.set(0x04070f); }
     if (o.material.name === 'mirror') { o.material = o.material.clone(); o.material.metalness = 1; o.material.roughness = .05; o.material.color.set(0x8a9098); o.material.envMapIntensity = 5; }   // a dim glass until the rooms have their own reflections
     return; }
   let lm = null;
   if (kind === 'flat') { lm = room._lm ||= texLoader.load(DATA + room.lm); lm.flipY = false; lm.channel = 1; lm.colorSpace = THREE.SRGBColorSpace; lm.anisotropy = 4; }
-  o.material = baked(o.material, kind, room.scale, lm);
+  o.material = baked(o.material, kind, room.scale, lm, key);
 });
-scene.add(floorGltf.scene);
+scene.add(floorGltf.scene, groundGltf.scene);
 
 // Lamps: Blender watts to candela.
 const K_LIGHT = +(Q.get('k') || 1) / (4 * Math.PI);
-for (const L of plan.lights.concat(grounds.lights)) {
-  let l; const grp = L.room === 'grounds' ? outdoorLights : indoorLights;
+for (const L of plan.lights.concat(grounds.lights, ground.lights)) {
+  let l; const grp = L.room === 'grounds' ? outdoorLights : (plan.rooms[L.room].z || 0) < 0 ? groundLights : indoorLights;
   if (L.type === 'spot') { l = new THREE.SpotLight(new THREE.Color(...L.color), L.watts * K_LIGHT, 0, L.angle, L.blend, 2); l.target.position.set(...L.t); grp.add(l.target); }
   else l = new THREE.PointLight(new THREE.Color(...L.color), L.watts * K_LIGHT, 0, 2);
   l.position.set(...L.p); grp.add(l);
@@ -195,7 +213,7 @@ for (const L of plan.lights.concat(grounds.lights)) {
 
 // The works: one InstancedMesh per material of each kind of object; every instance remembers its DOJ file.
 const clean = (s) => s.replace(/\s/g, '_').replace(/[\[\]\.:\/]/g, '');
-const kinds = new Map(); [...worksGltf.scene.children, ...groundsGltf.scene.children].forEach((c) => kinds.set(c.name, c));
+const kinds = new Map(); [...worksGltf.scene.children, ...groundsGltf.scene.children, ...groundWorksGltf.scene.children].forEach((c) => kinds.set(c.name, c));
 const pickables = [], solids = [], trunks = [], M4 = new THREE.Matrix4(), workPts = {};
 const works = Object.fromEntries(plan.works.map((w) => [w.id, w]));
 for (const [name, list] of Object.entries(plan.placed)) {
@@ -204,7 +222,7 @@ for (const [name, list] of Object.entries(plan.placed)) {
   src.traverse((o) => {
     if (!o.isMesh) return;
     const room = plan.rooms[works[list[0].work].room];
-    const mat = list.length === 1 && list[0].baked && o.geometry.attributes.color && room.lm ? baked(o.material, 'trim', room.scale, null) : o.material;
+    const mat = list.length === 1 && list[0].baked && o.geometry.attributes.color && room.lm ? baked(o.material, 'trim', room.scale, null, works[list[0].work].room) : o.material;
     const im = new THREE.InstancedMesh(o.geometry, mat, list.length); im.userData.list = list;
     o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
     list.forEach((r, i) => im.setMatrixAt(i, M4.fromArray(r.m).multiply(o.matrixWorld)));
@@ -212,11 +230,12 @@ for (const [name, list] of Object.entries(plan.placed)) {
   });
   for (const r of list) {
     const b = box.clone().applyMatrix4(M4.fromArray(r.m)); (workPts[r.work] ||= []).push([r.m[12], r.m[14]]);
-    if (r.rad !== undefined) { if (r.rad > 0) trunks.push([r.m[12], -r.m[14], r.rad]); }
-    else if (r.kind !== 'floor' && r.kind !== 'mask' && b.min.y < 1.7) solids.push([b.min.x, b.max.x, b.min.z, b.max.z]);
+    const rk = works[r.work].room, fz = plan.rooms[rk].z || 0;
+    if (r.rad !== undefined) { if (r.rad > 0) trunks.push([r.m[12], -r.m[14], r.rad, rk]); }
+    else if (r.kind !== 'floor' && r.kind !== 'mask' && r.kind !== 'security_cam' && r.kind !== 'sign' && b.min.y < fz + 1.7) solids.push([b.min.x, b.max.x, b.min.z, b.max.z, rk]);
   }
 }
-worksGltf.scene.children.filter((c) => c.name.startsWith('extra_')).forEach((c) => scene.add(c));
+[...worksGltf.scene.children, ...groundWorksGltf.scene.children].filter((c) => c.name.startsWith('extra_')).forEach((c) => scene.add(c));
 for (const [id, pts] of Object.entries(workPts)) { const k = Math.ceil(pts.length / 80); works[id].pts = pts.filter((_, i) => i % k === 0); }   // a sample of where each work stands
 
 // ------------------------------------------------------------------ the plan: where a visitor can stand
@@ -229,21 +248,31 @@ const doors = plan.doors.filter((d) => d.b).map((d) => {   // along-wall directi
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i], ux = bx - ax, uy = by - ay, L = Math.hypot(ux, uy), s = Math.max(0, Math.min(1, ((d.x - ax) * ux + (d.y - ay) * uy) / (L * L))), dd = Math.hypot(d.x - ax - s * ux, d.y - ay - s * uy); if (dd < best) { best = dd; t = [ux / L, uy / L]; } }
   return { ...d, t };
 });
-const roomAt = (x, y) => rooms.find((r) => inPoly(r.outline, x, y));
-const canStand = (x, y) => {
-  for (const d of doors) { const dx = x - d.x, dy = y - d.y, a = Math.abs(dx * d.t[0] + dy * d.t[1]), c = Math.abs(-dx * d.t[1] + dy * d.t[0]); if (a < d.w / 2 - R * .6 && c < plan.wall / 2 + 1.0) return clearOfThings(x, y); }
-  const r = roomAt(x, y); if (!r || edgeDist(r.outline, x, y) < R) return false;
-  return clearOfThings(x, y);
+// The visitor is always in one room and leaves it only through a door, so the two floors never get confused.
+let cur = Q.get('room') || 'halls';
+const inZone = (d, x, y) => { const dx = x - d.x, dy = y - d.y, a = Math.abs(dx * d.t[0] + dy * d.t[1]), c = Math.abs(-dx * d.t[1] + dy * d.t[0]); return a < d.w / 2 - R * .6 && c < plan.wall / 2 + 1.0; };
+const tryStand = (x, y, px, py) => {          // returns the room the visitor would be in at (x, y), or null if they cannot stand there
+  const r = plan.rooms[cur], ramp = r.ramp;
+  if (ramp && (px > ramp.x0) !== (x > ramp.x0) && Math.min(y, py) < ramp.y_top) return null;          // the stair well's open side
+  for (const d of doors) {
+    if (d.a !== cur && d.b !== cur || !inZone(d, x, y)) continue;
+    if (ramp && (plan.rooms[d.a === cur ? d.b : d.a].z || 0) < 0 && !(x > ramp.x0 && y < ramp.y_bot)) continue;   // the lower door is reached only from the foot of the stair
+    const other = d.a === cur ? d.b : d.a; if (!clearOfThings(x, y, cur)) return null;
+    return inPoly(plan.rooms[other].outline, x, y) && !inPoly(r.outline, x, y) ? other : inPoly(plan.rooms[other].outline, x, y) && other === 'grand_stair' ? other : cur;
+  }
+  if (!inPoly(r.outline, x, y) || edgeDist(r.outline, x, y) < R) return null;
+  return clearOfThings(x, y, cur) ? cur : null;
 };
-const clearOfThings = (x, y) => {
-  for (const [cx, cy, cr] of plan.columns) if (Math.hypot(x - cx, y - cy) < cr + R) return false;
-  for (const [cx, cy, cr] of trunks) if (Math.abs(x - cx) < cr + R && Math.hypot(x - cx, y - cy) < cr + R * .6) return false;
-  const z = -y; for (const s of solids) if (x > s[0] - R * .7 && x < s[1] + R * .7 && z > s[2] - R * .7 && z < s[3] + R * .7) return false;
+const clearOfThings = (x, y, room) => {
+  for (const [cx, cy, cr, rk] of plan.columns) if (rk === room && Math.hypot(x - cx, y - cy) < cr + R) return false;
+  for (const [cx, cy, cr, rk] of trunks) if (rk === room && Math.abs(x - cx) < cr + R && Math.hypot(x - cx, y - cy) < cr + R * .6) return false;
+  const z = -y; for (const s of solids) if (s[4] === room && x > s[0] - R * .7 && x < s[1] + R * .7 && z > s[2] - R * .7 && z < s[3] + R * .7) return false;
   return true;
 };
+const floorAt = (x, y) => { const r = plan.rooms[cur], p = r.ramp; if (!p) return r.z || 0; return x > p.x0 && y < p.y_top ? p.z * Math.max(0, Math.min(1, (p.y_top - y) / (p.y_top - p.y_bot))) : 0; };
 
 // ------------------------------------------------------------------ walking and looking
-const pos = { x: +(Q.get('x') ?? 3.2), y: +(Q.get('y') ?? 10.6) }; let yaw = +(Q.get('yaw') ?? Math.PI), pitch = +(Q.get('pitch') ?? 0); const EYE = 1.62;
+const pos = { x: +(Q.get('x') ?? 3.2), y: +(Q.get('y') ?? 10.6) }; let yaw = +(Q.get('yaw') ?? Math.PI), pitch = +(Q.get('pitch') ?? 0); const EYE = 1.62; let eyeY = EYE + floorAt(pos.x, pos.y);
 const keys = new Set(); let moveTouch = null, lookTouch = null, started = false;
 addEventListener('keydown', (e) => { keys.add(e.code); if (e.code === 'Escape') closeInfo(); });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -262,23 +291,33 @@ const endTouch = (e) => { for (const t of e.changedTouches) for (const k of ['mo
 canvas.addEventListener('touchend', endTouch); canvas.addEventListener('touchcancel', endTouch);
 
 // ------------------------------------------------------------------ labels
+let hintTimer = 0; const hint = (t, ms = 6000) => { const h = $('hint'); h.textContent = t; h.style.opacity = 1; clearTimeout(hintTimer); hintTimer = setTimeout(() => { h.style.opacity = 0; }, ms); };
 const ray = new THREE.Raycaster(); ray.far = 14;
 const ds = (v) => { const m = /(\d+)/.exec(String(v)); return m ? m[1] : ''; };
 const closeInfo = () => { $('info').hidden = true; };
+const art = (o) => /^(luggage|paper|taxidermy|cash)/i.test(o) || o.split(/\s+/).some((w) => /[^s]s$/i.test(w) && !/^(glass|canvas|bus)$/i.test(w)) ? '' : /^[aeiou]/i.test(o) ? 'an ' : 'a ';   // 'a telephone', 'an armchair', 'books'
 $('info-x').addEventListener('click', closeInfo);
 function pick(nx, ny) {
   ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
-  const hit = ray.intersectObjects(pickables, false)[0]; if (!hit || hit.instanceId == null) return closeInfo();
+  const hit = ray.intersectObjects(TH.on ? pickables.concat(TH.screens.map((S) => S.mesh)) : pickables, false)[0];
+  if (hit && hit.object.userData.screen) {                         // a projection: the slide on the wall right now
+    const sl = hit.object.userData.screen.slide; if (!sl) return closeInfo();
+    $('info-kind').textContent = `In Camera · ${sl.held ? 'withheld' : 'photograph'}`; $('info-file').textContent = sl.f;
+    $('info-text').textContent = sl.held ? 'This piece does not show this photograph. Its description mentions a person.' : `A photograph taken in the searches, in Data Set ${sl.ds} of the release, shown as the Department of Justice published it.`;
+    $('info-link').href = `https://www.justice.gov/epstein/files/DataSet%20${sl.ds}/${sl.f}.pdf`; $('info-link').textContent = 'Open the file at justice.gov ↗'; $('info').hidden = false;
+    if (document.pointerLockElement) document.exitPointerLock(); return;
+  }
+  if (!hit || hit.instanceId == null) return closeInfo();
   const r = hit.object.userData.list[hit.instanceId], w = works[r.work]; if (!r.efta) return closeInfo();
   $('info-kind').textContent = `${w.title} · ${r.kind.replace(/_/g, ' ')}`; $('info-file').textContent = r.efta;
-  $('info-text').textContent = w.info ? w.info : w.files ? 'One of the photographs this room was rebuilt from.' : `A photograph in Data Set ${ds(r.ds)} of the release shows ${/^[aeiou]/.test(w.object.toLowerCase()) ? 'an' : 'a'} ${w.object.toLowerCase()}. This one stands for it.`;
-  $('info-link').href = `https://www.justice.gov/epstein/files/DataSet%20${ds(r.ds)}/${r.efta}.pdf`; $('info').hidden = false;
+  $('info-text').textContent = w.info ? w.info : w.files ? 'One of the photographs this room was rebuilt from.' : `A photograph in Data Set ${ds(r.ds)} of the release shows ${art(w.object)}${w.object.toLowerCase()}. This one stands for it.`;
+  $('info-link').href = r.url || `https://www.justice.gov/epstein/files/DataSet%20${ds(r.ds)}/${r.efta}.pdf`; $('info-link').textContent = r.url ? 'The release and its video, at justice.gov ↗' : 'Open the file at justice.gov ↗'; $('info').hidden = false;
   if (document.pointerLockElement) document.exitPointerLock();
 }
 let shownWork = null, shownRoom = null, roomTimer = 0;
 function updateLabels() {
-  const r = roomAt(pos.x, pos.y);
-  if (r && r.key !== shownRoom) { const out = r.key === 'grounds', hall = r.key === 'halls'; outdoor.visible = outdoorLights.visible = out || hall; indoorLights.visible = !out; scene.background.set(out ? 0x03050c : 0x010204);
+  const r = { key: cur, ...plan.rooms[cur] };
+  if (r.key !== shownRoom) { const out = r.key === 'grounds', hall = r.key === 'halls', low = (r.z || 0) < 0, stair = r.key === 'grand_stair'; outdoor.visible = outdoorLights.visible = out || hall; indoorLights.visible = !out && !low; groundLights.visible = low || stair; scene.background.set(out ? 0x03050c : 0x010204);
     shownRoom = r.key; $('room').textContent = r.name; $('room').style.opacity = 1; clearTimeout(roomTimer); roomTimer = setTimeout(() => { $('room').style.opacity = 0; }, 4000); }
   let best = null, bd = 1e9;
   for (const w of plan.works) { if (!w.pts || !r || w.room !== r.key) continue; for (const [x, z] of w.pts) { const d = Math.hypot(pos.x - x, -pos.y - z); if (d < bd) { bd = d; best = w; } } }
@@ -286,15 +325,81 @@ function updateLabels() {
     shownWork = best; $('work').classList.toggle('off', !best);
     if (best) {
       $('work-room').textContent = plan.rooms[best.room].name; $('work-title').textContent = best.title; $('work-medium').textContent = best.medium;
-      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length === 1 ? 'a photograph' : best.files.split(',').length + ' photographs'} taken in the searches.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${/^(luggage|paper|taxidermy)/i.test(best.object) ? '' : /^[aeiou]/i.test(best.object) ? 'an ' : 'a '}${best.object.toLowerCase()}.`;
+      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length === 1 ? 'a photograph' : best.files.split(',').length + ' photographs'} taken in the searches.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${art(best.object)}${best.object.toLowerCase()}.`;
     }
   }
 }
 
+
+// ------------------------------------------------------------------ the Family Theater: In Camera
+// Four projectors throw photographs from the release onto the four walls. They are off until the visitor turns them on.
+// Every photograph shown was looked at before it was put here and has no one in it. A black slide stands for a
+// photograph described as showing a person; it carries the file number and nothing else.
+const TH = { work: plan.works.find((w) => w.screens), on: false, level: .3, screens: [], data: null, period: 7 };
+if (TH.work) {
+  fetch(DATA + 'photos.json').then((r) => r.json()).then((d) => {
+    TH.data = d; TH.work.note = `${d.shown.length} photographs from Data Set 1, each looked at first: no one is in them. The black slides stand for photographs described as showing a person.`;
+    let seed = 11; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    TH.screens.forEach((S, i) => {
+      S.list = [...d.shown.filter((_, k) => k % 4 === i), ...d.withheld.filter((_, k) => k % 4 === i).map((x) => ({ ...x, held: true }))];
+      for (let k = S.list.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [S.list[k], S.list[j]] = [S.list[j], S.list[k]]; }
+    });
+    if (Q.has('proj')) setProjectors(true);
+  });
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xaebfff, transparent: true, opacity: .03, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  TH.work.screens.forEach((s, i) => {
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * s.h / s.w);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    mesh.position.set(s.c[0], s.z, -s.c[1]); mesh.rotation.y = Math.atan2(s.n[0], -s.n[1]); scene.add(mesh);
+    const tx = -s.n[1], ty = s.n[0], L = [s.lens[0], s.lens[2], -s.lens[1]], corner = (a, b) => [s.c[0] + tx * a * s.w / 2, s.z + b * s.h / 2, -(s.c[1] + ty * a * s.w / 2)];
+    const c4 = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)], v = []; for (let k = 0; k < 4; k++) v.push(...L, ...c4[k], ...c4[(k + 1) % 4]);
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); const beam = new THREE.Mesh(bg, beamMat); beam.visible = false; beam.renderOrder = 5; scene.add(beam);
+    const lamp = new THREE.PointLight(0xc8d6ff, 0, 0, 2); lamp.position.set(s.c[0] + s.n[0] * .6, s.z, -(s.c[1] + s.n[1] * .6)); groundLights.add(lamp);
+    const S = { ...s, cv, tex, mesh, beam, lamp, list: [], at: -1, age: i * 1.75, slide: null, busy: false }; mesh.userData.screen = S; TH.screens.push(S); drawSlide(S, null);
+  });
+  $('proj-on').addEventListener('click', () => setProjectors(true));
+  addEventListener('keydown', (e) => { if (e.code === 'KeyE' && started && cur === 'theater') setProjectors(!TH.on); });
+  if (coarse) $('proj-key').hidden = true;
+}
+function drawSlide(S, slide, img) {
+  const g = S.cv.getContext('2d'), W = S.cv.width, H = S.cv.height, bar = 46; S.slide = slide;
+  g.fillStyle = slide ? '#000' : '#131316'; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';
+  if (slide && img) {
+    const k = Math.min(W / img.width, (H - bar) / img.height), w = img.width * k, h = img.height * k; g.drawImage(img, (W - w) / 2, (H - bar - h) / 2, w, h);
+    g.font = '500 21px "IBM Plex Mono", monospace'; g.fillStyle = '#cfc9ba'; g.textAlign = 'left'; g.fillText(slide.f, 18, H - bar / 2); g.textAlign = 'right'; g.fillText(`DATA SET ${slide.ds}`, W - 18, H - bar / 2);
+  } else if (slide) {
+    g.textAlign = 'center'; g.fillStyle = '#e9e4d6'; g.font = '500 40px "IBM Plex Mono", monospace'; g.fillText(slide.f, W / 2, H / 2 - 18);
+    g.font = '500 20px "IBM Plex Mono", monospace'; g.fillStyle = '#8d8676'; g.fillText('W I T H H E L D', W / 2, H / 2 + 30);
+  }
+  S.tex.needsUpdate = true;
+}
+function nextSlide(S) {
+  if (S.busy || !S.list.length) return; S.busy = true; S.at = (S.at + 1) % S.list.length; const slide = S.list[S.at], done = (img) => { if (TH.on) drawSlide(S, slide, img); S.age = 0; S.busy = false; };
+  if (slide.held) return done(null);
+  const img = new Image(); img.onload = () => done(img); img.onerror = () => { S.busy = false; S.age = TH.period; }; img.src = `${DATA}photos/${slide.f}.jpg`;
+}
+function setProjectors(on) {
+  if (!TH.data || TH.on === on) return; TH.on = on; $('proj').hidden = true;
+  for (const S of TH.screens) { S.beam.visible = on; if (on) { S.busy = false; S.age = TH.period - .4 - TH.screens.indexOf(S) * .5; } else drawSlide(S, null); }
+  if (on) hint(coarse ? 'Tap a screen for its file' : 'Click a screen for its file · E turns the projectors off', 7000);
+}
+function theaterFrame(dt) {
+  if (!TH.work) return; const here = cur === 'theater';
+  $('proj').hidden = !(here && started && !TH.on && TH.data);
+  const want = TH.on ? 1 : .3; if (Math.abs(want - TH.level) > .002 || !TH.set) { TH.level += (want - TH.level) * Math.min(1, dt * 1.6); TH.set = true; for (const m of bakedMats) if (m.userData.room === 'theater') { m.userData.uLm.value = m.userData.scale * TH.level; if (m.lightMap) m.lightMapIntensity = m.userData.scale * TH.level; } }
+  for (const S of TH.screens) {
+    S.lamp.intensity = TH.on && S.slide && !S.slide.held ? 2.2 : 0;
+    if (!TH.on || !here) continue;
+    S.age += dt; if (S.age > TH.period) nextSlide(S);
+    const k = Math.max(0, Math.min(1, S.age / .5, (TH.period - S.age) / .5 + .15)) * .92; S.mesh.material.color.setScalar(k);
+  }
+}
+
 // ------------------------------------------------------------------ frame
-const clock = new THREE.Clock();
+const clock = new THREE.Clock(); let avgMs = 16.7, refresh = 16.7, sinceRes = 0;
 function frame() {
-  const dt = Math.min(clock.getDelta(), .05);
+  const rawDt = clock.getDelta(), dt = Math.min(rawDt, .05);
   let f = 0, s = 0;
   if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
   if (keys.has('KeyD')) s += 1; if (keys.has('KeyA')) s -= 1;
@@ -304,16 +409,27 @@ function frame() {
     const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 4.6 : 2.3) * (shownRoom === 'grounds' ? 1.8 : 1) * dt, n = Math.max(1, Math.hypot(f, s));
     // heading: yaw 0 looks north (+y in plan, -z in the scene)
     const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) / n * sp, dy = (Math.cos(yaw) * f + Math.sin(yaw) * s) / n * sp;
-    if (canStand(pos.x + dx, pos.y + dy)) { pos.x += dx; pos.y += dy; } else if (canStand(pos.x + dx, pos.y)) pos.x += dx; else if (canStand(pos.x, pos.y + dy)) pos.y += dy;
+    for (const [mx, my] of [[dx, dy], [dx, 0], [0, dy]]) { const to = tryStand(pos.x + mx, pos.y + my, pos.x, pos.y); if (to) { pos.x += mx; pos.y += my; cur = to; break; } }
   }
-  camera.position.set(pos.x, EYE, -pos.y); camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  eyeY += (EYE + floorAt(pos.x, pos.y) - eyeY) * Math.min(1, dt * 12);
+  camera.position.set(pos.x, eyeY, -pos.y); camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  if (!fixedQ && rawDt < .25 && !document.hidden) {   // dynamic resolution: frames that miss the display's refresh lower the pixel ratio, frames that keep it raise it
+    avgMs += (rawDt * 1000 - avgMs) * .06; refresh = Math.max(6.9, Math.min(refresh, avgMs));
+    if (++sinceRes > 40) {
+      sinceRes = 0; let next = dpr;
+      if (avgMs > refresh * 1.45) { dprCeil = Math.max(DPR_MIN, dpr * .94); next = dpr * (avgMs > refresh * 2.2 ? .75 : .87); }     // remember the level that was too much
+      else if (avgMs < refresh * 1.15) { dprCeil = Math.min(DPR_MAX, dprCeil * 1.003); next = Math.min(dprCeil, dpr * 1.1); }      // and try it again only slowly
+      next = Math.max(DPR_MIN, Math.min(DPR_MAX, next));
+      if (Math.abs(next - dpr) > .015) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
+    }
+  }
+  theaterFrame(dt);
   updateLabels(); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
-const hint = (t, ms = 6000) => { const h = $('hint'); h.textContent = t; h.style.opacity = 1; setTimeout(() => { h.style.opacity = 0; }, ms); };
 $('begin').disabled = false; status('Enter the house');
 $('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; if (!coarse) canvas.requestPointerLock?.(); hint(coarse ? 'Left half walks · right half looks · tap an object' : 'Click to look around · W A S D to walk · click an object for its source'); });
 if (Q.has('shot')) { $('gate').hidden = true; $('intro').hidden = true; started = true; }
-window.__scene = scene; window.__ready = true;
+window.__scene = scene; window.__state = () => ({ room: cur, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), eye: +eyeY.toFixed(2), dpr: +dpr.toFixed(2), gpu, projectors: TH.on }); window.__ready = true;
 frame();
 </script>
 </body>

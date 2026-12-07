@@ -59,15 +59,15 @@ def import_model(name):
     """A Poly Haven model (CC0) from the site's model folder, joined into one mesh object at the origin."""
     tmp = Path(tempfile.mkdtemp()) / f'{name}.gltf'; shutil.copy(MODELS / f'{name}.json', tmp)
     before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(tmp)); new = [o for o in set(bpy.data.objects) - before]
-    meshes = [o for o in new if o.type == 'MESH']
+    meshes = [o for o in new if o.type == 'MESH']; others = [o.name for o in new if o.type != 'MESH']
     for o in bpy.context.selected_objects: o.select_set(False)
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
     bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.join(); ob = bpy.context.view_layer.objects.active
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); ob.name = name
-    for o in new:
-        if o is not ob and o.name in bpy.data.objects and o.type != 'MESH': bpy.data.objects.remove(o, do_unlink=True)
+    for nm in others:
+        if nm in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects[nm], do_unlink=True)
     for c in list(ob.users_collection): c.objects.unlink(ob)
     return ob
 
@@ -317,34 +317,269 @@ def blue_room_hours():
 
 # ------------------------------------------------------------------ Grand Staircase: Departures
 def grand_stair_luggage():
-    """One suitcase for every photograph that shows luggage, built into a stepped mound that fills the stair hall."""
-    c = work('grand_stair', 'Departures', 'luggage', 'Suitcases, stacked'); n = OBJ['luggage']['photos']; f = files('luggage'); own = random.Random(9); c['medium'] = f'{n} suitcases, stacked in steps to above head height'
+    """One suitcase for every photograph that shows luggage: a wall of them beside the way in, and the rest going down
+    the stair two by two to the corridor below."""
+    c = work('grand_stair', 'Departures', 'luggage', 'Suitcases'); n = OBJ['luggage']['photos']; f = files('luggage'); own = random.Random(9); c['medium'] = f'{n} suitcases: a wall of them, and the rest on the stair down'
     srcs = []
     for m in ('case_black', 'case_black', 'case_navy', 'case_tan', 'case_alu'):
         o = O.make(f'suitcase_{len(srcs)}', O.suitcase(MM, m), c); o.hide_render = True; o.hide_viewport = True; srcs.append(o)
-    cx, cy = 10.1, 7.75; placed = 0; layer = 0; nx, ny = 8, 10
-    while placed < n and nx > 0 and ny > 0:
-        for i in range(nx):
-            for j in range(ny):
-                if placed >= n: break
-                if layer == 0 and j < 2 and i < 3: continue     # the corner by the door stays open
-                k, ds = next(f); M = T((cx + (i - (nx - 1) / 2) * .54 + own.uniform(-.02, .02), cy + (j - (ny - 1) / 2) * .8 + own.uniform(-.02, .02) + layer * .1, layer * .285)) @ RZ(own.choice((0, math.pi)) + own.uniform(-.05, .05))
-                ob = O.place(own.choice(srcs), M, c, dict(efta=k, ds=ds, kind='suitcase')); ob.hide_render = False; ob.hide_viewport = False; placed += 1
+    placed = 0
+
+    def put(M):
+        nonlocal placed
+        k, ds = next(f); ob = O.place(own.choice(srcs), M, c, dict(efta=k, ds=ds, kind='suitcase')); ob.hide_render = False; ob.hide_viewport = False; placed += 1
+
+    run, rise = (10.6 - 4.0) / 27, 4.9 / 27
+    for t in range(27):                                   # on the flight: upright, two abreast and two high, against the east wall
+        yc, zt = 10.6 - (t + .5) * run, -(t + 1) * rise
+        for x in (12.76, 12.2):
+            for lvl in range(2): put(T((x + own.uniform(-.02, .02), yc + .135, zt + .375 + lvl * .752)) @ O.RX(math.pi / 2) @ RZ(own.choice((0, math.pi))))
+    for x in (10.72, 12.76):
+        for k in range(10): put(T((x, 3.42 + own.uniform(-.02, .02), ZG + k * .285)) @ RZ(own.uniform(-.06, .06)))
+    layer = 0
+    while placed < n:                                     # the wall on the upper floor: three wide, nine long
+        for i in range(3):
+            for j in range(9):
+                if placed < n: put(T((8.9 + i * .54 + own.uniform(-.02, .02), 3.35 + j * .8 + own.uniform(-.02, .02), layer * .285)) @ RZ(own.choice((0, math.pi)) + own.uniform(-.04, .04)))
         layer += 1
-        if layer % 2 == 0: nx -= 1
-        else: ny -= 1
-    print('LUGGAGE', placed, 'of', n, 'layers', layer); dim('grand_stair', 5)
-    spot(c, (cx, cy - 1, 5.3), (cx, cy + .5, 1.2), 850, 80, .8); spot(c, (cx - 2.4, cy - 4.2, 3.2), (cx, cy, 1.4), 200, 80, .9, (1, .85, .65))
+    dim('grand_stair', 5); spot(c, (8.2, 7.4, 5.3), (9.4, 6.6, 1.4), 700, 80, .8); spot(c, (11.7, 9.6, 5.2), (11.7, 6.0, -2.5), 900, 60, .7); spot(c, (11.7, 4.6, ZG + 3.6), (11.7, 3.4, ZG), 300, 90, .9, (1, .85, .65))
     return placed
 
 
-counts = dict(luggage=grand_stair_luggage(), hours=blue_room_hours(), beds=state_dining_beds(), library=family_dining_library(), octagon=green_room_octagon(), phones=cross_hall_phones(), boxes=entrance_boxes(), hung=east_room_hanging(), operatory=red_room_operatory())
+ZG = -4.9
+
+
+def glight(c, loc, energy, color=(1, .86, .68), soft=.2):
+    L = bpy.data.lights.new('lamp', 'POINT'); L.energy = energy; L.color = color; L.shadow_soft_size = soft; o = bpy.data.objects.new('lamp', L); c.objects.link(o); o.location = loc; return o
+
+
+def field(c, src, M, key, kind, f, url=None):
+    k, ds = next(f); meta = dict(efta=k, ds=ds, kind=kind)
+    if url: meta['url'] = url
+    ob = O.place(src, M, c, meta); ob.hide_render = False; ob.hide_viewport = False; return ob
+
+
+def source(c, name, parts):
+    o = O.make(name, parts, c); o.hide_render = True; o.hide_viewport = True; return o
+
+
+# ------------------------------------------------------------------ Ground Floor corridor: Egress
+def center_hall_egress():
+    """One EXIT sign for every photograph that shows a sign, hung the length of the corridor, and the corridor lit by
+    nothing else; one fire extinguisher for every photograph of one, in a single rank along the wall."""
+    c = work('center_hall', 'Egress', 'sign', 'EXIT signs and fire extinguishers'); ns, ne = OBJ['sign']['photos'], OBJ['extinguisher']['photos']; own = random.Random(21)
+    c['medium'] = f'{ns} EXIT signs, one for each photograph that shows a sign, and {ne} fire extinguishers'
+    sign = source(c, 'exit_sign', O.exit_sign(MM)); ext = source(c, 'fire_extinguisher', O.fire_extinguisher(MM)); f, fe = files('sign'), files('extinguisher'); rows = math.ceil(ns / 5); n = 0
+    for i in range(ns):
+        r_, j = divmod(i, 5); x = -24.1 + r_ * 48.2 / (rows - 1); field(c, sign, T((x + own.uniform(-.05, .05), -.4 + (j - 2) * 1.02 + own.uniform(-.1, .1), ZG + 3.1 + own.uniform(0, .5))) @ RZ(math.pi / 2), 'sign', 'EXIT sign', f); n += 1
+    for i in range(ne): field(c, ext, T((-24.2 + i * 48.4 / (ne - 1), 2.16, ZG)) @ RZ(math.pi + own.uniform(-.2, .2)), 'extinguisher', 'fire extinguisher', fe); n += 1
+    for i in range(13): glight(c, (-24 + i * 4, -.4, ZG + 2.7), 16, (1, .1, .06), .5)
+    return n
+
+
+def center_hall_frames():
+    """One framed photograph for every photograph that shows them, hung along both walls of the corridor. Every picture is blacked out."""
+    c = work('center_hall', 'Likenesses', 'framed_photos', 'Framed photographs'); nf = OBJ['framed_photos']['photos']; own = random.Random(26); f = files('framed_photos')
+    c['medium'] = f'{nf} framed photographs, one for each photograph that shows them. The pictures are blacked out.'
+    sizes = [(.2, .25), (.25, .2), (.28, .36), (.36, .28), (.3, .4), (.4, .3)]; src = {}
+    for si, (w, h) in enumerate(sizes):
+        for m in ('phone_dark', 'brass', 'wood', 'chrome'): src[si, m] = source(c, f'frame_{si}_{m}', O.picture_frame(MM, w, h, m))
+    blocked = {1: [(11.7, 1.0)], -1: [(-9.0, .95), (0, 1.1), (9.0, .95), (18.75, .95), (-18.75, .95)]}; slots = []                     # doorways: the stair on the north wall, three rooms on the south
+    for side in (1, -1):
+        for i in range(87):
+            x = -23.65 + i * .55
+            if any(abs(x - bx) < bw for bx, bw in blocked[side]): continue
+            slots += [(side, x, 0), (side, x, 1)]
+    own.shuffle(slots); n = 0
+    for side, x, row in slots[:nf]:
+        key = (own.randrange(len(sizes)), own.choice(('phone_dark', 'phone_dark', 'brass', 'wood', 'chrome'))); z = ZG + (1.42 if row == 0 else 2.02) + own.uniform(-.07, .07)
+        M = T((x + own.uniform(-.05, .05), 2.35 - .012 if side == 1 else -3.15 + .012, z)) @ (Matrix.Identity(4) if side == 1 else RZ(math.pi)) @ Matrix.Rotation(own.uniform(-.02, .02), 4, 'Y')
+        field(c, src[key], M, 'framed_photos', 'framed photograph', f); n += 1
+    return n
+
+
+# ------------------------------------------------------------------ Map Room: Watching
+def map_room_watching():
+    """A wall of television sets, one for each photograph that shows one, all on and showing nothing; four racks of
+    servers; the cameras; and one chair they are all pointed at."""
+    c = work('map_room', 'Watching', 'tv', 'Television sets, servers, cameras, one chair'); nt, nsv, ncam = OBJ['tv']['photos'], OBJ['server']['photos'], OBJ['security_cam']['photos']; own = random.Random(22)
+    c['medium'] = f'{nt} television sets, {nsv} servers in four racks, {ncam} cameras, and one chair'; n = 0
+    crts = [source(c, f'crt_{i}', O.crt(MM, b)) for i, b in enumerate(('crt_beige', 'phone_dark', 'grey_enamel'))]; f = files('tv'); cols = 13
+    for i in range(nt):
+        row, col = divmod(i, cols); field(c, own.choice(crts), T((-12.4 + .5, -12.1 + .42 + col * .64, ZG + row * .425)) @ RZ(math.pi / 2), 'tv', 'television', f, url='https://www.justice.gov/epstein'); n += 1
+    unit = source(c, 'server_unit', O.server_unit(MM)); rk = source(c, 'rack', O.rack(MM)); f = files('server')
+    for i in range(nsv):
+        r_, u = divmod(i, 36); field(c, unit, T((-5.5 - .5, -11.3 + r_ * .7, ZG + .06 + u * .0455)) @ RZ(-math.pi / 2), 'server', 'server', f); n += 1
+    for r_ in range(4): field(c, rk, T((-5.5 - .5, -11.3 + r_ * .7, ZG)) @ RZ(-math.pi / 2), 'server', 'server rack', f)
+    chair = Vector((-8.2, -7.85, ZG + .9)); cam = source(c, 'bullet_camera', O.bullet_camera(MM)); f = files('security_cam')
+    for i in range(ncam):
+        a = i * math.tau / ncam; p = Vector((-8.95 + 3.1 * math.cos(a), -7.85 + 3.9 * math.sin(a), ZG + 3.72)); q = (chair - p).to_track_quat('-Y', 'Z').to_matrix().to_4x4(); field(c, cam, T(p) @ q, 'security_cam', 'camera', f); n += 1
+    try:
+        ch = import_model('dining_chair_02'); c.objects.link(ch); ch.matrix_world = T((chair.x, chair.y, ZG)) @ RZ(math.pi / 2); ch['efta'] = ''; ch['ds'] = ''; ch['kind'] = 'chair'; n += 1
+    except Exception as e: print('MODEL FAILED chair', e)
+    glight(c, (-10.6, -7.85, ZG + 1.9), 130, (.55, .7, 1.0), .6); spot(c, (-8.2, -7.85, ZG + 3.7), (-8.2, -7.85, ZG), 140, 34, .5)
+    return n
+
+
+# ------------------------------------------------------------------ Diplomatic Reception Room: Exhibits
+def dip_room_exhibits():
+    """What was bagged and tagged, laid out as exhibits: passports, hard drives, discs, binders, shredders, safes."""
+    c = work('dip_room', 'Exhibits', 'passport', 'Passports, hard drives, discs, binders, shredders and safes on white plinths'); own = random.Random(23); n = 0; cy = -9.7
+    N = {k: OBJ[k]['photos'] for k in ('passport', 'hard_drive', 'cd_dvd', 'binder', 'shredder', 'safe')}
+    c['medium'] = f"{N['passport']} passports, {N['hard_drive']} hard drives, {N['cd_dvd']} discs, {N['binder']} binders, {N['shredder']} shredders and {N['safe']} safes, laid out as exhibits"
+    pl = source(c, 'plinth', O.plinth(MM)); spots = dict(passport=(-1.7, cy + 1.3), hard_drive=(1.7, cy + 1.3), cd_dvd=(0, cy - 1.5))
+    for key, (px, py) in spots.items():
+        ob = O.place(pl, T((px, py, ZG)) @ Matrix.Diagonal((1.25 if key == 'cd_dvd' else 1, 1, 1, 1)), c, dict(efta='', ds='', kind='plinth')); ob.hide_render = False; ob.hide_viewport = False; spot(c, (px, py, ZG + 3.75), (px, py, ZG + .9), 150, 36, .5)
+    pp = [source(c, 'passport_navy', O.passport(MM)), source(c, 'passport_red', O.passport(MM, True))]; f = files('passport')
+    for i in range(N['passport']): r_, k = divmod(i, 5); field(c, own.choice(pp), T((spots['passport'][0] - .36 + k * .18, spots['passport'][1] - .3 + r_ * .15, ZG + .9)) @ RZ(own.uniform(-.08, .08)), 'passport', 'passport', f); n += 1
+    hd = source(c, 'hard_drive', O.hard_drive(MM)); f = files('hard_drive')
+    for i in range(N['hard_drive']): r_, k = divmod(i, 5); field(c, hd, T((spots['hard_drive'][0] - .36 + k * .18, spots['hard_drive'][1] - .31 + r_ * .155, ZG + .9)) @ RZ(own.uniform(-.05, .05)), 'hard_drive', 'hard drive', f); n += 1
+    dc = source(c, 'disc_case', O.disc_case(MM)); f = files('cd_dvd')
+    for i in range(N['cd_dvd']): r_, k = divmod(i, 8); field(c, dc, T((spots['cd_dvd'][0] - .54 + k * .154, spots['cd_dvd'][1] - .3 + r_ * .14, ZG + .9)) @ RZ(own.uniform(-.05, .05)), 'cd_dvd', 'disc', f); n += 1
+    bs = [source(c, f'binder_{m}', O.binder(MM, m)) for m in ('card', 'phone_dark', 'passport_navy')]; f = files('binder'); sh = O.make('binder_shelf', O.shelves(MM, 2.7, .9, .33, 2), c); sh.matrix_world = T((0, cy - 4.55, ZG)) @ RZ(math.pi); sh['efta'] = ''; sh['ds'] = ''; sh['kind'] = 'shelf'
+    for i in range(N['binder']): tier, k = divmod(i, 34); field(c, own.choice(bs), T((-1.28 + k * .0775, cy - 4.55 - .16, ZG + .08 + tier * .4)) @ RZ(math.pi), 'binder', 'binder', f); n += 1
+    sd = source(c, 'shredder', O.shredder(MM)); f = files('shredder')
+    for i in range(N['shredder']): field(c, sd, T((3.55 - .012 * (i - 8) ** 2, cy - 3.3 + i * .42, ZG)) @ RZ(math.pi / 2), 'shredder', 'paper shredder', f); n += 1
+    sf = source(c, 'safe', O.safe(MM)); f = files('safe')
+    for i in range(N['safe']): field(c, sf, T((-3.5 + .016 * (i - 6) ** 2, cy - 3.3 + i * .56, ZG)) @ RZ(-math.pi / 2), 'safe', 'safe', f); n += 1
+    spot(c, (2.0, cy, ZG + 3.75), (3.5, cy, ZG + .3), 220, 100, .9); spot(c, (-2.0, cy, ZG + 3.75), (-3.5, cy, ZG + .3), 220, 100, .9); spot(c, (0, cy - 3.2, ZG + 3.75), (0, cy - 4.6, ZG + .5), 160, 70, .8)
+    return n
+
+
+# ------------------------------------------------------------------ China Room: Spines In
+def china_room_spines():
+    """One book for every photograph that shows books, shelved the wrong way round: page edges out, nothing to read."""
+    c = work('china_room', 'Spines In', 'books', 'Books, shelved with their spines to the wall'); nb = OBJ['books']['photos']; own = random.Random(24); f = files('books'); c['medium'] = f'{nb} books, shelved with their spines to the wall'
+    book = source(c, 'book', O.unit_book(MM)); n = 0; cases = [(7.9, -12.1 + .02), (10.0, -12.1 + .02)]; per = math.ceil(nb / (len(cases) * 6))
+    for ci, (x0, y0) in enumerate(cases):
+        sh = O.make(f'bookshelf_{ci}', O.shelves(MM, 1.9, 2.62, .3, 6), c); sh.matrix_world = T((x0, y0 + .3, ZG)) @ RZ(math.pi); sh['efta'] = ''; sh['ds'] = ''; sh['kind'] = 'shelf'
+        for s_ in range(6):
+            x = x0 - .93; z = ZG + .08 + s_ * (2.62 - .1) / 6
+            for k in range(per):
+                if n >= nb: break
+                w = own.uniform(.03, .062); h = own.uniform(.24, .34); d = own.uniform(.17, .22)
+                if x + w > x0 + .93: break
+                field(c, book, T((x, y0 + .285 - d, z)) @ Matrix.Diagonal((w, d, h, 1)), 'books', 'book', f); x += w + .003; n += 1
+    try:
+        ch = import_model('ArmChair_01'); c.objects.link(ch); ch.matrix_world = T((8.95, -8.6, ZG)) @ RZ(math.pi); ch['efta'] = ''; ch['ds'] = ''; ch['kind'] = 'armchair'
+    except Exception as e: print('MODEL FAILED armchair', e)
+    spot(c, (8.95, -9.2, ZG + 3.75), (8.95, -12.0, ZG + 1.3), 260, 85, .8); print('BOOKS', n, 'of', nb)
+    return n
+
+
+# ------------------------------------------------------------------ Vermeil Room: Wardrobe
+def vermeil_wardrobe():
+    """One garment for every photograph that shows clothes on hangers, on double rails the length of the room. Nobody is in them."""
+    c = work('vermeil', 'Wardrobe', 'clothing', 'Clothes on hangers'); ng = OBJ['clothing']['photos']; own = random.Random(27); f = files('clothing')
+    c['medium'] = f'{ng:,} garments on hangers, one for each photograph that shows clothes hanging. Nobody is in them.'
+    mats_ = ['cloth_white'] * 5 + ['cloth_black'] * 4 + ['cloth_navy'] * 3 + ['cloth_grey'] * 2 + ['cloth_beige'] * 2 + ['cloth_blue'] * 2 + ['cloth_pink', 'cloth_red']
+    kinds_ = dict(top=['shirt'] * 5 + ['jacket'] * 3 + ['trousers'] * 2, low=['shirt'] * 3 + ['dress'] * 4 + ['robe'] * 2 + ['trousers'] * 2 + ['jacket']); src = {}
+    def get(kind, mat):
+        if (kind, mat) not in src: src[kind, mat] = source(c, f'garment_{kind}_{mat}', O.garment(MM, kind, mat))
+        return src[kind, mat]
+    xs = [18.75 + (i - 3.5) * 1.3 for i in range(8)]; y0, y1 = -11.75, -5.0      # an aisle, not a rail, faces the door
+    rail = source(c, 'garment_rail', O.garment_rail(MM, y1 - y0)); per = math.ceil(ng / (len(xs) * 2)); n = 0
+    for x in xs:
+        ob = O.place(rail, T((x, (y0 + y1) / 2, ZG)), c, dict(efta='', ds='', kind='rail')); ob.hide_render = False; ob.hide_viewport = False
+        for tier, h in (('low', 1.12), ('top', 2.1)):
+            for k in range(per):
+                if n >= ng: break
+                y = y0 + .12 + (k + .5) * (y1 - y0 - .24) / per
+                field(c, get(own.choice(kinds_[tier]), own.choice(mats_)), T((x, y + own.uniform(-.012, .012), ZG + h)) @ RZ(math.pi / 2 + own.uniform(-.12, .12)), 'clothing', 'garment', f); n += 1
+    for x in (14.85, 18.75, 22.65): spot(c, (x, -8.4, ZG + 3.75), (x, -8.4, ZG), 320, 120, .9)
+    spot(c, (18.75, -4.4, ZG + 3.75), (18.75, -4.4, ZG), 120, 110, .9)
+    return n
+
+
+# ------------------------------------------------------------------ Doctor's Office: two rooms as photographed
+MASSAGE_FILES = [f'EFTA{n:08d}' for n in (163, 164, 165, 166, 167, 483, 484, 485)]
+TREATMENT_FILES = [f'EFTA{n:08d}' for n in (1783, 1784, 1785, 1786, 1788, 1789)]
+
+
+def doctor_tableaux():
+    """Two rooms the search photographs show, rebuilt from their written descriptions, each on its own floor: the massage
+    room (brown damask, red curtains, the table, the telephone, the cabinet of bottles) and the white closet of treatment
+    machines. The pictures that hang in the massage room are here under covers."""
+    n = 0
+    def tableau(title, key, medium, fl):
+        c = work('doctor', title, key, medium); c['files'] = ','.join(fl); it = iter(fl * 9)
+        def put(name, parts, M, kind):
+            nonlocal n
+            ob = O.make(name, parts, c); ob.matrix_world = M; ob['efta'] = next(it); ob['ds'] = 1; ob['kind'] = kind; n += 1; return ob
+        return c, put
+    W = lambda y, z=0: T((-24.69, y, ZG + z)) @ RZ(-math.pi / 2)                                             # on the west wall, facing the room
+    c, put = tableau('Appointment', 'massage_table', 'Massage table, lamp, telephone, cabinet of bottles, blue towels and folding chairs, as photographed. The pictures on its walls are covered here.', MASSAGE_FILES)
+    cx, cy, Z = -21.9, -8.2, ZG + .06
+    put('massage_floor', [(K.Geo().box(-24.68, -19.8, -10.6, -5.8, ZG, ZG + .06), MM['carpet_beige'])], Matrix.Identity(4), 'floor')
+    put('massage_table_skirted', O.skirted_massage_table(MM), T((cx, cy, Z)), 'massage_table')
+    put('exam_lamp', O.exam_lamp(MM), T((cx + .85, cy + .75, Z)) @ RZ(math.radians(200)), 'lamp')
+    put('massage_side_table', O.side_table(MM), T((cx - 1.0, cy - .2, Z)), 'side_table')
+    put('massage_phone', O.telephone(MM, off_hook=False), T((cx - 1.02, cy - .14, Z + .61)) @ RZ(math.radians(100)), 'telephone')
+    put('bottle_cabinet', O.bottle_cabinet(MM, seed=5), T((-24.34, cy + 1.55, Z)) @ RZ(math.pi / 2), 'cabinet')
+    put('towel_rack', O.towel_rack(MM), T((-20.45, cy + 1.95, Z)) @ RZ(math.radians(-25)), 'towel_rack')
+    put('folding_chair_a', O.folding_chair(MM), T((-21.3, cy + 2.0, Z)) @ RZ(math.radians(165)), 'chair')
+    put('folding_chair_b', O.folding_chair(MM), T((-20.75, cy + 1.25, Z)) @ RZ(math.radians(120)), 'chair')
+    put('massage_stool', O.wheeled_stool(MM), T((cx + .95, cy - .7, Z)), 'stool')
+    put('face_cradle', O.face_cradle(MM), T((cx + .7, cy - 1.45, Z)) @ RZ(.4), 'cradle')
+    put('massage_basket', O.basket_stack(MM, 1), T((-20.35, cy - 1.9, Z)), 'basket')
+    put('speaker', O.box_unit(MM, .2, .2, .34, 'phone_dark'), T((-24.3, -10.2, Z)), 'speaker')
+    put('red_curtain_a', O.dust_sheet(MM, 1.5, 3.0, 'cloth_red'), W(-10.0, .25), 'curtain'); put('red_curtain_b', O.dust_sheet(MM, 1.1, 3.0, 'cloth_red'), W(-5.2, .25), 'curtain')
+    for i, (y, w, h, z) in enumerate(((-8.55, 1.0, 1.3, 1.0), (-7.2, .7, .9, 1.35), (-6.2, .9, 1.2, 1.1))): put(f'covered_picture_{i}', O.covered_frame(MM, w, h), W(y, z), 'covered_frame')
+    spot(c, (cx + .6, cy, ZG + 3.75), (cx, cy, ZG + .7), 460, 105, .85, (1, .86, .68)); spot(c, (-22.6, cy, ZG + 3.75), (-24.6, cy, ZG + 1.6), 160, 80, .9, (1, .86, .68)); glight(c, (cx + .5, cy + .8, ZG + 1.5), 14, (1, .95, .86), .2)
+
+    c, put = tableau('Closet', 'medical', 'Blue padded table, oxygen cylinder, air purifier, oxygen concentrator, a treatment machine on wheels and the cubbies beside them, as photographed', TREATMENT_FILES)
+    Z = ZG + .05
+    put('closet_floor', [(K.Geo().box(-18.2, -12.87, -11.9, -7.9, ZG, ZG + .05), MM['laminate'])], Matrix.Identity(4), 'floor')
+    put('treatment_table', O.treatment_table(MM), T((-17.5, -10.5, Z)), 'treatment_table')
+    put('oxygen_tank', O.oxygen_tank(MM), T((-16.65, -11.35, Z)), 'oxygen_tank')
+    put('air_purifier', O.box_unit(MM, .3, .3, 1.02, 'phone_dark'), T((-16.1, -11.45, Z)), 'air_purifier')
+    put('oxygen_concentrator', O.box_unit(MM, .36, .5, .6, 'crt_beige', label='towel_blue', wheels=True), T((-15.45, -11.25, Z)) @ RZ(math.pi), 'oxygen_concentrator')
+    put('treatment_machine', O.treatment_machine(MM), T((-14.55, -10.6, Z)) @ RZ(math.radians(-25)), 'treatment_machine')
+    put('cubby_unit', O.cubby_unit(MM), T((-13.39, -9.3, Z)) @ RZ(-math.pi / 2), 'cubbies')
+    spot(c, (-15.6, -9.6, ZG + 3.75), (-15.6, -10.3, ZG + .5), 480, 110, .9, (.94, .97, 1))
+    return n
+
+
+# ------------------------------------------------------------------ Family Theater: In Camera
+SCREENS = [dict(c=(31.075, 3.74), n=(0, -1), w=3.6, h=2.7, z=2.05), dict(c=(36.94, -.4), n=(-1, 0), w=3.6, h=2.7, z=2.05),
+           dict(c=(31.075, -4.54), n=(0, 1), w=3.6, h=2.7, z=2.05), dict(c=(25.21, -2.95), n=(1, 0), w=2.8, h=2.1, z=1.95)]
+
+
+def theater_in_camera():
+    """One projector for every photograph that shows one. Four run, one at each wall, and throw the photographs of the
+    searched houses that show no one; the rest sit in the seats. The slides themselves are the runtime's (photos.json)."""
+    c = work('theater', 'In Camera', 'projector', 'Projectors'); npj = OBJ['projector']['photos']; f = files('projector'); room = bpy.data.collections['theater']; cx, cy = 31.075, -.4; n = 0
+    c['medium'] = f'{npj} projectors, one for each photograph that shows one. Four are running; the rest have the seats.'
+    glow = K.material('screen_glow', (.8, .8, .8), .9, emit=(.9, .95, 1.0), emit_strength=.4); out = []
+    pj = import_model('filmstrip_projector_8mm'); c.objects.link(pj); pj.hide_render = True; pj.hide_viewport = True
+    pl = O.make('theater_plinth', O.plinth(MM, 1.1, 1.1, .95), c); pl.matrix_world = T((cx, cy, ZG)); pl['efta'] = ''; pl['ds'] = ''; pl['kind'] = 'plinth'
+    for s in SCREENS:
+        (sx, sy), (nx, ny) = s['c'], s['n']; tx, ty = -ny, nx; hw, hh = s['w'] / 2, s['h'] / 2; z = ZG + s['z']; g = K.Geo()
+        a = (sx - tx * hw, sy - ty * hw); b = (sx + tx * hw, sy + ty * hw); back = lambda q: (q[0] - nx * .05, q[1] - ny * .05)
+        g.quad((*a, z - hh), (*b, z - hh), (*b, z + hh), (*a, z + hh))                                             # the lit face, looking into the room
+        for p, q in ((a, b),): g.quad((*back(p), z - hh), (*p, z - hh), (*p, z + hh), (*back(p), z + hh)); g.quad((*q, z - hh), (*back(q), z - hh), (*back(q), z + hh), (*q, z + hh))
+        g.quad((*back(a), z + hh), (*a, z + hh), (*b, z + hh), (*back(b), z + hh)); g.quad((*a, z - hh), (*back(a), z - hh), (*back(b), z - hh), (*b, z - hh))
+        g.obj('theater_screen', glow, smooth=0, coll=room)
+        d = Vector((sx - cx, sy - cy)); d.normalize(); yaw = math.atan2(d.y, d.x) - math.pi / 2; M = T((cx + d.x * .3, cy + d.y * .3, ZG + .95)) @ RZ(yaw)
+        field(c, pj, M, 'projector', 'projector', f); n += 1; lens = M @ Vector((-.1, .27, .14))
+        out.append(dict(c=[sx + nx * .012, sy + ny * .012], n=[nx, ny], w=s['w'], h=s['h'], z=round(z, 3), lens=[round(v, 3) for v in lens]))
+    c['screens'] = json.dumps(out)
+    ch = import_model('ArmChair_01'); c.objects.link(ch); ch.hide_render = True; ch.hide_viewport = True                    # the house seats, facing the east wall
+    seats = [(x, y) for x in (27.5, 28.95) for y in (3.0, 2.0, 1.0, -1.8, -2.8, -3.8)] + [(30.4, -2.3)]
+    for i in range(npj - 4):
+        x, y = seats[i % len(seats)]; ob = O.place(ch, T((x, y, ZG)) @ RZ(math.pi / 2), c, dict(efta='', ds='', kind='armchair')); ob.hide_render = False; ob.hide_viewport = False
+        field(c, pj, T((x + .02, y, ZG + .47)) @ RZ(-math.pi / 2), 'projector', 'projector', f); n += 1
+    glight(c, (cx, cy, ZG + 2.6), 6, (1, .8, .6), .3)
+    return n
+
+
+counts = dict(egress=center_hall_egress(), likenesses=center_hall_frames(), watching=map_room_watching(), exhibits=dip_room_exhibits(), spines=china_room_spines(), camera=theater_in_camera(), wardrobe=vermeil_wardrobe(), doctor=doctor_tableaux(), luggage=grand_stair_luggage(), hours=blue_room_hours(), beds=state_dining_beds(), library=family_dining_library(), octagon=green_room_octagon(), phones=cross_hall_phones(), boxes=entrance_boxes(), hung=east_room_hanging(), operatory=red_room_operatory())
 print('PLACED', counts)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'state_floor_works.blend'))
 
 sc = bpy.context.scene; sc.cycles.samples = 96; sc.view_settings.exposure = .25
 VIEWS = dict(
-    hold_please=((-11.6, -2.2, .6), (9, -.1, .4), 20), release=((.9, 2.6, 1.6), (-3.2, 10.5, 2.9), 17), sitting=((14.6, -10.9, 1.6), (20.5, 3.0, 3.2), 15), sitting2=((23.6, 10.6, 1.5), (16.8, -2, 3.0), 15), operatory=((-9.0, -3.9, 1.6), (-8.95, -8.4, 1.25), 17), operatory2=((-6.0, -4.1, 1.6), (-10.2, -9.0, 1.2), 17), masks=((-9.4, -7.2, 1.6), (-5.5, -5.9, 2.1), 20), octagon=((9.3, -4.0, 1.6), (9.25, -8.6, 1.2), 17), beds=((-13.3, -2.0, 1.6), (-22, -9.5, .8), 15), hours=((0, -4.3, 1.6), (0, -10.5, .7), 15), luggage=((7.5, 3.3, 1.6), (10.6, 8.5, 1.5), 15), library=((-17.2, 4.2, 1.6), (-21.2, 8.6, 1.2), 16), octagon2=((6.6, -5.6, 1.6), (10.2, -9.2, 1.2), 18),
+    hold_please=((-11.6, -2.2, .6), (9, -.1, .4), 20), release=((.9, 2.6, 1.6), (-3.2, 10.5, 2.9), 17), sitting=((14.6, -10.9, 1.6), (20.5, 3.0, 3.2), 15), sitting2=((23.6, 10.6, 1.5), (16.8, -2, 3.0), 15), operatory=((-9.0, -3.9, 1.6), (-8.95, -8.4, 1.25), 17), operatory2=((-6.0, -4.1, 1.6), (-10.2, -9.0, 1.2), 17), masks=((-9.4, -7.2, 1.6), (-5.5, -5.9, 2.1), 20), octagon=((9.3, -4.0, 1.6), (9.25, -8.6, 1.2), 17), beds=((-13.3, -2.0, 1.6), (-22, -9.5, .8), 15), hours=((0, -4.3, 1.6), (0, -10.5, .7), 15), luggage=((7.6, 11.4, 1.6), (11.6, 5.0, -1.0), 14), egress=((-23.5, -.4, -3.3), (10, -.4, -3.0), 16), watching=((-6.3, -4.4, -3.3), (-11.5, -9.5, -3.4), 15), exhibits=((0, -4.4, -3.3), (0, -11, -4.2), 15), spines=((9.0, -4.4, -3.3), (9.0, -12, -3.6), 16), camera=((26.0, .6, -3.3), (36.9, -1.2, -3.0), 14), wardrobe=((18.75, -4.2, -3.3), (18.9, -12, -3.9), 14), likenesses=((14.0, -.6, -3.3), (30, 2.2, -3.2), 16), appointment=((-19.3, -5.0, -3.3), (-23.2, -8.6, -4.1), 15), closet=((-18.6, -7.0, -3.3), (-15.2, -11.0, -4.2), 15), library=((-17.2, 4.2, 1.6), (-21.2, 8.6, 1.2), 16), octagon2=((6.6, -5.6, 1.6), (10.2, -9.2, 1.2), 18),
 )
 if '--draft' in argv: sc.cycles.samples = 20; sc.render.resolution_x, sc.render.resolution_y = 640, 400
 if '--render' in argv:

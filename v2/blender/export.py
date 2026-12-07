@@ -25,7 +25,7 @@ argv = sys.argv[sys.argv.index('--') + 1:]
 OUT, WEB = Path(argv[0]), Path(argv[1]); WEB.mkdir(parents=True, exist_ok=True)
 opt = lambda k, d: type(d)(argv[argv.index(k) + 1]) if k in argv else d
 LMS, SAMPLES, BAKE = opt('--lm', 2048), opt('--samples', 32), '--no-bake' not in argv
-BIG = ('halls', 'east_room')   # the rest bake at half the size
+BIG = ('halls', 'east_room', 'center_hall')   # the rest bake at half the size
 def listopt(k):
     if k not in argv: return None
     out = []
@@ -37,12 +37,13 @@ def listopt(k):
 
 ONLY = listopt('--rooms'); REUSE = listopt('--reuse') or []   # --reuse rooms keep the lightmap already in WEB_DIR (their walls, floor and works must be unchanged)
 VSAMPLES = 96
+SET = opt('--set', '')            # a named set of rooms (the Ground Floor) written to its own files beside the State Floor's
 bpy.ops.wm.open_mainfile(filepath=str(OUT / 'state_floor_works.blend'))
 plan = json.load(open(OUT / 'plan.json'))
 sc = bpy.context.scene; vl = bpy.context.view_layer
 C = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1))); Ci = C.inverted()
 FLAT = ('_walls', '_floor', '_ceiling', '_sills', '_carpet', '_beam')
-RAW_MATS = {'gilt', 'mirror', 'night_glass', 'void', 'bulb'}
+RAW_MATS = {'gilt', 'mirror', 'night_glass', 'void', 'bulb', 'screen_glow'}
 
 
 def gl(M):
@@ -131,12 +132,13 @@ def denoise(img, size):
     bpy.data.images.remove(out); bpy.data.scenes.remove(s); return px.reshape(size, size, 4)
 
 
-rooms = [c for c in sc.collection.children if c.name in plan['rooms'] and (not ONLY or c.name in ONLY)]
+LEVEL = set(ONLY) if SET else {k for k, r in plan['rooms'].items() if not r.get('z')}      # the rooms whose works and lamps belong in this export
+rooms = [c for c in sc.collection.children if c.name in LEVEL and (not ONLY or c.name in ONLY)]
 
 # ------------------------------------------------------------------ the works: kinds, instances, one-offs, lights
 works, inst, extras, lights, plinths, owner = [], {}, [], [], {}, {}
 for room in bpy.data.collections:
-    if room.name not in plan['rooms']: continue
+    if room.name not in LEVEL: continue
     for L in [o for o in room.objects if o.type == 'LIGHT'] + [o for wc in room.children for o in wc.objects if o.type == 'LIGHT']:
         d = L.data
         if d.energy <= 0: continue
@@ -145,11 +147,12 @@ for room in bpy.data.collections:
         lights.append(e)
     for wc in room.children:
         works.append(dict(id=wc.name, room=room.name, title=wc['title'], medium=wc['medium'], object=wc['object'], photographs=wc['photographs'], files=wc.get('files', '')))
+        if 'screens' in wc: works[-1]['screens'] = json.loads(wc['screens'])
         for ob in wc.objects:
             if ob.type != 'MESH' or ob.hide_render: continue
             if ob.get('kind') == 'floor': plinths.setdefault(room.name, []).append(ob); continue   # a tableau's own floor is lightmapped with the room
             owner[ob.data.name] = (ob, room.name)
-            if 'kind' in ob: inst.setdefault(ob.data.name, []).append(dict(m=gl(ob.matrix_world), efta=ob.get('efta', ''), ds=ob.get('ds', ''), kind=ob['kind'], work=wc.name))
+            if 'kind' in ob: inst.setdefault(ob.data.name, []).append(dict(m=gl(ob.matrix_world), efta=ob.get('efta', ''), ds=ob.get('ds', ''), kind=ob['kind'], work=wc.name, **({'url': ob['url']} if 'url' in ob else {})))
             else: extras.append(ob)
 
 # ------------------------------------------------------------------ architecture: three objects a room
@@ -172,7 +175,7 @@ for room in rooms:
     only([A]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=.004, area_weight=0, correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
     if B: densify(B)
-    scale = 1.0; prev_rooms = json.load(open(WEB / 'floor.json'))['rooms'] if (WEB / 'floor.json').exists() else {}
+    scale = 1.0; pj = WEB / f"{SET or 'floor'}.json"; prev_rooms = json.load(open(pj))['rooms'] if pj.exists() else {}
     if BAKE and key in REUSE and key in prev_rooms and (WEB / f'lm_{key}.jpg').exists():
         scale = prev_rooms[key]['scale']; print('REUSED', key, 'lightmap, scale', scale, flush=True)
     elif BAKE:
@@ -193,7 +196,7 @@ for room in rooms:
 # one-off pieces (a tableau's furniture) carry their baked light in vertex colours, like the mouldings
 singles = {}
 for name, recs in inst.items():
-    if len(recs) == 1 and not ONLY and BAKE: ob, rk = owner[name]; singles.setdefault(rk, []).append(ob); recs[0]['baked'] = 1
+    if len(recs) == 1 and (not ONLY or SET) and BAKE: ob, rk = owner[name]; singles.setdefault(rk, []).append(ob); recs[0]['baked'] = 1
 for rk, obs in singles.items():
     for ob in obs: densify(ob, .22)
     print('BAKED', rk, len(obs), 'single pieces, mean %.3f' % vertex_light(obs, info[rk]['scale']), flush=True)
@@ -202,14 +205,14 @@ for rk, obs in singles.items():
 arch = [o for o in vl.objects if o.name.startswith('arch_')]
 GL = dict(export_format='GLB', use_selection=True, export_yup=True, export_cameras=False, export_lights=False, export_extras=False, export_image_format='JPEG', export_jpeg_quality=85)
 if arch:
-    only(arch); bpy.ops.export_scene.gltf(filepath=str(WEB / 'floor.glb'), export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, **GL)
-if not ONLY:
+    only(arch); bpy.ops.export_scene.gltf(filepath=str(WEB / f"{SET or 'floor'}.glb"), export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, **GL)
+if not ONLY or SET:
     tmp = bpy.data.collections.new('kinds'); sc.collection.children.link(tmp); kinds = []
     for name in inst:
         ob = bpy.data.objects.new('kind_' + name, bpy.data.meshes[name]); tmp.objects.link(ob); kinds.append(ob)
     for o in extras: o.name = 'extra_' + o.name
-    only(kinds + extras); bpy.ops.export_scene.gltf(filepath=str(WEB / 'works.glb'), export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, **GL)
-prev = json.load(open(WEB / 'floor.json')) if ONLY and (WEB / 'floor.json').exists() else None
+    only(kinds + extras); bpy.ops.export_scene.gltf(filepath=str(WEB / (f'{SET}_works.glb' if SET else 'works.glb')), export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, **GL)
+prev = json.load(open(WEB / 'floor.json')) if ONLY and not SET and (WEB / 'floor.json').exists() else None
 if prev: prev['rooms'].update(info); info = prev['rooms']
-json.dump(dict(rooms=info, doors=plan['doors'], wall=plan['wall'], columns=plan['columns'], lights=lights, works=works, placed=inst), open(WEB / 'floor.json', 'w'), separators=(',', ':'))
+json.dump(dict(rooms=info, doors=plan['doors'], wall=plan['wall'], columns=plan['columns'], lights=lights, works=works, placed=inst), open(WEB / f"{SET or 'floor'}.json", 'w'), separators=(',', ':'))
 print('EXPORTED', len(arch), 'arch objects', len(inst), 'kinds', sum(len(v) for v in inst.values()), 'placed', len(lights), 'lights', flush=True)

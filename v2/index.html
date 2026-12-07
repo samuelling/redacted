@@ -286,7 +286,7 @@ function updateLabels() {
     shownWork = best; $('work').classList.toggle('off', !best);
     if (best) {
       $('work-room').textContent = plan.rooms[best.room].name; $('work-title').textContent = best.title; $('work-medium').textContent = best.medium;
-      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length === 1 ? 'a photograph' : best.files.split(',').length + ' photographs'} taken in the searches.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${/^[aeiou]/.test(best.object.toLowerCase()) ? 'an' : 'a'} ${best.object.toLowerCase()}.`;
+      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length === 1 ? 'a photograph' : best.files.split(',').length + ' photographs'} taken in the searches.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${/^(luggage|paper|taxidermy)/i.test(best.object) ? '' : /^[aeiou]/i.test(best.object) ? 'an ' : 'a '}${best.object.toLowerCase()}.`;
     }
   }
 }

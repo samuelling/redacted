@@ -78,7 +78,8 @@
     <p>Here that ground is installed in the State Floor of the White House. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov.</p>
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse looks · <kbd>Shift</kbd> faster · click an object for its source · <kbd>Esc</kbd> frees the pointer. On a phone: drag the left half to walk, the right half to look, tap an object.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
-    <p class="small">Work in progress: the State Floor, first five rooms. <a href="../site/">The earlier version</a> is still up.</p>
+    <p class="small">Work in progress: the State Floor, first five rooms and the North Lawn. <a href="../site/">The earlier version</a> is still up.</p>
+    <p class="small">Models: helicopter "Jet Ranger" by rtulloch, CC BY 4.0, via Objaverse. Furniture and textures from Poly Haven, CC0. Everything else is modelled for this piece.</p>
   </div>
 </div>
 
@@ -124,7 +125,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1.5 : 2));
 renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = +(Q.get('exp') || 1.25);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x010204);
-const camera = new THREE.PerspectiveCamera(68, 1, .06, 120);
+const camera = new THREE.PerspectiveCamera(68, 1, .06, 420);
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .12; pm.dispose(); }
 const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', resize); resize();
@@ -133,11 +134,25 @@ addEventListener('resize', resize); resize();
 const DATA = 'data/';
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const status = (t) => { $('begin').textContent = t; };
-const [plan, floorGltf, worksGltf] = await Promise.all([
+const [plan, grounds, groundsGltf, floorGltf, worksGltf] = await Promise.all([
   fetch(DATA + 'floor.json').then((r) => r.json()),
+  fetch(DATA + 'grounds.json').then((r) => r.json()),
+  loader.loadAsync(DATA + 'grounds.glb'),
   loader.loadAsync(DATA + 'floor.glb', (e) => e.total && status(`Loading the house ${Math.round(100 * e.loaded / e.total)}%`)),
   loader.loadAsync(DATA + 'works.glb'),
 ]);
+
+// The North Lawn joins the plan as one more room, reached through the north door.
+plan.rooms.grounds = grounds.room; plan.works.push(...grounds.works); Object.assign(plan.placed, grounds.placed); plan.columns.push(...grounds.columns);
+plan.doors = plan.doors.filter((d) => d.b).concat([grounds.door]);
+const outdoor = new THREE.Group(), outdoorLights = new THREE.Group(), indoorLights = new THREE.Group(); scene.add(outdoor, outdoorLights, indoorLights);
+[...groundsGltf.scene.children].filter((c) => !c.name.startsWith('kind_')).forEach((c) => outdoor.add(c));
+outdoorLights.add(new THREE.HemisphereLight(0x5a6c9a, 0x0a0d08, .5));
+{ const far = new THREE.Mesh(new THREE.CircleGeometry(1500, 48), new THREE.MeshStandardMaterial({ color: 0x0b1408, roughness: 1 })); far.rotation.x = -Math.PI / 2; far.position.set(0, -.08, -60); outdoor.add(far); }   // the dark ground beyond the lawn
+{ // stars
+  const n = 1400, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, e = Math.asin(Math.random() * .98 + .02), r = 380; p[i * 3] = r * Math.cos(e) * Math.cos(a); p[i * 3 + 1] = r * Math.sin(e); p[i * 3 + 2] = r * Math.cos(e) * Math.sin(a); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); outdoor.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 1.6, sizeAttenuation: false, fog: false })));
+}
 
 // Baked light. Flat surfaces carry a lightmap on their second UV set; mouldings and joinery carry it in vertex colours.
 // Either way the stored value is the radiance of a white surface over the room's scale, and it replaces all diffuse light;
@@ -169,17 +184,17 @@ scene.add(floorGltf.scene);
 
 // Lamps: Blender watts to candela.
 const K_LIGHT = +(Q.get('k') || 1) / (4 * Math.PI);
-for (const L of plan.lights) {
-  let l;
-  if (L.type === 'spot') { l = new THREE.SpotLight(new THREE.Color(...L.color), L.watts * K_LIGHT, 0, L.angle, L.blend, 2); l.target.position.set(...L.t); scene.add(l.target); }
+for (const L of plan.lights.concat(grounds.lights)) {
+  let l; const grp = L.room === 'grounds' ? outdoorLights : indoorLights;
+  if (L.type === 'spot') { l = new THREE.SpotLight(new THREE.Color(...L.color), L.watts * K_LIGHT, 0, L.angle, L.blend, 2); l.target.position.set(...L.t); grp.add(l.target); }
   else l = new THREE.PointLight(new THREE.Color(...L.color), L.watts * K_LIGHT, 0, 2);
-  l.position.set(...L.p); scene.add(l);
+  l.position.set(...L.p); grp.add(l);
 }
 
 // The works: one InstancedMesh per material of each kind of object; every instance remembers its DOJ file.
 const clean = (s) => s.replace(/\s/g, '_').replace(/[\[\]\.:\/]/g, '');
-const kinds = new Map(); worksGltf.scene.children.forEach((c) => kinds.set(c.name, c));
-const pickables = [], solids = [], M4 = new THREE.Matrix4(), workPts = {};
+const kinds = new Map(); [...worksGltf.scene.children, ...groundsGltf.scene.children].forEach((c) => kinds.set(c.name, c));
+const pickables = [], solids = [], trunks = [], M4 = new THREE.Matrix4(), workPts = {};
 const works = Object.fromEntries(plan.works.map((w) => [w.id, w]));
 for (const [name, list] of Object.entries(plan.placed)) {
   const src = kinds.get(clean('kind_' + name)); if (!src) { console.warn('no mesh for', name); continue; }
@@ -191,11 +206,12 @@ for (const [name, list] of Object.entries(plan.placed)) {
     const im = new THREE.InstancedMesh(o.geometry, mat, list.length); im.userData.list = list;
     o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
     list.forEach((r, i) => im.setMatrixAt(i, M4.fromArray(r.m).multiply(o.matrixWorld)));
-    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); scene.add(im); pickables.push(im);
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); (room === plan.rooms.grounds ? outdoor : scene).add(im); pickables.push(im);
   });
   for (const r of list) {
     const b = box.clone().applyMatrix4(M4.fromArray(r.m)); (workPts[r.work] ||= []).push([r.m[12], r.m[14]]);
-    if (r.kind !== 'floor' && r.kind !== 'mask' && b.min.y < 1.7) solids.push([b.min.x, b.max.x, b.min.z, b.max.z]);
+    if (r.rad !== undefined) { if (r.rad > 0) trunks.push([r.m[12], -r.m[14], r.rad]); }
+    else if (r.kind !== 'floor' && r.kind !== 'mask' && b.min.y < 1.7) solids.push([b.min.x, b.max.x, b.min.z, b.max.z]);
   }
 }
 worksGltf.scene.children.filter((c) => c.name.startsWith('extra_')).forEach((c) => scene.add(c));
@@ -219,6 +235,7 @@ const canStand = (x, y) => {
 };
 const clearOfThings = (x, y) => {
   for (const [cx, cy, cr] of plan.columns) if (Math.hypot(x - cx, y - cy) < cr + R) return false;
+  for (const [cx, cy, cr] of trunks) if (Math.abs(x - cx) < cr + R && Math.hypot(x - cx, y - cy) < cr + R * .6) return false;
   const z = -y; for (const s of solids) if (x > s[0] - R * .7 && x < s[1] + R * .7 && z > s[2] - R * .7 && z < s[3] + R * .7) return false;
   return true;
 };
@@ -252,21 +269,22 @@ function pick(nx, ny) {
   const hit = ray.intersectObjects(pickables, false)[0]; if (!hit || hit.instanceId == null) return closeInfo();
   const r = hit.object.userData.list[hit.instanceId], w = works[r.work]; if (!r.efta) return closeInfo();
   $('info-kind').textContent = `${w.title} · ${r.kind.replace(/_/g, ' ')}`; $('info-file').textContent = r.efta;
-  $('info-text').textContent = w.files ? 'One of the photographs this room was rebuilt from.' : `A photograph in Data Set ${ds(r.ds)} of the release shows ${/^[aeiou]/.test(w.object.toLowerCase()) ? 'an' : 'a'} ${w.object.toLowerCase()}. This one stands for it.`;
+  $('info-text').textContent = w.info ? w.info : w.files ? 'One of the photographs this room was rebuilt from.' : `A photograph in Data Set ${ds(r.ds)} of the release shows ${/^[aeiou]/.test(w.object.toLowerCase()) ? 'an' : 'a'} ${w.object.toLowerCase()}. This one stands for it.`;
   $('info-link').href = `https://www.justice.gov/epstein/files/DataSet%20${ds(r.ds)}/${r.efta}.pdf`; $('info').hidden = false;
   if (document.pointerLockElement) document.exitPointerLock();
 }
 let shownWork = null, shownRoom = null, roomTimer = 0;
 function updateLabels() {
   const r = roomAt(pos.x, pos.y);
-  if (r && r.key !== shownRoom) { shownRoom = r.key; $('room').textContent = r.name; $('room').style.opacity = 1; clearTimeout(roomTimer); roomTimer = setTimeout(() => { $('room').style.opacity = 0; }, 4000); }
+  if (r && r.key !== shownRoom) { const out = r.key === 'grounds', hall = r.key === 'halls'; outdoor.visible = outdoorLights.visible = out || hall; indoorLights.visible = !out; scene.background.set(out ? 0x03050c : 0x010204);
+    shownRoom = r.key; $('room').textContent = r.name; $('room').style.opacity = 1; clearTimeout(roomTimer); roomTimer = setTimeout(() => { $('room').style.opacity = 0; }, 4000); }
   let best = null, bd = 1e9;
   for (const w of plan.works) { if (!w.pts || !r || w.room !== r.key) continue; for (const [x, z] of w.pts) { const d = Math.hypot(pos.x - x, -pos.y - z); if (d < bd) { bd = d; best = w; } } }
   if (best !== shownWork) {
     shownWork = best; $('work').classList.toggle('off', !best);
     if (best) {
       $('work-room').textContent = plan.rooms[best.room].name; $('work-title').textContent = best.title; $('work-medium').textContent = best.medium;
-      $('work-count').textContent = best.files ? `Rebuilt from ${best.files.split(',').length} photographs taken in the search of the island.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${/^[aeiou]/.test(best.object.toLowerCase()) ? 'an' : 'a'} ${best.object.toLowerCase()}.`;
+      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length} photographs taken in the search of the island.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${/^[aeiou]/.test(best.object.toLowerCase()) ? 'an' : 'a'} ${best.object.toLowerCase()}.`;
     }
   }
 }

@@ -1,0 +1,18 @@
+[
+ {
+  "key": "helicopter",
+  "title": "Rotorcraft",
+  "medium": "Helicopters, parked in ranks on the grass",
+  "file": "742d79bd765146339a8178d79051913d.glb",
+  "length": 11.9,
+  "origin": [
+   104,
+   26
+  ],
+  "cols": 6,
+  "dx": 10.5,
+  "dy": 13.0,
+  "face": 180,
+  "credit": "\"Jet Ranger\" by rtulloch, CC BY 4.0, via Objaverse"
+ }
+]

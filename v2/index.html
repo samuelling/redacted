@@ -77,7 +77,7 @@
   <div class="inner">
     <h1 id="intro-title">RE<span class="bar">DAC</span>TED</h1>
     <p>The Department of Justice released the Epstein files with the people blacked out. What is left is the ground they stood on: telephones, banker's boxes, sofas, towels, a dental chair.</p>
-    <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov.</p>
+    <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov. What stands or hangs in your way gives when you walk into it.</p>
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse looks · <kbd>Shift</kbd> faster · click an object for its source · <kbd>Esc</kbd> frees the pointer. On a phone: drag the left half to walk, the right half to look, tap an object.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
     <p class="small">Work in progress: the State Floor, the North Lawn and the Ground Floor (down the stair, past the luggage) are built. <a href="../site/">The earlier version</a> is still up.</p>
@@ -214,6 +214,25 @@ for (const L of plan.lights.concat(grounds.lights, ground.lights)) {
   l.position.set(...L.p); grp.add(l);
 }
 
+
+// ------------------------------------------------------------------ things that give way
+// The works are in the visitor's path on purpose, and they yield: hung furniture swings on its wires, clothes sway on
+// their rails, the EXIT signs stir overhead, telephones and pages slide across the floor. Each is one instance of an
+// InstancedMesh, and its matrix is rebuilt every frame it moves from its rest pose and a small state (angle or offset).
+const dynByRoom = {}, hung = []; let wires = null;
+const dynKind = (r, w) => w.id === 'work_east_room_sofa' ? 'hung' : r.kind === 'garment' ? 'garment' : r.kind === 'EXIT sign' ? 'sign' : r.kind === 'telephone' || r.kind === 'page' ? 'slide' : null;
+function giveWay(r, i, parts, box) {
+  const w = works[r.work], t = dynKind(r, w); if (!t) return;
+  const room = plan.rooms[w.room], fz = room.z || 0, sx = box.max.x - box.min.x, sy = box.max.y - box.min.y, sz = box.max.z - box.min.z, size = Math.max(sx, sy, sz);
+  const d = { t, parts, i, base: new THREE.Matrix4().fromArray(r.m), x: r.m[12], y: r.m[13], z: r.m[14], ax: 0, az: 0, wx: 0, wz: 0, ox: 0, oz: 0, vx: 0, vz: 0, yaw: 0, wy: 0, live: false, outline: room.outline };
+  if (t === 'hung') { d.py = fz + room.h; d.L = Math.max(1, d.py - d.y); d.rc = d.y < fz + 2.2 ? .45 + size * .3 : 0; d.rw = .9 + size * .4; d.k = .5; d.zeta = .035;
+    d.att = [[.12, .08], [-.1, -.1]].map(([dx, dy]) => new THREE.Vector3(dx * size, sy * .5, -dy * size)); d.w0 = hung.length; hung.push(d); }
+  else if (t === 'garment') { d.py = d.y; d.L = .75; d.rc = .4; d.rw = 1.0; d.k = 1.3; d.zeta = .06; }
+  else if (t === 'sign') { d.py = fz + room.h; d.L = Math.max(.3, d.py - d.y); d.rc = 0; d.rw = 1.3; d.k = .8; d.zeta = .03; }
+  else { d.rc = .34 + Math.max(sx, sz) * .45; d.k = r.kind === 'page' ? 1.5 : 1.1; }
+  r.dyn = t !== 'sign'; (dynByRoom[w.room] ||= []).push(d);
+}
+
 // The works: one InstancedMesh per material of each kind of object; every instance remembers its DOJ file.
 const clean = (s) => s.replace(/\s/g, '_').replace(/[\[\]\.:\/]/g, '');
 const kinds = new Map(); [...worksGltf.scene.children, ...groundsGltf.scene.children, ...groundWorksGltf.scene.children].forEach((c) => kinds.set(c.name, c));
@@ -222,7 +241,7 @@ const pickables = [], solids = [], trunks = [], M4 = new THREE.Matrix4(), workPt
 const works = Object.fromEntries(plan.works.map((w) => [w.id, w]));
 for (const [name, list] of Object.entries(plan.placed)) {
   const src = kinds.get(clean('kind_' + name)); if (!src) { console.warn('no mesh for', name); continue; }
-  src.updateMatrixWorld(true); const box = new THREE.Box3();
+  src.updateMatrixWorld(true); const box = new THREE.Box3(), parts = [];
   src.traverse((o) => {
     if (!o.isMesh) return;
     const room = plan.rooms[works[list[0].work].room];
@@ -230,16 +249,17 @@ for (const [name, list] of Object.entries(plan.placed)) {
     const im = new THREE.InstancedMesh(o.geometry, mat, list.length); im.userData.list = list;
     o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
     list.forEach((r, i) => im.setMatrixAt(i, M4.fromArray(r.m).multiply(o.matrixWorld)));
-    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); (room === plan.rooms.grounds ? outdoor : scene).add(im); pickables.push(im);
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); (room === plan.rooms.grounds ? outdoor : scene).add(im); pickables.push(im); parts.push({ im, local: o.matrixWorld.clone() });
   });
+  if (list.length > 1) list.forEach((r, i) => giveWay(r, i, parts, box));
   for (const r of list) {
     const b = box.clone().applyMatrix4(M4.fromArray(r.m)); (workPts[r.work] ||= []).push([r.m[12], r.m[14]]);
     const rk = works[r.work].room, fz = plan.rooms[rk].z || 0;
     if (r.rad !== undefined) { if (r.rad > 0) trunks.push([r.m[12], -r.m[14], r.rad, rk]); }
-    else if (r.kind !== 'floor' && r.kind !== 'page' && r.kind !== 'mask' && r.kind !== 'security_cam' && r.kind !== 'sign' && b.min.y < fz + 1.7) solids.push([b.min.x, b.max.x, b.min.z, b.max.z, rk]);
+    else if (!r.dyn && r.kind !== 'floor' && r.kind !== 'page' && r.kind !== 'mask' && r.kind !== 'security_cam' && r.kind !== 'sign' && b.min.y < fz + 1.7) solids.push([b.min.x, b.max.x, b.min.z, b.max.z, rk]);
   }
 }
-[...worksGltf.scene.children, ...groundWorksGltf.scene.children].filter((c) => c.name.startsWith('extra_')).forEach((c) => scene.add(c));
+[...worksGltf.scene.children, ...groundWorksGltf.scene.children].filter((c) => c.name.startsWith('extra_') && !(hung.length && c.name.includes('east_room_wires'))).forEach((c) => scene.add(c));
 for (const [id, pts] of Object.entries(workPts)) { const k = Math.ceil(pts.length / 80); works[id].pts = pts.filter((_, i) => i % k === 0); }   // a sample of where each work stands
 
 // ------------------------------------------------------------------ the plan: where a visitor can stand
@@ -335,6 +355,51 @@ function updateLabels() {
 }
 
 
+
+// The wires of the hung pieces are drawn here, so they follow.
+if (hung.length) {
+  const p = new Float32Array(hung.length * 12), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  wires = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x1a1a1a })); wires.frustumCulled = false; scene.add(wires);
+  for (const d of hung) { d.top = d.att.map((a) => a.clone().applyMatrix4(d.base)); d.top.forEach((q, j) => { p.set([q.x, d.py, q.z, q.x, q.y, q.z], d.w0 * 12 + j * 6); }); }
+}
+const dynPrev = { x: 0, z: 0 }, Md = new THREE.Matrix4(), Mr = new THREE.Matrix4(), Mt = new THREE.Matrix4(), Mb = new THREE.Matrix4(), Qd = new THREE.Quaternion(), V3 = new THREE.Vector3(), touched = new Set();
+function dynFrame(dt) {
+  const px = pos.x, pz = -pos.y, mvx = (px - dynPrev.x) / Math.max(dt, 1e-3), mvz = (pz - dynPrev.z) / Math.max(dt, 1e-3), sp = Math.min(6, Math.hypot(mvx, mvz)); dynPrev.x = px; dynPrev.z = pz;
+  const list = dynByRoom[cur]; if (!list) return; let wd = false; touched.clear();
+  for (const d of list) {
+    if (d.t === 'slide') {
+      const dx = d.x + d.ox - px, dz = d.z + d.oz - pz, dist = Math.hypot(dx, dz);
+      if (dist < d.rc && sp > .05) {                                   // walked into: it is shoved clear and keeps going a little
+        const ux = dist > .02 ? dx / dist : mvx / sp, uz = dist > .02 ? dz / dist : mvz / sp, s = Math.max(sp, .9) * d.k;
+        d.vx = ux * s + mvx * .35; d.vz = uz * s + mvz * .35; d.wy = (Math.random() - .5) * 7; d.live = true;
+        const nx = d.ox + ux * (d.rc - dist), nz = d.oz + uz * (d.rc - dist); if (inPoly(d.outline, d.x + nx, -(d.z + nz))) { d.ox = nx; d.oz = nz; }
+      }
+      if (!d.live) continue;
+      const nx = d.ox + d.vx * dt, nz = d.oz + d.vz * dt, f = Math.exp(-4.5 * dt);
+      if (inPoly(d.outline, d.x + nx, -(d.z + nz))) { d.ox = nx; d.oz = nz; } else { d.vx = d.vz = 0; }
+      d.vx *= f; d.vz *= f; d.wy *= f; d.yaw += d.wy * dt; if (Math.hypot(d.vx, d.vz) < .02 && Math.abs(d.wy) < .05) d.live = false;
+      Md.makeTranslation(d.x + d.ox, 0, d.z + d.oz).multiply(Mr.makeRotationY(d.yaw)).multiply(Mt.makeTranslation(-d.x, 0, -d.z));
+    } else {
+      const dx = d.x + d.ax * d.L - px, dz = d.z + d.az * d.L - pz, dist = Math.hypot(dx, dz);
+      if (dist < d.rc) {                                               // in the way: it is pushed aside, then swings back
+        const ux = dist > .02 ? dx / dist : 1, uz = dist > .02 ? dz / dist : 0, push = (d.rc - dist) / d.L;
+        d.ax += ux * push; d.az += uz * push; d.wx += (ux * sp * .5 + mvx * .3) * dt * 2 / d.L; d.wz += (uz * sp * .5 + mvz * .3) * dt * 2 / d.L; d.live = true;
+      } else if (dist < d.rw && sp > .2) { d.wx += mvx * d.k * dt / d.L; d.wz += mvz * d.k * dt / d.L; d.live = true; }   // passed close by: the air moves it
+      if (!d.live) continue;
+      const w2 = 9.81 / d.L, c = 2 * d.zeta * Math.sqrt(w2);
+      d.wx += (-w2 * d.ax - c * d.wx) * dt; d.wz += (-w2 * d.az - c * d.wz) * dt; d.ax += d.wx * dt; d.az += d.wz * dt;
+      let th = Math.hypot(d.ax, d.az); if (th > .7) { d.ax *= .7 / th; d.az *= .7 / th; th = .7; }
+      if (th < .0015 && Math.hypot(d.wx, d.wz) < .004 && dist > d.rw) { d.live = false; d.ax = d.az = d.wx = d.wz = 0; th = 0; }
+      Qd.setFromAxisAngle(th > 1e-6 ? V3.set(-d.az / th, 0, d.ax / th) : V3.set(1, 0, 0), th);
+      Md.makeTranslation(d.x, d.py, d.z).multiply(Mr.makeRotationFromQuaternion(Qd)).multiply(Mt.makeTranslation(-d.x, -d.py, -d.z));
+      if (d.att) { const p = wires.geometry.attributes.position; Mb.multiplyMatrices(Md, d.base); d.att.forEach((a, j) => { V3.copy(a).applyMatrix4(Mb); p.setXYZ(d.w0 * 4 + j * 2 + 1, V3.x, V3.y, V3.z); }); wd = true; }
+    }
+    for (const q of d.parts) { Mb.multiplyMatrices(Md, d.base).multiply(q.local); q.im.setMatrixAt(d.i, Mb); touched.add(q.im); }
+  }
+  for (const im of touched) im.instanceMatrix.needsUpdate = true;
+  if (wd) wires.geometry.attributes.position.needsUpdate = true;
+}
+
 // ------------------------------------------------------------------ the Family Theater: In Camera
 // Four projectors throw photographs from the release onto the four walls. They are off until the visitor turns them on.
 // Every photograph shown was looked at before it was put here and has no one in it. A black slide stands for a
@@ -427,13 +492,13 @@ function frame() {
       if (Math.abs(next - dpr) > .015) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
     }
   }
-  theaterFrame(dt);
+  dynFrame(dt); theaterFrame(dt);
   updateLabels(); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 $('begin').disabled = false; status('Enter the house');
 $('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; if (!coarse) canvas.requestPointerLock?.(); hint(coarse ? 'Left half walks · right half looks · tap an object' : 'Click to look around · W A S D to walk · click an object for its source'); });
 if (Q.has('shot')) { $('gate').hidden = true; $('intro').hidden = true; started = true; }
-window.__scene = scene; window.__state = () => ({ room: cur, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), eye: +eyeY.toFixed(2), dpr: +dpr.toFixed(2), gpu, projectors: TH.on }); window.__ready = true;
+window.__scene = scene; window.__state = () => ({ room: cur, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), eye: +eyeY.toFixed(2), dpr: +dpr.toFixed(2), gpu, projectors: TH.on, moving: (dynByRoom[cur] || []).filter((d) => d.live).length, moved: (dynByRoom[cur] || []).filter((d) => d.ox || d.oz).length, swing: +Math.max(0, ...(dynByRoom[cur] || []).map((d) => Math.hypot(d.ax, d.az))).toFixed(3) }); window.__ready = true;
 frame();
 </script>
 </body>

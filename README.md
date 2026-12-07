@@ -155,6 +155,11 @@ the search photographs), or a **planting** (the island's nursery invoice set out
 | Vermeil Room | Wardrobe | garments on hangers, on double rails; nobody is in them |
 | Doctor's Office | Appointment, Closet | the massage room and the closet of treatment machines, as photographed |
 | Family Theater | In Camera | projectors; four throw photographs from the release on the walls |
+| Press Briefing Room | No Questions | cameras on tripods, all trained on an empty lectern |
+| Roosevelt Room | Verso | paintings, every one turned to the wall |
+| Cabinet Room | Quorum | chairs: twenty at the table, the rest stacked |
+| Oval Office | Released | pages with every line struck out, edge to edge over the floor |
+| East Wing | Ballroom | a building site open to the sky: pallets, cinder blocks, tarpaulins, ladders, generators |
 | North Lawn | Plants Available for Shipment | the nursery invoice (EFTA01734105), planted |
 | North Lawn | Motor Pool, Dry Dock, Flight Line, Plant, Rotorcraft | trucks, boats, jets, loaders, helicopters in ranks |
 
@@ -170,6 +175,8 @@ How it is made:
 - The Family Theater is the one place photographs from the release are shown. The projectors are off until the visitor
   turns them on. Every photograph in `v2/data/photos/` was looked at before it was put there and shows no one; the
   black slides are photographs whose descriptions mention a person, and carry only a file number (`photos.json`).
+- The works give way: hung pieces swing on their wires, clothes sway, telephones and pages slide when walked into.
+- `wings.py` builds what stands of the wings above the lawn; their rooms are in `house.py`.
 - The runtime measures frame time against the display's refresh and moves the pixel ratio between half and the
   screen's full density, so the same page runs on a phone and on a workstation (`?q=1.5` fixes it).
 - Models not made for this piece are credited on the opening screen and listed in `v2/blender/ranks.json`

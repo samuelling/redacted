@@ -80,7 +80,7 @@
     <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov. What stands or hangs in your way gives when you walk into it.</p>
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse looks · <kbd>Shift</kbd> faster · click an object for its source · <kbd>Esc</kbd> frees the pointer. On a phone: drag the left half to walk, the right half to look, tap an object.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
-    <p class="small">Work in progress: the State Floor, the North Lawn and the Ground Floor (down the stair, past the luggage) are built. <a href="../site/">The earlier version</a> is still up.</p>
+    <p class="small">Work in progress. Built so far: the State Floor, the North Lawn, the Ground Floor (down the stair, past the luggage), the West Wing at the corridor's west end, and the site of the East Wing beyond the theater. <a href="../site/">The earlier version</a> is still up.</p>
     <p class="small">Models, all CC BY 4.0 via Objaverse: "Tiger" by daniel.jibi, "Jet Ranger" by rtulloch, "Dirty Old Truck" by Jace B., "boat" by Damco, "JCB 409 Loader" by EmilyESwan, "Airplane" by Yo Boy. Furniture and textures from Poly Haven, CC0. Everything else is modelled for this piece.</p>
   </div>
 </div>
@@ -161,7 +161,7 @@ plan.columns = plan.columns.filter((c) => !c[3] || c[3] === 'halls').map((c) => 
 plan.rooms.grounds = grounds.room; plan.works.push(...grounds.works); Object.assign(plan.placed, grounds.placed);
 // The Ground Floor, one storey down, reached by the stair in the Grand Staircase hall.
 Object.assign(plan.rooms, ground.rooms); plan.works.push(...ground.works); Object.assign(plan.placed, ground.placed);
-plan.doors = plan.doors.filter((d) => d.b).concat([grounds.door]);
+{ const seen = new Set(); plan.doors = plan.doors.concat(ground.doors || [], [grounds.door]).filter((d) => d.b && plan.rooms[d.a] && plan.rooms[d.b] && !seen.has(d.a + '|' + d.b) && seen.add(d.a + '|' + d.b)); }   // each file lists the doors it knew of
 const sky = new THREE.Group(); scene.add(sky);
 const outdoor = new THREE.Group(), outdoorLights = new THREE.Group(), indoorLights = new THREE.Group(), groundLights = new THREE.Group(); scene.add(outdoor, outdoorLights, indoorLights, groundLights);
 [...groundsGltf.scene.children].filter((c) => !c.name.startsWith('kind_')).forEach((c) => outdoor.add(c));

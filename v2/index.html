@@ -78,7 +78,7 @@
     <p>Here that ground is installed in the State Floor of the White House. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov.</p>
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse looks · <kbd>Shift</kbd> faster · click an object for its source · <kbd>Esc</kbd> frees the pointer. On a phone: drag the left half to walk, the right half to look, tap an object.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
-    <p class="small">Work in progress: the State Floor, first four rooms. <a href="../site/">The earlier version</a> is still up.</p>
+    <p class="small">Work in progress: the State Floor, first five rooms. <a href="../site/">The earlier version</a> is still up.</p>
   </div>
 </div>
 
@@ -148,7 +148,7 @@ const baked = (src, kind, scale, lm) => {
   const m = src.clone(); m.envMapIntensity = 1;
   if (kind === 'flat') { m.lightMap = lm; m.lightMapIntensity = scale; }
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uLm = { value: scale };
+    sh.uniforms.uLm = { value: scale }; m.userData.sh = sh;
     if (kind === 'flat') sh.fragmentShader = sh.fragmentShader.replace(DIFFUSE, 'vec3 totalDiffuse = material.diffuseColor * texture2D( lightMap, vLightMapUv ).rgb * lightMapIntensity;');
     else sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '').replace(DIFFUSE, 'vec3 totalDiffuse = material.diffuseColor * vColor.rgb * uLm;').replace('void main() {', 'uniform float uLm;\nvoid main() {');
   };
@@ -157,8 +157,8 @@ const baked = (src, kind, scale, lm) => {
 };
 floorGltf.scene.traverse((o) => {
   if (!o.isMesh) return;
-  let n = o; while (n && !/^arch_/.test(n.name)) n = n.parent;
-  const mm = n && /^arch_(.+)_(flat|trim|raw)$/.exec(n.name); if (!mm) return;
+  const ARCH = /^arch_(.+)_(flat|trim|raw)$/; let n = o; while (n && !ARCH.test(n.name)) n = n.parent;
+  const mm = n && ARCH.exec(n.name); if (!mm) return;
   const [, key, kind] = mm, room = plan.rooms[key];
   if (kind === 'raw' || !room || !room.lm) { if (o.material.name === 'night_glass') { o.material = o.material.clone(); o.material.emissive.set(0x04070f); } return; }
   let lm = null;
@@ -179,7 +179,7 @@ for (const L of plan.lights) {
 // The works: one InstancedMesh per material of each kind of object; every instance remembers its DOJ file.
 const clean = (s) => s.replace(/\s/g, '_').replace(/[\[\]\.:\/]/g, '');
 const kinds = new Map(); worksGltf.scene.children.forEach((c) => kinds.set(c.name, c));
-const pickables = [], solids = [], M4 = new THREE.Matrix4(), workCentre = {};
+const pickables = [], solids = [], M4 = new THREE.Matrix4(), workPts = {};
 const works = Object.fromEntries(plan.works.map((w) => [w.id, w]));
 for (const [name, list] of Object.entries(plan.placed)) {
   const src = kinds.get(clean('kind_' + name)); if (!src) { console.warn('no mesh for', name); continue; }
@@ -194,12 +194,12 @@ for (const [name, list] of Object.entries(plan.placed)) {
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); scene.add(im); pickables.push(im);
   });
   for (const r of list) {
-    const b = box.clone().applyMatrix4(M4.fromArray(r.m)); const c = (workCentre[r.work] ||= { x: 0, z: 0, n: 0 }); c.x += r.m[12]; c.z += r.m[14]; c.n++;
+    const b = box.clone().applyMatrix4(M4.fromArray(r.m)); (workPts[r.work] ||= []).push([r.m[12], r.m[14]]);
     if (r.kind !== 'floor' && r.kind !== 'mask' && b.min.y < 1.7) solids.push([b.min.x, b.max.x, b.min.z, b.max.z]);
   }
 }
 worksGltf.scene.children.filter((c) => c.name.startsWith('extra_')).forEach((c) => scene.add(c));
-for (const [id, c] of Object.entries(workCentre)) { works[id].cx = c.x / c.n; works[id].cz = c.z / c.n; }
+for (const [id, pts] of Object.entries(workPts)) { const k = Math.ceil(pts.length / 80); works[id].pts = pts.filter((_, i) => i % k === 0); }   // a sample of where each work stands
 
 // ------------------------------------------------------------------ the plan: where a visitor can stand
 // Plan coordinates are (x, y) with north = +y; the scene has y up and z = -y.
@@ -261,7 +261,7 @@ function updateLabels() {
   const r = roomAt(pos.x, pos.y);
   if (r && r.key !== shownRoom) { shownRoom = r.key; $('room').textContent = r.name; $('room').style.opacity = 1; clearTimeout(roomTimer); roomTimer = setTimeout(() => { $('room').style.opacity = 0; }, 4000); }
   let best = null, bd = 1e9;
-  for (const w of plan.works) { if (w.cx == null || !r || w.room !== r.key) continue; const d = Math.hypot(pos.x - w.cx, -pos.y - w.cz); if (d < bd) { bd = d; best = w; } }
+  for (const w of plan.works) { if (!w.pts || !r || w.room !== r.key) continue; for (const [x, z] of w.pts) { const d = Math.hypot(pos.x - x, -pos.y - z); if (d < bd) { bd = d; best = w; } } }
   if (best !== shownWork) {
     shownWork = best; $('work').classList.toggle('off', !best);
     if (best) {
@@ -293,7 +293,7 @@ const hint = (t, ms = 6000) => { const h = $('hint'); h.textContent = t; h.style
 $('begin').disabled = false; status('Enter the house');
 $('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; if (!coarse) canvas.requestPointerLock?.(); hint(coarse ? 'Left half walks · right half looks · tap an object' : 'Click to look around · W A S D to walk · click an object for its source'); });
 if (Q.has('shot')) { $('gate').hidden = true; $('intro').hidden = true; started = true; }
-window.__ready = true;
+window.__scene = scene; window.__ready = true;
 frame();
 </script>
 </body>

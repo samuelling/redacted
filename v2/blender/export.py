@@ -26,7 +26,17 @@ OUT, WEB = Path(argv[0]), Path(argv[1]); WEB.mkdir(parents=True, exist_ok=True)
 opt = lambda k, d: type(d)(argv[argv.index(k) + 1]) if k in argv else d
 LMS, SAMPLES, BAKE = opt('--lm', 2048), opt('--samples', 32), '--no-bake' not in argv
 BIG = ('halls', 'east_room')   # the rest bake at half the size
-ONLY = argv[argv.index('--rooms') + 1:] if '--rooms' in argv else None
+def listopt(k):
+    if k not in argv: return None
+    out = []
+    for a in argv[argv.index(k) + 1:]:
+        if a.startswith('--'): break
+        out.append(a)
+    return out
+
+
+ONLY = listopt('--rooms'); REUSE = listopt('--reuse') or []   # --reuse rooms keep the lightmap already in WEB_DIR (their walls, floor and works must be unchanged)
+VSAMPLES = 256
 bpy.ops.wm.open_mainfile(filepath=str(OUT / 'state_floor_works.blend'))
 plan = json.load(open(OUT / 'plan.json'))
 sc = bpy.context.scene; vl = bpy.context.view_layer
@@ -69,6 +79,30 @@ def inside(P, x, y):
         (xi, yi), (xj, yj) = P[i], P[i - 1]
         if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi: c = not c
     return c
+
+
+def face_centre(ob, c):
+    """Turn hanging cloth to face the room, so its lit side is the one baked."""
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    for f in bm.faces:
+        p = ob.matrix_world @ f.calc_center_median(); n = ob.matrix_world.to_3x3() @ f.normal
+        if n.x * (c[0] - p.x) + n.y * (c[1] - p.y) < 0: f.normal_flip()
+    bm.to_mesh(ob.data); bm.free(); ob.data.update()
+
+
+def vertex_light(obs, scale):
+    """Bake diffuse light into each object's 'light' colour attribute, smooth the sampling noise along the mesh, store it over scale."""
+    for ob in obs:
+        if 'light' not in ob.data.color_attributes: ob.data.color_attributes.new('light', 'FLOAT_COLOR', 'POINT')
+        ob.data.color_attributes.active_color = ob.data.color_attributes['light']
+    n0 = sc.cycles.samples; sc.cycles.samples = VSAMPLES; only(obs); bpy.ops.object.bake(type='DIFFUSE', target='VERTEX_COLORS'); sc.cycles.samples = n0; means = []
+    for ob in obs:
+        me = ob.data; ca = me.color_attributes['light']; col = np.empty(len(ca.data) * 4, np.float32); ca.data.foreach_get('color', col); col = col.reshape(-1, 4)
+        e = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2)
+        for _ in range(2):
+            acc = col * 2; cnt = np.full(len(col), 2.0, np.float32); np.add.at(acc, e[:, 0], col[e[:, 1]]); np.add.at(acc, e[:, 1], col[e[:, 0]]); np.add.at(cnt, e[:, 0], 1); np.add.at(cnt, e[:, 1], 1); col = acc / cnt[:, None]
+        means.append(float(col[:, :3].max(axis=1).mean())); col[:, :3] = np.clip(col[:, :3] / scale, 0, 1); col[:, 3] = 1; ca.data.foreach_set('color', col.ravel())
+    return sum(means) / len(means)
 
 
 def face_inward(ob, outline):
@@ -129,14 +163,19 @@ for room in rooms:
     trim = [o for o in meshes if o not in flat and o not in raw]
     for o in flat:
         if o.name.endswith('_walls'): face_inward(o, plan['rooms'][key]['outline'])
+    oc = plan['rooms'][key]['outline']; cen = (sum(p[0] for p in oc) / len(oc), sum(p[1] for p in oc) / len(oc))
+    for o in meshes:
+        if o.name.endswith('_curtains'): face_centre(o, cen)
     LM = LMS if key in BIG else LMS // 2
     A = join(flat + extra_flat, f'arch_{key}_flat'); B = join(trim, f'arch_{key}_trim') if trim else None; R = join(raw, f'arch_{key}_raw') if raw else None
     me = A.data; lm = me.uv_layers.new(name='lm'); me.uv_layers.active = lm; me.uv_layers[0].active_render = True
     only([A]); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=.004, area_weight=0, correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
-    if B: densify(B); B.data.color_attributes.new('light', 'FLOAT_COLOR', 'POINT'); B.data.color_attributes.active_color = B.data.color_attributes['light']
-    scale = 1.0
-    if BAKE:
+    if B: densify(B)
+    scale = 1.0; prev_rooms = json.load(open(WEB / 'floor.json'))['rooms'] if (WEB / 'floor.json').exists() else {}
+    if BAKE and key in REUSE and key in prev_rooms and (WEB / f'lm_{key}.jpg').exists():
+        scale = prev_rooms[key]['scale']; print('REUSED', key, 'lightmap, scale', scale, flush=True)
+    elif BAKE:
         img = bpy.data.images.new(f'lm_{key}', LM, LM, float_buffer=True, alpha=False)
         for m in me.materials:
             nt = m.node_tree; n = nt.nodes.get('lm_target') or nt.nodes.new('ShaderNodeTexImage'); n.name = 'lm_target'; n.image = img; nt.nodes.active = n
@@ -144,14 +183,11 @@ for room in rooms:
         only([A]); bpy.ops.object.bake(type='DIFFUSE', target='IMAGE_TEXTURES'); print('BAKED', key, 'flat', flush=True)
         px = denoise(img, LM); lum = px[..., :3].max(axis=2)
         scale = float(max(.05, np.percentile(lum[lum > 0], 99.7) * 1.15)) if (lum > 0).any() else 1.0
-        if B:
-            only([B]); bpy.ops.object.bake(type='DIFFUSE', target='VERTEX_COLORS'); print('BAKED', key, 'trim', flush=True)
-            ca = B.data.color_attributes['light']; col = np.empty(len(ca.data) * 4, np.float32); ca.data.foreach_get('color', col); col = col.reshape(-1, 4)
-            col[:, :3] = np.clip(col[:, :3] / scale, 0, 1); col[:, 3] = 1; ca.data.foreach_set('color', col.ravel())
         px[..., :3] = np.clip(px[..., :3] / scale, 0, 1); px[..., 3] = 1
         out = bpy.data.images.new(f'lm_{key}_out', LM, LM, alpha=False); v = px[..., :3]; out.pixels.foreach_set(np.concatenate([np.where(v <= .0031308, 12.92 * v, 1.055 * v ** (1 / 2.4) - .055), px[..., 3:]], axis=2).ravel())
         out.filepath_raw = str(WEB / f'lm_{key}.jpg'); out.file_format = 'JPEG'; out.save(quality=93)
         for m in me.materials: m.node_tree.nodes.remove(m.node_tree.nodes['lm_target'])
+    if BAKE and B: print('BAKED', key, 'trim, mean %.3f' % vertex_light([B], scale), 'scale %.3f' % scale, flush=True)
     info[key] = dict(plan['rooms'][key], scale=round(scale, 4), lm=f'lm_{key}.jpg' if BAKE else None)
 
 # one-off pieces (a tableau's furniture) carry their baked light in vertex colours, like the mouldings
@@ -159,11 +195,8 @@ singles = {}
 for name, recs in inst.items():
     if len(recs) == 1 and not ONLY and BAKE: ob, rk = owner[name]; singles.setdefault(rk, []).append(ob); recs[0]['baked'] = 1
 for rk, obs in singles.items():
-    for ob in obs: densify(ob, .22); ob.data.color_attributes.new('light', 'FLOAT_COLOR', 'POINT'); ob.data.color_attributes.active_color = ob.data.color_attributes['light']
-    only(obs); bpy.ops.object.bake(type='DIFFUSE', target='VERTEX_COLORS'); print('BAKED', rk, len(obs), 'single pieces', flush=True)
-    for ob in obs:
-        ca = ob.data.color_attributes['light']; col = np.empty(len(ca.data) * 4, np.float32); ca.data.foreach_get('color', col); col = col.reshape(-1, 4)
-        col[:, :3] = np.clip(col[:, :3] / info[rk]['scale'], 0, 1); col[:, 3] = 1; ca.data.foreach_set('color', col.ravel())
+    for ob in obs: densify(ob, .22)
+    print('BAKED', rk, len(obs), 'single pieces, mean %.3f' % vertex_light(obs, info[rk]['scale']), flush=True)
 
 # ------------------------------------------------------------------ write the files
 arch = [o for o in vl.objects if o.name.startswith('arch_')]

@@ -189,13 +189,50 @@ def red_room_operatory():
     return n
 
 
-counts = dict(phones=cross_hall_phones(), boxes=entrance_boxes(), hung=east_room_hanging(), operatory=red_room_operatory())
+# ------------------------------------------------------------------ Green Room: The Octagon
+OCTAGON_FILES = ['EFTA00002921', 'EFTA00002922', 'EFTA00002923', 'EFTA00002924', 'EFTA00002925', 'EFTA00002926', 'EFTA00002927']
+
+
+def green_room_octagon():
+    """The round stone building with the blue roof: a table cut from a trunk, half under a tarp; chairs of horn and hide;
+    masks on the stone; a gilt frame whose picture was already covered when the camera found it."""
+    c = work('green_room', 'The Octagon', 'mask', 'Stone, a table cut from a tree trunk, a blue tarp, chairs of horn and hide, masks, and a framed picture found covered')
+    c['files'] = ','.join(OCTAGON_FILES); f = iter(OCTAGON_FILES * 9); cx, cy = 9.275, -8.05; n = 0; Rr = 2.95; Z = .05
+
+    def put(name, parts, M, kind):
+        nonlocal n
+        ob = O.make(name, parts, c); ob.matrix_world = M; ob['efta'] = next(f); ob['ds'] = 1; ob['kind'] = kind; n += 1; return ob
+
+    oct_ = [(Rr / math.cos(math.pi / 8) * math.cos(math.pi / 8 + k * math.pi / 4), Rr / math.cos(math.pi / 8) * math.sin(math.pi / 8 + k * math.pi / 4)) for k in range(8)]
+    put('octagon_floor', [(K.Geo().add([(x, y, 0) for x, y in oct_] + [(x, y, Z) for x, y in oct_], [(i, (i + 1) % 8, 8 + (i + 1) % 8, 8 + i) for i in range(8)] + [tuple(reversed(range(8))), tuple(range(8, 16))]), MM['terracotta'])], T((cx, cy, 0)), 'floor')
+    side = 2 * Rr * math.tan(math.pi / 8); walls = {}
+    for k, a in enumerate((-math.pi / 2, -math.pi / 4, -3 * math.pi / 4, 0)):   # south, south-east, south-west, east: the far sides from the door
+        Mw = T((cx + (Rr - .2) * math.cos(a), cy + (Rr - .2) * math.sin(a), Z)) @ RZ(a + math.pi / 2); walls[k] = Mw
+        put(f'stone_wall_{k}', O.stone_wall(MM, side - .04, 2.75, seed=k), Mw, 'stone wall')
+    on = lambda k, x, z: walls[k] @ T((x, .19, z)) @ RZ(0)     # a point on wall k's room face (the face that looks at the centre)
+    put('trunk_table', O.trunk_table(MM), T((cx, cy + .1, Z)) @ RZ(math.radians(200)), 'table')
+    for i, (a, d, face) in enumerate(((2.0, 1.75, 0), (3.5, 1.9, 0), (.9, 2.0, 0))):
+        p = Vector((cx + d * math.cos(a), cy + .1 + d * math.sin(a)))
+        put(f'horn_chair_{i}', O.horn_chair(MM, i), T((p.x, p.y, Z)) @ RZ(a + math.pi / 2), 'chair')
+    put('round_mask', O.round_mask(MM), on(1, -.45, 1.75), 'mask'); put('white_mask', O.mask(MM, 7, size=(.2, .52), colour='bone', plain=True), on(1, .55, 1.7), 'mask')
+    put('mask_a', O.mask(MM, 31, size=(.3, .44), colour='bone', plain=True), on(0, -.75, 1.8), 'mask'); put('mask_b', O.mask(MM, 32, size=(.2, .28), colour='mask_yellow'), on(0, 0, 1.6), 'mask'); put('mask_c', O.mask(MM, 33, size=(.36, .5), colour='mask_brown', plain=True), on(0, .75, 1.85), 'mask')
+    put('totem', O.totem(MM), on(2, .5, 1.5), 'carving'); put('covered_frame', O.covered_frame(MM), on(2, -.45, .75), 'frame')
+    put('mask_d', O.mask(MM, 34, size=(.26, .4), colour='mask_brown', plain=True), on(3, 0, 1.75), 'mask')
+    for i, (x, y) in enumerate(((.35, .3), (-.1, -.35))): put(f'basket_shade_{i}', O.basket_stack(MM, 1), T((cx + x, cy + .1 + y, Z + .75)) @ Matrix.Diagonal((.7, .7, .7, 1)), 'basket')
+    dim('green_room', 0)
+    spot(c, (cx, cy + .6, 5.3), (cx, cy, 0), 850, 60, .7, (1, .9, .75))
+    for k in range(4):
+        w = walls[k].translation; spot(c, (cx + (w.x - cx) * .35, cy + (w.y - cy) * .35, 4.8), (w.x, w.y, 1.6), 260, 50, .8)
+    return n
+
+
+counts = dict(octagon=green_room_octagon(), phones=cross_hall_phones(), boxes=entrance_boxes(), hung=east_room_hanging(), operatory=red_room_operatory())
 print('PLACED', counts)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'state_floor_works.blend'))
 
 sc = bpy.context.scene; sc.cycles.samples = 96; sc.view_settings.exposure = .25
 VIEWS = dict(
-    hold_please=((-11.6, -2.2, .6), (9, -.1, .4), 20), release=((.9, 2.6, 1.6), (-3.2, 10.5, 2.9), 17), sitting=((14.6, -10.9, 1.6), (20.5, 3.0, 3.2), 15), sitting2=((23.6, 10.6, 1.5), (16.8, -2, 3.0), 15), operatory=((-9.0, -3.9, 1.6), (-8.95, -8.4, 1.25), 17), operatory2=((-6.0, -4.1, 1.6), (-10.2, -9.0, 1.2), 17), masks=((-9.4, -7.2, 1.6), (-5.5, -5.9, 2.1), 20),
+    hold_please=((-11.6, -2.2, .6), (9, -.1, .4), 20), release=((.9, 2.6, 1.6), (-3.2, 10.5, 2.9), 17), sitting=((14.6, -10.9, 1.6), (20.5, 3.0, 3.2), 15), sitting2=((23.6, 10.6, 1.5), (16.8, -2, 3.0), 15), operatory=((-9.0, -3.9, 1.6), (-8.95, -8.4, 1.25), 17), operatory2=((-6.0, -4.1, 1.6), (-10.2, -9.0, 1.2), 17), masks=((-9.4, -7.2, 1.6), (-5.5, -5.9, 2.1), 20), octagon=((9.3, -4.0, 1.6), (9.25, -8.6, 1.2), 17), octagon2=((6.6, -5.6, 1.6), (10.2, -9.2, 1.2), 18),
 )
 if '--draft' in argv: sc.cycles.samples = 20; sc.render.resolution_x, sc.render.resolution_y = 640, 400
 if '--render' in argv:

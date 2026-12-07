@@ -29,6 +29,10 @@ def mats():
         mask_yellow=K.material('mask_yellow', (.72, .52, .14), .55), mask_brown=K.material('mask_brown', (.36, .2, .09), .55), mask_hair=K.material('mask_hair', (.025, .02, .018), .7),
         wicker=K.material('wicker', (.52, .38, .2), .8), turtle=K.material('turtle_green', (.1, .35, .16), .3), screen=K.material('screen_off', (.01, .01, .012), .08),
         alu=K.material('aluminium', (.75, .76, .77), .3, 1.0), plank=K.material('dark_plank', tex='dark_planks', tex_scale=2.4, rough=.4, bump=.5),
+        trunk=K.material('trunk_wood', tex='plywood', tex_scale=1.4, tint=(.55, .36, .2), rough=.55), bark=K.material('trunk_bark', tex='bark_brown_02', tex_scale=.8, rough=.9),
+        tarp=K.material('blue_tarp', (.01, .12, .62), .38), fur=K.material('dark_fur', (.05, .03, .02), 1.0, spec=.1), horn=K.material('horn', (.2, .15, .1), .25), bone=K.material('bone', (.8, .76, .66), .6),
+        stone_grey=K.material('stone_grey', (.36, .36, .35), .85), stone_brown=K.material('stone_brown', (.32, .23, .16), .85), stone_tan=K.material('stone_tan', (.55, .46, .33), .85), mortar=K.material('mortar', (.25, .24, .22), .95),
+        terracotta=K.material('terracotta', tex='large_floor_tiles_02', tex_scale=1.2, tint=(.75, .3, .17), rough=.5),
         wood=K.material('table_wood', tex='dark_paneled_wood', tex_scale=1.2, rough=.35), linen=K.material('linen', (.9, .89, .86), .85), glass=K.material('clear_glass', (.9, .95, .95), .02, 0, alpha=.25),
     )
 
@@ -138,11 +142,13 @@ def dental_chair(M, upholstery='leather_tan', base_mat='white_enamel', wheels=Fa
     return [(up, M[upholstery]), (base, M[base_mat]), (arm, M['white_enamel']), (lamp, M['white_enamel']), (K.Geo().merge(glow, T((.25, .05, 1.72)) @ RX(math.radians(-25))), K.material('exam_light', (1, 1, 1), .3, emit=(1, .97, .9), emit_strength=30))]
 
 
-def mask(M, seed=0):
+def mask(M, seed=0, size=None, colour=None, plain=False):
     """A wall mask shaped like a human face, yellow or brown with dark hair, as the room of the dental chair has them at
     different heights (EFTA00001858, EFTA00001862, EFTA00002013). The features are generic: nobody's likeness."""
     import random
     r = random.Random(seed); W, H = r.uniform(.22, .28), r.uniform(.31, .4); N = r.uniform(.045, .08); tash = r.random() < .6; hair = r.random() < .8
+    if size: W, H = size
+    if plain: tash = hair = False
     D = r.uniform(.08, .11); brow = r.uniform(.012, .022); lip = r.uniform(.012, .02); hl = r.uniform(.5, .68)
     g = math.exp
 
@@ -169,7 +175,7 @@ def mask(M, seed=0):
             (dark if is_dark else face).add([pos(*p) for p in (q if i else q[1:])], [(0, 3, 2, 1) if i else (0, 2, 1)])
     rim = K.Geo().add([pos(*P(nr, j)) for j in range(ns)] + [(P(nr, j)[0] * W / 2, 0, P(nr, j)[1] * H / 2) for j in range(ns)], [(j, ns + j, ns + (j + 1) % ns, (j + 1) % ns) for j in range(ns)])
     face.merge(rim)
-    return [(face, M['mask_yellow' if r.random() < .6 else 'mask_brown']), (dark, M['mask_hair'])]
+    return [(face, M[colour or ('mask_yellow' if r.random() < .6 else 'mask_brown')]), (dark, M['mask_hair'])]
 
 
 def dental_unit(M):
@@ -238,6 +244,107 @@ def white_chair(M):
 
 def hourglass_stool(M):
     return [(K.lathe(K.Profile().to(.17, 0).curve(-.08, .23, lambda u: (math.sin(u * math.pi / 2), u), 6).curve(.08, .23, lambda u: (1 - math.cos(u * math.pi / 2), u), 6).to(0, .46), 22), M['white_enamel'])]
+
+
+def tube(path, radii, seg=8):
+    """A tapering tube along a path (a horn, a branch): one ring per point, radius per point."""
+    g = K.Geo(); pts = [Vector(p) for p in path]; n = len(pts); rings = []
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized(); u = t.cross(Vector((0, 0, 1)))
+        if u.length < 1e-4: u = t.cross(Vector((1, 0, 0)))
+        u.normalize(); v = t.cross(u)
+        rings.append([tuple(p + (u * math.cos(a * math.tau / seg) + v * math.sin(a * math.tau / seg)) * radii[i]) for a in range(seg)])
+    vs = [q for r in rings for q in r]; fs = [(i * seg + a, i * seg + (a + 1) % seg, (i + 1) * seg + (a + 1) % seg, (i + 1) * seg + a) for i in range(n - 1) for a in range(seg)]
+    fs += [tuple(reversed(range(seg))), tuple(range((n - 1) * seg, n * seg))]
+    return K.fix_winding(g.add(vs, fs))
+
+
+def blob(r, h, lobes, seed, seg=40):
+    """An irregular slab: a cross-cut of a trunk."""
+    import random
+    rr = random.Random(seed); ph = [rr.uniform(0, math.tau) for _ in lobes]
+    R = lambda a: r * (1 + sum(amp * math.sin(k * a + p) for (k, amp), p in zip(lobes, ph)))
+    ring = [(R(i * math.tau / seg) * math.cos(i * math.tau / seg), R(i * math.tau / seg) * math.sin(i * math.tau / seg)) for i in range(seg)]
+    g = K.Geo().add([(x, y, 0) for x, y in ring] + [(x, y, h) for x, y in ring], [(i, (i + 1) % seg, seg + (i + 1) % seg, seg + i) for i in range(seg)] + [tuple(reversed(range(seg))), tuple(range(seg, 2 * seg))])
+    return g, R
+
+
+def trunk_table(M, seed=3):
+    """The table made from a tree trunk, part of it under a blue tarp (EFTA00002922, EFTA00002926)."""
+    top, R = blob(1.25, .13, ((2, .16), (3, .1), (5, .05)), seed); wood, bark, tarp = K.Geo(), K.Geo(), K.Geo()
+    wood.merge(top, T((0, 0, .62)))
+    for a, d in ((.4, .55), (2.5, .6), (4.4, .5)):
+        bark.merge(K.lathe(K.Profile().to(.3, 0).curve(-.12, .2, lambda u: (u ** .5, u), 5).up(.42).to(0, .62), 14), T((d * math.cos(a), d * math.sin(a), 0)))
+    # the tarp: lies on the far third of the top and falls over its edge
+    n = 26; zt = .775; P = {}
+    for i in range(n + 1):
+        for j in range(n + 1):
+            x = -.3 + 2.0 * i / n; y = -1.5 + 3.0 * j / n; a = math.atan2(y, x); rad = math.hypot(x, y); edge = R(a)
+            over = max(0, rad - edge); fall = min(1, over / .25); z = zt - (fall * fall * (3 - 2 * fall)) * min(.66, .25 + over * 1.6) + .007 * math.sin(7 * x + 3 * y) * (1 + 4 * fall)
+            pull = 1 - .35 * min(1, over / .5); P[i, j] = (x * (pull if over > 0 else 1), y * (pull if over > 0 else 1), max(.012, z))
+    tarp.add([P[i, j] for i in range(n + 1) for j in range(n + 1)], [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)])
+    return [(wood, M['trunk']), (bark, M['bark']), (tarp, M['tarp'])]
+
+
+def horn_chair(M, seed=0):
+    """A chair of horn and hide: fur seat and back, curved horns for arms and legs (EFTA00002927)."""
+    import random
+    r = random.Random(seed); fur, horn = K.Geo(), K.Geo()
+    fur.merge(rounded_box(.56, .52, .14, .12, 5), T((0, 0, .36))); fur.merge(rounded_box(.56, .12, .5, .05, 4), T((0, .24, .44)) @ RX(math.radians(-10)))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            horn.merge(tube([(sx * .22, sy * .2, .38), (sx * .27, sy * .25, .2), (sx * .3, sy * .3, .06), (sx * .27, sy * .34, 0)], [.045, .04, .028, .018]))
+        horn.merge(tube([(sx * .26, .26, .5), (sx * .36, .12, .66), (sx * .38, -.1, .68), (sx * .3, -.3, .6), (sx * .22, -.36, .52)], [.04, .038, .032, .022, .008]))
+        horn.merge(tube([(sx * .2, .3, .9), (sx * .3, .32, 1.08), (sx * .34, .26, 1.24)], [.035, .026, .008]))
+    return [(fur, M['fur']), (horn, M['horn'])]
+
+
+def round_mask(M, r=.33):
+    """The large circular wooden mask with geometric patterns (EFTA00002927)."""
+    wood, dark = K.Geo(), K.Geo()
+    wood.merge(K.lathe(K.Profile().to(r, 0).up(.02).to(r - .02, .035).to(r * .55, .05).to(0, .06), 36), RX(-math.pi / 2))
+    for k in range(4): dark.merge(K.lathe(K.Profile(r * (.5 + .12 * k), 0).up(.006).to(r * (.5 + .12 * k) + .012, .006).to(r * (.5 + .12 * k) + .012, 0), 36), T((0, .05 - k * .006, 0)) @ RX(-math.pi / 2))
+    for i in range(16): a = i * math.tau / 16; dark.merge(K.Geo().box(-.008, .008, 0, .008, r * .62, r * .9), T((0, .034, 0)) @ Matrix.Rotation(a, 4, 'Y'))
+    for sx in (-1, 1): dark.merge(K.Geo().box(-.035, .035, 0, .012, -.008, .008), T((sx * .07, .056, .04)))
+    wood.merge(K.Geo().box(-.014, .014, 0, .03, -.09, .04), T((0, .052, 0))); dark.merge(K.Geo().box(-.05, .05, 0, .012, -.006, .006), T((0, .054, -.12)))
+    return [(wood, M['mask_brown']), (dark, M['mask_hair'])]
+
+
+def totem(M):
+    """The wooden artifact above the window: stacked wooden elements with a skull-like face at the bottom (EFTA00002924)."""
+    wood, bone = K.Geo(), K.Geo(); z = .2
+    for w, h in ((.2, .12), (.26, .07), (.16, .14), (.22, .06), (.12, .16)): wood.merge(rounded_box(w, .07, h, .02), T((0, .035, z))); z += h + .008
+    bone.merge(K.lathe(K.Profile().to(.085, 0).curve(.015, .1, lambda u: (math.sin(u * math.pi), u), 6).to(0, .2), 16), T((0, .05, 0)) @ Matrix.Diagonal((1, .7, 1, 1)))
+    dark = K.Geo()
+    for sx in (-1, 1): dark.merge(K.lathe(K.Profile().to(.022, 0).up(.004).to(0, .004), 10), T((sx * .035, .112, .12)) @ RX(-math.pi / 2))
+    dark.box(-.03, .03, .105, .109, .04, .05)
+    return [(wood, M['mask_brown']), (bone, M['bone']), (dark, M['mask_hair'])]
+
+
+def covered_frame(M, w=1.1, h=1.5):
+    """The ornate black and gold frame whose contents hang under a blue tarp (EFTA00002924): covered when the camera found it."""
+    fr, gold, tarp = K.Geo(), K.Geo(), K.Geo()
+    fr.merge(K.frame_rect(K.PANEL_MOULD.scaled(3.2), w, h)); gold.merge(K.frame_rect(K.PANEL_MOULD.scaled(1.1), w - .3, h - .3), T((0, .012, .15)))
+    n = 14; P = {}
+    for i in range(n + 1):
+        for j in range(n + 1): u, v = i / n, j / n; P[i, j] = (-w / 2 + .1 + (w - .2) * u, .05 + .03 * math.sin(u * 9) * (1 - v) + .02 * math.sin(v * 7 + u * 3), .1 + (h - .2) * v)
+    tarp.add([P[i, j] for i in range(n + 1) for j in range(n + 1)], [(i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j) for i in range(n) for j in range(n)])   # wound to face the room
+    return [(fr, M['phone_dark']), (gold, M['brass']), (tarp, M['tarp'])]
+
+
+def stone_wall(M, w=2.4, h=2.7, t=.34, seed=0):
+    """A length of rubble stone wall, grey, brown and tan (EFTA00002926), standing free like a piece of scenery."""
+    import random
+    r = random.Random(seed); gs = [K.Geo(), K.Geo(), K.Geo()]; z = 0
+    while z < h - .05:
+        ch = min(r.uniform(.16, .3), h - z); x = -w / 2
+        while x < w / 2 - .02:
+            cw = min(r.uniform(.22, .55), w / 2 - x)
+            if w / 2 - x - cw < .15: cw = w / 2 - x
+            g = rounded_box(cw - .012, t + r.uniform(-.05, .03), ch - .012, .035, 2); gs[r.choice((0, 0, 1, 2))].merge(g, T((x + cw / 2, 0, z + .006)) @ RZ(r.uniform(-.03, .03))); x += cw
+        z += ch
+    core = K.Geo().box(-w / 2 + .03, w / 2 - .03, -t / 2 + .06, t / 2 - .06, 0, h - .02)
+    return [(gs[0], M['stone_grey']), (gs[1], M['stone_brown']), (gs[2], M['stone_tan']), (core, M['mortar'])]
 
 
 def make(name, parts, coll=None):

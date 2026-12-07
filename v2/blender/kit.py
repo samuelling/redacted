@@ -311,12 +311,12 @@ class Outline:
 
     def path(self, a0, a1, z=0.0, out=0.0):
         """Polyline along the walls from a0 to a1 (a1 > a0), corners included."""
-        pts = [self.at(a0, z, out)]
+        mid = []
         for s in self.seg:
             for k in (0, 1):
                 a = s['a0'] + k * self.P
-                if a0 + 1e-4 < a < a1 - 1e-4: pts.append(self.at(a + 1e-7, z, out) if out == 0 else self._corner(s, z, out))
-        pts.append(self.at(a1 - 1e-9, z, out)); return pts
+                if a0 + 1e-4 < a < a1 - 1e-4: mid.append((a, self.at(a + 1e-7, z, out) if out == 0 else self._corner(s, z, out)))
+        return [self.at(a0, z, out)] + [p for _, p in sorted(mid, key=lambda m: m[0])] + [self.at(a1 - 1e-9, z, out)]   # in arc order, also when the run passes the outline's start
 
     def _corner(self, s, z, out):
         prev = self.seg[s['i'] - 1]; m = (prev['n'] + s['n']); m.normalize(); m = m / max(m.dot(s['n']), .25); p = s['p'] + m * out; return Vector((p.x, p.y, z))

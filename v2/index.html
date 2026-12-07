@@ -214,6 +214,7 @@ for (const L of plan.lights.concat(grounds.lights, ground.lights)) {
 // The works: one InstancedMesh per material of each kind of object; every instance remembers its DOJ file.
 const clean = (s) => s.replace(/\s/g, '_').replace(/[\[\]\.:\/]/g, '');
 const kinds = new Map(); [...worksGltf.scene.children, ...groundsGltf.scene.children, ...groundWorksGltf.scene.children].forEach((c) => kinds.set(c.name, c));
+for (const g of [worksGltf, groundWorksGltf]) g.scene.traverse((o) => { if (o.isMesh && o.material.name === 'exit_red') o.material.emissiveIntensity = 1.5; });   // keep the signs red: brighter, and the tone curve bleaches them
 const pickables = [], solids = [], trunks = [], M4 = new THREE.Matrix4(), workPts = {};
 const works = Object.fromEntries(plan.works.map((w) => [w.id, w]));
 for (const [name, list] of Object.entries(plan.placed)) {

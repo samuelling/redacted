@@ -96,13 +96,13 @@ LEXICON = {
 
 def main(corpus, status_json):
     con = duckdb.connect(); con.execute("PRAGMA threads=2")
-    rows = con.execute(f"select file_key, dataset, additional_notes from read_parquet('{corpus}/data/documents/*.parquet') where is_photo and length(additional_notes) > 40").fetchall()
+    rows = con.execute(f"select file_key, any_value(dataset), max_by(additional_notes, length(additional_notes)) from read_parquet('{corpus}/data/documents/*.parquet') where is_photo and length(additional_notes) > 40 group by file_key").fetchall()
     status = json.load(open(status_json))
     out = {}
     for key, (label, rx, zone, size) in LEXICON.items():
         hits = [(k, ds, status.get(k)) for k, ds, n in rows if rx.search(n)]
         ok = [k for k, ds, s in hits if s == 'pass']
-        out[key] = {'label': label, 'zone': zone, 'size': size, 'photos': len(hits), 'shown': len(ok), 'files': [[k, ds] for k, ds, s in hits][:4000], 'refs': ok[:400]}
+        out[key] = {'label': label, 'zone': zone, 'size': size, 'photos': len(hits), 'shown': len(ok), 'files': [[k, ds] for k, ds, s in hits][:4000], 'refs': [[k, ds] for k, ds, s in hits if s == 'pass'][:400]}
     (ROOT / 'data').mkdir(exist_ok=True)
     (ROOT / 'data' / 'manifest.json').write_text(json.dumps({'photographs': len(rows), 'objects': out}))
     by = collections.defaultdict(list)

@@ -125,7 +125,9 @@ LEXICON = {
 
 def main(corpus, status_json):
     con = duckdb.connect(); con.execute("PRAGMA threads=2")
-    rows = con.execute(f"select file_key, any_value(dataset), max_by(additional_notes, length(additional_notes)) from read_parquet('{corpus}/data/documents/*.parquet') where is_photo and length(additional_notes) > 40 group by file_key").fetchall()
+    rows = con.execute(f"select file_key, any_value(dataset), max_by(additional_notes, length(additional_notes)) from read_parquet('{corpus}/data/documents/*.parquet') where is_photo and length(additional_notes) > 40 and file_key not in (select file_key from read_parquet('{corpus}/data/documents/*.parquet') where additional_notes ilike '%safety filter%' or additional_notes like '[Processed by%') group by file_key").fetchall()
+    # a photograph the describing models' content filters refused has no description: it is never counted for an object, fetched or linked
+    refused = con.execute(f"select count(distinct file_key) from read_parquet('{corpus}/data/documents/*.parquet') where is_photo and (additional_notes ilike '%safety filter%' or additional_notes like '[Processed by%')").fetchone()[0]
     status = json.load(open(status_json))
     out = {}
     for key, entry in LEXICON.items():
@@ -134,7 +136,7 @@ def main(corpus, status_json):
         ok = [k for k, ds, s in hits if s == 'pass']
         out[key] = {'label': label, 'zone': zone, 'size': size, 'photos': len(hits), 'shown': len(ok), 'files': [[k, ds] for k, ds, s in hits][:4000], 'refs': [[k, ds] for k, ds, s in hits if s == 'pass'][:400]}
     (ROOT / 'data').mkdir(exist_ok=True)
-    (ROOT / 'data' / 'manifest.json').write_text(json.dumps({'photographs': len(rows), 'objects': out}))
+    (ROOT / 'data' / 'manifest.json').write_text(json.dumps({'photographs': len(rows), 'refused': refused, 'objects': out}))
     by = collections.defaultdict(list)
     for k, v in out.items(): by[v['zone']].append((v['photos'], v['shown'], k))
     for z, items in by.items(): print(z.upper(), ' '.join(f"{k}:{n}/{s}" for n, s, k in sorted(items, reverse=True)))

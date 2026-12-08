@@ -339,15 +339,16 @@ let cur = Q.get('room') || 'halls';
 const inZone = (d, x, y) => { const dx = x - d.x, dy = y - d.y, a = Math.abs(dx * d.t[0] + dy * d.t[1]), c = Math.abs(-dx * d.t[1] + dy * d.t[0]); return a < d.w / 2 - R * .6 && c < plan.wall / 2 + 1.0; };
 const tryStand = (x, y, px, py) => {          // returns the room the visitor would be in at (x, y), or null if they cannot stand there
   const r = plan.rooms[cur], ramp = r.ramp;
+  const free = !clearOfThings(px, py, cur);          // already inside something (set down there, or it moved): walls still hold, things do not, so there is always a way out
   if (ramp && (px > ramp.x0) !== (x > ramp.x0) && Math.min(y, py) < ramp.y_top) return null;          // the stair well's open side
   for (const d of doors) {
     if (d.a !== cur && d.b !== cur || !inZone(d, x, y)) continue;
     if (ramp && (plan.rooms[d.a === cur ? d.b : d.a].z || 0) < 0 && !(x > ramp.x0 && y < ramp.y_bot)) continue;   // the lower door is reached only from the foot of the stair
-    const other = d.a === cur ? d.b : d.a; if (!clearOfThings(x, y, cur) || !clearOfThings(x, y, other)) return null;
+    const other = d.a === cur ? d.b : d.a; if (!free && (!clearOfThings(x, y, cur) || !clearOfThings(x, y, other))) return null;
     return inPoly(plan.rooms[other].outline, x, y) && !inPoly(r.outline, x, y) ? other : inPoly(plan.rooms[other].outline, x, y) && other === 'grand_stair' ? other : cur;
   }
   if (!inPoly(r.outline, x, y) || edgeDist(r.outline, x, y) < R) return null;
-  return clearOfThings(x, y, cur) ? cur : null;
+  return free || clearOfThings(x, y, cur) ? cur : null;
 };
 const clearOfThings = (x, y, room) => {
   for (const [cx, cy, cr, rk] of plan.columns) if (rk === room && Math.hypot(x - cx, y - cy) < cr + R) return false;
@@ -363,7 +364,7 @@ const floorAt = (x, y) => { const r = plan.rooms[cur], p = r.ramp; if (!p) retur
 // whatever the dot in the middle is on; Esc frees the mouse. Without the mouse held, dragging the room looks. On a phone:
 // a thumbstick that lands wherever the left thumb does walks (past its rim hurries), and a drag anywhere else looks.
 // Walking, turning and looking all ease in and out, so nothing lurches.
-const pos = { x: +(Q.get('x') ?? 3.2), y: +(Q.get('y') ?? 10.6) }; let yaw = +(Q.get('yaw') ?? Math.PI), pitch = +(Q.get('pitch') ?? 0); const EYE = 1.62, CROUCH = .85; let eyeT = EYE, eyeY = EYE + floorAt(pos.x, pos.y);
+const pos = { x: +(Q.get('x') ?? 0), y: +(Q.get('y') ?? 11.1) }; let yaw = +(Q.get('yaw') ?? Math.PI), pitch = +(Q.get('pitch') ?? 0); const EYE = 1.62, CROUCH = .85; let eyeT = EYE, eyeY = EYE + floorAt(pos.x, pos.y);
 const keys = new Set(), walk = { stick: { x: 0, y: 0, run: false }, vf: 0, vs: 0, vt: 0, vl: 0, fov: 68 }; let started = false;
 const WALK_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
 const held = () => document.pointerLockElement === canvas;
@@ -653,8 +654,7 @@ function frame() {
   if (walk.vf || walk.vs) {
     // heading: yaw 0 looks north (+y in plan, -z in the scene)
     const dx = (-Math.sin(yaw) * walk.vf + Math.cos(yaw) * walk.vs) * dt, dy = (Math.cos(yaw) * walk.vf + Math.sin(yaw) * walk.vs) * dt; let went = false;
-    for (const [mx, my] of [[dx, dy], [dx, 0], [0, dy]]) { const to = tryStand(pos.x + mx, pos.y + my, pos.x, pos.y); if (to) { pos.x += mx; pos.y += my; cur = to; went = true; break; } }
-    if (!went) walk.vf = walk.vs = 0;      // a wall takes the momentum
+    for (const [mx, my] of [[dx, dy], [dx, 0], [0, dy]]) { const to = tryStand(pos.x + mx, pos.y + my, pos.x, pos.y); if (to) { pos.x += mx; pos.y += my; cur = to; break; } }
   }
   if (Math.abs(camera.fov - walk.fov) > .05) { camera.fov += (walk.fov - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix(); }
   eyeY += (eyeT + floorAt(pos.x, pos.y) - eyeY) * Math.min(1, dt * 8);
@@ -677,10 +677,10 @@ $('begin').addEventListener('click', () => { $('intro').hidden = true; started =
 if (Q.has('shot')) { $('gate').hidden = true; $('intro').hidden = true; started = true; document.body.classList.add('walking'); $('mapbtn').hidden = false; }
 // A check for the builder, not the visitor: from the nearest place one can stand on each side of every doorway, walk
 // straight through it, both ways, and report the doorways that do not let through.
-window.__stand = (room, x, y) => { const keep = cur; cur = room; const r = tryStand(x, y, x, y); cur = keep; return r === room; };
+window.__stand = (room, x, y) => { const keep = cur; cur = room; const r = clearOfThings(x, y, room) && tryStand(x, y, x, y); cur = keep; return r === room; };
 window.__doors = () => {
   const keep = cur, bad = [];
-  const stand = (room, d, nx, ny) => { cur = room; for (let L = .5; L < 4.5; L += .1) for (const o of [0, .3, -.3, .6, -.6]) { const x = d.x + nx * L + d.t[0] * o, y = d.y + ny * L + d.t[1] * o; if (inPoly(plan.rooms[room].outline, x, y) && tryStand(x, y, x, y) === room) return [x, y]; } return null; };
+  const stand = (room, d, nx, ny) => { cur = room; for (let L = .5; L < 4.5; L += .1) for (const o of [0, .3, -.3, .6, -.6]) { const x = d.x + nx * L + d.t[0] * o, y = d.y + ny * L + d.t[1] * o; if (inPoly(plan.rooms[room].outline, x, y) && clearOfThings(x, y, room) && tryStand(x, y, x, y) === room) return [x, y]; } return null; };
   const walk = (from, to, a, b) => { cur = from; let [x, y] = a; const n = Math.ceil(Math.hypot(b[0] - x, b[1] - y) / .1), dx = (b[0] - x) / n, dy = (b[1] - y) / n;
     for (let i = 0; i < n; i++) { let ok = false; for (const [mx, my] of [[dx, dy], [dx, 0], [0, dy]]) { const r = tryStand(x + mx, y + my, x, y); if (r) { x += mx; y += my; cur = r; ok = true; break; } } if (!ok) break; }
     return cur === to ? null : `${from} -> ${to}: stops in ${cur} at ${x.toFixed(2)},${y.toFixed(2)} (from ${a.map((v) => v.toFixed(2))})`; };

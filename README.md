@@ -138,43 +138,43 @@ the search photographs), or a **planting** (the island's nursery invoice set out
 
 | Where | Work | What |
 |---|---|---|
-| Entrance Hall | The Release | banker's boxes in columns to the ceiling |
+| Entrance Hall | The Release | cardboard boxes in columns to the ceiling: brown cartons, a few white file boxes |
 | Cross Hall | Hold, Please | telephones off the hook |
 | East Room | Sitting Room, Interrupted | sitting-room furniture hung round one bulb |
 | Red Room | Operatory | the dental chair and the masks |
 | Green Room | The Octagon | the stone room, trunk table, horn chairs, the frame found covered |
-| Blue Room | Hours | massage tables round the oval, blue towels, the sundial |
+| Blue Room | Hours | twelve stacks of folded towels round the sundial, one for each hour; massage tables at the quarters |
 | State Dining Room | Guest Rooms | white four-poster beds, wall to wall |
 | Family Dining Room | The Library | shelves, white sofa, the tiger |
-| Butler's Pantry | Service | plates stacked on the pantry shelves; the way into the Family Dining Room |
-| Grand Staircase | Departures | suitcases, stacked, and down the stair |
-| Ground Floor Corridor | Egress | EXIT signs, the only light, and fire extinguishers |
-| Ground Floor Corridor | Likenesses | framed photographs along both walls, every picture blacked out |
-| Map Room | Watching | television sets tuned to nothing, servers, cameras, one chair |
-| Diplomatic Reception Room | Exhibits | passports, hard drives, discs, binders, shredders, safes |
+| Butler's Pantry | Service | plates and bowls on the pantry shelves; the way into the Family Dining Room |
+| Grand Staircase | Departures | suitcases, backpacks and duffels going down the stair a tread at a time; garment bags folded at its head |
+| Ground Floor Corridor | Egress | EXIT signs, the only light; fire extinguishers; the black signs that name a floor, each saying what its photograph says |
+| Ground Floor Corridor | Likenesses | framed pictures and photographs along both walls, every picture blacked out |
+| Map Room | Watching | television sets tuned to nothing, servers, dome cameras, one chair |
+| Diplomatic Reception Room | Exhibits | passports, hard drives, discs, small cameras, binders, shredders, safes |
 | China Room | Spines In | books shelved with their spines to the wall |
-| Vermeil Room | Wardrobe | garments on hangers, on double rails; nobody is in them |
+| Vermeil Room | Wardrobe | garments on hangers, on rails; nobody is in them |
 | Doctor's Office | Appointment, Closet | the massage room and the closet of treatment machines, as photographed |
 | Family Theater | In Camera | projectors; four throw photographs from the release on the walls |
-| Press Briefing Room | No Questions | cameras on tripods, all trained on an empty lectern |
+| Press Briefing Room | Index | sheets of office paper, each with a letter, taped round the walls: the label each room was given when it was searched, one for every photograph of one, saying what its photograph says |
 | Roosevelt Room | Verso | paintings, every one turned to the wall |
-| Cabinet Room | Quorum | chairs: twenty at the table, the rest stacked |
+| Cabinet Room | Quorum | chairs: twenty white ones at the table, stools by the door, upholstered and wicker chairs stacked in threes along the walls |
 | Oval Office | Released | the written record: one page for every 1,000 text files, struck out, edge to edge over the floor; the black pages are the files with sexual language, in proportion |
-| East Wing | Ballroom | a building site open to the sky: pallets, cinder blocks, tarpaulins, ladders, generators |
+| East Wing | Ballroom | a building site open to the sky: pallets, spill pallets and lumber, concrete blocks, tarps and plastic sheeting, ladders and stepladders, the yellow generator |
 | West Wing corridor | Headroom | chandeliers hung at head height the length of the corridor; they swing aside |
 | Kitchen | Cold Storage | refrigerators in ranks, doors shut |
 | Housekeeping | Facilities, Cycle | toilets in ranks facing the door; washers and dryers stacked round the walls |
-| Second Floor hall | On Call | stretchers under sheets, end to end |
-| Yellow Oval Room | Recital | upright pianos in two rings, facing in |
-| Treaty Room | Spheres of Influence | floor globes in a grid |
-| Lincoln Bedroom | Kept | iron cages hung from the ceiling, empty; they swing aside |
-| Dressing Room | Fitting, Sizes | pairs of shoes in rows; headless dress forms along the wall |
+| Second Floor hall | Emptied | waste bins, each with its liner, along both walls |
+| Yellow Oval Room | Recital | black grand pianos in a ring, lids down, keyboards to the wall |
+| Treaty Room | Spheres of Influence | small globes on their stands, each on a plinth |
+| Lincoln Bedroom | Kept | two round wooden birdcages, one resting on the other, as one photograph shows them |
+| Dressing Room | Fitting, Sizes | pairs of shoes in rows; two white torso forms on a shelf |
 | Queens' Bedroom | Drawn | empty clawfoot bathtubs |
-| Workout Room | Pace | treadmills, all facing the wall |
+| Workout Room | Reps | white multi-gyms, black exercise bikes, weight machines, all facing the wall |
 | West Sitting Hall | Privacy | curtains hung in rows the depth of the room; the way through is through them |
 | Master Bedroom | Soft Furnishings | pillows over the whole floor |
 | Library | Under Wraps | sculpture and busts: those a description gives a form are modelled, faceless where they are figures; the rest stay under dust sheets |
-| Curator's Office | Consideration | bundles of banknotes counted out down one table |
+| Curator's Office | Consideration | a bedside table, its drawer open on several wristwatches |
 | Third Floor hall | Underfoot | rugs in twelve piles, as a dealer stacks them |
 | Solarium | Left On | every lamp in the photographs, all of them on |
 | East Bedroom | No One | mirrors frame to frame on four walls; the room is in them and nobody is |
@@ -182,21 +182,21 @@ the search photographs), or a **planting** (the island's nursery invoice set out
 | Music Room | Circulation | black pedestal fans in ranks, turning their heads; ceiling fans over them |
 | Game Room | No Time | clocks round the walls, their hands taken off |
 | Office | Night Desk | a wall of black screens over a white desk; black mesh chairs facing them |
-| Linen Room | Sundries | bottles, jars, tubes and boxes of tissues on wire shelves |
+| Linen Room | Sundries | bottles, jars, tubes, boxes of tissues and rolls of paper towel on wire shelves |
 | Basement corridor | Services, Slack | lengths of pipe under the ceiling wall to wall; hoses and cords coiled on hooks |
-| Lift Lobby | Housekeeping | mops and brooms leaning on the walls |
-| Plant Room | Duty, Standby; Conditioned | pumps on plinths in rows; air-conditioner heads in tiers round the walls |
-| Switch Room | Load | switchgear back to back, breaker panels |
-| Tank Room | Reserve | tanks, water heaters and gas cylinders in rings |
-| Stores | Stock, Kit, Solvents, Tins, Touch-up, Drums | racking, one shelf a photograph, and what is on it; drums by the door |
-| Workshop | Bench | yellow workbenches, each with its vise, nothing on them |
+| Lift Lobby | Housekeeping | white plastic buckets in rows; mops and brooms leaning on the wall |
+| Plant Room | Duty, Standby; Conditioned | pumps on plinths and blue filter housings; air-conditioner heads round the walls, duct under the ceiling, dehumidifiers on the floor |
+| Switch Room | Load | grey electrical panels and junction boxes on the walls, two sections of switchgear |
+| Tank Room | Reserve | storage tanks, pressure vessels, a few water heaters and gas cylinders, in rings |
+| Stores | Stock, Kit, Solvents, Touch-up, Drums | racking, one shelf a photograph, and what is on it; drums by the door |
+| Workshop | Bench | yellow workbenches, nothing on them |
 | North Lawn | Plants Available for Shipment | the nursery invoice (EFTA01734105), planted |
-| North Lawn | Motor Pool, Dry Dock, Flight Line, Plant, Rotorcraft | trucks, boats, jets, loaders, helicopters in ranks |
+| North Lawn | Motor Pool, Standing By, Visitors, Dry Dock, Wake, Plant, Rolled Flat, Grounds Crew, Groundbreaking, Hitch, Off Road | work trucks, an ambulance, cars, boats, jet skis, loaders and telehandlers, road rollers, tractors, excavators, trailers, quad bikes and utility vehicles, in the numbers the photographs give |
 
 How it is made:
 
 - `v2/blender/kit.py` is the architecture kit (profiles, sweeps, orders); `house.py` builds the State Floor and the Ground Floor;
-  `objects.py` models the things; `install.py` places the works; `grounds.py` builds the north front and the lawn.
+  `objects.py` and `found.py` model the things; `install.py` places the works; `grounds.py` builds the north front and the lawn.
 - `export.py` bakes the light in Cycles (lightmaps for walls, floors and ceilings; vertex light for mouldings and
   one-off pieces) and writes GLB and JSON to `v2/data/`. `v2/index.html` is the runtime.
 - Every placed object carries the DOJ file number of a photograph or document it stands for; clicking it opens that
@@ -215,7 +215,8 @@ How it is made:
 - `v2/blender/sculpt.py` holds the Library's sculpture, out of Blender metaballs turned to mesh, a line per file in `CATALOGUE`. Most pieces are modelled from what the photograph's written description says they are. Where a photograph passed both screens (a description with no person, undress or picture of a person in it; image detectors that find no face, body or figure) it was looked at and the piece modelled from it. Animals and objects are modelled as they are; figures have no faces; grey clay means no material is named. A file with no line stays under a sheet: its description gives no form, or it is a child, a nude or a torso, or it is someone else's design (an award statuette, a named sculptor's work). The figure in white that hangs by a rope is hung in the aisles and gives way.
 - The census is `v2/scripts/build_manifest.py`. It reads the written description of every photograph sentence by sentence and counts a photograph for a kind of object only when a sentence says the object is there. A word used as something else does not count: a "box" that is a lock box, a "camera" that took the picture, a "plate" on a door, clothing in a sentence about someone wearing it. Each kind's rule lists the words before and after that rule it out. Every work is laid out from these counts, so a door handle is never shown as a dish.
 - A photograph counts for an object only if nobody is in it. The release also holds personal snapshots with the DOJ's black boxes over the people in them, and the first counts took them in: a cash bundle stood for, and linked to, a snapshot of someone wearing a necklace. Now a description must put no real person in the picture and mention no redaction (`nobody()` in `build_manifest.py`; a person in a painting, a framed photograph or a statue is a thing in the room and does not count as someone). The description must also describe the scene: for the personal snapshots in the later data sets the corpus only transcribes the words visible in the picture, which says nothing of who is in it, and nine such photographs of people passed every screen. That leaves 2,969 photographs, nearly all of them the search photographs of the properties in Data Set 1 (the later sets' second copies of those were being counted twice). The people in the photographs are the black figures, not the objects.
-- The gallery. An object shows, and links to, only a photograph that has been looked at by eye and shows nobody: the automated screens are not enough (of 157 photographs of signs that passed all four, nine showed people). `v2/data/gallery.json` lists those photographs by kind of object and `v2/data/photos/` holds them at 1280 pixels, as the Department of Justice published them. Clicking an object opens its photograph in the page with arrows through the others of its kind and the link to the file at justice.gov. `scripts/gallery.py` deals the gallery's photographs out to the placed objects; it is run by `publish.sh` and again whenever the gallery grows, with nothing to re-bake. An object whose kind has no gallery yet has no link.
+- The audit. On 8 December a second reader, given only the sentences each photograph had been counted on and the list of what was in each room, checked every kind of object two ways: is the word the thing, and is the thing rendered the thing photographed. Several works were false. No photograph shows an animal cage (the "cages" were the wire guards of fans and lamps), a stretcher under a sheet, a banknote, a pickup, a jet seen anywhere but in a collage, or a helicopter; "home gym" named a room, not a treadmill; a "plush" armchair counted as a toy; twenty of twenty-five "mops" were buckets. Those works are withdrawn or remade from what the photographs name. The census now counts only the search photographs (Data Sets 1 to 8; the later sets are mail and attachments, and the House Oversight production is not the Department's release), and four rules apply to every kind: a hedged sighting ("possibly a generator", "a cabinet or safe") does not count; a thing inside a picture does not count; a room's name ("server room") or a resemblance ("fan-like") does not count; and a kind may name words that mean another sense anywhere in the sentence. Words read off a label do not count either. `build_manifest.py CORPUS STATUS 25` writes the sentences 25 counted photographs of each kind were counted on, so the check can be run again. `v2/blender/vehicles.py` holds the lawn's trucks, cars and plant, built as plain forms from the descriptions.
+- The gallery. An object shows, and links to, only a photograph that has been looked at by eye and shows nobody: the automated screens are not enough (of 157 photographs of signs that passed all four, nine showed people). `v2/data/gallery.json` (made by `v2/scripts/build_gallery.py` from the lists in `v2/data/looked/`) lists those photographs by kind of object and `v2/data/photos/` holds them at 1280 pixels, as the Department of Justice published them. Clicking an object opens its photograph in the page with arrows through the others of its kind and the link to the file at justice.gov. `scripts/gallery.py` deals the gallery's photographs out to the placed objects; it is run by `publish.sh` and again whenever the gallery grows, with nothing to re-bake. An object whose kind has no gallery yet has no link.
 - The written record is counted the same way without being read. `documents` in the manifest holds the number of text files and pages in the release, by kind, and the number whose text contains sexual language, found by keyword. Nothing in those files was read or is quoted. In the Oval Office the black pages stand for them and link to them at justice.gov, each saying in its label whether the file's words concern minors or abuse.
 - The redacted are in the rooms. Where the files black out a person the house has a figure: a rigged body, man or woman, drawn in flat black that takes no light, so only the outline shows. There are 191, spread through the rooms by floor area. They have no faces and stand for no one in particular; they are solid and are walked round.
 - Nothing closes a room. Only things that are both wide and tall are solid; everything else gives way or is stepped through, and someone who ends up inside a thing can always walk out of it. `v2/blender/reach.py` floods the floor from each door over the placed works and is run before a floor is pushed; every room but the State Dining Room, which is wall to wall with beds on purpose, has at least nine tenths of its free floor reachable.

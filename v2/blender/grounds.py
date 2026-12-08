@@ -20,6 +20,7 @@ from mathutils import Matrix, Vector
 
 import kit as K
 import objects as O
+import vehicles as V
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 OUT, WEB, MANIFEST, MODELS = Path(argv[0]), Path(argv[1]), json.load(open(argv[2]))['objects'], Path(argv[3])
@@ -260,7 +261,37 @@ def rank(key, title, medium, model, length, origin, cols, dx, dy, n=None, yaw=0.
             p = (origin[0] - W / 2 + (i + .5) * W / nx, origin[1] - dy / 2 + (j + .5) * D / ny); light('rank', (p[0], p[1], 18), (p[0], p[1], 0), 22000, (1, .96, .9), 125, 1.0)
 
 
+def park(key, title, medium, makers, origin, cols, dx, dy, face=math.pi, light_w=14000):
+    """One object per photograph, of the kinds the photographs name: makers is [(name, label, parts or a made object, how many in ten)]."""
+    n = MANIFEST[key]['photos']
+    if not n: return
+    files = MANIFEST[key].get('refs') or [['', '']]; wid = f'work_grounds_{key}'; order = [m for m in makers for _ in range(m[3])]
+    works.append(dict(id=wid, room='grounds', title=title, medium=medium.format(n=n), object=MANIFEST[key]['label'], photographs=n, files=''))
+    for i in range(n):
+        name, label, made, _ = order[i * len(order) // n]
+        if name not in kinds: thing = made(); kind(name, **(dict(ob=thing) if isinstance(thing, bpy.types.Object) else dict(parts=thing)))
+        r_, c_ = divmod(i, cols); x = origin[0] + (c_ - (min(cols, n) - 1) / 2) * dx; y = origin[1] + r_ * dy; f = files[i % len(files)]
+        put(name, T((x + rnd.uniform(-.05, .05), y + rnd.uniform(-.05, .05), 0)) @ RZ(face + rnd.uniform(-.03, .03)), wid, f[0], f[1], label, rad=dx * .4)
+    light('rank', (origin[0], origin[1] + (math.ceil(n / cols) - 1) * dy / 2, 16), (origin[0], origin[1] + (math.ceil(n / cols) - 1) * dy / 2, 0), light_w, (1, .96, .9), 125, 1.0)
+
+
 G = Path('/mnt/user-data/uploads/MEGA/EpsteinFiles/_models/objaverse/glb')
+VM = V.mats(); glb = lambda uid, name, length, tris=None, yaw=0.0: (lambda: import_glb(G / f'{uid}.glb', name, length, yaw, tris))
+# What the audit of 8 Dec left on the lawn. Each count is of photographs in which the description plainly names the thing.
+park('truck', 'Motor Pool', '{n} trucks, one for each photograph that shows one: a white dump truck, a yellow cement mixer, a white tanker, a box truck, the cab of a semi.',
+     [(f'truck_{b}', f'{dict(dump="dump truck", mixer="cement mixer truck", tanker="tanker truck", box="box truck", cab="semi-truck cab")[b]}', (lambda b=b: V.truck(VM, b)), 2) for b in V.TRUCKS], (-90, 24), 5, 4.8, 10)
+park('ambulance', 'Standing By', 'A white ambulance with red and silver stripes, as one photograph shows it.', [('ambulance', 'ambulance', lambda: V.truck(VM, 'ambulance'), 10)], (-112, 24), 1, 4, 8)
+park('car', 'Visitors', '{n} cars, one for each photograph that shows one parked: dark sedans, a white sedan, a white SUV.',
+     [('sedan_navy', 'dark sedan', lambda: V.car(VM, 'sedan', 'navy'), 6), ('sedan_white', 'white sedan', lambda: V.car(VM, 'sedan', 'white'), 2), ('suv_white', 'white SUV', lambda: V.car(VM, 'suv', 'white'), 2)], (-90, 44), 5, 3.4, 6)
+park('jetski', 'Wake', '{n} jet skis, one for each photograph that shows them, most on their trailers.',
+     [('jet_ski_red', 'jet ski on a trailer', lambda: V.jet_ski(VM, 'red'), 4), ('jet_ski_silver', 'jet ski', lambda: V.jet_ski(VM, 'silver', False), 3), ('jet_ski_orange', 'jet ski on a trailer', lambda: V.jet_ski(VM, 'orange'), 3)], (-90, 84), 7, 2.7, 5)
+park('loader', 'Plant', '{n} machines, one for each photograph that shows a loader: telehandlers, skid-steer loaders, front-end loaders.',
+     [('telehandler', 'telehandler', lambda: V.telehandler(VM), 3), ('skid_steer', 'skid-steer loader', lambda: V.skid_steer(VM), 3), ('front_loader', 'front-end loader', glb('df9c3cfa98bb40598cfa7b96027db2a5', 'front_loader', 6.2, 4200), 4)], (90, 24), 7, 4.6, 9)
+park('compactor', 'Rolled Flat', '{n} road rollers, one for each photograph that shows a roller or a compactor.', [('road_roller', 'road roller', lambda: V.road_roller(VM), 10)], (90, 42), 4, 3.8, 7)
+park('atv', 'Off Road', '{n} vehicles, one for each photograph that shows them: quad bikes, and the green utility vehicles with a cargo bed.',
+     [('quad', 'quad bike', glb('aa9d465112c8419a832f204e0d97fa52', 'quad', 2.1, 1500), 6), ('utv', 'utility vehicle', lambda: V.utv(VM), 4)], (0, 112), 10, 2.7, 4.2)
+
+G_ = G
 RANKS = json.load(open(Path(__file__).parent / 'ranks.json')) if (Path(__file__).parent / 'ranks.json').exists() else []
 for r in RANKS:
     if (G / r['file']).exists(): rank(r['key'], r['title'], r['medium'], G / r['file'], r['length'], r['origin'], r['cols'], r['dx'], r['dy'], r.get('n'), math.radians(r.get('yaw', 0)), r.get('label'), math.radians(r.get('face', 0)), r.get('tris'), r.get('mat'), r.get('stagger', 0))
@@ -272,7 +303,7 @@ sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.use_denoising = T
 OUT.mkdir(parents=True, exist_ok=True); WEB.mkdir(parents=True, exist_ok=True); bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'grounds.blend'))
 inst = [o for o in coll.objects if o.name.startswith('i_')]
 for o in inst: o.hide_render = False
-VIEWS = dict(front=((0, 74, 1.7), (0, 13, 7), 24), drive=((-30, 40, 1.7), (6, 14, 6), 22), ranks=((40, 30, 1.7), (30, 60, 2), 20), air=((0, 120, 45), (0, 40, 0), 28), north=((0, -30, 95), (0, 170, 0), 18))
+VIEWS = dict(west=((-62, 14, 7), (-92, 52, 0), 20), east=((62, 14, 7), (92, 56, 0), 20), atvs=((0, 100, 4), (0, 116, 0), 22), front=((0, 74, 1.7), (0, 13, 7), 24), drive=((-30, 40, 1.7), (6, 14, 6), 22), ranks=((40, 30, 1.7), (30, 60, 2), 20), air=((0, 120, 45), (0, 40, 0), 28), north=((0, -30, 95), (0, 170, 0), 18))
 if '--render' in argv:
     if '--draft' in argv: sc.cycles.samples = 16; sc.render.resolution_x, sc.render.resolution_y = 800, 500
     for name in [a for a in argv[argv.index('--render') + 1:] if a in VIEWS]:

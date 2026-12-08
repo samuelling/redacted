@@ -8,6 +8,8 @@ import random
 
 from mathutils import Matrix, Vector
 
+import bpy
+
 import kit as K
 import objects as O
 
@@ -36,6 +38,10 @@ def mats(M):
         hose_green=K.material('hose_green', (.08, .35, .12), .5), cord_orange=K.material('cord_orange', (.9, .35, .04), .5), bench_yellow=K.material('bench_yellow', (.8, .62, .15), .6), vise_blue=K.material('vise_blue', (.1, .2, .6), .4),
         concrete=K.material('plinth_concrete', (.5, .5, .48), .9), tank_white=K.material('tank_white', (.88, .88, .86), .35), tank_black=K.material('tank_black', (.04, .04, .045), .45),
         plastic_blue=K.material('plastic_blue', (.1, .3, .7), .3), plastic_green=K.material('plastic_green', (.2, .55, .25), .3), amber_glass=K.material('amber_glass', (.35, .16, .03), .1),
+        piano_black=K.material('piano_black', (.012, .012, .014), .08), sheeting=K.material('plastic_sheeting', (.8, .83, .85), .3), tape=K.material('masking_tape', (.82, .74, .5), .7), cat_yellow=K.material('cat_yellow', (.9, .6, .03), .4),
+        tarp_red=K.material('tarp_red', (.55, .04, .03), .4), tarp_black=K.material('tarp_black', (.03, .03, .03), .45), tarp_orange=K.material('tarp_orange', (.85, .35, .03), .4), pad_brown=K.material('pad_brown', (.3, .16, .08), .5),
+        galv=K.material('galvanised', (.62, .64, .65), .45, 1.0), sign_black=K.material('sign_black', (.02, .02, .02), .5), sign_white=K.material('sign_white', (.92, .92, .9), .5), cam_red=K.material('camera_red', (.6, .03, .04), .3),
+        nylon_black=K.material('nylon_black', (.035, .035, .04), .7), nylon_navy=K.material('nylon_navy', (.05, .08, .2), .7), nylon_grey=K.material('nylon_grey', (.3, .31, .33), .7), pale_wood=K.material('pale_wood', (.72, .6, .42), .5),
     )
     return M
 
@@ -430,14 +436,17 @@ def tank(M, kind):
     if kind == 'heater':    # white water heater
         g.merge(K.lathe(P().to(.27, 0).up(1.42).to(.24, 1.48).to(0, 1.5), 16)); s.merge(O.cyl(.02, .2, 6), T((.12, 0, 1.48))); s.merge(O.cyl(.02, .2, 6), T((-.12, 0, 1.48))); s.box(-.08, .08, -.29, -.27, .2, .4)
         return [(g, M['tank_white']), (s, M['brass'])]
+    if kind in ('storage', 'storage_black'):   # a large polyethylene storage tank, ribbed, with a manway
+        g.merge(K.lathe(P().to(.72, 0).up(.5).to(.75, .53).to(.72, .56).up(.5).to(.75, 1.09).to(.72, 1.12).up(.45).to(.5, 1.8).to(.2, 1.88).to(0, 1.88), 20)); s.merge(O.cyl(.2, .08, 12), T((0, 0, 1.8801))); s.merge(O.cyl(.04, .14, 8), T((.5, 0, .2)) @ RY(math.pi / 2) @ T((0, 0, .22)))
+        return [(g, M['tank_white' if kind == 'storage' else 'tank_black']), (s, M['cab_grey'])]
     if kind in ('gas_green', 'gas_grey', 'gas_red'):   # gas cylinder with its cap
         g.merge(K.lathe(P().to(.115, 0).up(1.2).to(.09, 1.3).to(.04, 1.36).to(0, 1.36), 12)); s.merge(K.lathe(P().to(.05, 1.36).up(.1).to(.03, 1.5).to(0, 1.5), 8))
         return [(g, M[dict(gas_green='hose_green', gas_grey='cab_grey', gas_red='red')[kind]]), (s, M['phone_dark'])]
     raise KeyError(kind)
 
 
-TANKS = ('pressure', 'filter', 'heater', 'gas_green', 'gas_grey', 'gas_red')
-TANK_R = dict(pressure=.32, filter=.42, heater=.29, gas_green=.13, gas_grey=.13, gas_red=.13)
+TANKS = ('pressure', 'filter', 'heater', 'gas_green', 'gas_grey', 'gas_red', 'storage', 'storage_black')
+TANK_R = dict(pressure=.32, filter=.42, heater=.29, gas_green=.13, gas_grey=.13, gas_red=.13, storage=.75, storage_black=.75)
 
 
 def rack_bay(M, w=1.25, d=.5, h=2.4, n=5, kind='pallet'):
@@ -496,3 +505,268 @@ def breaker_panel(M):
     """A grey breaker panel on a wall: back at y = 0."""
     g, d = K.Geo(), K.Geo(); g.box(-.2, .2, -.1, 0, 0, .6); d.box(-.17, .17, -.106, -.1, .04, .56); d.box(.1, .13, -.115, -.106, .26, .34)
     return [(g, M['cab_grey']), (d, M['steel'])]
+
+
+
+# ------------------------------------------------------------------ after the audit of 8 Dec: what the photographs mostly show
+def text_geo(s, size=.1):
+    """The outline of a word as a flat mesh in the x/y plane, centred, facing +z (Blender's own font)."""
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = s; cu.size = size; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+    ob = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(ob)
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    g = K.Geo().add([tuple(v.co) for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    bpy.data.objects.remove(ob); bpy.data.curves.remove(cu); bpy.data.meshes.remove(me); return g
+
+
+def _fit(g, w, h):
+    """Scale a flat text mesh to fit inside w by h."""
+    xs, ys = [v[0] for v in g.v], [v[1] for v in g.v]; k = min(w / (max(xs) - min(xs)), h / (max(ys) - min(ys))); cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+    return K.Geo().merge(g, Matrix.Diagonal((k, k, 1, 1)) @ T((-cx, -cy, 0)))
+
+
+def lettered_sheet(M, text):
+    """A sheet of office paper with a letter on it, taped up: the label the searchers gave each door. Back at y = 0."""
+    p, t, k = K.Geo(), K.Geo(), K.Geo(); p.box(-.108, .108, -.0012, 0, -.1395, .1395)
+    t.merge(_fit(text_geo(text), .15, .13), T((0, -.0018, .02)) @ RX(math.pi / 2))
+    for sx in (-1, 1): k.box(sx * .085 - .028, sx * .085 + .028, -.002, -.0013, .118, .15)
+    return [(p, M['paper']), (t, M['ink']), (k, M['tape'])]
+
+
+def floor_sign(M, text):
+    """The black plate with white capitals that names a floor in a stairwell. Back at y = 0."""
+    p, t = K.Geo(), K.Geo(); w = .09 + .034 * len(text); p.box(-w / 2, w / 2, -.004, 0, -.05, .05)
+    t.merge(_fit(text_geo(text), w - .05, .045), T((0, -.0046, 0)) @ RX(math.pi / 2))
+    return [(p, M['sign_black']), (t, M['sign_white'])]
+
+
+def carton(M, w=.46, d=.46, h=.4):
+    """A brown cardboard carton, taped shut."""
+    g, t = K.Geo(), K.Geo(); g.box(-w / 2, w / 2, -d / 2, d / 2, 0, h); t.box(-w / 2 - .001, w / 2 + .001, -.03, .03, h * .72, h + .001)
+    return [(g, M['card_brown']), (t, M['tape'])]
+
+
+CARTONS = ((.46, .46, .4), (.6, .4, .4), (.4, .3, .3), (.5, .35, .26))
+
+
+def duffel(M, mat='nylon_black'):
+    """A duffel bag lying on its side."""
+    g, h = K.Geo(), K.Geo(); g.merge(O.cyl(.15, .62, 12), T((0, -.31, .15)) @ RX(-math.pi / 2))
+    for sy in (-.1, .1): h.merge(O.tube([(-.1, sy, .2), (-.06, sy, .36), (.06, sy, .36), (.1, sy, .2)], [.012] * 4, 4))
+    return [(g, M[mat]), (h, M['nylon_grey' if mat != 'nylon_grey' else 'nylon_black'])]
+
+
+def backpack(M, mat='nylon_navy'):
+    """A backpack standing up, pocket to the front."""
+    g, p = K.Geo(), K.Geo(); g.merge(O.rounded_box(.32, .2, .46, .08, 3)); p.merge(O.rounded_box(.24, .06, .22, .025, 2), T((0, -.125, .05)))
+    for sx in (-1, 1): p.merge(O.tube([(sx * .09, .1, .42), (sx * .1, .125, .28), (sx * .11, .105, .06)], [.014] * 3, 4))
+    p.merge(O.tube([(-.04, 0, .46), (0, 0, .5), (.04, 0, .46)], [.008] * 3, 4))
+    return [(g, M[mat]), (p, M['nylon_black' if mat != 'nylon_black' else 'nylon_grey'])]
+
+
+def garment_bag(M, mat='nylon_black'):
+    """A garment bag folded once over and laid down, the hanger's hook out of the top."""
+    g, h = K.Geo(), K.Geo(); g.merge(O.rounded_box(.58, .52, .05, .04, 3)); g.merge(O.rounded_box(.58, .5, .045, .04, 3), T((0, .008, .054)))
+    h.merge(O.tube([(0, -.26, .08), (0, -.3, .08), (.025, -.33, .08), (0, -.35, .08)], [.004] * 4, 3)); h.box(-.29, .29, -.002, .002, .0995, .1005)
+    return [(g, M[mat]), (h, M['steel'])]
+
+
+def dome_camera(M):
+    """A dome camera under a ceiling: the origin is where it meets the ceiling."""
+    b, d = K.Geo(), K.Geo(); F = RX(math.pi)
+    b.merge(O.cyl(.065, .03, 16), F); d.merge(K.lathe(P().to(.05, 0).curve(-.05, .05, lambda u: (1 - math.cos(u * math.pi / 2), math.sin(u * math.pi / 2)), 6), 16), T((0, 0, -.0301)) @ F)
+    return [(b, M['white_enamel']), (d, M['screen'])]
+
+
+def compact_camera(M, mat='cam_red'):
+    """A small digital camera lying on its back edge, lens to -y."""
+    g, l = K.Geo(), K.Geo(); g.merge(O.rounded_box(.1, .028, .06, .008, 2)); g.box(-.038, -.02, -.006, .006, .06, .064)
+    l.merge(O.cyl(.021, .014, 12), T((.012, -.014, .03)) @ RX(math.pi / 2)); l.box(-.045, -.03, -.0145, -.014, .04, .05)
+    return [(g, M[mat]), (l, M['phone_dark'] if mat != 'phone_dark' else M['steel'])]
+
+
+def grand_piano(M):
+    """A black grand piano, lid down, keyboard to -y."""
+    out = [(-.75, -1.05), (.75, -1.05), (.75, -.35), (.72, -.1), (.6, .12), (.42, .28), (.26, .48), (.16, .72), (.02, .95), (-.25, 1.05), (-.55, 1.04), (-.75, .93)]
+    def slab(pts, z0, z1):
+        n = len(pts); return K.Geo().add([(x, y, z0) for x, y in pts] + [(x, y, z1) for x, y in pts], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(reversed(range(n))), tuple(range(n, 2 * n))])
+    c, k, b = K.Geo(), K.Geo(), K.Geo(); c.merge(slab(out, .64, .97)); c.merge(slab([(x * 1.012, y * 1.012) for x, y in out], .976, 1.0))
+    c.box(-.74, .74, -1.2, -1.051, .64, .76); c.box(-.74, -.69, -1.2, -1.051, .761, .8); c.box(.69, .74, -1.2, -1.051, .761, .8)
+    k.box(-.685, .685, -1.19, -1.055, .761, .775)
+    for i in range(36): x = -.67 + i * .0375 + (.0188 if i % 7 in (2, 6) else 0); b.box(x, x + .02, -1.13, -1.056, .7755, .787) if i % 7 not in (2, 6) else None
+    for x, y in ((-.62, -.9), (.62, -.9), (-.3, .82)): c.merge(O.loft([((x, y, 0), .035, .035), ((x, y, .1), .045, .045), ((x, y, .639), .06, .06)], 8))
+    c.box(-.03, .03, -.82, -.76, .12, .639); c.box(-.14, .14, -.85, -.73, .08, .119)
+    for dx in (-.08, 0, .08): b.box(dx - .015, dx + .015, -.95, -.851, .03, .045)
+    return [(c, M['piano_black']), (k, M['ceramic']), (b, M['brass'] if False else M['phone_dark'])]
+
+
+def birdcage(M, r=.3, h=.5):
+    """A round wooden birdcage: turned base, bars, a domed top."""
+    g = K.Geo(); g.merge(O.cyl(r + .02, .035, 24)); n = 28
+    for i in range(n): a = i * math.tau / n; g.merge(O.cyl(.0045, h, 4), T((r * math.cos(a), r * math.sin(a), .035)))
+    for z in (.035 + h * .5, .035 + h): g.merge(K.lathe(P(r - .009, z).to(r + .009, z).up(.016).to(r - .009, z + .016).to(r - .009, z), 24))
+    for i in range(14): a = i * math.tau / 14; g.merge(O.tube([(r * q * math.cos(a), r * q * math.sin(a), .05 + h + zz) for q, zz in ((1, 0), (.86, .1), (.55, .19), (.2, .235), (.04, .245))], [.0045] * 5, 3))
+    g.merge(K.lathe(P().to(.03, 0).to(.035, .02).to(.012, .04).to(.018, .06).to(0, .075), 10), T((0, 0, .29 + h)))
+    return [(g, M['pale_wood'])]
+
+
+def trash_can(M, mat='phone_dark', liner='cloth_white'):
+    """A waste bin with a liner folded over its rim."""
+    g, l = K.Geo(), K.Geo(); g.merge(K.lathe(P().to(.125, 0).to(.155, .36).to(.148, .36).to(.12, .012).to(0, .012), 16))
+    l.merge(K.lathe(P(.158, .3).to(.161, .366).to(.143, .366).to(.138, .2).to(.142, .2).to(.146, .36).to(.158, .3), 16))
+    return [(g, M[mat]), (l, M[liner])]
+
+
+def bucket(M, mat='ceramic', lid=False):
+    """A plastic pail with a wire handle."""
+    g, h = K.Geo(), K.Geo(); g.merge(K.lathe(P().to(.125, 0).to(.15, .33).to(.158, .33).to(.158, .345).to(.144, .345).to(.12, .012).to(0, .012), 16) if not lid else K.lathe(P().to(.125, 0).to(.15, .33).to(.16, .33).to(.16, .36).to(0, .36), 16))
+    h.merge(O.tube([(-.155, 0, .31), (-.17, -.06, .2), (-.1, -.16, .1), (0, -.19, .07), (.1, -.16, .1), (.17, -.06, .2), (.155, 0, .31)], [.0035] * 7, 3))
+    return [(g, M[mat]), (h, M['steel'])]
+
+
+def multi_gym(M):
+    """The white multi-station frame with brown pads: pull-up bar above, dip handles, a back pad."""
+    f, p = K.Geo(), K.Geo(); r = [.025, .025]
+    for sx in (-1, 1):
+        f.merge(O.tube([(sx * .28, .5, 0), (sx * .28, .5, 2.15)], r, 4)); f.merge(O.tube([(sx * .28, .5, .03), (sx * .5, -.6, .03)], r, 4)); f.merge(O.tube([(sx * .28, .5, 2.12), (sx * .28, .05, 2.2), (sx * .52, -.05, 2.2)], [.02] * 3, 5))
+        f.merge(O.tube([(sx * .28, .5, 1.25), (sx * .3, -.15, 1.25)], [.02, .02], 5)); p.merge(O.rounded_box(.09, .26, .05, .02, 2), T((sx * .3, .1, 1.27))); p.merge(O.cyl(.02, .14, 6), T((sx * .3, -.29, 1.25)) @ RX(math.pi / 2))
+    f.merge(O.tube([(-.52, .5, .03), (.52, .5, .03)], r, 4)); f.merge(O.tube([(-.28, .5, 2.12), (.28, .5, 2.12)], r, 4)); f.merge(O.tube([(-.28, .5, 1.25), (.28, .5, 1.25)], r, 4))
+    p.merge(O.rounded_box(.3, .07, .46, .03, 3), T((0, .43, 1.36)))
+    return [(f, M['frame_white']), (p, M['pad_brown'])]
+
+
+def exercise_bike(M):
+    """A black upright exercise bike."""
+    f, s = K.Geo(), K.Geo()
+    for y in (-.45, .45): f.merge(O.tube([(-.25, y, .03), (.25, y, .03)], [.03, .03], 5))
+    f.merge(O.tube([(0, -.45, .05), (0, .45, .05)], [.03, .03], 5)); f.merge(O.rounded_box(.12, .5, .46, .05, 3), T((0, -.18, .08))); f.merge(O.tube([(0, .1, .3), (0, .2, .92)], [.03, .025], 6)); f.merge(O.tube([(0, -.32, .5), (0, -.42, 1.2)], [.03, .025], 6))
+    f.merge(O.tube([(-.24, -.4, 1.22), (-.2, -.46, 1.18), (.2, -.46, 1.18), (.24, -.4, 1.22)], [.016] * 4, 5)); f.merge(O.rounded_box(.16, .04, .12, .015, 2), T((0, -.44, 1.2)) @ RX(math.radians(25)))
+    for sx in (-1, 1): f.merge(O.tube([(sx * .07, -.14, .32), (sx * .13, -.14, .32), (sx * .13, -.02, .2)], [.012] * 3, 4)); f.box(sx * .13 - .045, sx * .13 + .045, -.07, .03, .185, .2)
+    s.merge(O.rounded_box(.24, .26, .06, .08, 3), T((0, .22, .93)))
+    return [(f, M['phone_dark']), (s, M['pad_brown'])]
+
+
+def weight_machine(M):
+    """A silver and grey weight machine: a frame, a stack of plates, a padded seat and back, two handles."""
+    f, w, p = K.Geo(), K.Geo(), K.Geo()
+    for sx in (-1, 1):
+        f.merge(O.tube([(sx * .4, .55, 0), (sx * .4, .55, 1.95)], [.03, .03], 4)); f.merge(O.tube([(sx * .4, .55, .03), (sx * .4, -.6, .03)], [.03, .03], 4)); f.merge(O.tube([(sx * .4, .55, 1.92), (sx * .4, -.2, 1.92)], [.025, .025], 4))
+        f.merge(O.tube([(sx * .4, -.2, 1.92), (sx * .4, -.3, 1.3), (sx * .33, -.36, 1.3)], [.018] * 3, 5))
+    f.merge(O.tube([(-.4, .55, 1.92), (.4, .55, 1.92)], [.03, .03], 4)); f.merge(O.tube([(-.4, -.6, .03), (.4, -.6, .03)], [.03, .03], 4)); f.merge(O.tube([(0, -.25, .03), (0, -.25, .42)], [.03, .03], 4)); f.merge(O.tube([(0, .02, .03), (0, .08, 1.2)], [.03, .03], 4))
+    for i in range(12): w.box(-.16, .16, .44, .6, .12 + i * .06, .17 + i * .06)
+    for sx in (-1, 1): f.merge(O.cyl(.012, 1.75, 6), T((sx * .1, .52, .1)))
+    p.merge(O.rounded_box(.36, .38, .07, .05, 3), T((0, -.22, .42))); p.merge(O.rounded_box(.32, .07, .6, .03, 3), T((0, .0, .55)) @ RX(math.radians(-6)))
+    return [(f, M['cab_grey']), (w, M['phone_dark']), (p, M['mesh_black'])]
+
+
+GYM = ('multi_gym', 'exercise_bike', 'weight_machine')
+
+
+def watch_drawer(M):
+    """The bedside table of pale wood with its drawer open on several wristwatches and a plastic bag."""
+    g, d, s, k, b, c = K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    g.box(-.26, .26, -.21, .21, .08, .58); g.box(-.28, .28, -.23, .23, .581, .61)
+    for sx in (-1, 1):
+        for sy in (-1, 1): g.box(sx * .22 - .02, sx * .22 + .02, sy * .17 - .02, sy * .17 + .02, 0, .079)
+    d.box(-.23, .23, -.46, -.2101, .42, .428); d.box(-.23, .23, -.48, -.4601, .42, .56)
+    for sx in (-1, 1): d.box(sx * .225 - .008, sx * .225 + .008, -.46, -.2101, .4281, .53)
+    k.merge(O.cyl(.012, .02, 8), T((0, -.48, .49)) @ RX(math.pi / 2))
+    for i, (x, y, a, band, face) in enumerate(((-.15, -.4, .3, 'leather_brown', 'brass'), (-.06, -.33, -.5, 'steel', 'steel'), (.04, -.41, 1.2, 'phone_dark', 'steel'), (.13, -.31, .1, 'steel', 'brass'), (-.14, -.28, 1.9, 'leather_brown', 'steel'), (.15, -.42, -.9, 'phone_dark', 'brass'))):
+        Mw = T((x, y, .4285)) @ RZ(a); ring = K.Geo().merge(O.tube([(.034 * math.cos(q * math.tau / 12), 0, .034 + .034 * math.sin(q * math.tau / 12)) for q in range(13)], [.009] * 13, 3), Matrix.Diagonal((1, 1.0, .75, 1)))
+        (s if band == 'steel' else b if band == 'leather_brown' else c).merge(ring, Mw); (s if face == 'steel' else k).merge(O.cyl(.019, .009, 10), Mw @ T((0, 0, .054)))
+    bag = K.Geo().merge(O.rounded_box(.14, .1, .02, .03, 2), T((.02, -.26, .4285)))
+    return [(g, M['pale_wood']), (d, M['pale_wood']), (s, M['steel']), (k, M['brass']), (b, M['leather_brown']), (c, M['phone_dark']), (bag, M['glass'])]
+
+
+def bowl(M, r=.09):
+    return [(K.lathe(P().to(r * .4, 0).to(r * .88, .045).to(r, .07).to(r * .94, .07).to(r * .36, .012).to(0, .012), 14), M['linen'])]
+
+
+def video_projector(M):
+    """A black video projector, its lens to +y (the way a projector is placed to face its screen)."""
+    g, l, v = K.Geo(), K.Geo(), K.Geo(); g.merge(O.rounded_box(.45, .35, .135, .03, 3), T((0, 0, .015)))
+    for sx in (-1, 1):
+        for sy in (-1, 1): g.merge(O.cyl(.015, .0149, 6), T((sx * .18, sy * .13, 0)))
+    l.merge(O.cyl(.045, .04, 14), T((-.1, .175, .085)) @ RX(-math.pi / 2)); v.merge(O.cyl(.034, .003, 12), T((-.1, .215, .085)) @ RX(-math.pi / 2))
+    for i in range(6): l.box(.06 + i * .02, .07 + i * .02, .1751, .1765, .04, .12)
+    return [(g, M['phone_dark']), (l, M['mesh_black']), (v, M['glass_blue'])]
+
+
+PROJECTOR_LENS = (-.1, .22, .085)
+
+
+def duct_length(M, L=2.4, w=.5, h=.34):
+    """A length of galvanised duct hung under a ceiling: along x from the origin, its top .12 below it."""
+    g, s = K.Geo(), K.Geo(); g.box(.012, L - .012, -w / 2, w / 2, -h - .12, -.12)
+    for x in (0, L - .012): g.box(x, x + .012, -w / 2 - .02, w / 2 + .02, -h - .14, -.1)
+    for x in (L * .25, L * .75):
+        for sy in (-1, 1): s.box(x - .012, x + .012, sy * (w / 2 + .004) - .002, sy * (w / 2 + .004) + .002, -h - .12, 0)
+        s.box(x - .012, x + .012, -w / 2 - .006, w / 2 + .006, -h - .125, -h - .1205)
+    return [(g, M['galv']), (s, M['steel'])]
+
+
+def dehumidifier(M, mat='ceramic'):
+    """A portable dehumidifier on castors, grille to the front."""
+    g, k = K.Geo(), K.Geo(); g.merge(O.rounded_box(.36, .27, .56, .04, 3), T((0, 0, .04)))
+    for sx in (-1, 1):
+        for sy in (-1, 1): k.merge(O.cyl(.02, .039, 6), T((sx * .13, sy * .09, 0)))
+    for i in range(7): k.box(-.13, .13, -.1375, -.1352, .3 + i * .032, .318 + i * .032)
+    k.box(-.1, .1, -.04, .04, .6001, .612)
+    return [(g, M[mat]), (k, M['cab_grey'])]
+
+
+def junction_box(M):
+    """A grey electrical box on a wall, a conduit up out of it and one to the side. Back at y = 0."""
+    g, c = K.Geo(), K.Geo(); g.box(-.07, .07, -.06, 0, -.07, .07); g.box(-.075, .075, -.066, -.0601, -.075, .075)
+    c.merge(O.cyl(.011, .5, 6), T((0, -.03, .0701))); c.merge(O.cyl(.011, .32, 6), T((.0701, -.03, -.02)) @ RY(math.pi / 2))
+    return [(g, M['cab_grey']), (c, M['galv'])]
+
+
+def generator_set(M):
+    """The large yellow generator set of the island's plant: an enclosure on a black base, long side to -y."""
+    y, k, s = K.Geo(), K.Geo(), K.Geo(); k.box(-1.6, 1.6, -.55, .55, 0, .2); y.box(-1.5, 1.5, -.5, .5, .2001, 1.75)
+    for i in range(8): k.box(.55 + i * .1, .6 + i * .1, -.506, -.5001, .6, 1.5)
+    k.box(1.5001, 1.51, -.42, .42, .35, 1.6)
+    s.box(-1.25, -.75, -.53, -.5001, .9, 1.5); k.box(-1.2, -.8, -.535, -.5301, 1.15, 1.45)
+    k.merge(O.cyl(.06, .5, 10), T((1.1, .2, 1.7501))); s.merge(O.cyl(.16, .5, 14), T((-1.5001, -.1, 1.2)) @ RY(-math.pi / 2))
+    for x in (-.4, .3): y.box(x, x + .6, -.512, -.5001, .35, 1.6); k.box(x + .52, x + .56, -.52, -.5121, .9, 1.05)
+    return [(y, M['cat_yellow']), (k, M['phone_dark']), (s, M['cab_grey'])]
+
+
+def stepladder(M, mat='cord_orange', h=1.8):
+    """An A-frame stepladder, open."""
+    g, s = K.Geo(), K.Geo(); r = [.018, .018]
+    for sx in (-1, 1):
+        g.merge(O.tube([(sx * .27, -.5, 0), (sx * .19, 0, h)], r, 4)); g.merge(O.tube([(sx * .27, .5, 0), (sx * .19, 0, h)], [.014, .014], 4)); s.merge(O.tube([(sx * .25, -.36, h * .28), (sx * .25, .36, h * .28)], [.006, .006], 3))
+    for i in range(1, int(h / .3) + 1):
+        t = i * .3 / h; x = .27 - .08 * t; y = -.5 * (1 - t); s.box(-x, x, y - .05, y + .04, t * h - .012, t * h + .012)
+    g.box(-.21, .21, -.07, .07, h, h + .03)
+    return [(g, M[mat]), (s, M['alu'])]
+
+
+def spill_pallet(M):
+    """A yellow plastic spill pallet: a low tub under a black grating."""
+    g, k = K.Geo(), K.Geo(); g.merge(O.rounded_box(1.3, 1.3, .3, .06, 3))
+    for i in range(9): k.box(-.58, .58, -.56 + i * .14, -.5 + i * .14, .3001, .312)
+    return [(g, M['drum_yellow']), (k, M['phone_dark'])]
+
+
+def lumber_stack(M, seed=0, L=2.4):
+    """Boards stacked on stickers."""
+    r = random.Random(seed); g = K.Geo()
+    for lv in range(5):
+        z = .05 + lv * .09
+        for i in range(5): x = -.36 + i * .18; g.box(x - .07 + r.uniform(-.008, .008), x + .07, -L / 2 + r.uniform(-.05, .05), L / 2 + r.uniform(-.05, .05), z, z + .038)
+        for y in (-L * .35, 0, L * .35): g.box(-.42, .42, y - .02, y + .02, z + .0385, z + .0495)
+    for y in (-L * .35, L * .35): g.box(-.42, .42, y - .04, y + .04, 0, .0495)
+    return [(g, M['pine'])]
+
+
+def paper_roll(M):
+    """A roll of paper towel, standing."""
+    g, c = K.Geo(), K.Geo(); g.merge(K.lathe(P(.02, 0).to(.058, 0).up(.27).to(.02, .27).to(.02, 0), 14)); c.merge(K.lathe(P(.017, .002).to(.0199, .002).up(.266).to(.017, .268).to(.017, .002), 8))
+    return [(g, M['cloth_white']), (c, M['card_brown'])]
+
+
+def torso_form(M):
+    """A white headless torso form, the kind a shop stands on a shelf."""
+    return [(O.loft([((0, 0, 0), .15, .1), ((0, 0, .1), .17, .115), ((0, 0, .28), .125, .09), ((0, 0, .46), .16, .11), ((0, 0, .58), .19, .09), ((0, 0, .62), .1, .07), ((0, 0, .66), .055, .055), ((0, 0, .7), .05, .05)], 14), M['white_enamel'])]

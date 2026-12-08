@@ -1,49 +1,15 @@
 [
  {
-  "key": "helicopter",
-  "title": "Rotorcraft",
-  "medium": "Helicopters, parked in ranks on the grass",
-  "file": "742d79bd765146339a8178d79051913d.glb",
-  "length": 11.9,
-  "origin": [
-   104,
-   26
-  ],
-  "cols": 6,
-  "dx": 10.5,
-  "dy": 13.0,
-  "face": 180,
-  "tris": 6000,
-  "credit": "\"Jet Ranger\" by rtulloch"
- },
- {
-  "key": "truck",
-  "title": "Motor Pool",
-  "medium": "Pickup trucks, parked door to door",
-  "file": "0563c6e7a4ac4f02b6914f4f6e32b7fa.glb",
-  "length": 5.4,
-  "origin": [
-   -106,
-   20
-  ],
-  "cols": 27,
-  "dx": 2.9,
-  "dy": 6.4,
-  "face": 180,
-  "tris": 1400,
-  "credit": "\"Dirty Old Truck\" by Jace B."
- },
- {
   "key": "boat",
   "title": "Dry Dock",
   "medium": "Boats, hauled out onto the lawn",
   "file": "2f0598cba938424688cdd048a90b8339.glb",
   "length": 9.0,
   "origin": [
-   -106,
-   114
+   -90,
+   64
   ],
-  "cols": 16,
+  "cols": 5,
   "dx": 5.0,
   "dy": 10.6,
   "face": 180,
@@ -51,85 +17,14 @@
   "credit": "\"boat\" by Damco"
  },
  {
-  "key": "loader",
-  "title": "Plant",
-  "medium": "Wheel loaders, buckets down",
-  "file": "df9c3cfa98bb40598cfa7b96027db2a5.glb",
-  "length": 6.2,
-  "origin": [
-   104,
-   118
-  ],
-  "cols": 8,
-  "dx": 5.2,
-  "dy": 8.6,
-  "face": 180,
-  "tris": 4200,
-  "credit": "\"JCB 409 Loader\" by EmilyESwan"
- },
- {
-  "key": "jet",
-  "title": "Flight Line",
-  "medium": "Jet aircraft, wing over wing, as far as the floodlights reach",
-  "file": "2c380ac710d04516b5fb83b3a3d14bf0.glb",
-  "length": 24.0,
-  "origin": [
-   0,
-   250
-  ],
-  "cols": 20,
-  "dx": 11.0,
-  "dy": 24.0,
-  "face": 180,
-  "tris": 3200,
-  "mat": "jet_white",
-  "stagger": 9.0,
-  "credit": "\"Airplane\" by Yo Boy"
- },
- {
-  "key": "atv",
-  "title": "Off Road",
-  "medium": "ATVs, parked in ranks on the grass",
-  "file": "aa9d465112c8419a832f204e0d97fa52.glb",
-  "length": 2.1,
-  "origin": [
-   -36,
-   125
-  ],
-  "cols": 12,
-  "dx": 2.3,
-  "dy": 3.2,
-  "face": 180,
-  "tris": 1500,
-  "credit": "\"Quad Bike 3d\" by Tech developers"
- },
- {
-  "key": "golf_cart",
-  "title": "Back Nine",
-  "medium": "Golf carts, parked",
-  "file": "5c3f4d1c558746808711eb84ec4b5731.glb",
-  "length": 2.4,
-  "origin": [
-   0,
-   125
-  ],
-  "cols": 6,
-  "dx": 2.8,
-  "dy": 4.2,
-  "yaw": 90,
-  "face": 180,
-  "tris": 1500,
-  "credit": "\"Golf car - Low Poly model\" by Daniel Zhabotinsky"
- },
- {
   "key": "tractor",
   "title": "Grounds Crew",
-  "medium": "Tractors and mowers, parked in a row",
+  "medium": "Tractors, parked in a row",
   "file": "278fc1e0516c401eba358d3aa2e55635.glb",
   "length": 3.6,
   "origin": [
-   34,
-   125
+   90,
+   58
   ],
   "cols": 5,
   "dx": 4.4,
@@ -146,10 +41,10 @@
   "file": "04e9aeca953547ee910a71e84e526ecc.glb",
   "length": 3.9,
   "origin": [
-   104,
-   185
+   90,
+   104
   ],
-  "cols": 10,
+  "cols": 7,
   "dx": 3.8,
   "dy": 7.0,
   "face": 180,
@@ -163,10 +58,10 @@
   "file": "a805e66f565a412682ac8ce45ab9ac3e.glb",
   "length": 11.0,
   "origin": [
-   52,
-   185
+   90,
+   80
   ],
-  "cols": 6,
+  "cols": 4,
   "dx": 5.6,
   "dy": 12.5,
   "face": 180,

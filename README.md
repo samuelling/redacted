@@ -173,7 +173,7 @@ the search photographs), or a **planting** (the island's nursery invoice set out
 | Workout Room | Pace | treadmills, all facing the wall |
 | West Sitting Hall | Privacy | curtains hung in rows the depth of the room; the way through is through them |
 | Master Bedroom | Soft Furnishings | pillows over the whole floor |
-| Library | Under Wraps | sculpture and busts, each under a dust sheet |
+| Library | Under Wraps | sculpture and busts: those a description gives a form are modelled, faceless where they are figures; the rest stay under dust sheets |
 | Curator's Office | Consideration | bundles of banknotes counted out down one table |
 | North Lawn | Plants Available for Shipment | the nursery invoice (EFTA01734105), planted |
 | North Lawn | Motor Pool, Dry Dock, Flight Line, Plant, Rotorcraft | trucks, boats, jets, loaders, helicopters in ranks |
@@ -194,6 +194,7 @@ How it is made:
 - M, or the Plan button, lays a plan of the floor the visitor is on over the view: rooms, works, the lift, and where they stand.
 - `window.__doors()` in the page's console walks every doorway both ways and lists any that do not let through.
 - The works give way: hung pieces swing on their wires, clothes sway, telephones and pages slide when walked into.
+- `v2/blender/sculpt.py` holds the Library's sculpture. The photographs were not looked at: each piece is modelled from what its photograph's written description says it is (a line per file in `CATALOGUE`), out of Blender metaballs turned to mesh. Animals and objects are modelled as described; figures have no faces; grey clay means the description names no material. A file with no line stays under a sheet, because its description gives no form or describes a child or a nude. The figure in white that hangs by a rope is hung in the aisles and gives way.
 - Models that are not made for the piece are CC BY 4.0, from Objaverse, found by scanning its metadata for licence and name; each is listed with its author in `v2/blender/models.json` and credited on the opening screen. Furniture and textures are Poly Haven, CC0.
 - The Second Floor is reached by a lift: brass doors in the Grand Staircase hall and on the landing above. There is no car; the page fades and moves the visitor.
 - `wings.py` builds what stands of the wings above the lawn; their rooms are in `house.py`.

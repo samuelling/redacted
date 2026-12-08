@@ -19,6 +19,7 @@ from mathutils import Matrix, Vector
 
 import kit as K
 import objects as O
+import sculpt as S
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 OUT, MANIFEST, MODELS = Path(argv[0]), json.load(open(argv[1])), Path(argv[2])
@@ -784,14 +785,43 @@ def last_plots():
         field(c, own.choice(pl), T((x, y, Z2 + own.choice((0, 0, .02)))) @ RZ(own.uniform(0, math.tau)) @ O.RX(own.uniform(-.12, .12)), 'pillow', 'pillow', f)
     for x in (-21.5, -16.0): spot(c, (x, 7.6, Z2 + 3.5), (x, 7.6, Z2), 480, 150, .95, (1, .9, .78))
     n['soft'] = k
-    # Library (Ground Floor): sculpture, every piece under a dust sheet
-    c = work('library', 'Under Wraps', 'sculpture', 'Sculpture and busts'); k = OBJ['sculpture']['photos']; f = files('sculpture'); own = random.Random(53); c['medium'] = f'{k} sculptures and busts, one for each photograph that shows them, each under a dust sheet.'
-    tall = [source(c, f'shroud_tall_{i}', O.shroud(MM, i, own.uniform(1.5, 1.95), own.uniform(.24, .3))) for i in range(5)]
-    bust = [source(c, f'shroud_bust_{i}', O.plinth(MM, .36, .36, own.uniform(.85, 1.1)) + [(K.Geo().merge(O.shroud(MM, 20 + i, own.uniform(.5, .7), .2)[0][0], T((0, 0, .95))), MM['sheet'])]) for i in range(4)]
+    # Library (Ground Floor): sculpture. What a photograph's description gives a form is modelled; what it does not stays under a sheet.
+    c = work('library', 'Under Wraps', 'sculpture', 'Sculpture and busts'); k = OBJ['sculpture']['photos']; f = files('sculpture'); own = random.Random(53); S.materials(MM); cat = S.catalogue(); src = {}; PW = .3
+
+    def on_plinth(parts, ph, mat='white_enamel'):
+        return [(K.Geo().merge(g, T((0, 0, ph))), m) for g, m in parts] + [(K.Geo().box(-PW / 2, PW / 2, -PW / 2, PW / 2, 0, ph), MM[mat])]
+
+    def piece(d):
+        fn, size, cls, label = S.FORMS[d['form']]; h = d['h'] or size; cls = 'L' if d['floor'] else cls; ph = round(min(1.15, max(.75, 1.45 - h)), 2) if cls == 'S' else 0; key = (d['form'], d['mat'], h, ph, d['plinth'])
+        if key not in src: parts = S.build(MM, d['form'], d['mat'], h); src[key] = source(c, f"sc{len(src):02d}_{d['form']}_{d['mat']}", on_plinth(parts, ph, d['plinth'] or 'white_enamel') if ph else parts)
+        return src[key], cls, d['label'] or label
+    sheets = [source(c, f'shroud_small_{i}', on_plinth(O.shroud(MM, 20 + i, own.uniform(.42, .68), .145), own.uniform(.85, 1.05))) for i in range(5)]
+    large = [source(c, f'shroud_tall_{i}', O.shroud(MM, i, own.uniform(1.6, 1.95), own.uniform(.25, .3))) for i in range(2)]
+    small, floor, hung = [], [], []
     for i in range(k):
-        row, col = divmod(i, 18); x = 14.05 + col * .6 + own.uniform(-.05, .05); y = 4.35 + row * .5 + own.uniform(-.05, .05)
-        field(c, own.choice(tall if own.random() < .6 else bust), T((x, y, ZG)) @ RZ(own.uniform(0, math.tau)), 'sculpture', 'sculpture under a sheet', f)
-    for x in (16.3, 21.9): spot(c, (x, 4.4, ZG + 3.75), (x, 7.6, ZG + .8), 520, 140, .95, (1, .9, .78))
+        key, ds = next(f); d = cat.get(key)
+        if d: ob, cls, label = piece(d)
+        elif key in S.LARGE: ob, cls, label = large[len(floor) % 2], 'L', S.DRAPED.get(key, 'large sculpture under a sheet')
+        else: ob, cls, label = own.choice(sheets), 'S', S.DRAPED.get(key, 'sculpture under a sheet')
+        (small if cls == 'S' else hung if cls == 'H' else floor).append((ob, dict(efta=key, ds=ds, kind=label)))
+
+    def put(ob, meta, M):
+        o = O.place(ob, M, c, meta); o.hide_render = False; o.hide_viewport = False
+    # the small ones on plinths in fourteen ranks, back to back in pairs, with aisles between the pairs: each faces its aisle
+    for i, (ob, meta) in enumerate(small):
+        r, j = divmod(i, 18); pr, side = divmod(r, 2); put(ob, meta, T((14.6 + pr * 1.5 + (side * 2 - 1) * .2, 4.55 + j * .37, ZG)) @ RZ(math.pi / 2 * (side * 2 - 1)))
+    # the large ones on the floor along the south and north walls, the deepest to the north
+    ext = lambda ob: [max(v.co[a] for v in ob.data.vertices) - min(v.co[a] for v in ob.data.vertices) for a in (0, 1)]
+    floor.sort(key=lambda t: ext(t[0])[1]); runs = [[13.95, 17.9, 3.0, math.pi], [19.6, 24.3, 3.0, math.pi], [13.95, 24.3, 11.95, 0.0]]
+    for ob, meta in floor:
+        w, dp = ext(ob); run = next(r for r in runs if r[0] + w + .1 <= r[1] and (dp < .75 or r[3] == 0.0)); y = 2.88 + dp / 2 if run[3] else 12.02 - dp / 2
+        put(ob, meta, T((run[0] + w / 2, y, ZG)) @ RZ(run[3])); run[0] += w + .16; print('FLOOR', meta['kind'], round(w, 2), round(dp, 2), 'north' if not run[3] else 'south', flush=True)
+    # the figure in white hangs in the aisles, in the way, once for each photograph of it
+    for i, (ob, meta) in enumerate(hung): put(ob, meta, T((15.35 + (i * 3 % 5) * 1.5, (6.1, 9.4, 7.6, 5.2, 10.1, 8.3)[i % 6], ZG + .22)) @ RZ(own.uniform(0, math.tau)))
+    ns = sum(1 for key, _ in OBJ['sculpture']['files'][:k] if key in cat)
+    c['medium'] = f'{k} sculptures and busts, one for each photograph that shows them. {ns} are modelled from what the photographs\' descriptions say they are; the figures have no faces, and grey clay means no material is named. The other {k - ns}, whose descriptions give no form or describe a child or a nude, stay under dust sheets.'
+    for x in (16.1, 21.9):
+        for y in (5.6, 9.6): spot(c, (x, y, ZG + 3.75), (x + (19 - x) * .15, y + (7.6 - y) * .2, ZG), 420, 150, .95, (1, .9, .78))
     n['wraps'] = k
     # Curator's Office (Ground Floor): cash, counted out in one line down a long table
     c = work('vault', 'Consideration', 'cash', 'Cash and jewellery'); k = OBJ['cash']['photos']; f = files('cash'); own = random.Random(54); c['medium'] = f'{k} bundles of banknotes, one for each photograph that shows cash or jewellery, counted out down one table.'
@@ -857,6 +887,7 @@ bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'state_floor_works.blend'))
 
 sc = bpy.context.scene; sc.cycles.samples = 96; sc.view_settings.exposure = .25
 VIEWS = dict(
+    uw1=((18.75, 3.3, ZG + 1.6), (18.2, 9, ZG + 1.0), 16), uw2=((16.85, 4.2, ZG + 1.55), (16.85, 10, ZG + 1.0), 20), uw3=((21.35, 10.9, ZG + 1.55), (20.7, 6, ZG + 1.15), 28), uw4=((23.0, 3.6, ZG + 1.6), (15, 3.0, ZG + .9), 20),
     hold_please=((-11.6, -2.2, .6), (9, -.1, .4), 20), release=((.9, 2.6, 1.6), (-3.2, 10.5, 2.9), 17), sitting=((14.6, -10.9, 1.6), (20.5, 3.0, 3.2), 15), sitting2=((23.6, 10.6, 1.5), (16.8, -2, 3.0), 15), operatory=((-9.0, -3.9, 1.6), (-8.95, -8.4, 1.25), 17), operatory2=((-6.0, -4.1, 1.6), (-10.2, -9.0, 1.2), 17), masks=((-9.4, -7.2, 1.6), (-5.5, -5.9, 2.1), 20), octagon=((9.3, -4.0, 1.6), (9.25, -8.6, 1.2), 17), beds=((-13.3, -2.0, 1.6), (-22, -9.5, .8), 15), hours=((0, -4.3, 1.6), (0, -10.5, .7), 15), luggage=((7.6, 11.4, 1.6), (11.6, 5.0, -1.0), 14), egress=((-23.5, -.4, -3.3), (10, -.4, -3.0), 16), watching=((-6.3, -4.4, -3.3), (-11.5, -9.5, -3.4), 15), exhibits=((0, -4.4, -3.3), (0, -11, -4.2), 15), spines=((9.0, -4.4, -3.3), (9.0, -12, -3.6), 16), camera=((26.0, .6, -3.3), (36.9, -1.2, -3.0), 14), wardrobe=((18.75, -4.2, -3.3), (18.9, -12, -3.9), 14), likenesses=((14.0, -.6, -3.3), (30, 2.2, -3.2), 16), press=((-26.3, 2.6, -3.3), (-46, -2.5, -3.9), 15), verso=((-57.5, 2.0, -3.3), (-58.5, 9, -4.0), 14), quorum=((-55.0, -2.4, -3.3), (-55.5, -9, -4.2), 14), released=((-66.8, -2.6, -3.3), (-66.8, -9, -4.7), 14), site=((38.3, 2.85, -3.3), (58, -4, -2.0), 14), hall=((-49.0, -.2, -3.3), (-70, -.2, -3.2), 16), cold=((-18.75, 3.4, -3.3), (-14, 9, -4.2), 14), oncall=((-23.5, .1, 8.2), (20, .1, 7.6), 16), privacy=((-18.75, -3.2, 8.2), (-18.75, -9, 8.0), 14), service=((-7.7, 4.4, 1.62), (-13, 6.0, 1.2), 15), soft=((-18.75, 3.3, 8.2), (-18.5, 9, 6.8), 14), wraps=((18.75, 3.3, -3.3), (19, 9, -3.7), 14), consideration=((7.2, 3.3, -3.3), (7.2, 8, -4.1), 14), recital=((0, -3.3, 8.2), (0, -9, 7.2), 14), spheres=((9.0, -3.3, 8.2), (9, -9, 7.0), 14), kennel=((18.75, -3.3, 8.2), (18.5, -9, 7.2), 14), fitting=((-9.0, -3.3, 8.2), (-9, -10, 6.9), 14), drawn=((18.75, 3.4, 8.2), (19, 9, 7.0), 14), pace=((-3.0, 3.4, 8.2), (-3, 10, 7.4), 14), facilities=((-1.8, 3.3, -3.3), (-1.5, 9, -4.3), 14), appointment=((-19.3, -5.0, -3.3), (-23.2, -8.6, -4.1), 15), closet=((-18.6, -7.0, -3.3), (-15.2, -11.0, -4.2), 15), library=((-17.2, 4.2, 1.6), (-21.2, 8.6, 1.2), 16), octagon2=((6.6, -5.6, 1.6), (10.2, -9.2, 1.2), 18),
 )
 if '--draft' in argv: sc.cycles.samples = 20; sc.render.resolution_x, sc.render.resolution_y = 640, 400

@@ -243,7 +243,7 @@ for (const L of plan.lights.concat(grounds.lights, ground.lights)) {
 // their rails, the EXIT signs stir overhead, telephones and pages slide across the floor. Each is one instance of an
 // InstancedMesh, and its matrix is rebuilt every frame it moves from its rest pose and a small state (angle or offset).
 const dynByRoom = {}, hung = []; let wires = null, nWires = 0;
-const ONE_WIRE = { chandelier: 1, cage: 1 }, NO_WIRE = { 'curtain panel': 1 }, SLIDES = { telephone: 1, page: 1, pillow: 1, 'pair of shoes': 1 };
+const HANGED = 'figure in white, hung by a rope', ONE_WIRE = { chandelier: 1, cage: 1, [HANGED]: 1 }, NO_WIRE = { 'curtain panel': 1 }, SLIDES = { telephone: 1, page: 1, pillow: 1, 'pair of shoes': 1 };
 const dynKind = (r, w) => w.id === 'work_east_room_sofa' || (ONE_WIRE[r.kind] && (r.kind !== 'cage' || w.title === 'Kept')) || NO_WIRE[r.kind] ? 'hung' : r.kind === 'garment' ? 'garment' : r.kind === 'EXIT sign' ? 'sign' : SLIDES[r.kind] ? 'slide' : null;
 function giveWay(r, i, parts, box) {
   const w = works[r.work], t = dynKind(r, w); if (!t) return;
@@ -251,7 +251,7 @@ function giveWay(r, i, parts, box) {
   const d = { t, parts, i, base: new THREE.Matrix4().fromArray(r.m), x: r.m[12], y: r.m[13], z: r.m[14], ax: 0, az: 0, wx: 0, wz: 0, ox: 0, oz: 0, vx: 0, vz: 0, yaw: 0, wy: 0, live: false, outline: room.outline };
   if (t === 'hung') { d.py = fz + room.h; d.L = Math.max(1, d.py - d.y); d.rc = d.y < fz + 2.2 ? .45 + size * .3 : 0; d.rw = .9 + size * .4; d.k = .5; d.zeta = .035;
     d.att = NO_WIRE[r.kind] ? [] : ONE_WIRE[r.kind] ? [new THREE.Vector3(0, box.max.y, 0)] : [[.12, .08], [-.1, -.1]].map(([dx, dy]) => new THREE.Vector3(dx * size, sy * .5, -dy * size));
-    if (r.kind === 'chandelier') { d.rc = .5; d.rw = 1.1; d.k = .9; d.zeta = .03; } else if (r.kind === 'cage') { d.rc = .75; d.rw = 1.4; d.k = .4; d.zeta = .025; } else if (NO_WIRE[r.kind]) { d.rc = .5; d.rw = 1.0; d.k = 1.4; d.zeta = .09; } d.w0 = nWires; nWires += d.att.length; hung.push(d); }
+    if (r.kind === 'chandelier') { d.rc = .5; d.rw = 1.1; d.k = .9; d.zeta = .03; } else if (r.kind === 'cage') { d.rc = .75; d.rw = 1.4; d.k = .4; d.zeta = .025; } else if (r.kind === HANGED) { d.rc = .5; d.rw = 1.1; d.k = .55; d.zeta = .03; } else if (NO_WIRE[r.kind]) { d.rc = .5; d.rw = 1.0; d.k = 1.4; d.zeta = .09; } d.w0 = nWires; nWires += d.att.length; hung.push(d); }
   else if (t === 'garment') { d.py = d.y; d.L = .75; d.rc = .4; d.rw = 1.0; d.k = 1.3; d.zeta = .06; }
   else if (t === 'sign') { d.py = fz + room.h; d.L = Math.max(.3, d.py - d.y); d.rc = 0; d.rw = 1.3; d.k = .8; d.zeta = .03; }
   else { d.rc = .34 + Math.max(sx, sz) * .45; d.k = r.kind === 'page' ? 1.5 : r.kind === 'pillow' ? .9 : 1.1; }

@@ -45,6 +45,7 @@
   .label .eyebrow { font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 .35rem; }
   #work { left: max(16px, env(safe-area-inset-left, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); width: min(21rem, calc(100vw - 32px)); padding: .9rem 1rem 1rem; transition: opacity .4s; }
   #work.off { opacity: 0; pointer-events: none; }
+  @media (hover: none), (pointer: coarse) { #work { bottom: auto; top: max(40px, calc(env(safe-area-inset-top, 0px) + 26px)); width: min(17rem, calc(100vw - 32px)); padding: .6rem .75rem .7rem; pointer-events: none; opacity: .92; } #work p { font-size: .62rem; } }      /* on a phone the lower left belongs to the thumb */
   #info { right: max(16px, env(safe-area-inset-right, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); width: min(19rem, calc(100vw - 32px)); padding: .9rem 1rem 1rem; }
   #info a { color: var(--card-ink); font-weight: 600; }
   #info button { position: absolute; top: .35rem; right: .45rem; border: 0; background: none; font: 400 1.1rem var(--mono); color: var(--muted); cursor: pointer; padding: .2rem .4rem; }
@@ -57,6 +58,16 @@
   #map h2 { margin: 0 0 .5rem; font: 600 .7rem var(--mono); letter-spacing: .22em; text-transform: uppercase; color: #cfc9ba; text-align: center; } #map svg { width: 100%; height: 100%; min-height: 0; }
   #map text { font-family: var(--mono); fill: #cfc9ba; text-anchor: middle; } #map .t { fill: #f4f1e8; font-weight: 600; }
   #mapbtn { position: fixed; z-index: 9; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); font: 600 .6rem var(--mono); letter-spacing: .18em; text-transform: uppercase; color: #cfc9ba; background: rgba(8, 9, 12, .55); border: 1px solid rgba(207, 201, 186, .35); padding: .55rem .7rem; cursor: pointer; }
+  #sndbtn { position: fixed; z-index: 9; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 2.4rem); font: 600 .6rem var(--mono); letter-spacing: .18em; text-transform: uppercase; color: #cfc9ba; background: rgba(8, 9, 12, .55); border: 1px solid rgba(207, 201, 186, .35); padding: .55rem .7rem; cursor: pointer; }
+  #stick { position: fixed; z-index: 9; left: max(22px, env(safe-area-inset-left, 0px)); bottom: max(26px, env(safe-area-inset-bottom, 0px)); width: 108px; height: 108px; border-radius: 50%; display: none; pointer-events: none; background: radial-gradient(circle at 50% 45%, rgba(20, 21, 26, .55), rgba(6, 7, 10, .6) 72%); border: 1px solid rgba(207, 201, 186, .32); }
+  #stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(207, 201, 186, .5); border: 1px solid rgba(8, 9, 12, .6); }
+  #stick.held { border-color: var(--gilt); }
+  body.walking #stick { display: block; }
+  @media (hover: hover) and (pointer: fine) { body.walking #stick { display: none; } }
+  #esc { position: fixed; z-index: 9; left: 50%; top: 14px; transform: translateX(-50%); font: 500 .6rem var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #cfc9ba; background: rgba(8, 9, 12, .5); padding: .35rem .6rem; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  body.mouse-held #esc { opacity: 1; animation: escfade 1s 4s forwards; }
+  @keyframes escfade { to { opacity: 0; } }
+  canvas, #work { touch-action: none; }
   #cross { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: rgba(244, 241, 232, .75); z-index: 8; pointer-events: none; }
   #hint { position: fixed; z-index: 9; left: 50%; bottom: max(18px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); font-size: .66rem; color: #cfc6b2; text-shadow: 0 1px 6px #000; text-align: center; max-width: 90vw; transition: opacity .8s; pointer-events: none; }
   @media (max-width: 720px) { #hint { bottom: auto; top: 44px; } }
@@ -83,18 +94,22 @@
   <div class="inner">
     <h1 id="intro-title">RE<span class="bar">DAC</span>TED</h1>
     <p>The Department of Justice released the Epstein files with the people blacked out. What is left is the ground they stood on: telephones, banker's boxes, sofas, towels, a dental chair.</p>
-    <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov. What stands or hangs in your way gives when you walk into it. M shows a plan of the floor you are on.</p>
-    <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse looks · <kbd>Shift</kbd> faster · click an object for its source · <kbd>Esc</kbd> frees the pointer. On a phone: drag the left half to walk, the right half to look, tap an object.</p>
+    <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov. What stands or hangs in your way gives when you walk into it. M shows a plan of the floor you are on. The rooms have sound: a cello, a music box, synthesizers, steel pan, a playground, voices.</p>
+    <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> hurries · click the room and the mouse looks · click an object for its source · <kbd>Esc</kbd> frees the mouse · arrows turn and look · <kbd>C</kbd> crouches · the wheel zooms. On a phone: the thumbstick lands under your left thumb and walks (past its rim hurries), a drag anywhere else looks, a tap on an object opens its source.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
     <p class="small">Work in progress. Built so far: the State Floor, the North Lawn, the Ground Floor (down the stair, past the luggage), the West Wing at the corridor's west end, the service rooms north of the corridor, the site of the East Wing beyond the theater, and the Second Floor, by the lift in the Grand Staircase hall. <a href="../site/">The earlier version</a> is still up.</p>
     <p class="small">Models, all CC BY 4.0 via Objaverse: "Tiger" by daniel.jibi, "Jet Ranger" by rtulloch, "Dirty Old Truck" by Jace B., "boat" by Damco, "JCB 409 Loader" by EmilyESwan, "Airplane" by Yo Boy, "Quad Bike 3d" by Tech developers, "Golf car - Low Poly model" by Daniel Zhabotinsky, "Tractor" by le0tard, "Old Trailer" by thethieme, "Hyundai Excavator" by Lassi Kaukonen, "Chandelier lowpoly" by Vyacheslav_SD, "Refrigerator" by Shedmon, "Toilet" by SushiKev3d, "Washing Machine" by Zlat, "Dusty Piano" by Vincent074, "treadmill ProForm" by e-restrepo1114, "Floor Globe" by SneakyMrRed, "Cage" by Danylo Tyupa, "Hospital Stretcher" by Gunnar Correa, "sneakers" by abazibiz, "Worn Vagabond women Leather Boot" by Lassi Kaukonen, "Mannequin (1900s): M size" by Aleksei Moskvin, "Bathtub" by 3ddominator. Furniture and textures from Poly Haven, CC0. Everything else is modelled for this piece.</p>
+    <p class="small">Sound: made in the browser, except three recordings, all CC0: the cello section of the Versilian Studios Chamber Orchestra 2 Community Edition, "Children in Playground" by acollier123 at Freesound, and "Overtone singing, G" from BigSoundBank. The music box plays traditional nursery tunes, moved into the minor.</p>
   </div>
 </div>
 
 <div id="room" style="opacity:0"></div>
 <button id="mapbtn" hidden>Plan · M</button>
+<button id="sndbtn" hidden aria-pressed="true">Sound · on</button>
 <div id="map" hidden><h2 id="map-title"></h2><svg id="map-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plan of this floor"></svg></div>
 <div id="cross" hidden></div>
+<div id="stick" aria-label="Walk: push the stick"><i></i></div>
+<div id="esc"><kbd>Esc</kbd> frees the mouse</div>
 <aside id="work" class="label off" aria-live="polite"><p class="eyebrow" id="work-room"></p><h2 id="work-title"></h2><p id="work-medium"></p><p id="work-count"></p></aside>
 <aside id="info" class="label" hidden><button id="info-x" aria-label="Close">×</button><p class="eyebrow" id="info-kind"></p><h2 id="info-file"></h2><p id="info-text"></p><p><a id="info-link" target="_blank" rel="noopener">Open the file at justice.gov ↗</a></p><p class="eyebrow" style="margin-top:.6rem">The DOJ asks your age before it shows a file.</p></aside>
 <aside id="proj" class="label" hidden><p class="eyebrow">Family Theater</p><h2>The projectors are off</h2><p>They show photographs the FBI took in the searches: rooms and things with no one in them, as the Department of Justice released them. Where a photograph is described as showing a person, the slide is black.</p><button class="btn" id="proj-on">I am 18 or over · turn them on</button><p class="eyebrow" id="proj-key">or press E</p></aside>
@@ -108,6 +123,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Sound, ROOM_CUE } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -186,8 +202,7 @@ Object.assign(plan.rooms, ground.rooms); plan.works.push(...ground.works); Objec
 const sky = new THREE.Group(); scene.add(sky);
 const outdoor = new THREE.Group(), outdoorLights = new THREE.Group(), indoorLights = new THREE.Group(), groundLights = new THREE.Group(), upperLights = new THREE.Group(); scene.add(outdoor, outdoorLights, indoorLights, groundLights, upperLights);
 [...groundsGltf.scene.children].filter((c) => !c.name.startsWith('kind_')).forEach((c) => outdoor.add(c));
-outdoor.add(wingsGltf.scene); { const l = new THREE.PointLight(0xffd9a8, 60, 0, 2); l.position.set(-59, 2.9, -11.6); outdoorLights.add(l); }   // the lamp under the West Wing's porch
-outdoorLights.add(new THREE.HemisphereLight(0x5a6c9a, 0x0a0d08, .5));
+outdoor.add(wingsGltf.scene);
 { const far = new THREE.Mesh(new THREE.CircleGeometry(1500, 48), new THREE.MeshStandardMaterial({ color: 0x0b1408, roughness: 1 })); far.rotation.x = -Math.PI / 2; far.position.set(0, -.08, -60); outdoor.add(far); }   // the dark ground beyond the lawn
 { // stars
   const n = 1400, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, e = Math.asin(Math.random() * .98 + .02), r = 900; p[i * 3] = r * Math.cos(e) * Math.cos(a); p[i * 3 + 1] = r * Math.sin(e); p[i * 3 + 2] = r * Math.cos(e) * Math.sin(a); }
@@ -228,13 +243,35 @@ for (const g of [floorGltf, groundGltf]) g.scene.traverse((o) => {
 });
 scene.add(floorGltf.scene, groundGltf.scene);
 
-// Lamps: Blender watts to candela.
+// Lamps: Blender watts to candela. The house has some two hundred lamps, and every pixel pays for every lamp that is
+// switched on, so only a score ever are: a fixed pool of spots and points takes the places of the lamps nearest the
+// visitor, this room's first and then its neighbours', and fades as it changes places. The number of lights never
+// changes, so no shader is rebuilt on the way from room to room.
 const K_LIGHT = +(Q.get('k') || 1) / (4 * Math.PI);
-for (const L of plan.lights.concat(grounds.lights, ground.lights)) {
-  let l; const grp = L.room === 'grounds' ? outdoorLights : (plan.rooms[L.room].z || 0) < 0 ? groundLights : (plan.rooms[L.room].z || 0) > 0 ? upperLights : indoorLights;
-  if (L.type === 'spot') { l = new THREE.SpotLight(new THREE.Color(...L.color), L.watts * K_LIGHT, 0, L.angle, L.blend, 2); l.target.position.set(...L.t); grp.add(l.target); }
-  else l = new THREE.PointLight(new THREE.Color(...L.color), L.watts * K_LIGHT, 0, 2);
-  l.position.set(...L.p); grp.add(l);
+const lamps = plan.lights.concat(grounds.lights, ground.lights).map((L) => ({ room: L.room, type: L.type, P: new THREE.Vector3(...L.p), T: L.t && new THREE.Vector3(...L.t), I: L.watts * K_LIGHT, col: new THREE.Color(...L.color), angle: L.angle, blend: L.blend }));
+lamps.push({ room: 'grounds', type: 'point', P: new THREE.Vector3(-59, 2.9, -11.6), I: 60, col: new THREE.Color(0xffd9a8) });   // the lamp under the West Wing's porch
+const lampPool = { spot: [], point: [] }, hemi = new THREE.HemisphereLight(0x5a6c9a, 0x0a0d08, 0); scene.add(hemi);
+for (let i = 0; i < +(Q.get('lamps') || (coarse ? 10 : 14)); i++) { const l = new THREE.SpotLight(0xffffff, 0, 0, 1, .5, 2); scene.add(l, l.target); lampPool.spot.push({ l, rec: null, k: 0 }); }
+for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffffff, 0, 0, 2); scene.add(l); lampPool.point.push({ l, rec: null, k: 0 }); }
+let lampNear = new Set(), lampClock = 1, lampWant = { spot: [], point: [] };
+function lampFrame(dt, now) {
+  lampClock += dt;
+  if (lampClock > .25 || now) {
+    lampClock = 0; const eye = camera.position;
+    for (const type of ['spot', 'point']) lampWant[type] = lamps.filter((L) => L.type === type && lampNear.has(L.room)).map((L) => [L.P.distanceToSquared(eye) + (L.room === cur ? 0 : 16), L]).sort((a, b) => a[0] - b[0]).slice(0, lampPool[type].length).map((x) => x[1]);
+  }
+  for (const type of ['spot', 'point']) {
+    const want = lampWant[type], pool = lampPool[type], have = new Set(pool.map((sl) => sl.rec));
+    for (const sl of pool) {
+      const keep = sl.rec && want.includes(sl.rec); sl.k = now ? (keep ? 1 : 0) : Math.max(0, Math.min(1, sl.k + (keep ? 1 : -1) * dt * 3));
+      if (!keep && sl.k === 0) {                                  // dark: take the place of a lamp that is wanted and unlit
+        const rec = want.find((L) => !have.has(L)); sl.rec = rec || null;
+        if (rec) { have.add(rec); sl.l.position.copy(rec.P); sl.l.color.copy(rec.col); if (type === 'spot') { sl.l.target.position.copy(rec.T); sl.l.angle = rec.angle; sl.l.penumbra = rec.blend; } if (now) sl.k = 1; }
+      }
+      sl.l.intensity = sl.rec ? sl.rec.I * sl.k : 0;
+    }
+  }
+  const out = cur === 'grounds' || cur === 'halls'; hemi.intensity = now ? (out ? .5 : 0) : hemi.intensity + ((out ? .5 : 0) - hemi.intensity) * Math.min(1, dt * 3);
 }
 
 
@@ -321,23 +358,73 @@ const clearOfThings = (x, y, room) => {
 const floorAt = (x, y) => { const r = plan.rooms[cur], p = r.ramp; if (!p) return r.z || 0; return x > p.x0 && y < p.y_top ? p.z * Math.max(0, Math.min(1, (p.y_top - y) / (p.y_top - p.y_bot))) : 0; };
 
 // ------------------------------------------------------------------ walking and looking
-const pos = { x: +(Q.get('x') ?? 3.2), y: +(Q.get('y') ?? 10.6) }; let yaw = +(Q.get('yaw') ?? Math.PI), pitch = +(Q.get('pitch') ?? 0); const EYE = 1.62; let eyeY = EYE + floorAt(pos.x, pos.y);
-const keys = new Set(); let moveTouch = null, lookTouch = null, started = false;
-addEventListener('keydown', (e) => { keys.add(e.code); if (e.code === 'Escape') closeInfo(); });
-addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => keys.clear());
-const look = (dx, dy) => { yaw -= dx * .0022; pitch = Math.max(-1.3, Math.min(1.3, pitch - dy * .0022)); };
-document.addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) look(e.movementX, e.movementY); });
-document.addEventListener('pointerlockchange', () => { $('cross').hidden = document.pointerLockElement !== canvas; });
-canvas.addEventListener('click', (e) => {
-  if (!started || coarse) return;
-  if (document.pointerLockElement !== canvas) { canvas.requestPointerLock?.(); return; }
-  pick(0, 0);
+// The same hands as Frisky and Ashland. At a desk: W A S D walks, Shift hurries, the arrows turn and look, C crouches,
+// the wheel zooms. A click on an empty part of the room hands it the mouse, which then looks around, and a click acts on
+// whatever the dot in the middle is on; Esc frees the mouse. Without the mouse held, dragging the room looks. On a phone:
+// a thumbstick that lands wherever the left thumb does walks (past its rim hurries), and a drag anywhere else looks.
+// Walking, turning and looking all ease in and out, so nothing lurches.
+const pos = { x: +(Q.get('x') ?? 3.2), y: +(Q.get('y') ?? 10.6) }; let yaw = +(Q.get('yaw') ?? Math.PI), pitch = +(Q.get('pitch') ?? 0); const EYE = 1.62, CROUCH = .85; let eyeT = EYE, eyeY = EYE + floorAt(pos.x, pos.y);
+const keys = new Set(), walk = { stick: { x: 0, y: 0, run: false }, vf: 0, vs: 0, vt: 0, vl: 0, fov: 68 }; let started = false;
+const WALK_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
+const held = () => document.pointerLockElement === canvas;
+const zoom = (k) => { walk.fov = Math.max(24, Math.min(78, walk.fov * k)); };
+addEventListener('keydown', (e) => {
+  if (e.code === 'Escape') closeInfo();
+  if (!started || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (WALK_KEYS.has(e.code)) e.preventDefault();
+  keys.add(e.code);
+  if (e.code === 'Equal' || e.code === 'NumpadAdd') zoom(.89); else if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoom(1.12);
+  if (e.repeat) return;
+  if (e.code === 'KeyC') eyeT = eyeT === EYE ? CROUCH : EYE; else if (e.code === 'Space') eyeT = EYE;
 });
-canvas.addEventListener('touchstart', (e) => { for (const t of e.changedTouches) { const side = t.clientX < innerWidth / 2 ? 'move' : 'look', rec = { id: t.identifier, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, t0: performance.now() }; if (side === 'move' && !moveTouch) moveTouch = rec; else if (!lookTouch) lookTouch = rec; } e.preventDefault(); }, { passive: false });
-canvas.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) { if (moveTouch && t.identifier === moveTouch.id) { moveTouch.x = t.clientX; moveTouch.y = t.clientY; } if (lookTouch && t.identifier === lookTouch.id) { look((t.clientX - lookTouch.x) * 2.2, (t.clientY - lookTouch.y) * 2.2); lookTouch.x = t.clientX; lookTouch.y = t.clientY; } } e.preventDefault(); }, { passive: false });
-const endTouch = (e) => { for (const t of e.changedTouches) for (const k of ['move', 'look']) { const rec = k === 'move' ? moveTouch : lookTouch; if (rec && t.identifier === rec.id) { if (performance.now() - rec.t0 < 300 && Math.hypot(t.clientX - rec.x0, t.clientY - rec.y0) < 10) pick((t.clientX / innerWidth) * 2 - 1, -(t.clientY / innerHeight) * 2 + 1); if (k === 'move') moveTouch = null; else lookTouch = null; } } };
-canvas.addEventListener('touchend', endTouch); canvas.addEventListener('touchcancel', endTouch);
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => { keys.clear(); walk.stick.x = walk.stick.y = 0; walk.stick.run = false; });
+const lookBy = (dyaw, dpitch) => { yaw -= dyaw; pitch = Math.max(-1.3, Math.min(1.3, pitch - dpitch)); };
+document.addEventListener('mousemove', (e) => { if (held()) { const k = .0022 * (camera.fov / 68); lookBy(e.movementX * k, e.movementY * k); } });   // slower when zoomed in
+document.addEventListener('pointerlockchange', () => { const on = held(); $('cross').hidden = !on; document.body.classList.toggle('mouse-held', on); if (!on) keys.clear(); });
+let canGrab = !coarse; document.addEventListener('pointerlockerror', () => { canGrab = false; });
+const grabMouse = () => { if (!canGrab) return; try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { canGrab = false; }); } catch (err) { canGrab = false; } };
+canvas.addEventListener('wheel', (e) => { if (!started) return; e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? .01 : .002))); }, { passive: false });
+{
+  const stick = $('stick'), knob = stick.querySelector('i'); let joy = null, drag = null;
+  const ndc = (e) => [(e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1];
+  const resetStick = () => { joy = null; walk.stick.x = walk.stick.y = 0; walk.stick.run = false; knob.style.transform = ''; stick.style.transform = ''; stick.classList.remove('held'); };
+  const moveStick = (e) => {
+    let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const raw = Math.hypot(dx, dy), l = raw || 1; if (raw > joy.R) { dx *= joy.R / raw; dy *= joy.R / raw; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`; if (Math.hypot(e.clientX - joy.x0, e.clientY - joy.y0) > 8) joy.moved = true;
+    // a small dead zone, then a gentle curve: fine steps near the middle, a full stride at the rim; past the rim hurries
+    const n = Math.min(1, raw / joy.R), dead = .12, g = n < dead ? 0 : Math.pow((n - dead) / (1 - dead), 1.35);
+    walk.stick.x = (e.clientX - joy.cx) / l * g; walk.stick.y = (e.clientY - joy.cy) / l * g; walk.stick.run = raw > joy.R * 1.25;
+  };
+  document.addEventListener('pointerdown', (e) => {
+    if (!started || !(e.target === canvas || e.pointerType === 'touch' && e.target.closest && e.target.closest('#work'))) return;      // a thumb may land on the room's label: it still walks
+    if (e.pointerType === 'touch' && !joy && e.clientX < innerWidth * .42 && e.clientY > innerHeight * .45) {      // the left thumb: the stick jumps to it
+      const s = stick.getBoundingClientRect(), hx = s.left + s.width / 2, hy = s.top + s.height / 2, inside = Math.hypot(e.clientX - hx, e.clientY - hy) < s.width / 2, cx = inside ? hx : e.clientX, cy = inside ? hy : e.clientY;
+      if (!inside) stick.style.transform = `translate(${cx - hx}px, ${cy - hy}px)`;
+      joy = { id: e.pointerId, cx, cy, R: s.width * .4, t0: e.timeStamp, x0: e.clientX, y0: e.clientY, moved: false }; stick.classList.add('held'); moveStick(e);
+    } else if (!drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, touch: e.pointerType === 'touch' };
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ }
+    if (e.pointerType === 'touch') e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (joy && e.pointerId === joy.id) return moveStick(e);
+    if (!drag || e.pointerId !== drag.id || held()) return;
+    // a mouse drag turns you through the angle it crosses on screen; a thumb turns faster: about 115 degrees for a swipe across a phone
+    const k = drag.touch ? .0052 * Math.min(1, Math.max(.72, 900 / innerWidth)) : (camera.fov * Math.PI / 180) / Math.max(200, innerHeight);
+    lookBy((e.clientX - drag.x) * k, (e.clientY - drag.y) * k); drag.x = e.clientX; drag.y = e.clientY;      // lead the view: drag right and you look right
+  });
+  const up = (e) => {
+    if (joy && e.pointerId === joy.id) { const tap = !joy.moved && e.timeStamp - joy.t0 < 350; resetStick(); if (tap && e.type === 'pointerup') pick(...ndc(e)); return; }
+    if (!drag || e.pointerId !== drag.id) return;
+    const still = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6 && e.timeStamp - drag.t0 < 400, touch = drag.touch; drag = null;
+    if (e.type !== 'pointerup' || !still) return;
+    if (held()) { pick(0, 0); return; }
+    if (!pick(...ndc(e)) && !touch) grabMouse();          // an empty part of the room takes hold of the mouse
+  };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('lostpointercapture', (e) => { if (joy && e.pointerId === joy.id) resetStick(); });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 
 // ------------------------------------------------------------------ labels
 let hintTimer = 0; const hint = (t, ms = 6000) => { const h = $('hint'); h.textContent = t; h.style.opacity = 1; clearTimeout(hintTimer); hintTimer = setTimeout(() => { h.style.opacity = 0; }, ms); };
@@ -355,23 +442,24 @@ function pick(nx, ny) {
     $('info-kind').textContent = `In Camera · ${sl.held ? 'withheld' : 'photograph'}`; $('info-file').textContent = sl.f;
     $('info-text').textContent = sl.held ? 'This piece does not show this photograph. Its description mentions a person.' : `A photograph taken in the searches, in Data Set ${sl.ds} of the release, shown as the Department of Justice published it.`;
     $('info-link').href = `https://www.justice.gov/epstein/files/DataSet%20${sl.ds}/${sl.f}.pdf`; $('info-link').textContent = 'Open the file at justice.gov ↗'; $('info').hidden = false;
-    if (document.pointerLockElement) document.exitPointerLock(); return;
+    if (document.pointerLockElement) document.exitPointerLock(); return true;
   }
   if (!hit || hit.instanceId == null) return closeInfo();
   const r = hit.object.userData.list[hit.instanceId], w = works[r.work]; if (!r.efta) return closeInfo();
   $('info-kind').textContent = `${w.title} · ${r.kind.replace(/_/g, ' ')}`; $('info-file').textContent = r.efta;
   $('info-text').textContent = w.info ? w.info : w.files ? 'One of the photographs this room was rebuilt from.' : `A photograph in Data Set ${ds(r.ds)} of the release shows ${art(w.object)}${low(w.object)}. This one stands for it.`;
   $('info-link').href = r.url || `https://www.justice.gov/epstein/files/DataSet%20${ds(r.ds)}/${r.efta}.pdf`; $('info-link').textContent = r.url ? 'The release and its video, at justice.gov ↗' : 'Open the file at justice.gov ↗'; $('info').hidden = false;
-  if (document.pointerLockElement) document.exitPointerLock();
+  if (document.pointerLockElement) document.exitPointerLock(); return true;
 }
 let shownWork = null, shownRoom = null, roomTimer = 0;
 function updateLabels() {
   const r = { key: cur, ...plan.rooms[cur] };
-  if (r.key !== shownRoom) { const out = r.key === 'grounds', hall = r.key === 'halls', low = (r.z || 0) < 0, stair = r.key === 'grand_stair'; outdoor.visible = outdoorLights.visible = out || hall; sky.visible = out || hall || !!r.open; const up = (r.z || 0) > 0; indoorLights.visible = !out && !low && !up; groundLights.visible = low || stair; upperLights.visible = up; scene.background.set(out || r.open ? 0x03050c : 0x010204);
+  if (r.key !== shownRoom) { const out = r.key === 'grounds', hall = r.key === 'halls', low = (r.z || 0) < 0, stair = r.key === 'grand_stair'; outdoor.visible = out || hall; sky.visible = out || hall || !!r.open; scene.background.set(out || r.open ? 0x03050c : 0x010204);
     const near = new Set([r.key]); for (const d of plan.doors) { if (d.a === r.key) near.add(d.b); if (d.b === r.key) near.add(d.a); }      // draw only the works in sight: this room's and its neighbours'
     if (out) near.add('halls'); if (r.key === 'grand_stair') near.add('center_hall');
+    lampNear = new Set(near); if (out || hall) lampNear.add('grounds'); lampFrame(0, shownRoom === null || Math.abs((plan.rooms[shownRoom]?.z || 0) - (r.z || 0)) > 1);      // a new floor is lit at once; a new room fades in
     for (const im of roomMeshes) im.visible = near.has(im.userData.room) || im.userData.room === 'grounds' && (out || hall) || im.userData.room === 'east_wing' && out;   // the steel and the crane show from the lawn
-    shownRoom = r.key; $('room').textContent = r.name; $('room').style.opacity = 1; clearTimeout(roomTimer); roomTimer = setTimeout(() => { $('room').style.opacity = 0; }, 4000); }
+    shownRoom = r.key; soundRoom(); $('room').textContent = r.name; $('room').style.opacity = 1; clearTimeout(roomTimer); roomTimer = setTimeout(() => { $('room').style.opacity = 0; }, 4000); }
   let best = null, bd = 1e9;
   for (const w of plan.works) { if (!w.pts || !r || w.room !== r.key) continue; for (const [x, z] of w.pts) { const d = Math.hypot(pos.x - x, -pos.y - z); if (d < bd) { bd = d; best = w; } } }
   if (best !== shownWork) {
@@ -494,7 +582,7 @@ if (TH.work) {
     const tx = -s.n[1], ty = s.n[0], L = [s.lens[0], s.lens[2], -s.lens[1]], corner = (a, b) => [s.c[0] + tx * a * s.w / 2, s.z + b * s.h / 2, -(s.c[1] + ty * a * s.w / 2)];
     const c4 = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)], v = []; for (let k = 0; k < 4; k++) v.push(...L, ...c4[k], ...c4[(k + 1) % 4]);
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); const beam = new THREE.Mesh(bg, beamMat); beam.visible = false; beam.renderOrder = 5; scene.add(beam);
-    const lamp = new THREE.PointLight(0xc8d6ff, 0, 0, 2); lamp.position.set(s.c[0] + s.n[0] * .6, s.z, -(s.c[1] + s.n[1] * .6)); groundLights.add(lamp);
+    const lamp = new THREE.PointLight(0xc8d6ff, 0, 0, 2); lamp.position.set(s.c[0] + s.n[0] * .6, s.z, -(s.c[1] + s.n[1] * .6)); scene.add(lamp);
     const S = { ...s, cv, tex, mesh, beam, lamp, list: [], at: -1, age: i * 1.75, slide: null, busy: false }; mesh.userData.screen = S; TH.screens.push(S); drawSlide(S, null);
   });
   $('proj-on').addEventListener('click', () => setProjectors(true));
@@ -535,22 +623,41 @@ function theaterFrame(dt) {
   }
 }
 
+// ------------------------------------------------------------------ sound
+// Each room has one of six tones (sound.js): a cello drone, a music box in the minor, synthesizer pads, steel pan from
+// the next room, a playground, or chords on one sung note. The tone follows the visitor from room to room, fading.
+let sound = null, soundOn = !Q.has('mute') && !Q.has('shot'); try { if (localStorage.getItem('redacted-sound') === 'off') soundOn = false; } catch (_) {}
+const soundLabel = () => { $('sndbtn').textContent = `Sound · ${soundOn ? 'on' : 'off'}`; $('sndbtn').setAttribute('aria-pressed', soundOn); };
+function soundStart() {
+  if (sound || Q.has('shot')) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try { const ctx = new AC({ latencyHint: 'playback' }); sound = new Sound(ctx, DATA + 'audio/'); } catch (err) { sound = null; return; }
+  sound.mute(!soundOn); sound.load().then(() => soundRoom(true)); setInterval(() => { if (sound.ctx.state === 'running') sound.tick(); }, 110);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sound.ctx.suspend(); else if (soundOn) sound.ctx.resume(); });
+  if (soundOn) sound.ctx.resume(); soundRoom(true);
+}
+function soundRoom(now) { if (sound) { sound.setCue(Q.get('cue') || ROOM_CUE[cur] || null, now ? 1.2 : 2.6); if (now) sound.tick(); } }
+$('sndbtn').addEventListener('click', () => { soundOn = !soundOn; try { localStorage.setItem('redacted-sound', soundOn ? 'on' : 'off'); } catch (_) {} soundLabel(); if (!sound) soundStart(); else { if (soundOn) sound.ctx.resume(); sound.mute(!soundOn); } });
+soundLabel(); window.__sound = () => sound && ({ state: sound.ctx.state, cue: sound.cur, loaded: Object.keys(sound.buf) });
+
 // ------------------------------------------------------------------ frame
 const clock = new THREE.Clock(); let avgMs = 16.7, refresh = 16.7, sinceRes = 0;
 function frame() {
   const rawDt = clock.getDelta(), dt = Math.min(rawDt, .05);
-  let f = 0, s = 0;
-  if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
-  if (keys.has('KeyD')) s += 1; if (keys.has('KeyA')) s -= 1;
-  if (keys.has('ArrowLeft')) yaw += 1.6 * dt; if (keys.has('ArrowRight')) yaw -= 1.6 * dt;
-  if (moveTouch) { f -= Math.max(-1, Math.min(1, (moveTouch.y - moveTouch.y0) / 60)); s += Math.max(-1, Math.min(1, (moveTouch.x - moveTouch.x0) / 60)); }
-  if (started && (f || s)) {
-    const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 4.6 : 2.3) * (shownRoom === 'grounds' ? 1.8 : 1) * dt, n = Math.max(1, Math.hypot(f, s));
+  const K = (c) => keys.has(c), J = walk.stick, ease = (v, to, rate) => v + (to - v) * (1 - Math.exp(-rate * dt)), tiny = (v) => (Math.abs(v) < .004 ? 0 : v);
+  let f = (K('KeyW') ? 1 : 0) - (K('KeyS') ? 1 : 0) - J.y, s = (K('KeyD') ? 1 : 0) - (K('KeyA') ? 1 : 0) + J.x; const m = Math.hypot(f, s); if (m > 1) { f /= m; s /= m; }
+  const turn = (K('ArrowLeft') ? 1 : 0) - (K('ArrowRight') ? 1 : 0), lk = (K('ArrowUp') ? 1 : 0) - (K('ArrowDown') ? 1 : 0);
+  // momentum: ease into a walk and out of it, and the same for turning and looking
+  const vmax = started ? 2.2 * (eyeT < 1.2 ? .45 : 1) * (J.run || K('ShiftLeft') || K('ShiftRight') ? 1.8 : 1) * (shownRoom === 'grounds' ? 1.8 : 1) : 0;
+  walk.vf = tiny(ease(walk.vf, f * vmax, f ? 8 : 6)); walk.vs = tiny(ease(walk.vs, s * vmax, s ? 8 : 6)); walk.vt = tiny(ease(walk.vt, started ? turn * 1.5 : 0, turn ? 9 : 7)); walk.vl = tiny(ease(walk.vl, started ? lk * .8 : 0, lk ? 9 : 7));
+  if (walk.vt) yaw += walk.vt * dt; if (walk.vl) pitch = Math.max(-1.3, Math.min(1.3, pitch + walk.vl * dt));
+  if (walk.vf || walk.vs) {
     // heading: yaw 0 looks north (+y in plan, -z in the scene)
-    const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) / n * sp, dy = (Math.cos(yaw) * f + Math.sin(yaw) * s) / n * sp;
-    for (const [mx, my] of [[dx, dy], [dx, 0], [0, dy]]) { const to = tryStand(pos.x + mx, pos.y + my, pos.x, pos.y); if (to) { pos.x += mx; pos.y += my; cur = to; break; } }
+    const dx = (-Math.sin(yaw) * walk.vf + Math.cos(yaw) * walk.vs) * dt, dy = (Math.cos(yaw) * walk.vf + Math.sin(yaw) * walk.vs) * dt; let went = false;
+    for (const [mx, my] of [[dx, dy], [dx, 0], [0, dy]]) { const to = tryStand(pos.x + mx, pos.y + my, pos.x, pos.y); if (to) { pos.x += mx; pos.y += my; cur = to; went = true; break; } }
+    if (!went) walk.vf = walk.vs = 0;      // a wall takes the momentum
   }
-  eyeY += (EYE + floorAt(pos.x, pos.y) - eyeY) * Math.min(1, dt * 12);
+  if (Math.abs(camera.fov - walk.fov) > .05) { camera.fov += (walk.fov - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix(); }
+  eyeY += (eyeT + floorAt(pos.x, pos.y) - eyeY) * Math.min(1, dt * 8);
   camera.position.set(pos.x, eyeY, -pos.y); camera.rotation.set(pitch, yaw, 0, 'YXZ');
   if (!fixedQ && rawDt < .25 && !document.hidden) {   // dynamic resolution: frames that miss the display's refresh lower the pixel ratio, frames that keep it raise it
     avgMs += (rawDt * 1000 - avgMs) * .06; refresh = Math.max(6.9, Math.min(refresh, avgMs));
@@ -562,12 +669,12 @@ function frame() {
       if (Math.abs(next - dpr) > .015) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
     }
   }
-  dynFrame(dt); theaterFrame(dt); liftFrame(); if (mapOpen) { if (mapShown !== cur) { mapShown = cur; drawMap(); } mapDot(); }
+  lampFrame(dt); dynFrame(dt); theaterFrame(dt); liftFrame(); if (mapOpen) { if (mapShown !== cur) { mapShown = cur; drawMap(); } mapDot(); }
   updateLabels(); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 $('begin').disabled = false; status('Enter the house');
-$('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; $('mapbtn').hidden = false; if (!coarse) canvas.requestPointerLock?.(); hint(coarse ? 'Left half walks · right half looks · tap an object' : 'Click to look around · W A S D to walk · click an object for its source'); });
-if (Q.has('shot')) { $('gate').hidden = true; $('intro').hidden = true; started = true; $('mapbtn').hidden = false; }
+$('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; document.body.classList.add('walking'); $('mapbtn').hidden = false; $('sndbtn').hidden = false; soundStart(); grabMouse(); hint(coarse ? 'Left thumb walks · drag to look · tap an object' : 'Click the room and the mouse looks · W A S D walks · click an object for its source'); });
+if (Q.has('shot')) { $('gate').hidden = true; $('intro').hidden = true; started = true; document.body.classList.add('walking'); $('mapbtn').hidden = false; }
 // A check for the builder, not the visitor: from the nearest place one can stand on each side of every doorway, walk
 // straight through it, both ways, and report the doorways that do not let through.
 window.__stand = (room, x, y) => { const keep = cur; cur = room; const r = tryStand(x, y, x, y); cur = keep; return r === room; };

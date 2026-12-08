@@ -21,6 +21,26 @@ ROOT = Path(__file__).resolve().parent.parent
 # and matching is done sentence by sentence.
 PERSON = re.compile(r"\b(wearing|wears|worn|dressed in|clad in|holding|holds|carrying|carries|man|men|woman|women|person|persons|people|individuals?|boys?|girls?|child|children|he|she|his|her|their|him|them)\b", re.I)
 SENT = re.compile(r"(?<=[.;!?])\s+")
+# A photograph counts for an object only if nobody is in it. The release also holds personal snapshots, with the DOJ's
+# black boxes over the people in them; a snapshot of someone wearing a necklace is not a photograph of jewellery, and an
+# object in the house must never stand for it or link to it. So a description must put no real person in the picture and
+# mention no redaction. A person in a painting, a framed photograph or a statue is a thing in the room: a sentence where a
+# word for a picture comes before the word for the person is read that way. When in doubt the photograph is left out.
+REAL = re.compile(r"\b(?:persons?|people|individuals?|m[ae]n(?!-made)|wom[ae]n|boys?|girls?|child(?:ren)?|bab(?:y|ies)|toddlers?|teen\w*|kids?|someone|somebody|selfies?|he|she|him|his|hers?|subject'?s|the subject (?:is|has|wears|appears)|they (?:are|is|were|have|has|appear|seem)|their (?:faces?|bod(?:y|ies)|heads?|hair|hands?|identit(?:y|ies))|wearing|wears|dressed in|clad in|posing|poses|smiling|(?:blonde|dark|brown|black|long|short|curly|gr[ae]y|red) hair|ears?|lips|cleavage|thighs?|breasts?|buttocks|wrists?|fingers?|nude|naked|shirtless|topless|bikinis?|swimsuits?|lingerie|underwear)\b", re.I)
+DEPICT = re.compile(r"\b(?:paintings?|portraits?|photographs?|photos?|pictures?|posters?|statues?|statuettes?|sculptures?|busts?|figurines?|artworks?|drawings?|prints?|murals?|tapestr\w+|depict\w*|framed|frames?|dolls?|mannequins?|masks?|magazines?|covers?|screens?|carv\w+|engrav\w+|figures?|illustrat\w+|sketch\w*|reliefs?)\b", re.I)
+REDACT = re.compile(r"blacked[- ]out|black (?:box|boxes|bars?|rectangles?|squares?|areas?)|redact\w*|censor\w*|pixelat\w*", re.I)
+LEAD = re.compile(r"^\s*(?:the|this) (?:photograph|photo|image|picture)\b", re.I)
+
+def nobody(text):
+    """True if the description puts no person in the photograph."""
+    for sent in SENT.split(text):
+        s = LEAD.sub('', sent); hit = REAL.search(s) or REDACT.search(s)
+        if not hit: continue
+        d = DEPICT.search(s)
+        if d and d.start() < hit.start(): continue          # a picture of a person, not a person
+        return False
+    return True
+
 # key: (label, words, zone, size, pre, post, worn)   size: s = pile, m = furniture, l = ballroom
 def L(label, rx, zone, size='s', pre=None, post=None, worn=False):
     return (label, re.compile(r"\b(" + rx + r")\b", re.I), zone, size, pre and re.compile(r"(?:" + pre + r")[\s'\"-]*$", re.I), post and re.compile(r"^[\s'\"-]*(?:" + post + r")", re.I), worn)
@@ -129,14 +149,16 @@ def main(corpus, status_json):
     # a photograph the describing models' content filters refused has no description: it is never counted for an object, fetched or linked
     refused = con.execute(f"select count(distinct file_key) from read_parquet('{corpus}/data/documents/*.parquet') where is_photo and (additional_notes ilike '%safety filter%' or additional_notes like '[Processed by%')").fetchone()[0]
     status = json.load(open(status_json))
+    clear = {k for k, ds, n in rows if nobody(n)}
     out = {}
     for key, entry in LEXICON.items():
         label, zone, size = entry[0], entry[2], entry[3]
-        hits = [(k, ds, status.get(k)) for k, ds, n in rows if shows(entry, n)]
+        every = [(k, ds, status.get(k)) for k, ds, n in rows if shows(entry, n)]; hits = [h for h in every if h[0] in clear and h[2] != 'flagged']      # nobody in it, and the image detectors agree
         ok = [k for k, ds, s in hits if s == 'pass']
-        out[key] = {'label': label, 'zone': zone, 'size': size, 'photos': len(hits), 'shown': len(ok), 'files': [[k, ds] for k, ds, s in hits][:4000], 'refs': [[k, ds] for k, ds, s in hits if s == 'pass'][:400]}
+        out[key] = {'label': label, 'zone': zone, 'size': size, 'photos': len(hits), 'shown': len(ok), 'files': [[k, ds] for k, ds, s in hits][:4000], 'refs': [[k, ds] for k, ds, s in hits if s == 'pass'][:400], 'peopled': len(every) - len(hits)}
     (ROOT / 'data').mkdir(exist_ok=True)
-    (ROOT / 'data' / 'manifest.json').write_text(json.dumps({'photographs': len(rows), 'refused': refused, 'objects': out}))
+    (ROOT / 'data' / 'manifest.json').write_text(json.dumps({'photographs': len(rows), 'unpeopled': len(clear), 'refused': refused, 'objects': out}))
+    (ROOT / '_research').mkdir(exist_ok=True); (ROOT / '_research' / 'linkable.json').write_text(json.dumps(sorted(k for k in clear if status.get(k) == 'pass')))      # the only photographs an object may link to
     by = collections.defaultdict(list)
     for k, v in out.items(): by[v['zone']].append((v['photos'], v['shown'], k))
     for z, items in by.items(): print(z.upper(), ' '.join(f"{k}:{n}/{s}" for n, s, k in sorted(items, reverse=True)))

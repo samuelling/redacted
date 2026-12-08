@@ -720,8 +720,9 @@ def second_floor():
     # the Yellow Oval Room: pianos in two rings, lids down
     c = work('yellow_oval', 'Recital', 'piano', 'Pianos'); k = OBJ['piano']['photos']; f = files('piano'); c['medium'] = f'{k} upright pianos, one for each photograph that shows a piano, in two rings, facing in.'
     pn = glb_source(c, 'fe58e81e5fa940319e79796e23053182', 'piano', 1.5)
+    # the outer ring opens at the door
     for i in range(k):
-        ring, j, m = (0, i, 14) if i < 14 else (1, i - 14, k - 14); a = j * math.tau / m + ring * .3; rx, ry = (3.55, 5.0) if ring == 0 else (1.75, 2.9); p = Vector((rx * math.cos(a), -8.75 + ry * math.sin(a)))
+        ring, j, m = (0, i, 14) if i < 14 else (1, i - 14, k - 14); a = math.radians(114) + j * math.radians(312) / 13 if ring == 0 else j * math.tau / m + .3; rx, ry = (3.55, 5.0) if ring == 0 else (1.75, 2.9); p = Vector((rx * math.cos(a), -8.75 + ry * math.sin(a)))
         field(c, pn, T((p.x, p.y, Z2)) @ RZ(math.atan2(-8.75 - p.y, -p.x) - math.pi / 2 + TURN['piano']), 'piano', 'piano', f)
     spot(c, (0, -8.75, Z2 + 3.45), (0, -8.75, Z2), 1200, 150, .95); n['recital'] = k
     # the Treaty Room: floor globes in a grid
@@ -752,13 +753,13 @@ def second_floor():
     # the Queens' Bedroom: bathtubs
     c = work('queens', 'Drawn', 'bathtub', 'Bathtubs'); k = OBJ['bathtub']['photos']; f = files('bathtub'); c['medium'] = f'{k} bathtubs, one for each photograph that shows one, empty.'
     tb = glb_source(c, '3350f81025974c53808a2efd2b31d4fd', 'bathtub', 1.7, 3000)
-    for i in range(k): row, col = divmod(i, 8); field(c, tb, T((14.5 + col * 1.3, 4.3 + row * 1.85, Z2)) @ RZ(TURN['tub'] + (math.pi if (row + col) % 2 else 0)), 'bathtub', 'bathtub', f)
+    for i in range(k): row, col = divmod(i, 8); field(c, tb, T((14.5 + col * 1.3, 4.9 + row * 1.58, Z2)) @ RZ(TURN['tub'] + (math.pi if (row + col) % 2 else 0)), 'bathtub', 'bathtub', f)
     for x in (16.3, 21.9): spot(c, (x, 7.4, Z2 + 3.45), (x, 7.4, Z2), 450, 150, .95)
     n['drawn'] = k
     # the Workout Room: treadmills facing the wall
     c = work('gym', 'Pace', 'gym_machine', 'Treadmills'); k = OBJ['gym_machine']['photos']; f = files('gym_machine'); c['medium'] = f'{k} treadmills, one for each photograph that shows a gym machine, all facing the wall.'
     tm = glb_source(c, '03e4ff99ecc24e5f8ea49d4e8df876e8', 'treadmill', 1.8, 2600)
-    for i in range(k): row, col = divmod(i, 9); field(c, tm, T((-11.3 + col * 2.05, 10.9 - row * 1.85, Z2)) @ RZ(TURN['treadmill']), 'gym_machine', 'treadmill', f)
+    for i in range(k): row, col = divmod(i, 11); field(c, tm, T((-11.5 + col * 1.72, 11.0 - row * 1.9, Z2)) @ RZ(TURN['treadmill']), 'gym_machine', 'treadmill', f)      # four rows of eleven and one more; the way in stays clear
     for x in (-8.5, -2.9, 2.8): spot(c, (x, 7.4, Z2 + 3.45), (x, 7.4, Z2), 480, 150, .95, (.92, .96, 1))
     n['pace'] = k
     return n

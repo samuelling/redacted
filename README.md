@@ -163,6 +163,13 @@ the search photographs), or a **planting** (the island's nursery invoice set out
 | West Wing corridor | Headroom | chandeliers hung at head height the length of the corridor; they swing aside |
 | Kitchen | Cold Storage | refrigerators in ranks, doors shut |
 | Housekeeping | Facilities, Cycle | toilets in ranks facing the door; washers and dryers stacked round the walls |
+| Second Floor hall | On Call | stretchers under sheets, end to end |
+| Yellow Oval Room | Recital | upright pianos in two rings, facing in |
+| Treaty Room | Spheres of Influence | floor globes in a grid |
+| Lincoln Bedroom | Kennel | animal cages stacked two high, doors open |
+| Dressing Room | Fitting, Sizes | pairs of shoes in rows; headless dress forms along the wall |
+| Queens' Bedroom | Drawn | empty clawfoot bathtubs |
+| Workout Room | Pace | treadmills, all facing the wall |
 | North Lawn | Plants Available for Shipment | the nursery invoice (EFTA01734105), planted |
 | North Lawn | Motor Pool, Dry Dock, Flight Line, Plant, Rotorcraft | trucks, boats, jets, loaders, helicopters in ranks |
 
@@ -180,6 +187,7 @@ How it is made:
   black slides are photographs whose descriptions mention a person, and carry only a file number (`photos.json`).
 - The works give way: hung pieces swing on their wires, clothes sway, telephones and pages slide when walked into.
 - Models that are not made for the piece are CC BY 4.0, from Objaverse, found by scanning its metadata for licence and name; each is listed with its author in `v2/blender/models.json` and credited on the opening screen. Furniture and textures are Poly Haven, CC0.
+- The Second Floor is reached by a lift: brass doors in the Grand Staircase hall and on the landing above. There is no car; the page fades and moves the visitor.
 - `wings.py` builds what stands of the wings above the lawn; their rooms are in `house.py`.
 - The runtime measures frame time against the display's refresh and moves the pixel ratio between half and the
   screen's full density, so the same page runs on a phone and on a workstation (`?q=1.5` fixes it).

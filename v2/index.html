@@ -196,10 +196,10 @@ plan.rooms.grounds = grounds.room; plan.works.push(...grounds.works); Object.ass
 { const seen = new Map(), key = (t) => [t.name, t.repeat.x, t.repeat.y, t.offset.x, t.offset.y, t.rotation, t.wrapS, t.wrapT, t.channel, t.colorSpace, t.flipY].join('|');
   for (const g of [floorGltf, groundGltf, ...UPPER.map((_, i) => upper[i * 3 + 1])]) g.scene.traverse((o) => { for (const m of o.isMesh ? [].concat(o.material) : []) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) { const t = m[k]; if (!t || !t.name) continue; const id = key(t), first = seen.get(id); if (first && first !== t) { m[k] = first; t.dispose(); } else seen.set(id, t); } }); }
 if (ground === EMPTY) Object.assign(ground, { rooms: {}, works: [], placed: {}, lights: [] });
-plan.lifts = [];
+plan.lifts = (ground.lifts || []).length && ground.lifts[0].stops ? ground.lifts : [];
 UPPER.forEach((_, i) => { const j = upper[i * 3], g = upper[i * 3 + 1], w = upper[i * 3 + 2];
   Object.assign(ground.rooms, j.rooms); ground.works = ground.works.concat(j.works); Object.assign(ground.placed, j.placed); ground.lights = ground.lights.concat(j.lights); ground.doors = (ground.doors || []).concat(j.doors || []);
-  if ((j.lifts || []).length && (!plan.lifts.length || j.lifts[0].stops)) plan.lifts = j.lifts;
+  if ((j.lifts || []).length && (!plan.lifts.length || j.lifts[0].stops && !plan.lifts[0].stops)) plan.lifts = j.lifts;
   [...g.scene.children].forEach((c) => groundGltf.scene.add(c)); [...w.scene.children].forEach((c) => groundWorksGltf.scene.add(c)); });
 // a lift is a shaft with stops; an older file gives it as a pair. Only the stops whose rooms are built are offered.
 plan.lifts = plan.lifts.map((L) => ({ stops: (L.stops || [L.b, L.a].map((s, i) => ({ ...s, name: [L.a, L.b][i].name }))) }));

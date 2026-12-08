@@ -532,6 +532,7 @@ $('begin').addEventListener('click', () => { $('intro').hidden = true; started =
 if (Q.has('shot')) { $('gate').hidden = true; $('intro').hidden = true; started = true; }
 // A check for the builder, not the visitor: from the nearest place one can stand on each side of every doorway, walk
 // straight through it, both ways, and report the doorways that do not let through.
+window.__stand = (room, x, y) => { const keep = cur; cur = room; const r = tryStand(x, y, x, y); cur = keep; return r === room; };
 window.__doors = () => {
   const keep = cur, bad = [];
   const stand = (room, d, nx, ny) => { cur = room; for (let L = .5; L < 4.5; L += .1) for (const o of [0, .3, -.3, .6, -.6]) { const x = d.x + nx * L + d.t[0] * o, y = d.y + ny * L + d.t[1] * o; if (inPoly(plan.rooms[room].outline, x, y) && tryStand(x, y, x, y) === room) return [x, y]; } return null; };

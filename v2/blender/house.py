@@ -232,6 +232,38 @@ for key, r in GROUND.items():
     build_room(key, r)
     for ob in r['coll'].objects: ob.location.z += ZG
 DOORS, WINDOWS = keep
+# ------------------------------------------------------------------ the Second Floor: the residence, reached by the lift in the Grand Staircase hall
+Z2 = 6.6
+UPPER = dict(
+    hall2=dict(name='Second Floor', o=R(-X1, -2.2, X1, 2.35), h=3.6, wall='paint', floor='carpet', cornice=.3, curtain='gold_silk', lights=[]),
+    landing2=dict(name='Stair Landing', o=R(7.15, 2.8, 13.05, Y1), h=3.6, wall='stone', floor='parquet', cornice=.3, curtain='red', lights=[]),
+    yellow_oval=dict(name='Yellow Oval Room', o=K.Outline.oval(0, -8.75, 4.6, 6.1, 72), h=3.6, wall='paint', floor='parquet', cornice=.3, curtain='gold_silk', lights=[]),
+    treaty=dict(name='Treaty Room', o=R(5.5, -Y1, 12.4, -2.65), h=3.6, wall='green', floor='parquet', cornice=.3, curtain='gold_silk', lights=[]),
+    lincoln=dict(name='Lincoln Bedroom', o=R(12.85, -Y1, X1, -2.65), h=3.6, wall='paint', floor='parquet', cornice=.3, curtain='gold_silk', lights=[]),
+    master=dict(name='Dressing Room', o=R(-12.4, -Y1, -5.5, -2.65), h=3.6, wall='paint', floor='parquet', cornice=.3, curtain='gold_silk', lights=[]),
+    queens=dict(name="Queens' Bedroom", o=R(13.5, 2.8, X1, Y1), h=3.6, wall='red', floor='parquet', cornice=.3, curtain='red', lights=[]),
+    gym=dict(name='Workout Room', o=R(-12.45, 2.8, 6.7, Y1), h=3.6, wall='white', floor='parquet', cornice=.3, curtain='red', lights=[]),
+)
+UDOORS = [('hall2', 'landing2', 10.1, 2.57, 1.4, 2.6), ('hall2', 'yellow_oval', 0, -2.42, 1.4, 2.6), ('hall2', 'treaty', 9.0, -2.42, 1.3, 2.6), ('hall2', 'lincoln', 18.75, -2.42, 1.3, 2.6),
+          ('hall2', 'master', -9.0, -2.42, 1.3, 2.6), ('hall2', 'queens', 18.75, 2.57, 1.3, 2.6), ('hall2', 'gym', -3.0, 2.57, 1.3, 2.6)]
+keep = DOORS, WINDOWS; DOORS, WINDOWS = UDOORS, []
+for key, r in UPPER.items():
+    build_room(key, r)
+    for ob in r['coll'].objects: ob.location.z += Z2
+DOORS, WINDOWS = keep
+M['bulb_lift'] = K.material('bulb', (1, .9, .7), .4, emit=(1, .8, .5), emit_strength=6)
+
+
+def lift_doors(room, x, z):
+    """The lift: brass doors in the north wall, a lit panel above. There is no car; the page carries the visitor between floors."""
+    coll = bpy.data.collections[room]; f, d, l = K.Geo(), K.Geo(), K.Geo(); y = Y1
+    f.box(x - .8, x - .62, y - .07, y, z, z + 2.4); f.box(x + .62, x + .8, y - .07, y, z, z + 2.4); f.box(x - .8, x + .8, y - .07, y, z + 2.22, z + 2.4)
+    d.box(x - .62, x - .005, y - .035, y, z, z + 2.22); d.box(x + .005, x + .62, y - .035, y, z, z + 2.22); l.box(x - .16, x + .16, y - .09, y - .07, z + 2.27, z + 2.35)
+    f.obj(f'{room}_lift_frame', M['white'], coll=coll, smooth=0); d.obj(f'{room}_lift_doors', M['gilt'], coll=coll, smooth=0); l.obj(f'{room}_lift_light', M['bulb_lift'], coll=coll, smooth=0)
+
+
+lift_doors('grand_stair', 8.2, 0); lift_doors('landing2', 8.2, Z2)
+LIFTS = [dict(a=dict(room='grand_stair', x=8.2, y=11.35, name='Second Floor'), b=dict(room='landing2', x=8.2, y=11.35, name='State Floor'))]
 # the East Wing: gone. A building site behind hoarding, open to the sky, with the steel of the ballroom going up
 EW = R(37.45, -16.0, 67.45, 12.0); ew = collection('east_wing'); M['concrete'] = K.material('site_concrete', (.4, .39, .37), .9); M['plywood'] = K.material('site_plywood', (.5, .38, .22), .8); M['steel'] = K.material('site_steel', (.42, .14, .08), .6)
 K.wall_geo(EW, 3.0, [(EW.project(37.45, 2.85), 1.3, 0, 2.6)], z0=ZG).obj('east_wing_walls', M['plywood'], coll=ew, uv_scale=1)
@@ -269,10 +301,11 @@ bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'state_floor.blend'))
 import json
 rooms_out = {k: dict(name=r['name'], h=r['h'], outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in ROOMS.items()}
 rooms_out.update({k: dict(name=r['name'], h=r['h'], z=ZG, outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in GROUND.items()})
+rooms_out.update({k: dict(name=r['name'], h=r['h'], z=Z2, outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in UPPER.items()})
 rooms_out['grand_stair']['ramp'] = dict(WELL, z=ZG)
 rooms_out['east_wing'] = dict(name='East Wing', h=3.0, z=ZG, open=1, outline=[[round(p.x, 3), round(p.y, 3)] for p in EW.p])
 json.dump(dict(rooms=rooms_out,
-               doors=[dict(a=a, b=b, x=x, y=y, w=w, h=h) for a, b, x, y, w, h in DOORS + GDOORS], wall=WALL_IN,
+               doors=[dict(a=a, b=b, x=x, y=y, w=w, h=h) for a, b, x, y, w, h in DOORS + GDOORS + UDOORS], wall=WALL_IN, lifts=LIFTS,
                columns=[[x, 2.35, .36, 'halls'] for x in (-5.6, -4.5, -1.6, 1.6, 4.5, 5.6)] + [[x, y, .26, 'east_wing'] for x, y in EW_COLS]), open(OUT / 'plan.json', 'w'))
 tris = sum(len(p.vertices) - 2 for ob in bpy.data.objects if ob.type == 'MESH' for p in ob.data.polygons)
 print('BUILT', len(bpy.data.objects), 'objects', tris, 'triangles')

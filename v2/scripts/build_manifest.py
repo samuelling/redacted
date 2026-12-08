@@ -31,8 +31,15 @@ DEPICT = re.compile(r"\b(?:paintings?|portraits?|photographs?|photos?|pictures?|
 REDACT = re.compile(r"blacked[- ]out|black (?:box|boxes|bars?|rectangles?|squares?|areas?)|redact\w*|censor\w*|pixelat\w*", re.I)
 LEAD = re.compile(r"^\s*(?:the|this) (?:photograph|photo|image|picture)\b", re.I)
 
+# Many descriptions, above all of the personal snapshots in the later data sets, only transcribe the words visible in a
+# picture ("the word PUSH is on a door handle") and say nothing of the scene; nine such photographs of people passed
+# every screen. A photograph is counted only if its description describes the scene. This also leaves out the later
+# sets' second copies of the search photographs, which carry transcriptions and were being counted twice.
+SCENE = re.compile(r"\b(?:photograph|photo|image|picture)\s+(?:shows|depicts|captures|features|presents|displays|is (?:of|a|an)|was taken|appears to (?:show|be|depict|have))\b", re.I)
+
 def nobody(text):
-    """True if the description puts no person in the photograph."""
+    """True if the description describes the scene and puts no person in it."""
+    if not SCENE.search(text): return False
     for sent in SENT.split(text):
         s = LEAD.sub('', sent); hit = REAL.search(s) or REDACT.search(s)
         if not hit: continue

@@ -1,10 +1,10 @@
-"""An object may link only to a photograph with nobody in it.
+"""An object may link only to a photograph that has been looked at and shows nobody.
 
-    python3 relink.py LINKABLE.json FLOOR.json [FLOOR.json ...]
+    python3 relink.py VIEWED.json FLOOR.json [FLOOR.json ...]
 
-LINKABLE.json (written by build_manifest.py; kept out of the repository) lists the photographs that passed every
-screen and whose descriptions put no person in the picture. Any placed object whose file number is not on it
-loses the number, and so the link. Pages in the Oval Office link to text files by design and are left alone.
+VIEWED.json lists the photographs looked at one by one and found to show no person (the gallery). Any placed
+object whose file number is not on it loses the number, and so the link. The automated screens are not enough:
+of 157 photographs that passed all four, nine showed people. Pages in the Oval Office link to text files by design and are left alone.
 """
 import json, sys
 ok = set(json.load(open(sys.argv[1]))) | {'EFTA01734105'}       # and the nursery invoice, which is a document: the lawn's plants link to it

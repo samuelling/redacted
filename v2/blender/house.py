@@ -220,12 +220,14 @@ GROUND = dict(
     roosevelt_room=dict(name='Roosevelt Room', o=R(-62.0, 1.55, -53.0, 9.5), h=3.9, wall='paint', floor='parquet', cornice=.3, curtain='red', lights=[]),
     kitchen=dict(name='Kitchen', o=R(-X1, 2.8, -8.0, Y1), h=3.9, wall='white', floor='marble', cornice=.3, curtain='red', lights=[]),
     bath=dict(name='Housekeeping', o=R(-7.55, 2.8, 4.0, Y1), h=3.9, wall='white', floor='marble', cornice=.3, curtain='red', lights=[]),
+    library=dict(name='Library', o=R(13.5, 2.8, X1, Y1), h=3.9, wall='paint', floor='parquet', cornice=.3, curtain='red', lights=[]),
+    vault=dict(name="Curator's Office", o=R(4.45, 2.8, 9.95, Y1), h=3.9, wall='white', floor='parquet', cornice=.3, curtain='red', lights=[]),
     theater=dict(name='Family Theater', o=R(X1 + .45, -4.6, X1 + 12.3, 3.8), h=3.9, wall='red', floor='parquet', cornice=.3, curtain='red', lights=[]),
 )
 GDOORS = [('center_hall', 'dip_room', 0, -3.37, 1.6, 2.7), ('center_hall', 'map_room', -9.0, -3.37, 1.3, 2.6), ('center_hall', 'china_room', 9.0, -3.37, 1.3, 2.6),
           ('center_hall', 'theater', X1 + .22, -.4, 1.6, 2.7), ('center_hall', 'vermeil', 18.75, -3.37, 1.3, 2.6), ('center_hall', 'doctor', -18.75, -3.37, 1.3, 2.6),
           ('center_hall', 'press_room', -X1 - .22, -.4, 1.6, 2.7), ('press_room', 'ww_hall', -48.22, -.2, 1.4, 2.6), ('ww_hall', 'cabinet_room', -55.0, -1.72, 1.4, 2.6),
-          ('ww_hall', 'oval_office', -66.8, -1.72, 1.3, 2.6), ('ww_hall', 'roosevelt_room', -57.5, 1.32, 1.4, 2.6), ('theater', 'east_wing', 37.22, 2.85, 1.3, 2.6), ('center_hall', 'kitchen', -18.75, 2.57, 1.3, 2.6), ('center_hall', 'bath', -1.8, 2.57, 1.3, 2.6), ('center_hall', 'grand_stair', 11.7, 2.57, 1.4, 2.6)]
+          ('ww_hall', 'oval_office', -66.8, -1.72, 1.3, 2.6), ('ww_hall', 'roosevelt_room', -57.5, 1.32, 1.4, 2.6), ('theater', 'east_wing', 37.22, 2.85, 1.3, 2.6), ('center_hall', 'kitchen', -18.75, 2.57, 1.3, 2.6), ('center_hall', 'bath', -1.8, 2.57, 1.3, 2.6), ('center_hall', 'library', 18.75, 2.57, 1.3, 2.6), ('center_hall', 'vault', 7.2, 2.57, 1.3, 2.6), ('center_hall', 'grand_stair', 11.7, 2.57, 1.4, 2.6)]
 WELL = dict(x0=10.4, x1=13.05, y_bot=4.0, y_top=10.6, y0=2.8)          # the stair well in the Grand Staircase hall
 keep = DOORS, WINDOWS; DOORS, WINDOWS = GDOORS, []
 for key, r in GROUND.items():
@@ -242,10 +244,12 @@ UPPER = dict(
     lincoln=dict(name='Lincoln Bedroom', o=R(12.85, -Y1, X1, -2.65), h=3.6, wall='paint', floor='parquet', cornice=.3, curtain='gold_silk', lights=[]),
     master=dict(name='Dressing Room', o=R(-12.4, -Y1, -5.5, -2.65), h=3.6, wall='paint', floor='parquet', cornice=.3, curtain='gold_silk', lights=[]),
     queens=dict(name="Queens' Bedroom", o=R(13.5, 2.8, X1, Y1), h=3.6, wall='red', floor='parquet', cornice=.3, curtain='red', lights=[]),
+    west_sitting=dict(name='West Sitting Hall', o=R(-X1, -Y1, -12.85, -2.65), h=3.6, wall='paint', floor='parquet', cornice=.3, curtain='gold_silk', lights=[]),
+    bedroom2=dict(name='Master Bedroom', o=R(-X1, 2.8, -12.9, Y1), h=3.6, wall='paint', floor='carpet', cornice=.3, curtain='gold_silk', lights=[]),
     gym=dict(name='Workout Room', o=R(-12.45, 2.8, 6.7, Y1), h=3.6, wall='white', floor='parquet', cornice=.3, curtain='red', lights=[]),
 )
 UDOORS = [('hall2', 'landing2', 10.1, 2.57, 1.4, 2.6), ('hall2', 'yellow_oval', 0, -2.42, 1.4, 2.6), ('hall2', 'treaty', 9.0, -2.42, 1.3, 2.6), ('hall2', 'lincoln', 18.75, -2.42, 1.3, 2.6),
-          ('hall2', 'master', -9.0, -2.42, 1.3, 2.6), ('hall2', 'queens', 18.75, 2.57, 1.3, 2.6), ('hall2', 'gym', -3.0, 2.57, 1.3, 2.6)]
+          ('hall2', 'master', -9.0, -2.42, 1.3, 2.6), ('hall2', 'queens', 18.75, 2.57, 1.3, 2.6), ('hall2', 'gym', -3.0, 2.57, 1.3, 2.6), ('hall2', 'west_sitting', -18.75, -2.42, 1.3, 2.6), ('hall2', 'bedroom2', -18.75, 2.57, 1.3, 2.6)]
 keep = DOORS, WINDOWS; DOORS, WINDOWS = UDOORS, []
 for key, r in UPPER.items():
     build_room(key, r)

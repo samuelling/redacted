@@ -43,6 +43,7 @@ def mats():
         cloth_white=K.material('cloth_white', (.84, .83, .79), .9), cloth_black=K.material('cloth_black', (.03, .03, .035), .85), cloth_navy=K.material('cloth_navy', (.05, .07, .17), .85), cloth_beige=K.material('cloth_beige', (.58, .48, .36), .9), cloth_blue=K.material('cloth_blue', (.42, .52, .68), .9), cloth_red=K.material('cloth_red', (.45, .05, .07), .85), cloth_pink=K.material('cloth_pink', (.78, .55, .6), .9), cloth_grey=K.material('cloth_grey', (.3, .3, .32), .9),
         lamp_white=K.material('lamp_white', (.9, .9, .88), .4, emit=(1, .95, .86), emit_strength=2.5), carpet_beige=K.material('carpet_beige', tex='poly_wool_herringbone', tex_scale=.5, tint=(.6, .52, .4), rough=.75), laminate=K.material('laminate', (.7, .58, .42), .35),
         pine=K.material('pine', (.62, .5, .33), .7), beacon=K.material('beacon', (.3, 0, 0), .4, emit=(1, .06, .03), emit_strength=12),
+        cash_green=K.material('cash_green', (.52, .58, .46), .8),
         wood=K.material('table_wood', tex='dark_paneled_wood', tex_scale=1.2, rough=.35), linen=K.material('linen', (.9, .89, .86), .85), glass=K.material('clear_glass', (.9, .95, .95), .02, 0, alpha=.25),
     )
 
@@ -758,6 +759,36 @@ def tower_crane(h=40.0, jib=38.0):
     g.merge(tube([(jib * .6, 0, h), (jib * .6, 0, h - 22)], [.012, .012], 4)); g.box(jib * .6 - .2, jib * .6 + .2, -.2, .2, h - 22.5, h - 22)
     for x, z in ((0, h + 7.1), (jib - .3, h + 1.3), (-11.8, h + 1.3)): l.merge(cyl(.14, .22, 8), T((x, 0, z)))
     return g, l
+
+
+def pillow(M, mat='cloth_white', w=.5):
+    g = K.Geo(); n = 6; P = {}
+    for i in range(n + 1):
+        for j in range(n + 1):
+            u, v = i / n, j / n; e = (math.sin(u * math.pi) * math.sin(v * math.pi)) ** .5; P[i, j] = ((u - .5) * w * (.9 + .1 * math.sin(v * math.pi)), (v - .5) * w * (.9 + .1 * math.sin(u * math.pi)), .09 * e)
+    top = [P[i, j] for i in range(n + 1) for j in range(n + 1)]; q = [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)]
+    g.add([(x, y, .09 + z) for x, y, z in top], q); g.add([(x, y, .09 - z) for x, y, z in top], [tuple(reversed(f)) for f in q])
+    return [(g, M[mat])]
+
+
+def shroud(M, seed=0, h=1.7, r=.26):
+    """Something that stands, under a dust sheet: a sculpture, with no likeness to show."""
+    import random
+    rr = random.Random(seed); seg, rings = 14, 9; g = K.Geo(); ph = [rr.uniform(0, 6.28) for _ in range(3)]; lean = rr.uniform(-.04, .04); idx = []
+    for k in range(rings + 1):
+        t = k / rings; z = h * (1 - t); rad = r * (.42 + .25 * math.sin(min(1, t * 2.2) * math.pi / 2) + .5 * t ** 1.6) * (1.15 if .1 < t < .3 else 1); row = []
+        for i in range(seg):
+            a = i * math.tau / seg; f = 1 + t * .16 * math.sin(a * 3 + ph[0]) + t * .1 * math.sin(a * 5 + ph[1]); row.append((math.cos(a) * rad * f + lean * z, math.sin(a) * rad * f * .82, z if k else h))
+        idx.append(row)
+    vs = [p for row in idx for p in row]; fs = [(k * seg + i, k * seg + (i + 1) % seg, (k + 1) * seg + (i + 1) % seg, (k + 1) * seg + i) for k in range(rings) for i in range(seg)]
+    g.add(vs + [(lean * h, 0, h + r * .12)], fs + [(i, len(vs), (i + 1) % seg) for i in range(seg)])
+    return [(g, M['sheet'])]
+
+
+def cash_bundle(M):
+    """A banded bundle of banknotes."""
+    g, b = K.Geo(), K.Geo(); g.box(-.078, .078, -.033, .033, 0, .013); b.box(-.016, .016, -.0335, .0335, -.0003, .0134)
+    return [(g, M['cash_green']), (b, M['paper'])]
 
 
 def make(name, parts, coll=None):

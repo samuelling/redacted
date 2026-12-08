@@ -166,10 +166,14 @@ the search photographs), or a **planting** (the island's nursery invoice set out
 | Second Floor hall | On Call | stretchers under sheets, end to end |
 | Yellow Oval Room | Recital | upright pianos in two rings, facing in |
 | Treaty Room | Spheres of Influence | floor globes in a grid |
-| Lincoln Bedroom | Kennel | animal cages stacked two high, doors open |
+| Lincoln Bedroom | Kept | iron cages hung from the ceiling, empty; they swing aside |
 | Dressing Room | Fitting, Sizes | pairs of shoes in rows; headless dress forms along the wall |
 | Queens' Bedroom | Drawn | empty clawfoot bathtubs |
 | Workout Room | Pace | treadmills, all facing the wall |
+| West Sitting Hall | Privacy | curtains hung in rows the depth of the room; the way through is through them |
+| Master Bedroom | Soft Furnishings | pillows over the whole floor |
+| Library | Under Wraps | sculpture and busts, each under a dust sheet |
+| Curator's Office | Consideration | bundles of banknotes counted out down one table |
 | North Lawn | Plants Available for Shipment | the nursery invoice (EFTA01734105), planted |
 | North Lawn | Motor Pool, Dry Dock, Flight Line, Plant, Rotorcraft | trucks, boats, jets, loaders, helicopters in ranks |
 

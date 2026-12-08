@@ -761,7 +761,7 @@ def second_floor():
     c = work('yellow_oval', 'Recital', 'piano', 'Pianos'); k = OBJ['piano']['photos']; f = files('piano'); c['medium'] = f'{k} black grand pianos, one for each photograph that shows a piano, in a ring, lids down, keyboards to the wall.'
     pn = source(c, 'grand_piano', F.grand_piano(MM))
     for i in range(k):
-        a = math.radians(112) + i * math.radians(316) / max(1, k - 1); p = Vector((3.05 * math.cos(a), -8.75 + 4.55 * math.sin(a)))       # the ring opens toward the door
+        a = math.radians(128) + i * math.radians(284) / max(1, k - 1); p = Vector((3.05 * math.cos(a), -8.75 + 4.55 * math.sin(a)))       # the ring opens toward the door, wide enough to walk in by
         field(c, pn, T((p.x, p.y, Z2)) @ RZ(math.atan2(-8.75 - p.y, -p.x) - math.pi / 2), 'piano', 'grand piano', f)
     spot(c, (0, -8.75, Z2 + 3.45), (0, -8.75, Z2), 1200, 150, .95); n['recital'] = k
     # the Treaty Room: the globes, on plinths: the photographs show small ones on stands, on desks and shelves

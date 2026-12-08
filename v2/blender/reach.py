@@ -3,7 +3,7 @@ import bpy, sys, json, math
 from mathutils import Vector
 argv = sys.argv[sys.argv.index('--') + 1:]; OUT = argv[0]; show = argv[1:]
 bpy.ops.wm.open_mainfile(filepath=OUT + '/state_floor_works.blend'); plan = json.load(open(OUT + '/plan.json'))
-R = .3; DYN = {'chandelier', 'figure in white, hung by a rope', 'curtain panel', 'garment', 'EXIT sign', 'telephone', 'page', 'pillow', 'pair of shoes'}; SKIP = {'floor', 'page', 'mask', 'security_cam', 'sign', 'sundial'}
+R = .3; DYN = {'chandelier', 'figure in white, hung by a rope', 'curtain panel', 'garment', 'EXIT sign', 'telephone', 'page', 'pillow', 'pair of shoes', 'office chair', 'waste bin', 'bucket', 'dehumidifier', 'backpack', 'duffel bag'}; SKIP = {'floor', 'page', 'mask', 'security_cam', 'sign', 'sundial'}
 def in_poly(P, x, y):
     c = False; j = len(P) - 1
     for i in range(len(P)):

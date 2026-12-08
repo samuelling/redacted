@@ -152,7 +152,7 @@ for room in bpy.data.collections:
             if ob.type != 'MESH' or ob.hide_render: continue
             if ob.get('kind') == 'floor': plinths.setdefault(room.name, []).append(ob); continue   # a tableau's own floor is lightmapped with the room
             owner[ob.data.name] = (ob, room.name)
-            if 'kind' in ob: inst.setdefault(ob.data.name, []).append(dict(m=gl(ob.matrix_world), efta=ob.get('efta', ''), ds=ob.get('ds', ''), kind=ob['kind'], work=wc.name, **{k: ob[k] for k in ('url', 'info', 'hang') if k in ob}))
+            if 'kind' in ob: inst.setdefault(ob.data.name, []).append(dict(m=gl(ob.matrix_world), efta=ob.get('efta', ''), ds=ob.get('ds', ''), kind=ob['kind'], work=wc.name, **{k: ob[k] for k in ('url', 'info', 'hang', 'key') if k in ob and ob[k] != ''}))
             else: extras.append(ob)
 
 # ------------------------------------------------------------------ architecture: three objects a room

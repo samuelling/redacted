@@ -359,7 +359,7 @@ def glight(c, loc, energy, color=(1, .86, .68), soft=.2):
 
 
 def field(c, src, M, key, kind, f, url=None):
-    k, ds = next(f); meta = dict(efta=k, ds=ds, kind=kind)
+    k, ds = next(f); meta = dict(efta=k, ds=ds, kind=kind, key=key)      # key: which count this object belongs to, so its link can be re-drawn from the gallery later
     if url: meta['url'] = url
     ob = O.place(src, M, c, meta); ob.hide_render = False; ob.hide_viewport = False; return ob
 
@@ -916,8 +916,8 @@ def on_wall(frame, t, z, off=0.0):
     (ox, oy), a, _ = frame; return T((ox + math.cos(a) * t + math.sin(a) * off, oy + math.sin(a) * t - math.cos(a) * off, z)) @ RZ(a)
 
 
-def twin(c, src, M, kind, k, ds):
-    ob = O.place(src, M, c, dict(efta=k, ds=ds, kind=kind)); ob.hide_render = False; ob.hide_viewport = False; return ob
+def twin(c, src, M, kind, k, ds, key=''):
+    ob = O.place(src, M, c, dict(efta=k, ds=ds, kind=kind, key=key)); ob.hide_render = False; ob.hide_viewport = False; return ob
 
 
 def third_floor():
@@ -999,12 +999,12 @@ def third_floor():
     st, hd, mt, bl = source(c, 'pedestal_fan', F.pedestal_fan_stand(MM)), source(c, 'fan_head', F.pedestal_fan_head(MM)), source(c, 'ceiling_fan', F.ceiling_fan_mount(MM)), source(c, 'fan_blades', F.ceiling_fan_blades(MM))
     for i in range(nc):
         col, row = divmod(i, 4); x, y = -11.2 + col * 1.85, 4.0 + row * 2.3; e, ds = next(f)
-        twin(c, mt, T((x, y, Z3 + 3.0)), 'fan', e, ds); twin(c, bl, T((x, y, Z3 + 3.0 - F.FAN_DROP)) @ RZ(own.uniform(0, math.tau)), 'fan blades', e, ds); m += 1
+        twin(c, mt, T((x, y, Z3 + 3.0)), 'fan', e, ds, 'fan'); twin(c, bl, T((x, y, Z3 + 3.0 - F.FAN_DROP)) @ RZ(own.uniform(0, math.tau)), 'fan blades', e, ds, 'fan'); m += 1
     xs = [-3.0 - .655 - i * 1.31 for i in range(7)] + [-3.0 + .655 + i * 1.31 for i in range(7)]
     for x in xs:
         for j in range(10):
             if m >= k: break
-            y = 4.3 + j * .8; e, ds = next(f); twin(c, st, T((x, y, Z3)), 'fan', e, ds); twin(c, hd, T((x, y, Z3 + F.FAN_HEAD_Z)), 'fan head', e, ds); m += 1
+            y = 4.3 + j * .8; e, ds = next(f); twin(c, st, T((x, y, Z3)), 'fan', e, ds, 'fan'); twin(c, hd, T((x, y, Z3 + F.FAN_HEAD_Z)), 'fan head', e, ds, 'fan'); m += 1
     for x in (-9.5, -3.0, 3.5): spot(c, (x, 7.4, Z3 + 2.95), (x, 7.4, Z3), 520, 150, .95)
     c['medium'] = f'{k} fans, one for each photograph that shows one: black pedestal fans in ranks, turning their heads, and ceiling fans over them. They are running.'; n['circulation'] = m
     # the Game Room: clocks, their hands removed
@@ -1142,7 +1142,7 @@ def basement():
     for y, a_, q in [(-11.83, 0.0, 1)] + [(yc + dy, a_, 0) for yc in (-10.2, -8.1, -6.0) for dy, a_ in ((-.27, math.pi), (.27, 0.0))]:
         for x in xs:
             if m >= bays: break
-            R_ = T((x, y, ZB)) @ RZ(a_); e, ds = next(f); left = k - len(slots); src, zz = (rk[q], zs) if left >= 5 else short(left); twin(c, src, R_, 'shelving', e, ds); m += 1
+            R_ = T((x, y, ZB)) @ RZ(a_); e, ds = next(f); left = k - len(slots); src, zz = (rk[q], zs) if left >= 5 else short(left); twin(c, src, R_, 'shelving', e, ds, 'shelving'); m += 1
             for z in zz: slots.append((R_, z))
     n['stock'] = len(slots); c['medium'] = f'{len(slots)} shelves in {m} bays of racking, one shelf for each photograph that shows shelving.'
     for x in (-20, -10): glight(c, (x, -7.8, ZB + 2.95), 110, cool, .4)

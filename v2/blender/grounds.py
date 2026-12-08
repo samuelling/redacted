@@ -247,6 +247,7 @@ def import_glb(path, name, length, yaw=0.0, tris=None, mat=None):
 
 def rank(key, title, medium, model, length, origin, cols, dx, dy, n=None, yaw=0.0, label=None, face=0.0, tris=None, mat=None, stagger=0.0):
     """One object per photograph that shows one, parked in rows on the grass."""
+    if not (n or MANIFEST[key]['photos']): return        # no photograph with nobody in it shows one: nothing is parked
     files = MANIFEST[key].get('refs') or [['', '']]; n = n or MANIFEST[key]['photos']; wid = f'work_grounds_{key}'      # link only to photographs with nobody in them
     works.append(dict(id=wid, room='grounds', title=title, medium=medium, object=MANIFEST[key]['label'], photographs=MANIFEST[key]['photos'], files=''))
     kind(key, ob=import_glb(model, key, length, yaw, tris, MAT.get(mat) if mat else None))

@@ -48,6 +48,10 @@
   @media (hover: none), (pointer: coarse) { #work { bottom: auto; top: max(40px, calc(env(safe-area-inset-top, 0px) + 26px)); width: min(17rem, calc(100vw - 32px)); padding: .6rem .75rem .7rem; pointer-events: none; opacity: .92; } #work p { font-size: .62rem; } }      /* on a phone the lower left belongs to the thumb */
   #info { right: max(16px, env(safe-area-inset-right, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); width: min(19rem, calc(100vw - 32px)); padding: .9rem 1rem 1rem; }
   #info a { color: var(--card-ink); font-weight: 600; }
+  #info.photo { box-sizing: border-box; width: min(32rem, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; } #info.photo.big { width: min(72rem, calc(100vw - 32px)); }
+  #info-fig { margin: .6rem 0 .5rem; } #info-photo { display: block; width: 100%; max-height: 50vh; object-fit: contain; background: #0b0b0b; cursor: zoom-in; } #info.big #info-photo { max-height: 78vh; cursor: zoom-out; }
+  #info figcaption { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .35rem; font: 400 .62rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  #info figcaption button { position: static; font-size: 1.25rem; line-height: 1; padding: .15rem .7rem; color: var(--card-ink); border: 1px solid var(--muted); }
   #info button { position: absolute; top: .35rem; right: .45rem; border: 0; background: none; font: 400 1.1rem var(--mono); color: var(--muted); cursor: pointer; padding: .2rem .4rem; }
   #room { position: fixed; z-index: 9; left: 50%; top: max(14px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); font: 600 .62rem var(--mono); letter-spacing: .22em; text-transform: uppercase; color: #cfc6b2; text-shadow: 0 1px 6px #000; transition: opacity .6s; white-space: nowrap; }
   #proj { left: 50%; top: max(44px, calc(env(safe-area-inset-top, 0px) + 30px)); transform: translateX(-50%); width: min(22rem, calc(100vw - 32px)); padding: .9rem 1rem 1rem; display: grid; gap: .55rem; }
@@ -111,7 +115,7 @@
 <div id="stick" aria-label="Walk: push the stick"><i></i></div>
 <div id="esc"><kbd>Esc</kbd> frees the mouse</div>
 <aside id="work" class="label off" aria-live="polite"><p class="eyebrow" id="work-room"></p><h2 id="work-title"></h2><p id="work-medium"></p><p id="work-count"></p></aside>
-<aside id="info" class="label" hidden><button id="info-x" aria-label="Close">×</button><p class="eyebrow" id="info-kind"></p><h2 id="info-file"></h2><p id="info-text"></p><p><a id="info-link" target="_blank" rel="noopener">Open the file at justice.gov ↗</a></p><p class="eyebrow" id="info-age" style="margin-top:.6rem">The DOJ asks your age before it shows a file.</p></aside>
+<aside id="info" class="label" hidden><button id="info-x" aria-label="Close">×</button><p class="eyebrow" id="info-kind"></p><h2 id="info-file"></h2><figure id="info-fig" hidden><img id="info-photo" alt="The photograph, as the Department of Justice published it"><figcaption><button id="info-prev" aria-label="Previous photograph">‹</button><span id="info-n"></span><button id="info-next" aria-label="Next photograph">›</button></figcaption></figure><p id="info-text"></p><p><a id="info-link" target="_blank" rel="noopener">Open the file at justice.gov ↗</a></p><p class="eyebrow" id="info-age" style="margin-top:.6rem">The DOJ asks your age before it shows a file.</p></aside>
 <aside id="proj" class="label" hidden><p class="eyebrow">Family Theater</p><h2>The projectors are off</h2><p>They show photographs the FBI took in the searches: rooms and things with no one in them, as the Department of Justice released them. Where a photograph is described as showing a person, the slide is black.</p><button class="btn" id="proj-on">I am 18 or over · turn them on</button><p class="eyebrow" id="proj-key">or press E</p></aside>
 <aside id="lift" class="label" hidden><p class="eyebrow">Lift</p><div id="lift-stops"></div><p class="eyebrow" id="lift-key">or press its number</p></aside>
 <div id="fade"></div>
@@ -450,7 +454,22 @@ canvas.addEventListener('wheel', (e) => { if (!started) return; e.preventDefault
 let hintTimer = 0; const hint = (t, ms = 6000) => { const h = $('hint'); h.textContent = t; h.style.opacity = 1; clearTimeout(hintTimer); hintTimer = setTimeout(() => { h.style.opacity = 0; }, ms); };
 const ray = new THREE.Raycaster(); ray.far = 14;
 const ds = (v) => { const m = /(\d+)/.exec(String(v)); return m ? m[1] : ''; };
-const closeInfo = () => { $('info').hidden = true; };
+// The gallery: photographs looked at one by one and found to show nobody, by kind of object. Only these are shown in
+// the page, and only these are linked to. A click on an object shows its photograph; the arrows step through the rest.
+const GAL = await fetch(DATA + 'gallery.json').then((r) => r.ok ? r.json() : {}).catch(() => ({})), galAt = new Map(); let gal = null;
+for (const [k, L] of Object.entries(GAL)) L.forEach(([e], i) => { if (!galAt.has(e) || k[0] !== '_') galAt.set(e, [k, i]); });
+function drawPhoto() {
+  const L = GAL[gal.key], [e, d] = L[gal.i]; $('info-photo').src = `${DATA}photos/${e}.jpg`; $('info-file').textContent = e; $('info-n').textContent = `${gal.i + 1} of ${L.length} looked at and shown`;
+  $('info-link').href = `https://www.justice.gov/epstein/files/DataSet%20${ds(d)}/${e}.pdf`; $('info-prev').hidden = $('info-next').hidden = L.length < 2;
+}
+function showPhoto(efta, key) {
+  const g = efta && (key && GAL[key] && GAL[key].findIndex((q) => q[0] === efta) >= 0 ? [key, GAL[key].findIndex((q) => q[0] === efta)] : galAt.get(efta));
+  $('info-fig').hidden = !g; $('info').classList.toggle('photo', !!g); $('info').classList.remove('big'); gal = g ? { key: g[0], i: g[1] } : null; if (g) drawPhoto();
+}
+$('info-prev').addEventListener('click', () => { if (gal) { gal.i = (gal.i + GAL[gal.key].length - 1) % GAL[gal.key].length; drawPhoto(); } });
+$('info-next').addEventListener('click', () => { if (gal) { gal.i = (gal.i + 1) % GAL[gal.key].length; drawPhoto(); } });
+$('info-photo').addEventListener('click', () => $('info').classList.toggle('big'));
+const closeInfo = () => { $('info').hidden = true; showPhoto(null); };
 const low = (o) => o.split(' ').map((w) => w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase()).join(' ');   // 'Framed photographs' -> 'framed photographs', 'ATV' stays
 const art = (o) => /^(luggage|paper|taxidermy|cash)/i.test(o) || o.split(/\s+/).some((w) => /[^s]s$/i.test(w) && !/^(glass|canvas|bus)$/i.test(w)) ? '' : /^[aeiou]/i.test(o) ? 'an ' : 'a ';   // 'a telephone', 'an armchair', 'books'
 $('info-x').addEventListener('click', closeInfo);
@@ -459,13 +478,13 @@ function pick(nx, ny) {
   const seen = pickables.filter((m) => m.visible), hit = ray.intersectObjects(TH.on ? seen.concat(TH.screens.map((S) => S.mesh)) : seen, false)[0];
   if (hit && hit.object.userData.screen) {                         // a projection: the slide on the wall right now
     const sl = hit.object.userData.screen.slide; if (!sl) return closeInfo();
-    $('info-kind').textContent = `In Camera · ${sl.held ? 'withheld' : 'photograph'}`; $('info-file').textContent = sl.f;
+    showPhoto(null); $('info-kind').textContent = `In Camera · ${sl.held ? 'withheld' : 'photograph'}`; $('info-file').textContent = sl.f;
     $('info-text').textContent = sl.held ? 'This piece does not show this photograph. Its description mentions a person.' : `A photograph taken in the searches, in Data Set ${sl.ds} of the release, shown as the Department of Justice published it.`;
     $('info-link').href = `https://www.justice.gov/epstein/files/DataSet%20${sl.ds}/${sl.f}.pdf`; $('info-link').textContent = 'Open the file at justice.gov ↗'; $('info').hidden = false;
     if (document.pointerLockElement) document.exitPointerLock(); return true;
   }
   if (hit && hit.object.userData.figure) {                         // one of the redacted
-    $('info-kind').textContent = 'The Redacted · figure'; $('info-file').textContent = `${hit.object.userData.figure.n} of ${FIG.list.length}`; $('info-text').textContent = FIG.text; $('info-link').parentElement.hidden = true; $('info-age').hidden = true; $('info').hidden = false;
+    showPhoto(null); $('info-kind').textContent = 'The Redacted · figure'; $('info-file').textContent = `${hit.object.userData.figure.n} of ${FIG.list.length}`; $('info-text').textContent = FIG.text; $('info-link').parentElement.hidden = true; $('info-age').hidden = true; $('info').hidden = false;
     if (document.pointerLockElement) document.exitPointerLock(); return true;
   }
   $('info-link').parentElement.hidden = false; $('info-age').hidden = false;
@@ -473,7 +492,7 @@ function pick(nx, ny) {
   const r = hit.object.userData.list[hit.instanceId], w = works[r.work]; if (!r.efta) return closeInfo();
   $('info-kind').textContent = `${w.title} · ${r.kind.replace(/_/g, ' ')}`; $('info-file').textContent = r.efta;
   $('info-text').textContent = r.info ? r.info : w.info ? w.info : w.files ? 'One of the photographs this room was rebuilt from.' : `A photograph in Data Set ${ds(r.ds)} of the release shows ${art(w.object)}${low(w.object)}. This one stands for it.`;
-  $('info-link').href = r.url || `https://www.justice.gov/epstein/files/DataSet%20${ds(r.ds)}/${r.efta}.pdf`; $('info-link').textContent = r.url ? 'The release and its video, at justice.gov ↗' : 'Open the file at justice.gov ↗'; $('info').hidden = false;
+  $('info-link').href = r.url || `https://www.justice.gov/epstein/files/DataSet%20${ds(r.ds)}/${r.efta}.pdf`; $('info-link').textContent = r.url ? 'The release and its video, at justice.gov ↗' : 'Open the file at justice.gov ↗'; $('info').hidden = false; showPhoto(r.url || r.info ? null : r.efta, r.key);
   if (document.pointerLockElement) document.exitPointerLock(); return true;
 }
 let shownWork = null, shownRoom = null, roomTimer = 0;
@@ -798,6 +817,7 @@ window.__doors = () => {
     for (const r of [walk(d.a, d.b, A, B), walk(d.b, d.a, B, A)]) if (r) bad.push(r); }
   cur = keep; return { doors: doors.length, bad };
 };
+window.__photo = (efta, key) => { $('info').hidden = false; $('info-kind').textContent = 'Egress · EXIT sign'; showPhoto(efta, key); return gal; };
 window.__outline = (k) => plan.rooms[k].outline; window.__doorsOf = (k) => doors.filter((d) => d.a === k || d.b === k).map((d) => [d.x, d.y]);
 window.__figs = () => ({ n: FIG.list.length, active: FIG.active.length, rooms: Object.fromEntries(Object.entries(FIG.spots).map(([k, v]) => [k, v.length])), walking: FIG.active.filter((w) => w.state === 'walk').length });
 // How much of each room a visitor can reach from its doors: a flood over a quarter-metre grid.

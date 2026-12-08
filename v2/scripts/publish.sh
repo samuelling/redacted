@@ -8,4 +8,4 @@ W=$([ "$SET" = floor ] && echo works || echo ${SET}_works)
 sh "$HERE/pack.sh" "$GT" "$WEB/$SET.glb" "$DATA/$SET.glb"; sh "$HERE/pack.sh" "$GT" "$WEB/$W.glb" "$DATA/$W.glb" works
 cp "$WEB/$SET.json" "$DATA/$SET.json"
 for r in $(python3 -c "import json,sys; print(' '.join(json.load(open(sys.argv[1]))['rooms']))" "$WEB/$SET.json"); do [ -f "$WEB/lm_$r.jpg" ] && cp "$WEB/lm_$r.jpg" "$DATA/"; done
-python3 "$HERE/strip_refused.py" "$RES/safety_filtered.json" "$DATA/$SET.json"; python3 "$HERE/relink.py" "$RES/linkable.json" "$DATA/$SET.json"
+python3 "$HERE/strip_refused.py" "$RES/safety_filtered.json" "$DATA/$SET.json"; python3 "$HERE/gallery.py" "$DATA/gallery.json" "$DATA/$SET.json"

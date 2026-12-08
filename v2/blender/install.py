@@ -771,14 +771,14 @@ def second_floor():
         row, col = divmod(i, 3); x, y = 7.45 + col * 1.5, -8.6 + row * 2.4 - (k > 3) * 1.2
         ob = O.place(pl, T((x, y, Z2)), c, dict(efta='', ds='', kind='plinth')); ob.hide_render = False; ob.hide_viewport = False
         field(c, gl, T((x, y, Z2 + 1.0)) @ RZ(own.uniform(0, math.tau)), 'globe', 'globe', f); spot(c, (x, y + .3, Z2 + 3.45), (x, y, Z2 + 1.1), 110, 30, .5)
-    n['spheres'] = k
+    spot(c, (8.95, -7.4, Z2 + 3.45), (8.95, -7.4, Z2), 160, 150, 1.0); n['spheres'] = k
     # the Lincoln Bedroom: two wooden birdcages, as one photograph shows them
     k = OBJ['cage']['photos']
     if k:
         c = work('lincoln', 'Kept', 'cage', 'Birdcages'); fl = [q[0] for q in OBJ['cage']['files']]; c['files'] = ','.join(fl); c['medium'] = 'Two large round wooden birdcages, one resting on the other, as a photograph shows them.'
         cg = source(c, 'birdcage', F.birdcage(MM, .36, .62))
         for j, M_ in enumerate((T((18.6, -7.5, Z2)), T((18.98, -7.25, Z2 + .46)) @ O.RX(math.radians(-58)) @ RZ(.4))): ob = O.place(cg, M_, c, dict(efta=fl[0], ds=1, kind='birdcage', key='cage')); ob.hide_render = False; ob.hide_viewport = False
-        spot(c, (18.75, -6.6, Z2 + 3.45), (18.75, -7.4, Z2 + .3), 500, 40, .6)
+        spot(c, (18.75, -6.6, Z2 + 3.45), (18.75, -7.4, Z2 + .3), 500, 40, .6); spot(c, (18.75, -7.4, Z2 + 3.45), (18.75, -7.4, Z2), 140, 150, 1.0)
     n['kept'] = 2 if k else 0
     # the Dressing Room: shoes in rows, and the two torso forms on a shelf
     c = work('master', 'Fitting', 'shoes', 'Shoes'); k = OBJ['shoes']['photos']; f = files('shoes'); own = random.Random(42); c['medium'] = f'{k} pairs of shoes, one for each photograph that shows shoes, in rows on the floor.'
@@ -873,8 +873,8 @@ def last_plots():
     fl = [q[0] for q in OBJ['watch']['files']]; k = 0
     if fl:
         c = work('vault', 'Consideration', 'watch', 'Wristwatches in a drawer'); c['files'] = ','.join(fl); c['medium'] = 'A bedside table of pale wood, its drawer open on several wristwatches and a plastic bag, as photographed.'
-        wd = O.make('watch_drawer', F.watch_drawer(MM), c); wd.matrix_world = T((7.2, 7.6, ZG)) @ RZ(math.pi); wd['efta'] = fl[0]; wd['ds'] = 1; wd['kind'] = 'bedside table and watches'; wd['key'] = 'watch'; k = 1
-        spot(c, (7.2, 8.6, ZG + 3.75), (7.2, 7.75, ZG + .5), 380, 26, .5)
+        wd = O.make('watch_drawer', F.watch_drawer(MM), c); wd.matrix_world = T((7.2, 7.6, ZG)); wd['efta'] = fl[0]; wd['ds'] = 1; wd['kind'] = 'bedside table and watches'; wd['key'] = 'watch'; k = 1
+        spot(c, (7.2, 6.5, ZG + 3.75), (7.2, 7.5, ZG + .5), 380, 26, .5); spot(c, (7.2, 7.6, ZG + 3.75), (7.2, 7.6, ZG), 60, 150, 1.0)
     n['consideration'] = k
     return n
 

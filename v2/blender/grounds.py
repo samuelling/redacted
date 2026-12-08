@@ -127,8 +127,8 @@ def kind(name, parts=None, ob=None):
     return kinds[name]
 
 
-def put(name, M, work, efta, ds, label, rad=0.0):
-    placed.setdefault(name, []).append(dict(m=gl(M), efta=efta, ds=ds, kind=label, work=work, rad=rad)); o = O.place(kinds[name], M, coll); o.name = 'i_' + name; return o
+def put(name, M, work, efta, ds, label, rad=0.0, key=None):
+    placed.setdefault(name, []).append(dict(m=gl(M), efta=efta, ds=ds, kind=label, work=work, rad=rad, **(dict(key=key) if key else {}))); o = O.place(kinds[name], M, coll); o.name = 'i_' + name; return o
 
 
 # ------------------------------------------------------------------ plants
@@ -271,7 +271,7 @@ def park(key, title, medium, makers, origin, cols, dx, dy, face=math.pi, light_w
         name, label, made, _ = order[i * len(order) // n]
         if name not in kinds: thing = made(); kind(name, **(dict(ob=thing) if isinstance(thing, bpy.types.Object) else dict(parts=thing)))
         r_, c_ = divmod(i, cols); x = origin[0] + (c_ - (min(cols, n) - 1) / 2) * dx; y = origin[1] + r_ * dy; f = files[i % len(files)]
-        put(name, T((x + rnd.uniform(-.05, .05), y + rnd.uniform(-.05, .05), 0)) @ RZ(face + rnd.uniform(-.03, .03)), wid, f[0], f[1], label, rad=dx * .4)
+        put(name, T((x + rnd.uniform(-.05, .05), y + rnd.uniform(-.05, .05), 0)) @ RZ(face + rnd.uniform(-.03, .03)), wid, f[0], f[1], label, rad=dx * .4, key=key)
     light('rank', (origin[0], origin[1] + (math.ceil(n / cols) - 1) * dy / 2, 16), (origin[0], origin[1] + (math.ceil(n / cols) - 1) * dy / 2, 0), light_w, (1, .96, .9), 125, 1.0)
 
 

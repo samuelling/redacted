@@ -214,5 +214,5 @@ if not ONLY or SET:
     only(kinds + extras); bpy.ops.export_scene.gltf(filepath=str(WEB / (f'{SET}_works.glb' if SET else 'works.glb')), export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, **GL)
 prev = json.load(open(WEB / 'floor.json')) if ONLY and not SET and (WEB / 'floor.json').exists() else None
 if prev: prev['rooms'].update(info); info = prev['rooms']
-json.dump(dict(census='nobody', rooms=info, doors=plan['doors'], wall=plan['wall'], columns=plan['columns'], lifts=plan.get('lifts', []), lights=lights, works=works, placed=inst), open(WEB / f"{SET or 'floor'}.json", 'w'), separators=(',', ':'))
+json.dump(dict(census='search', rooms=info, doors=plan['doors'], wall=plan['wall'], columns=plan['columns'], lifts=plan.get('lifts', []), lights=lights, works=works, placed=inst), open(WEB / f"{SET or 'floor'}.json", 'w'), separators=(',', ':'))
 print('EXPORTED', len(arch), 'arch objects', len(inst), 'kinds', sum(len(v) for v in inst.values()), 'placed', len(lights), 'lights', flush=True)

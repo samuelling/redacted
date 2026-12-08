@@ -97,8 +97,8 @@
 <div id="intro" class="screen" role="dialog" aria-labelledby="intro-title" hidden>
   <div class="inner">
     <h1 id="intro-title">RE<span class="bar">DAC</span>TED</h1>
-    <p>The Department of Justice released the Epstein files with the people blacked out. What is left is the ground they stood on: telephones, banker's boxes, sofas, towels, a dental chair.</p>
-    <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov. What stands or hangs in your way gives when you walk into it. M shows a plan of the floor you are on. The rooms have sound: a cello, a music box, synthesizers, steel pan, a playground, voices.</p>
+    <p>The Department of Justice released the Epstein files with the people blacked out. What is left is the ground they stood on: telephones, cardboard boxes, sofas, towels, a dental chair.</p>
+    <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph the FBI took in the searches that plainly shows one, and nobody. Click any object to see the file it came from, at justice.gov. What stands or hangs in your way gives when you walk into it. M shows a plan of the floor you are on. The rooms have sound: a cello, a music box, synthesizers, steel pan, a playground, voices.</p>
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> hurries · click the room and the mouse looks · click an object for its source · <kbd>Esc</kbd> frees the mouse · arrows turn and look · <kbd>C</kbd> crouches · the wheel zooms. On a phone: the thumbstick lands under your left thumb and walks (past its rim hurries), a drag anywhere else looks, a tap on an object opens its source.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
     <p class="small">Work in progress. Built so far: the State Floor, the North Lawn, the Ground Floor (down the stair, past the luggage), the West Wing at the corridor's west end, the service rooms north of the corridor, the site of the East Wing beyond the theater, and, by the lift in the Grand Staircase hall, the Second Floor, the Third Floor (what the houses were furnished with) and the Basement (what kept them running). <a href="../site/">The earlier version</a> is still up.</p>
@@ -190,7 +190,7 @@ const [plan, grounds, ground, groundsGltf, floorGltf, worksGltf, groundGltf, gro
   ...UPPER.flatMap((f) => [fetch(DATA + f + '.json').then((r) => r.ok ? r.json() : EMPTY).catch(() => EMPTY), loader.loadAsync(DATA + f + '.glb').catch(() => ({ scene: new THREE.Group() })), loader.loadAsync(DATA + f + '_works.glb').catch(() => ({ scene: new THREE.Group() }))]),
 ]);
 
-// A file made from the census of photographs with nobody in them says so, and its works' labels say so in turn.
+// A file made from the census of photographs with nobody in them says so, and its works' labels say so in turn ('search': the audited census of the search photographs only).
 for (const j of [plan, grounds, ground, ...UPPER.map((_, i) => upper[i * 3])]) for (const w of j.works || []) w.census = j.census;
 // The North Lawn joins the plan as one more room, reached through the north door.
 plan.columns = plan.columns.filter((c) => !c[3] || c[3] === 'halls').map((c) => [c[0], c[1], c[2], 'halls']).concat(grounds.columns.map((c) => [...c, 'grounds']), (ground.columns || []).filter((c) => c[3] && c[3] !== 'halls'));
@@ -510,7 +510,7 @@ function updateLabels() {
     shownWork = best; $('work').classList.toggle('off', !best);
     if (best) {
       $('work-room').textContent = plan.rooms[best.room].name; $('work-title').textContent = best.title; $('work-medium').textContent = best.medium;
-      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length === 1 ? 'a photograph' : best.files.split(',').length + ' photographs'} taken in the searches.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${art(best.object)}${low(best.object)}${best.census === 'nobody' ? ' and nobody' : ''}.`;
+      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length === 1 ? 'a photograph' : best.files.split(',').length + ' photographs'} taken in the searches.` : best.census === 'search' ? `${best.photographs.toLocaleString('en-US')} of the photographs taken in the searches show ${art(best.object)}${low(best.object)} and nobody.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${art(best.object)}${low(best.object)}${best.census === 'nobody' ? ' and nobody' : ''}.`;
     }
   }
 }

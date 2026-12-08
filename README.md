@@ -160,6 +160,9 @@ the search photographs), or a **planting** (the island's nursery invoice set out
 | Cabinet Room | Quorum | chairs: twenty at the table, the rest stacked |
 | Oval Office | Released | pages with every line struck out, edge to edge over the floor |
 | East Wing | Ballroom | a building site open to the sky: pallets, cinder blocks, tarpaulins, ladders, generators |
+| West Wing corridor | Headroom | chandeliers hung at head height the length of the corridor; they swing aside |
+| Kitchen | Cold Storage | refrigerators in ranks, doors shut |
+| Housekeeping | Facilities, Cycle | toilets in ranks facing the door; washers and dryers stacked round the walls |
 | North Lawn | Plants Available for Shipment | the nursery invoice (EFTA01734105), planted |
 | North Lawn | Motor Pool, Dry Dock, Flight Line, Plant, Rotorcraft | trucks, boats, jets, loaders, helicopters in ranks |
 
@@ -176,6 +179,7 @@ How it is made:
   turns them on. Every photograph in `v2/data/photos/` was looked at before it was put there and shows no one; the
   black slides are photographs whose descriptions mention a person, and carry only a file number (`photos.json`).
 - The works give way: hung pieces swing on their wires, clothes sway, telephones and pages slide when walked into.
+- Models that are not made for the piece are CC BY 4.0, from Objaverse, found by scanning its metadata for licence and name; each is listed with its author in `v2/blender/models.json` and credited on the opening screen. Furniture and textures are Poly Haven, CC0.
 - `wings.py` builds what stands of the wings above the lawn; their rooms are in `house.py`.
 - The runtime measures frame time against the display's refresh and moves the pixel ratio between half and the
   screen's full density, so the same page runs on a phone and on a workstation (`?q=1.5` fixes it).

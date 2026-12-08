@@ -85,5 +85,92 @@
   "mat": "jet_white",
   "stagger": 9.0,
   "credit": "\"Airplane\" by Yo Boy"
+ },
+ {
+  "key": "atv",
+  "title": "Off Road",
+  "medium": "ATVs, parked in ranks on the grass",
+  "file": "aa9d465112c8419a832f204e0d97fa52.glb",
+  "length": 2.1,
+  "origin": [
+   -36,
+   125
+  ],
+  "cols": 12,
+  "dx": 2.3,
+  "dy": 3.2,
+  "face": 180,
+  "tris": 1500,
+  "credit": "\"Quad Bike 3d\" by Tech developers"
+ },
+ {
+  "key": "golf_cart",
+  "title": "Back Nine",
+  "medium": "Golf carts, parked",
+  "file": "5c3f4d1c558746808711eb84ec4b5731.glb",
+  "length": 2.4,
+  "origin": [
+   0,
+   125
+  ],
+  "cols": 6,
+  "dx": 2.8,
+  "dy": 4.2,
+  "yaw": 90,
+  "face": 180,
+  "tris": 1500,
+  "credit": "\"Golf car - Low Poly model\" by Daniel Zhabotinsky"
+ },
+ {
+  "key": "tractor",
+  "title": "Grounds Crew",
+  "medium": "Tractors and mowers, parked in a row",
+  "file": "278fc1e0516c401eba358d3aa2e55635.glb",
+  "length": 3.6,
+  "origin": [
+   34,
+   125
+  ],
+  "cols": 5,
+  "dx": 4.4,
+  "dy": 6.2,
+  "yaw": 90,
+  "face": 180,
+  "tris": 2500,
+  "credit": "\"Tractor\" by le0tard"
+ },
+ {
+  "key": "trailer",
+  "title": "Hitch",
+  "medium": "Trailers, unhitched",
+  "file": "04e9aeca953547ee910a71e84e526ecc.glb",
+  "length": 3.9,
+  "origin": [
+   104,
+   185
+  ],
+  "cols": 10,
+  "dx": 3.8,
+  "dy": 7.0,
+  "face": 180,
+  "tris": 1500,
+  "credit": "\"Old Trailer\" by thethieme"
+ },
+ {
+  "key": "excavator",
+  "title": "Groundbreaking",
+  "medium": "Excavators, arms down, in ranks on the grass",
+  "file": "a805e66f565a412682ac8ce45ab9ac3e.glb",
+  "length": 11.0,
+  "origin": [
+   52,
+   185
+  ],
+  "cols": 6,
+  "dx": 5.6,
+  "dy": 12.5,
+  "face": 180,
+  "tris": 6000,
+  "credit": "\"Hyundai Excavator\" by Lassi Kaukonen"
  }
 ]

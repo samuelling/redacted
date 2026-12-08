@@ -81,7 +81,7 @@
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse looks · <kbd>Shift</kbd> faster · click an object for its source · <kbd>Esc</kbd> frees the pointer. On a phone: drag the left half to walk, the right half to look, tap an object.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
     <p class="small">Work in progress. Built so far: the State Floor, the North Lawn, the Ground Floor (down the stair, past the luggage), the West Wing at the corridor's west end, and the site of the East Wing beyond the theater. <a href="../site/">The earlier version</a> is still up.</p>
-    <p class="small">Models, all CC BY 4.0 via Objaverse: "Tiger" by daniel.jibi, "Jet Ranger" by rtulloch, "Dirty Old Truck" by Jace B., "boat" by Damco, "JCB 409 Loader" by EmilyESwan, "Airplane" by Yo Boy. Furniture and textures from Poly Haven, CC0. Everything else is modelled for this piece.</p>
+    <p class="small">Models, all CC BY 4.0 via Objaverse: "Tiger" by daniel.jibi, "Jet Ranger" by rtulloch, "Dirty Old Truck" by Jace B., "boat" by Damco, "JCB 409 Loader" by EmilyESwan, "Airplane" by Yo Boy, "Quad Bike 3d" by Tech developers, "Golf car - Low Poly model" by Daniel Zhabotinsky, "Tractor" by le0tard, "Old Trailer" by thethieme, "Hyundai Excavator" by Lassi Kaukonen, "Chandelier lowpoly" by Vyacheslav_SD, "Refrigerator" by Shedmon, "Toilet" by SushiKev3d, "Washing Machine" by Zlat. Furniture and textures from Poly Haven, CC0. Everything else is modelled for this piece.</p>
   </div>
 </div>
 
@@ -219,14 +219,15 @@ for (const L of plan.lights.concat(grounds.lights, ground.lights)) {
 // The works are in the visitor's path on purpose, and they yield: hung furniture swings on its wires, clothes sway on
 // their rails, the EXIT signs stir overhead, telephones and pages slide across the floor. Each is one instance of an
 // InstancedMesh, and its matrix is rebuilt every frame it moves from its rest pose and a small state (angle or offset).
-const dynByRoom = {}, hung = []; let wires = null;
-const dynKind = (r, w) => w.id === 'work_east_room_sofa' ? 'hung' : r.kind === 'garment' ? 'garment' : r.kind === 'EXIT sign' ? 'sign' : r.kind === 'telephone' || r.kind === 'page' ? 'slide' : null;
+const dynByRoom = {}, hung = []; let wires = null, nWires = 0;
+const dynKind = (r, w) => w.id === 'work_east_room_sofa' || r.kind === 'chandelier' ? 'hung' : r.kind === 'garment' ? 'garment' : r.kind === 'EXIT sign' ? 'sign' : r.kind === 'telephone' || r.kind === 'page' ? 'slide' : null;
 function giveWay(r, i, parts, box) {
   const w = works[r.work], t = dynKind(r, w); if (!t) return;
   const room = plan.rooms[w.room], fz = room.z || 0, sx = box.max.x - box.min.x, sy = box.max.y - box.min.y, sz = box.max.z - box.min.z, size = Math.max(sx, sy, sz);
   const d = { t, parts, i, base: new THREE.Matrix4().fromArray(r.m), x: r.m[12], y: r.m[13], z: r.m[14], ax: 0, az: 0, wx: 0, wz: 0, ox: 0, oz: 0, vx: 0, vz: 0, yaw: 0, wy: 0, live: false, outline: room.outline };
   if (t === 'hung') { d.py = fz + room.h; d.L = Math.max(1, d.py - d.y); d.rc = d.y < fz + 2.2 ? .45 + size * .3 : 0; d.rw = .9 + size * .4; d.k = .5; d.zeta = .035;
-    d.att = [[.12, .08], [-.1, -.1]].map(([dx, dy]) => new THREE.Vector3(dx * size, sy * .5, -dy * size)); d.w0 = hung.length; hung.push(d); }
+    d.att = r.kind === 'chandelier' ? [new THREE.Vector3(0, box.max.y, 0)] : [[.12, .08], [-.1, -.1]].map(([dx, dy]) => new THREE.Vector3(dx * size, sy * .5, -dy * size));
+    if (r.kind === 'chandelier') { d.rc = .5; d.rw = 1.1; d.k = .9; d.zeta = .03; } d.w0 = nWires; nWires += d.att.length; hung.push(d); }
   else if (t === 'garment') { d.py = d.y; d.L = .75; d.rc = .4; d.rw = 1.0; d.k = 1.3; d.zeta = .06; }
   else if (t === 'sign') { d.py = fz + room.h; d.L = Math.max(.3, d.py - d.y); d.rc = 0; d.rw = 1.3; d.k = .8; d.zeta = .03; }
   else { d.rc = .34 + Math.max(sx, sz) * .45; d.k = r.kind === 'page' ? 1.5 : 1.1; }
@@ -237,6 +238,7 @@ function giveWay(r, i, parts, box) {
 const clean = (s) => s.replace(/\s/g, '_').replace(/[\[\]\.:\/]/g, '');
 const kinds = new Map(); [...worksGltf.scene.children, ...groundsGltf.scene.children, ...groundWorksGltf.scene.children].forEach((c) => kinds.set(c.name, c));
 for (const g of [worksGltf, groundWorksGltf]) g.scene.traverse((o) => { if (o.isMesh && o.material.name === 'exit_red') o.material.emissiveIntensity = .9; });   // keep the signs red: any brighter and the tone curve bleaches them
+const roomMeshes = [];
 const pickables = [], solids = [], trunks = [], M4 = new THREE.Matrix4(), workPts = {};
 const works = Object.fromEntries(plan.works.map((w) => [w.id, w]));
 for (const [name, list] of Object.entries(plan.placed)) {
@@ -246,7 +248,7 @@ for (const [name, list] of Object.entries(plan.placed)) {
     if (!o.isMesh) return;
     const room = plan.rooms[works[list[0].work].room];
     const mat = list.length === 1 && list[0].baked && o.geometry.attributes.color && room.lm ? baked(o.material, 'trim', room.scale, null, works[list[0].work].room) : o.material;
-    const im = new THREE.InstancedMesh(o.geometry, mat, list.length); im.userData.list = list;
+    const im = new THREE.InstancedMesh(o.geometry, mat, list.length); im.userData.list = list; im.userData.room = works[list[0].work].room; roomMeshes.push(im);
     o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
     list.forEach((r, i) => im.setMatrixAt(i, M4.fromArray(r.m).multiply(o.matrixWorld)));
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); (room === plan.rooms.grounds ? outdoor : scene).add(im); pickables.push(im); parts.push({ im, local: o.matrixWorld.clone() });
@@ -319,11 +321,12 @@ let hintTimer = 0; const hint = (t, ms = 6000) => { const h = $('hint'); h.textC
 const ray = new THREE.Raycaster(); ray.far = 14;
 const ds = (v) => { const m = /(\d+)/.exec(String(v)); return m ? m[1] : ''; };
 const closeInfo = () => { $('info').hidden = true; };
+const low = (o) => o.split(' ').map((w) => w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase()).join(' ');   // 'Framed photographs' -> 'framed photographs', 'ATV' stays
 const art = (o) => /^(luggage|paper|taxidermy|cash)/i.test(o) || o.split(/\s+/).some((w) => /[^s]s$/i.test(w) && !/^(glass|canvas|bus)$/i.test(w)) ? '' : /^[aeiou]/i.test(o) ? 'an ' : 'a ';   // 'a telephone', 'an armchair', 'books'
 $('info-x').addEventListener('click', closeInfo);
 function pick(nx, ny) {
   ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
-  const hit = ray.intersectObjects(TH.on ? pickables.concat(TH.screens.map((S) => S.mesh)) : pickables, false)[0];
+  const seen = pickables.filter((m) => m.visible), hit = ray.intersectObjects(TH.on ? seen.concat(TH.screens.map((S) => S.mesh)) : seen, false)[0];
   if (hit && hit.object.userData.screen) {                         // a projection: the slide on the wall right now
     const sl = hit.object.userData.screen.slide; if (!sl) return closeInfo();
     $('info-kind').textContent = `In Camera · ${sl.held ? 'withheld' : 'photograph'}`; $('info-file').textContent = sl.f;
@@ -334,7 +337,7 @@ function pick(nx, ny) {
   if (!hit || hit.instanceId == null) return closeInfo();
   const r = hit.object.userData.list[hit.instanceId], w = works[r.work]; if (!r.efta) return closeInfo();
   $('info-kind').textContent = `${w.title} · ${r.kind.replace(/_/g, ' ')}`; $('info-file').textContent = r.efta;
-  $('info-text').textContent = w.info ? w.info : w.files ? 'One of the photographs this room was rebuilt from.' : `A photograph in Data Set ${ds(r.ds)} of the release shows ${art(w.object)}${w.object.toLowerCase()}. This one stands for it.`;
+  $('info-text').textContent = w.info ? w.info : w.files ? 'One of the photographs this room was rebuilt from.' : `A photograph in Data Set ${ds(r.ds)} of the release shows ${art(w.object)}${low(w.object)}. This one stands for it.`;
   $('info-link').href = r.url || `https://www.justice.gov/epstein/files/DataSet%20${ds(r.ds)}/${r.efta}.pdf`; $('info-link').textContent = r.url ? 'The release and its video, at justice.gov ↗' : 'Open the file at justice.gov ↗'; $('info').hidden = false;
   if (document.pointerLockElement) document.exitPointerLock();
 }
@@ -342,6 +345,9 @@ let shownWork = null, shownRoom = null, roomTimer = 0;
 function updateLabels() {
   const r = { key: cur, ...plan.rooms[cur] };
   if (r.key !== shownRoom) { const out = r.key === 'grounds', hall = r.key === 'halls', low = (r.z || 0) < 0, stair = r.key === 'grand_stair'; outdoor.visible = outdoorLights.visible = out || hall; sky.visible = out || hall || !!r.open; indoorLights.visible = !out && !low; groundLights.visible = low || stair; scene.background.set(out || r.open ? 0x03050c : 0x010204);
+    const near = new Set([r.key]); for (const d of plan.doors) { if (d.a === r.key) near.add(d.b); if (d.b === r.key) near.add(d.a); }      // draw only the works in sight: this room's and its neighbours'
+    if (out) near.add('halls'); if (r.key === 'grand_stair') near.add('center_hall');
+    for (const im of roomMeshes) im.visible = near.has(im.userData.room) || im.userData.room === 'grounds' && (out || hall);
     shownRoom = r.key; $('room').textContent = r.name; $('room').style.opacity = 1; clearTimeout(roomTimer); roomTimer = setTimeout(() => { $('room').style.opacity = 0; }, 4000); }
   let best = null, bd = 1e9;
   for (const w of plan.works) { if (!w.pts || !r || w.room !== r.key) continue; for (const [x, z] of w.pts) { const d = Math.hypot(pos.x - x, -pos.y - z); if (d < bd) { bd = d; best = w; } } }
@@ -349,7 +355,7 @@ function updateLabels() {
     shownWork = best; $('work').classList.toggle('off', !best);
     if (best) {
       $('work-room').textContent = plan.rooms[best.room].name; $('work-title').textContent = best.title; $('work-medium').textContent = best.medium;
-      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length === 1 ? 'a photograph' : best.files.split(',').length + ' photographs'} taken in the searches.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${art(best.object)}${best.object.toLowerCase()}.`;
+      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length === 1 ? 'a photograph' : best.files.split(',').length + ' photographs'} taken in the searches.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${art(best.object)}${low(best.object)}.`;
     }
   }
 }
@@ -358,9 +364,9 @@ function updateLabels() {
 
 // The wires of the hung pieces are drawn here, so they follow.
 if (hung.length) {
-  const p = new Float32Array(hung.length * 12), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const p = new Float32Array(nWires * 6), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   wires = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x1a1a1a })); wires.frustumCulled = false; scene.add(wires);
-  for (const d of hung) { d.top = d.att.map((a) => a.clone().applyMatrix4(d.base)); d.top.forEach((q, j) => { p.set([q.x, d.py, q.z, q.x, q.y, q.z], d.w0 * 12 + j * 6); }); }
+  for (const d of hung) { d.top = d.att.map((a) => a.clone().applyMatrix4(d.base)); d.top.forEach((q, j) => { p.set([q.x, d.py, q.z, q.x, q.y, q.z], (d.w0 + j) * 6); }); }
 }
 const dynPrev = { x: 0, z: 0 }, Md = new THREE.Matrix4(), Mr = new THREE.Matrix4(), Mt = new THREE.Matrix4(), Mb = new THREE.Matrix4(), Qd = new THREE.Quaternion(), V3 = new THREE.Vector3(), touched = new Set();
 function dynFrame(dt) {
@@ -392,7 +398,7 @@ function dynFrame(dt) {
       if (th < .0015 && Math.hypot(d.wx, d.wz) < .004 && dist > d.rw) { d.live = false; d.ax = d.az = d.wx = d.wz = 0; th = 0; }
       Qd.setFromAxisAngle(th > 1e-6 ? V3.set(-d.az / th, 0, d.ax / th) : V3.set(1, 0, 0), th);
       Md.makeTranslation(d.x, d.py, d.z).multiply(Mr.makeRotationFromQuaternion(Qd)).multiply(Mt.makeTranslation(-d.x, -d.py, -d.z));
-      if (d.att) { const p = wires.geometry.attributes.position; Mb.multiplyMatrices(Md, d.base); d.att.forEach((a, j) => { V3.copy(a).applyMatrix4(Mb); p.setXYZ(d.w0 * 4 + j * 2 + 1, V3.x, V3.y, V3.z); }); wd = true; }
+      if (d.att) { const p = wires.geometry.attributes.position; Mb.multiplyMatrices(Md, d.base); d.att.forEach((a, j) => { V3.copy(a).applyMatrix4(Mb); p.setXYZ((d.w0 + j) * 2 + 1, V3.x, V3.y, V3.z); }); wd = true; }
     }
     for (const q of d.parts) { Mb.multiplyMatrices(Md, d.base).multiply(q.local); q.im.setMatrixAt(d.i, Mb); touched.add(q.im); }
   }

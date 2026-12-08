@@ -226,7 +226,7 @@ def green_room_octagon():
     return n
 
 
-def import_glb_file(path, name, length):
+def import_glb_file(path, name, length, tris=None, zscale=1.0):
     """A downloaded model as one object: its longest side along y and `length` metres long, standing on z = 0."""
     before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(path)); new = list(set(bpy.data.objects) - before); names = [o.name for o in new]; ms = [o for o in new if o.type == 'MESH' and len(o.data.polygons) > 2]
     for o in bpy.context.selected_objects: o.select_set(False)
@@ -237,7 +237,9 @@ def import_glb_file(path, name, length):
         if o is not None and o != ob: bpy.data.objects.remove(o, do_unlink=True)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); vs = [v.co for v in ob.data.vertices]
     lo = Vector(map(min, zip(*vs))); hi = Vector(map(max, zip(*vs))); turn = RZ(math.pi / 2) if hi.x - lo.x > hi.y - lo.y else Matrix(); s = length / max(hi.x - lo.x, hi.y - lo.y); c = (lo + hi) / 2
-    ob.data.transform(turn @ Matrix.Diagonal((s, s, s, 1)) @ T((-c.x, -c.y, -lo.z))); ob.name = name; ob.data.name = name
+    ob.data.transform(turn @ Matrix.Diagonal((s, s, s * zscale, 1)) @ T((-c.x, -c.y, -lo.z))); ob.name = name; ob.data.name = name
+    n0 = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    if tris and n0 > tris * 1.15: m = ob.modifiers.new('thin', 'DECIMATE'); m.ratio = tris / n0; bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='thin')      # thinned: these stand by the hundred
     for cc in list(ob.users_collection): cc.objects.unlink(ob)
     return ob
 
@@ -372,8 +374,13 @@ def center_hall_egress():
     sign = source(c, 'exit_sign', O.exit_sign(MM)); ext = source(c, 'fire_extinguisher', O.fire_extinguisher(MM)); f, fe = files('sign'), files('extinguisher'); rows = math.ceil(ns / 5); n = 0
     for i in range(ns):
         r_, j = divmod(i, 5); x = -24.1 + r_ * 48.2 / (rows - 1); field(c, sign, T((x + own.uniform(-.05, .05), -.4 + (j - 2) * 1.02 + own.uniform(-.1, .1), ZG + 3.1 + own.uniform(0, .5))) @ RZ(math.pi / 2), 'sign', 'EXIT sign', f); n += 1
-    span = 48.4 - 2.2; pos = lambda u: -24.2 + u if u < 34.8 else -24.2 + u + 2.2                 # the rank breaks at the foot of the stair (x = 10.6 to 12.8)
-    for i in range(ne): field(c, ext, T((pos(i * span / (ne - 1)), 2.16, ZG)) @ RZ(math.pi + own.uniform(-.2, .2)), 'extinguisher', 'fire extinguisher', fe); n += 1
+    gaps = (-18.75, -1.8, 11.7); free = 48.4 - 2.2 * len(gaps)                                     # the rank breaks at each doorway in the north wall
+    def pos(u):
+        x = -24.2 + u
+        for g in gaps:
+            if x > g - 1.1: x += 2.2
+        return x
+    for i in range(ne): field(c, ext, T((pos(i * free / (ne - 1)), 2.16, ZG)) @ RZ(math.pi + own.uniform(-.2, .2)), 'extinguisher', 'fire extinguisher', fe); n += 1
     for i in range(13): glight(c, (-24 + i * 4, -.4, ZG + 2.7), 16, (1, .1, .06), .5)
     return n
 
@@ -385,7 +392,7 @@ def center_hall_frames():
     sizes = [(.2, .25), (.25, .2), (.28, .36), (.36, .28), (.3, .4), (.4, .3)]; src = {}
     for si, (w, h) in enumerate(sizes):
         for m in ('phone_dark', 'brass', 'wood', 'chrome'): src[si, m] = source(c, f'frame_{si}_{m}', O.picture_frame(MM, w, h, m))
-    blocked = {1: [(11.7, 1.0)], -1: [(-9.0, .95), (0, 1.1), (9.0, .95), (18.75, .95), (-18.75, .95)]}; slots = []                     # doorways: the stair on the north wall, three rooms on the south
+    blocked = {1: [(11.7, 1.0), (-18.75, .95), (-1.8, .95)], -1: [(-9.0, .95), (0, 1.1), (9.0, .95), (18.75, .95), (-18.75, .95)]}; slots = []                     # doorways: the stair on the north wall, three rooms on the south
     for side in (1, -1):
         for i in range(87):
             x = -23.65 + i * .55
@@ -621,10 +628,58 @@ def oval_office_pages():
     return n
 
 
+GLB = Path('/mnt/user-data/uploads/MEGA/EpsteinFiles/_models/objaverse/glb')
+
+
+def glb_source(c, uid, name, length, tris=None, zscale=1.0):
+    ob = import_glb_file(GLB / f'{uid}.glb', name, length, tris, zscale); c.objects.link(ob); ob.hide_render = True; ob.hide_viewport = True; return ob
+
+
 def west_wing_hall():
-    c = work('ww_hall', 'West Wing', 'lamp', 'A corridor'); c['medium'] = 'The corridor between the rooms.'
+    """One chandelier for every photograph that shows one, hung at head height the length of the corridor: the way through is between them."""
+    c = work('ww_hall', 'Headroom', 'chandelier', 'Chandeliers'); nc = OBJ['chandelier']['photos']; own = random.Random(36); f = files('chandelier'); n = 0
+    c['medium'] = f'{nc} chandeliers, one for each photograph that shows one, hung at head height the length of the corridor.'
+    ch = glb_source(c, 'e7a99b9024904ce3ac60c8831acd0418', 'chandelier', .74, 3200)
+    for i in range(nc):
+        col, row = divmod(i, 3); x = -49.3 - col * .47 + own.uniform(-.08, .08); y = (-.95, -.2, .55)[row] + own.uniform(-.1, .1)
+        field(c, ch, T((x, y, ZG + own.uniform(1.35, 2.25))) @ RZ(own.uniform(0, math.tau)), 'chandelier', 'chandelier', f); n += 1
     for x in (-51.5, -57.5, -63.5, -69.5): glight(c, (x, -.2, ZG + 3.3), 60, (1, .86, .68), .3)
-    return 0
+    return n
+
+
+# ------------------------------------------------------------------ the service rooms north of the corridor
+def kitchen_cold():
+    """One refrigerator for every photograph that shows one, in ranks, doors shut."""
+    c = work('kitchen', 'Cold Storage', 'refrigerator', 'Refrigerators'); nf = OBJ['refrigerator']['photos']; f = files('refrigerator'); n = 0
+    c['medium'] = f'{nf} refrigerators, one for each photograph that shows one, in ranks, doors shut.'
+    fr = glb_source(c, '64a8489527994fb498af1cca4a6fda9f', 'refrigerator', .74, None, 1.66)
+    rows = [(3.2, 0), (4.95, math.pi), (5.7, 0), (7.45, math.pi), (8.2, 0), (9.95, math.pi), (10.7, 0)]
+    for y, a in rows:
+        for k in range(21):
+            x = -24.25 + k * .78
+            if (y < 3.5 and abs(x + 18.75) < 1.0) or n >= nf: continue
+            field(c, fr, T((x, y, ZG)) @ RZ(a + FRIDGE_TURN), 'refrigerator', 'refrigerator', f); n += 1
+    for x in (-21.5, -16.3, -11.1): spot(c, (x, 6.6, ZG + 3.75), (x, 6.6, ZG), 1000, 150, .95, (.9, .95, 1)); spot(c, (x, 11.3, ZG + 3.75), (x, 11.3, ZG), 400, 140, .95, (.9, .95, 1)); spot(c, (x, 4.1, ZG + 3.75), (x, 4.1, ZG), 400, 140, .95, (.9, .95, 1))
+    return n
+
+
+FRIDGE_TURN = 0.0; TOILET_TURN = math.pi; WASHER_TURN = 0.0
+
+
+def bath_facilities():
+    """One toilet for every photograph that shows one, in ranks facing the door; washers and dryers stacked round the walls."""
+    c = work('bath', 'Facilities', 'toilet', 'Toilets'); nt = OBJ['toilet']['photos']; f = files('toilet'); n = 0
+    c['medium'] = f'{nt} toilets, one for each photograph that shows one, in ranks facing the door.'
+    to = glb_source(c, '868beb5a0e6840d7a1d647a42a5e5a8c', 'toilet', .74, 1200)
+    for i in range(nt): row, k = divmod(i, 17); field(c, to, T((-6.75 + k * .62, 4.6 + row * 1.0, ZG)) @ RZ(TOILET_TURN), 'toilet', 'toilet', f); n += 1
+    c2 = work('bath', 'Cycle', 'washer', 'Washers and dryers'); nw = OBJ['washer']['photos']; f = files('washer')
+    c2['medium'] = f'{nw} washers and dryers, one for each photograph that shows them, stacked round the walls.'
+    wa = glb_source(c2, 'a27aa928a6664473a0ebfbe2c7f72b23', 'washer', .72, 1500); hw = wa.dimensions.z
+    slots = [(T((-7.1 + k * .76, 11.72, ZG)) @ RZ(math.pi + WASHER_TURN)) for k in range(15)] + [(T((-7.17, 4.2 + k * .76, ZG)) @ RZ(-math.pi / 2 + WASHER_TURN)) for k in range(9)] + [(T((3.62, 4.2 + k * .76, ZG)) @ RZ(math.pi / 2 + WASHER_TURN)) for k in range(9)]
+    for i in range(nw): field(c2, wa, slots[i % len(slots)] @ T((0, 0, (i // len(slots)) * hw)), 'washer', 'washer', f); n += 1
+    for x in (-4.6, -1.8, 1.0): spot(c, (x, 7.2, ZG + 3.75), (x, 7.2, ZG), 420, 150, .95, (.9, .95, 1))
+    return n
+
 
 
 # ------------------------------------------------------------------ the East Wing: a building site
@@ -681,13 +736,13 @@ def theater_in_camera():
     return n
 
 
-counts = dict(egress=center_hall_egress(), likenesses=center_hall_frames(), watching=map_room_watching(), exhibits=dip_room_exhibits(), spines=china_room_spines(), camera=theater_in_camera(), wardrobe=vermeil_wardrobe(), doctor=doctor_tableaux(), press=press_room_cameras(), verso=roosevelt_verso(), quorum=cabinet_chairs(), released=oval_office_pages(), hall=west_wing_hall(), site=east_wing_site(), luggage=grand_stair_luggage(), hours=blue_room_hours(), beds=state_dining_beds(), library=family_dining_library(), octagon=green_room_octagon(), phones=cross_hall_phones(), boxes=entrance_boxes(), hung=east_room_hanging(), operatory=red_room_operatory())
+counts = dict(egress=center_hall_egress(), likenesses=center_hall_frames(), watching=map_room_watching(), exhibits=dip_room_exhibits(), spines=china_room_spines(), camera=theater_in_camera(), wardrobe=vermeil_wardrobe(), doctor=doctor_tableaux(), press=press_room_cameras(), verso=roosevelt_verso(), quorum=cabinet_chairs(), released=oval_office_pages(), hall=west_wing_hall(), site=east_wing_site(), cold=kitchen_cold(), facilities=bath_facilities(), luggage=grand_stair_luggage(), hours=blue_room_hours(), beds=state_dining_beds(), library=family_dining_library(), octagon=green_room_octagon(), phones=cross_hall_phones(), boxes=entrance_boxes(), hung=east_room_hanging(), operatory=red_room_operatory())
 print('PLACED', counts)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'state_floor_works.blend'))
 
 sc = bpy.context.scene; sc.cycles.samples = 96; sc.view_settings.exposure = .25
 VIEWS = dict(
-    hold_please=((-11.6, -2.2, .6), (9, -.1, .4), 20), release=((.9, 2.6, 1.6), (-3.2, 10.5, 2.9), 17), sitting=((14.6, -10.9, 1.6), (20.5, 3.0, 3.2), 15), sitting2=((23.6, 10.6, 1.5), (16.8, -2, 3.0), 15), operatory=((-9.0, -3.9, 1.6), (-8.95, -8.4, 1.25), 17), operatory2=((-6.0, -4.1, 1.6), (-10.2, -9.0, 1.2), 17), masks=((-9.4, -7.2, 1.6), (-5.5, -5.9, 2.1), 20), octagon=((9.3, -4.0, 1.6), (9.25, -8.6, 1.2), 17), beds=((-13.3, -2.0, 1.6), (-22, -9.5, .8), 15), hours=((0, -4.3, 1.6), (0, -10.5, .7), 15), luggage=((7.6, 11.4, 1.6), (11.6, 5.0, -1.0), 14), egress=((-23.5, -.4, -3.3), (10, -.4, -3.0), 16), watching=((-6.3, -4.4, -3.3), (-11.5, -9.5, -3.4), 15), exhibits=((0, -4.4, -3.3), (0, -11, -4.2), 15), spines=((9.0, -4.4, -3.3), (9.0, -12, -3.6), 16), camera=((26.0, .6, -3.3), (36.9, -1.2, -3.0), 14), wardrobe=((18.75, -4.2, -3.3), (18.9, -12, -3.9), 14), likenesses=((14.0, -.6, -3.3), (30, 2.2, -3.2), 16), press=((-26.3, 2.6, -3.3), (-46, -2.5, -3.9), 15), verso=((-57.5, 2.0, -3.3), (-58.5, 9, -4.0), 14), quorum=((-55.0, -2.4, -3.3), (-55.5, -9, -4.2), 14), released=((-66.8, -2.6, -3.3), (-66.8, -9, -4.7), 14), site=((38.3, 2.85, -3.3), (58, -4, -2.0), 14), appointment=((-19.3, -5.0, -3.3), (-23.2, -8.6, -4.1), 15), closet=((-18.6, -7.0, -3.3), (-15.2, -11.0, -4.2), 15), library=((-17.2, 4.2, 1.6), (-21.2, 8.6, 1.2), 16), octagon2=((6.6, -5.6, 1.6), (10.2, -9.2, 1.2), 18),
+    hold_please=((-11.6, -2.2, .6), (9, -.1, .4), 20), release=((.9, 2.6, 1.6), (-3.2, 10.5, 2.9), 17), sitting=((14.6, -10.9, 1.6), (20.5, 3.0, 3.2), 15), sitting2=((23.6, 10.6, 1.5), (16.8, -2, 3.0), 15), operatory=((-9.0, -3.9, 1.6), (-8.95, -8.4, 1.25), 17), operatory2=((-6.0, -4.1, 1.6), (-10.2, -9.0, 1.2), 17), masks=((-9.4, -7.2, 1.6), (-5.5, -5.9, 2.1), 20), octagon=((9.3, -4.0, 1.6), (9.25, -8.6, 1.2), 17), beds=((-13.3, -2.0, 1.6), (-22, -9.5, .8), 15), hours=((0, -4.3, 1.6), (0, -10.5, .7), 15), luggage=((7.6, 11.4, 1.6), (11.6, 5.0, -1.0), 14), egress=((-23.5, -.4, -3.3), (10, -.4, -3.0), 16), watching=((-6.3, -4.4, -3.3), (-11.5, -9.5, -3.4), 15), exhibits=((0, -4.4, -3.3), (0, -11, -4.2), 15), spines=((9.0, -4.4, -3.3), (9.0, -12, -3.6), 16), camera=((26.0, .6, -3.3), (36.9, -1.2, -3.0), 14), wardrobe=((18.75, -4.2, -3.3), (18.9, -12, -3.9), 14), likenesses=((14.0, -.6, -3.3), (30, 2.2, -3.2), 16), press=((-26.3, 2.6, -3.3), (-46, -2.5, -3.9), 15), verso=((-57.5, 2.0, -3.3), (-58.5, 9, -4.0), 14), quorum=((-55.0, -2.4, -3.3), (-55.5, -9, -4.2), 14), released=((-66.8, -2.6, -3.3), (-66.8, -9, -4.7), 14), site=((38.3, 2.85, -3.3), (58, -4, -2.0), 14), hall=((-49.0, -.2, -3.3), (-70, -.2, -3.2), 16), cold=((-18.75, 3.4, -3.3), (-14, 9, -4.2), 14), facilities=((-1.8, 3.3, -3.3), (-1.5, 9, -4.3), 14), appointment=((-19.3, -5.0, -3.3), (-23.2, -8.6, -4.1), 15), closet=((-18.6, -7.0, -3.3), (-15.2, -11.0, -4.2), 15), library=((-17.2, 4.2, 1.6), (-21.2, 8.6, 1.2), 16), octagon2=((6.6, -5.6, 1.6), (10.2, -9.2, 1.2), 18),
 )
 if '--draft' in argv: sc.cycles.samples = 20; sc.render.resolution_x, sc.render.resolution_y = 640, 400
 if '--render' in argv:

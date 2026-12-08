@@ -53,6 +53,10 @@
   #proj p { margin: 0; } #proj .btn { background: var(--card-ink); color: var(--card); font-size: .68rem; padding: .8rem .9rem; justify-self: stretch; } #proj .btn:hover { background: #000; }
   #lift { left: 50%; bottom: 84px; transform: translateX(-50%); padding: .8rem 1rem; display: grid; gap: .5rem; text-align: center; } #lift .btn { background: var(--card-ink); color: var(--card); font-size: .68rem; padding: .7rem .9rem; } #lift p { margin: 0; }
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .45s; z-index: 4; }
+  #map { position: fixed; inset: 0; z-index: 11; background: rgba(4, 5, 8, .9); display: grid; grid-template-rows: auto 1fr; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  #map h2 { margin: 0 0 .5rem; font: 600 .7rem var(--mono); letter-spacing: .22em; text-transform: uppercase; color: #cfc9ba; text-align: center; } #map svg { width: 100%; height: 100%; min-height: 0; }
+  #map text { font-family: var(--mono); fill: #cfc9ba; text-anchor: middle; } #map .t { fill: #f4f1e8; font-weight: 600; }
+  #mapbtn { position: fixed; z-index: 9; right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); font: 600 .6rem var(--mono); letter-spacing: .18em; text-transform: uppercase; color: #cfc9ba; background: rgba(8, 9, 12, .55); border: 1px solid rgba(207, 201, 186, .35); padding: .55rem .7rem; cursor: pointer; }
   #cross { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: rgba(244, 241, 232, .75); z-index: 8; pointer-events: none; }
   #hint { position: fixed; z-index: 9; left: 50%; bottom: max(18px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); font-size: .66rem; color: #cfc6b2; text-shadow: 0 1px 6px #000; text-align: center; max-width: 90vw; transition: opacity .8s; pointer-events: none; }
   @media (max-width: 720px) { #hint { bottom: auto; top: 44px; } }
@@ -79,7 +83,7 @@
   <div class="inner">
     <h1 id="intro-title">RE<span class="bar">DAC</span>TED</h1>
     <p>The Department of Justice released the Epstein files with the people blacked out. What is left is the ground they stood on: telephones, banker's boxes, sofas, towels, a dental chair.</p>
-    <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov. What stands or hangs in your way gives when you walk into it.</p>
+    <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov. What stands or hangs in your way gives when you walk into it. M shows a plan of the floor you are on.</p>
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · mouse looks · <kbd>Shift</kbd> faster · click an object for its source · <kbd>Esc</kbd> frees the pointer. On a phone: drag the left half to walk, the right half to look, tap an object.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
     <p class="small">Work in progress. Built so far: the State Floor, the North Lawn, the Ground Floor (down the stair, past the luggage), the West Wing at the corridor's west end, the service rooms north of the corridor, the site of the East Wing beyond the theater, and the Second Floor, by the lift in the Grand Staircase hall. <a href="../site/">The earlier version</a> is still up.</p>
@@ -88,6 +92,8 @@
 </div>
 
 <div id="room" style="opacity:0"></div>
+<button id="mapbtn" hidden>Plan · M</button>
+<div id="map" hidden><h2 id="map-title"></h2><svg id="map-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plan of this floor"></svg></div>
 <div id="cross" hidden></div>
 <aside id="work" class="label off" aria-live="polite"><p class="eyebrow" id="work-room"></p><h2 id="work-title"></h2><p id="work-medium"></p><p id="work-count"></p></aside>
 <aside id="info" class="label" hidden><button id="info-x" aria-label="Close">×</button><p class="eyebrow" id="info-kind"></p><h2 id="info-file"></h2><p id="info-text"></p><p><a id="info-link" target="_blank" rel="noopener">Open the file at justice.gov ↗</a></p><p class="eyebrow" style="margin-top:.6rem">The DOJ asks your age before it shows a file.</p></aside>
@@ -424,10 +430,36 @@ function dynFrame(dt) {
 }
 
 
+
+// ------------------------------------------------------------------ the plan
+// M, or the button, lays the floor the visitor is on over the view: its rooms, what is in each, and where they stand.
+const LEVELS = [[-1, 'Ground Floor'], [0, 'State Floor'], [1, 'Second Floor']]; let mapOpen = false, mapFit = null;
+function drawMap() {
+  const z = Math.sign(plan.rooms[cur].z || 0), here = Object.entries(plan.rooms).filter(([k, r]) => k !== 'grounds' && Math.sign(r.z || 0) === z);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [, r] of here) for (const [x, y] of r.outline) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const pad = 2, W = x1 - x0 + pad * 2, H = y1 - y0 + pad * 2, X = (x) => x - x0 + pad, Y = (y) => y1 - y + pad, svg = $('map-svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); mapFit = { X, Y };
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); let h = '';
+  for (const [k, r] of here) {
+    const pts = r.outline.map(([x, y]) => `${X(x).toFixed(2)},${Y(y).toFixed(2)}`).join(' '), xs = r.outline.map((p) => p[0]), ys = r.outline.map((p) => p[1]), cx = X((Math.min(...xs) + Math.max(...xs)) / 2), cy = Y((Math.min(...ys) + Math.max(...ys)) / 2), w = Math.max(...xs) - Math.min(...xs);
+    const titles = plan.works.filter((v) => v.room === k && v.title && v.title !== 'Lift' && v.title !== 'West Wing').map((v) => v.title), fs = Math.max(Math.max(.55, W * .0075), Math.min(Math.max(1.05, W * .012), w / 9));
+    h += `<polygon points="${pts}" fill="${k === cur ? 'rgba(207,201,186,.22)' : 'rgba(207,201,186,.06)'}" stroke="#8d8676" stroke-width=".12"/>`;
+    h += `<text x="${cx}" y="${cy - (titles.length ? fs * .35 : 0)}" font-size="${fs * .62}" letter-spacing=".08em">${esc(r.name.toUpperCase())}</text>`;
+    titles.slice(0, 2).forEach((t, i) => { h += `<text class="t" x="${cx}" y="${cy + fs * (.75 + i * 1.05)}" font-size="${fs * .8}">${esc(t)}</text>`; });
+  }
+  for (const L of plan.lifts) for (const a of [L.a, L.b]) if (plan.rooms[a.room] && Math.sign(plan.rooms[a.room].z || 0) === z) h += `<rect x="${X(a.x) - .5}" y="${Y(a.y + .75) - .5}" width="1" height="1" fill="#c9a24a"/><text x="${X(a.x)}" y="${Y(a.y + .75) + 1.5}" font-size=".6">LIFT</text>`;
+  if (z === 0) h += `<text x="${X(0)}" y="${Y(y1) - .6}" font-size=".7" letter-spacing=".1em">NORTH LAWN ↑</text>`;
+  svg.innerHTML = h + '<circle id="map-me" r=".45" fill="#e2452f" stroke="#fff" stroke-width=".12"/>';
+  $('map-title').textContent = cur === 'grounds' ? 'North Lawn · the house is to the south' : LEVELS.find((l) => l[0] === z)[1]; mapDot();
+}
+function mapDot() { const m = document.getElementById('map-me'); if (m && mapFit) { m.setAttribute('cx', mapFit.X(pos.x)); m.setAttribute('cy', mapFit.Y(Math.min(pos.y, 13.5))); } }
+function toggleMap(on = !mapOpen) { mapOpen = on; $('map').hidden = !on; if (on) { if (document.pointerLockElement) document.exitPointerLock(); drawMap(); } }
+$('mapbtn').addEventListener('click', () => toggleMap()); $('map').addEventListener('click', () => toggleMap(false));
+addEventListener('keydown', (e) => { if (e.code === 'KeyM' && started) toggleMap(); else if (e.code === 'Escape' && mapOpen) toggleMap(false); });
+
 // ------------------------------------------------------------------ the lift
 // Brass doors in the Grand Staircase hall and on the landing above it. There is no car: standing at the doors and
 // asking for the other floor fades the house out and in again with the visitor on that floor.
-let liftAt = null, liftBusy = false;
+let liftAt = null, liftBusy = false, mapShown = null;
 function liftFrame() {
   let at = null; for (const L of plan.lifts) for (const [a, b] of [[L.a, L.b], [L.b, L.a]]) if (plan.rooms[a.room] && plan.rooms[b.room] && cur === a.room && Math.hypot(pos.x - a.x, pos.y - a.y) < 1.5) at = [a, b];
   if ((at && at[0]) !== (liftAt && liftAt[0])) { liftAt = at; $('lift').hidden = !at || !started; if (at) $('lift-go').textContent = at[0].name; } else if (at) $('lift').hidden = !started || liftBusy;
@@ -530,12 +562,12 @@ function frame() {
       if (Math.abs(next - dpr) > .015) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
     }
   }
-  dynFrame(dt); theaterFrame(dt); liftFrame();
+  dynFrame(dt); theaterFrame(dt); liftFrame(); if (mapOpen) { if (mapShown !== cur) { mapShown = cur; drawMap(); } mapDot(); }
   updateLabels(); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 $('begin').disabled = false; status('Enter the house');
-$('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; if (!coarse) canvas.requestPointerLock?.(); hint(coarse ? 'Left half walks · right half looks · tap an object' : 'Click to look around · W A S D to walk · click an object for its source'); });
-if (Q.has('shot')) { $('gate').hidden = true; $('intro').hidden = true; started = true; }
+$('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; $('mapbtn').hidden = false; if (!coarse) canvas.requestPointerLock?.(); hint(coarse ? 'Left half walks · right half looks · tap an object' : 'Click to look around · W A S D to walk · click an object for its source'); });
+if (Q.has('shot')) { $('gate').hidden = true; $('intro').hidden = true; started = true; $('mapbtn').hidden = false; }
 // A check for the builder, not the visitor: from the nearest place one can stand on each side of every doorway, walk
 // straight through it, both ways, and report the doorways that do not let through.
 window.__stand = (room, x, y) => { const keep = cur; cur = room; const r = tryStand(x, y, x, y); cur = keep; return r === room; };

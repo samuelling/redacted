@@ -191,6 +191,7 @@ How it is made:
   turns them on. Every photograph in `v2/data/photos/` was looked at before it was put there and shows no one; the
   black slides are photographs whose descriptions mention a person, and carry only a file number (`photos.json`).
 - `v2/scripts/pack.sh` packs an exported GLB for the web: textures to WebP at 1024 px (512 for the works and the lawn's models), geometry meshopt-compressed. The page keeps one copy of the textures its three files of rooms share, and draws a room's walls and works only when the visitor is in it or next door.
+- M, or the Plan button, lays a plan of the floor the visitor is on over the view: rooms, works, the lift, and where they stand.
 - `window.__doors()` in the page's console walks every doorway both ways and lists any that do not let through.
 - The works give way: hung pieces swing on their wires, clothes sway, telephones and pages slide when walked into.
 - Models that are not made for the piece are CC BY 4.0, from Objaverse, found by scanning its metadata for licence and name; each is listed with its author in `v2/blender/models.json` and credited on the opening screen. Furniture and textures are Poly Haven, CC0.

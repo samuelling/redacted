@@ -73,3 +73,44 @@ from. Nothing here describes a person; the photographs show none.
 - Drums: orange 55-gallon drums with black bands, yellow drums, on yellow spill pallets (EFTA00002408, 2409); white sacks on pallets (EFTA00003137, 2308).
 - Workshop: yellow timber bench with blue vise (EFTA00002301, 2623); red welder; yellow-and-black tool case; orange extension cord in coils; white buckets; orange stepladder; blue rolling stair.
 - Vehicles in sheds: yellow mini excavators (EFTA00002714); green utility vehicle; red quad bikes; a yellow roller.
+
+
+## After the audit of 8 December
+
+An independent reader checked each kind against the sentences its photographs were counted on (the method is in
+`build_manifest.py`; the report, which lists file numbers, is kept with the research and not published). What the
+search photographs name, and what was changed to match:
+
+| Kind | The photographs show | Was | Now |
+|---|---|---|---|
+| cardboard box | brown cartons stacked in storerooms and workshops; one stack of white file boxes | white banker's boxes | brown cartons in four sizes, about one column in fourteen white |
+| towels | white folded towels on bathroom racks and shelves; blue ones on the massage table | blue | white, one stack in twelve blue |
+| luggage | suitcases (silver ribbed, black, blue), backpacks, duffels, garment bags | suitcases | all four, in proportion |
+| signs | sheets of paper with a letter, taped to doors; black plates naming a floor over the stairwell extinguishers; EXIT signs | EXIT signs | each as itself, saying what its photograph says |
+| security camera | dome cameras, where a shape is given | bullet cameras | domes |
+| camera | small digital cameras on desks, two of them red | cameras on tripods | three compact cameras on a plinth |
+| chair | upholstered occasional chairs in orange, tan and white; wicker; white chairs; stools; one folding chair | white, folding and stacking chairs | upholstered and wicker chairs stacked in threes, white chairs, stools, a few folding chairs |
+| generator | one large yellow generator set on a black base, in six photographs | portable generators | the yellow set |
+| ladder | A-frame stepladders in orange, blue and silver; leaning ladders | leaning ladders | half stepladders |
+| pallet | wooden pallets, yellow spill pallets under drums, stacked lumber | wooden pallets | all three |
+| tarp | blue, red, black and orange tarps; more often translucent plastic sheeting | blue tarps | sheeting and tarps |
+| piano | one black grand piano in a room with orange walls | upright pianos | black grands |
+| globe | small globes on stands on desks and bookshelves | floor globes | small globes on plinths |
+| cage | two large round wooden birdcages, one photograph | iron cages | the two birdcages |
+| mannequin | two white headless torso forms on a shelf (the figure hung by a rope is in the Library) | dress forms | two torso forms on a shelf |
+| gym machine | white multi-gyms with brown pads, black exercise bikes, grey weight machines | treadmills | those three |
+| projector | a black Epson video projector on a white table | 8 mm film projector | a black video projector |
+| watch | several wristwatches in the open drawer of a pale bedside table, with a plastic bag | banknotes | the drawer |
+| bucket | white plastic pails on workshop floors; orange, black and yellow ones | mops | pails, and the mops beside them |
+| duct, air conditioner, dehumidifier | galvanised duct under ceilings; wall-mounted heads; white and blue portable dehumidifiers | wall heads only | each as itself |
+| electrical panel, junction box | grey panels on walls; small boxes on conduit; switchgear twice | rows of switchgear | panels and boxes on the walls, two sections of switchgear |
+| tank | large white, black and grey storage tanks, blue pressure vessels | pressure vessels, heaters, cylinders | mostly storage tanks |
+| barrel | blue plastic barrels; red, yellow and black drums | orange drums | blue, red, yellow, black |
+| jars | cosmetic jars on vanities | tins in the stores | jars in the Linen Room |
+| truck | a white dump truck, a yellow cement mixer, a white tanker, a box truck, the cab of a semi | pickups | those five |
+| loader | telehandlers (orange and cream), yellow skid-steers, a yellow front-end loader | wheel loaders | all three |
+| ATV | quad bikes; green utility vehicles with a cargo bed | quad bikes | both |
+| jet ski | red and black, silver, orange and black; most on trailers | counted as boats | jet skis |
+| compactor | road rollers | not shown | road rollers |
+
+Withdrawn, because no search photograph with nobody in it plainly shows one: stretchers, cash, jets, helicopters, golf carts.

@@ -9,24 +9,6 @@
   "used": "Family Dining Room, Library"
  },
  {
-  "uid": "742d79bd765146339a8178d79051913d",
-  "name": "Jet Ranger",
-  "author": "rtulloch",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/742d79bd765146339a8178d79051913d",
-  "used": "North Lawn, Rotorcraft"
- },
- {
-  "uid": "0563c6e7a4ac4f02b6914f4f6e32b7fa",
-  "name": "Dirty Old Truck",
-  "author": "Jace B.",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/0563c6e7a4ac4f02b6914f4f6e32b7fa",
-  "used": "North Lawn, Motor Pool"
- },
- {
   "uid": "2f0598cba938424688cdd048a90b8339",
   "name": "boat",
   "author": "Damco",
@@ -45,15 +27,6 @@
   "used": "North Lawn, Plant"
  },
  {
-  "uid": "2c380ac710d04516b5fb83b3a3d14bf0",
-  "name": "Airplane",
-  "author": "Yo Boy",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/2c380ac710d04516b5fb83b3a3d14bf0",
-  "used": "North Lawn, Flight Line"
- },
- {
   "uid": "aa9d465112c8419a832f204e0d97fa52",
   "name": "Quad Bike 3d",
   "author": "Tech developers",
@@ -61,15 +34,6 @@
   "source": "Objaverse (Sketchfab)",
   "url": "https://sketchfab.com/3d-models/aa9d465112c8419a832f204e0d97fa52",
   "used": "North Lawn, Off Road"
- },
- {
-  "uid": "5c3f4d1c558746808711eb84ec4b5731",
-  "name": "Golf car - Low Poly model",
-  "author": "Daniel Zhabotinsky",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/5c3f4d1c558746808711eb84ec4b5731",
-  "used": "North Lawn, Back Nine"
  },
  {
   "uid": "278fc1e0516c401eba358d3aa2e55635",
@@ -135,24 +99,6 @@
   "used": "Housekeeping, Cycle"
  },
  {
-  "uid": "fe58e81e5fa940319e79796e23053182",
-  "name": "Dusty Piano",
-  "author": "Vincent074",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/fe58e81e5fa940319e79796e23053182",
-  "used": "Yellow Oval Room, Recital"
- },
- {
-  "uid": "03e4ff99ecc24e5f8ea49d4e8df876e8",
-  "name": "treadmill ProForm",
-  "author": "e-restrepo1114",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/03e4ff99ecc24e5f8ea49d4e8df876e8",
-  "used": "Workout Room, Pace"
- },
- {
   "uid": "0318ad51a7294885b452ff4f408353ba",
   "name": "Floor Globe",
   "author": "SneakyMrRed",
@@ -160,24 +106,6 @@
   "source": "Objaverse (Sketchfab)",
   "url": "https://sketchfab.com/3d-models/0318ad51a7294885b452ff4f408353ba",
   "used": "Treaty Room, Spheres of Influence"
- },
- {
-  "uid": "46459ea37d6244abacd42cd2480bbc69",
-  "name": "Cage",
-  "author": "Danylo Tyupa",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/46459ea37d6244abacd42cd2480bbc69",
-  "used": "Lincoln Bedroom, Kept"
- },
- {
-  "uid": "a74239ec0dfe454a906c339071855d87",
-  "name": "Hospital Stretcher",
-  "author": "Gunnar Correa",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/a74239ec0dfe454a906c339071855d87",
-  "used": "Second Floor hall, On Call"
  },
  {
   "uid": "689c29ec3a8a4f44b32f616bcb97cfaa",
@@ -196,15 +124,6 @@
   "source": "Objaverse (Sketchfab)",
   "url": "https://sketchfab.com/3d-models/a77f8c86090042c1973db829e3fb8b1e",
   "used": "Dressing Room, Fitting"
- },
- {
-  "uid": "edce03ca9ee8410b8e0485504597389b",
-  "name": "Mannequin (1900s): M size",
-  "author": "Aleksei Moskvin",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/edce03ca9ee8410b8e0485504597389b",
-  "used": "Dressing Room, Sizes"
  },
  {
   "uid": "3350f81025974c53808a2efd2b31d4fd",

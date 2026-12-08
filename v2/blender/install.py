@@ -618,9 +618,9 @@ def oval_office_pages():
     if DOC:
         names = dict(email=('email', 'emails and messages'), untyped=('scanned document', 'scanned documents the release gives no type'), other=('record', 'statements, court papers, memoranda and logs'))
         items = [(k, ds, f"One of the release's {cat['files']:,} {names[cat['cat']][1]}, as the Department of Justice published it. This page stands for a thousand of them.", False) for cat in DOC['cats'] for k, ds in cat['sample']]
-        items += [(k, ds, f"Not shown here. This page stands for a thousand of the {DOC['sexual']:,} files whose text uses sexual language. The file is at the Department of Justice, redacted as the Department redacted it.", True) for k, ds, _ in DOC['withheld']['sample']]
+        items += [(k, ds, f"Not shown here. This page stands for a thousand of the {DOC['sexual']:,} files whose text uses sexual language. The file is at the Department of Justice, redacted as the Department redacted it." + (" This one also has words about minors or abuse." if mn else ""), True) for k, ds, _, mn in DOC['withheld']['sample']]
         own.shuffle(items); npg = len(items); black = source(c, 'page_black', [(K.Geo().box(-.108, .108, -.1395, .1395, 0, .004), MM['void'])])
-        c['medium'] = f"{npg:,} pages, one for every thousand of the {DOC['files']:,} files of text in the release: emails, scans, statements, court papers. Every line is struck out. {DOC['withheld']['pages']} are black, one for every thousand files whose text uses sexual language."
+        c['medium'] = f"{npg:,} pages, one for every thousand of the {DOC['files']:,} files of text in the release: emails, scans, statements, court papers. Every line is struck out. {DOC['withheld']['pages']} are black, one for every thousand files whose text uses sexual language; about half of those files also have words about minors or abuse, and the black pages link to them in that proportion."
         c['note'] = f"{DOC['files']:,} files of text were released, {DOC['pages']:,} pages. Click a page for one of them."
 
         def lay(M):

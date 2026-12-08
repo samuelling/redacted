@@ -791,6 +791,11 @@ def cash_bundle(M):
     return [(g, M['cash_green']), (b, M['paper'])]
 
 
+def plate(M, r=.135):
+    """A dinner plate."""
+    return [(K.lathe(K.Profile().to(r * .55, 0).to(r * .62, .004).to(r, .016).to(r, .02).to(r * .6, .009).to(0, .008), 16), M['linen'])]
+
+
 def make(name, parts, coll=None):
     """Join parts into one object with material slots; origin on the floor at the centre."""
     obs = []

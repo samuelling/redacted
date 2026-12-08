@@ -146,6 +146,7 @@ the search photographs), or a **planting** (the island's nursery invoice set out
 | Blue Room | Hours | massage tables round the oval, blue towels, the sundial |
 | State Dining Room | Guest Rooms | white four-poster beds, wall to wall |
 | Family Dining Room | The Library | shelves, white sofa, the tiger |
+| Butler's Pantry | Service | plates stacked on the pantry shelves; the way into the Family Dining Room |
 | Grand Staircase | Departures | suitcases, stacked, and down the stair |
 | Ground Floor Corridor | Egress | EXIT signs, the only light, and fire extinguishers |
 | Ground Floor Corridor | Likenesses | framed photographs along both walls, every picture blacked out |
@@ -189,6 +190,7 @@ How it is made:
 - The Family Theater is the one place photographs from the release are shown. The projectors are off until the visitor
   turns them on. Every photograph in `v2/data/photos/` was looked at before it was put there and shows no one; the
   black slides are photographs whose descriptions mention a person, and carry only a file number (`photos.json`).
+- `window.__doors()` in the page's console walks every doorway both ways and lists any that do not let through.
 - The works give way: hung pieces swing on their wires, clothes sway, telephones and pages slide when walked into.
 - Models that are not made for the piece are CC BY 4.0, from Objaverse, found by scanning its metadata for licence and name; each is listed with its author in `v2/blender/models.json` and credited on the opening screen. Furniture and textures are Poly Haven, CC0.
 - The Second Floor is reached by a lift: brass doors in the Grand Staircase hall and on the landing above. There is no car; the page fades and moves the visitor.

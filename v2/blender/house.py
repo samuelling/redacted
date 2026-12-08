@@ -55,6 +55,7 @@ ROOMS = dict(
     green_room=dict(name='Green Room', o=R(5.5, -Y1, 13.05, -3.6), h=H_STATE, wall='green', floor='parquet', cornice=.45, curtain='green', mantels=[('E', 0)], lights=[(0, 0)]),
     red_room=dict(name='Red Room', o=R(-12.4, -Y1, -5.5, -3.6), h=H_STATE, wall='red', floor='parquet', cornice=.45, curtain='red', mantels=[('W', 0)], lights=[(0, 0)]),
     state_dining=dict(name='State Dining Room', o=R(-X1, -Y1, -12.85, -1.1), h=H_STATE, wall='paint', floor='parquet', order='corinthian', bay=3.67, cornice=.55, curtain='gold_silk', mantels=[('W', 0)], lights=[(0, 0)]),
+    pantry=dict(name="Butler's Pantry", o=R(-15.75, 3.3, -7.15, 6.2), h=3.6, wall='white', floor='marble', cornice=.3, curtain='red', lights=[]),
     family_dining=dict(name='Family Dining Room', o=R(-X1, 3.2, -16.2, Y1), h=H_STATE, wall='paint', floor='parquet', cornice=.42, curtain='gold_silk', mantels=[('W', 0)], lights=[(0, 0)]),
     grand_stair=dict(name='Grand Staircase', o=R(7.15, 2.8, 13.05, Y1), h=H_STATE, wall='stone', floor='marble', cornice=.42, curtain='red', lights=[(0, 0)]),
 )
@@ -63,7 +64,7 @@ DOORS = [
     ('halls', 'east_room', 13.27, -.4, 2.3, 3.7), ('halls', 'state_dining', -12.62, -2.1, 1.9, 3.5), ('halls', 'blue_room', 0, -3.37, 1.7, 3.4),
     ('halls', 'green_room', 9.3, -3.37, 1.5, 3.3), ('halls', 'red_room', -9.0, -3.37, 1.5, 3.3), ('halls', 'grand_stair', 6.92, 7.4, 2.6, 3.9),
     ('green_room', 'east_room', 13.27, -10.3, 1.5, 3.3), ('red_room', 'state_dining', -12.62, -10.3, 1.5, 3.3),
-    ('state_dining', 'family_dining', -20.4, 1.05, 1.5, 3.3), ('halls', None, 0, Y1 + WALL_OUT / 2, 2.0, 3.9),
+    ('state_dining', 'family_dining', -20.4, 1.05, 1.5, 3.3), ('halls', 'pantry', -6.92, 5.25, 1.3, 2.6), ('pantry', 'family_dining', -15.97, 4.1, 1.3, 2.6), ('halls', None, 0, Y1 + WALL_OUT / 2, 2.0, 3.9),
 ]
 # Blue Room's doors to Green and Red pass through the oval's flanks
 DOORS += [('blue_room', 'green_room', 5.05, -9.7, 1.3, 3.2), ('blue_room', 'red_room', -5.05, -9.7, 1.3, 3.2)]

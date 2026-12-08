@@ -530,6 +530,19 @@ function frame() {
 $('begin').disabled = false; status('Enter the house');
 $('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; if (!coarse) canvas.requestPointerLock?.(); hint(coarse ? 'Left half walks · right half looks · tap an object' : 'Click to look around · W A S D to walk · click an object for its source'); });
 if (Q.has('shot')) { $('gate').hidden = true; $('intro').hidden = true; started = true; }
+// A check for the builder, not the visitor: from the nearest place one can stand on each side of every doorway, walk
+// straight through it, both ways, and report the doorways that do not let through.
+window.__doors = () => {
+  const keep = cur, bad = [];
+  const stand = (room, d, nx, ny) => { cur = room; for (let L = .5; L < 4.5; L += .1) for (const o of [0, .3, -.3, .6, -.6]) { const x = d.x + nx * L + d.t[0] * o, y = d.y + ny * L + d.t[1] * o; if (inPoly(plan.rooms[room].outline, x, y) && tryStand(x, y, x, y) === room) return [x, y]; } return null; };
+  const walk = (from, to, a, b) => { cur = from; let [x, y] = a; const n = Math.ceil(Math.hypot(b[0] - x, b[1] - y) / .1), dx = (b[0] - x) / n, dy = (b[1] - y) / n;
+    for (let i = 0; i < n; i++) { let ok = false; for (const [mx, my] of [[dx, dy], [dx, 0], [0, dy]]) { const r = tryStand(x + mx, y + my, x, y); if (r) { x += mx; y += my; cur = r; ok = true; break; } } if (!ok) break; }
+    return cur === to ? null : `${from} -> ${to}: stops in ${cur} at ${x.toFixed(2)},${y.toFixed(2)} (from ${a.map((v) => v.toFixed(2))})`; };
+  for (const d of doors) { if (d.a === 'grounds' || d.b === 'grounds') continue; const nx = -d.t[1], ny = d.t[0], s = inPoly(plan.rooms[d.a].outline, d.x + nx * .9, d.y + ny * .9) || inPoly(plan.rooms[d.a].outline, d.x + nx * 2.6, d.y + ny * 2.6) ? 1 : -1;
+    const A = stand(d.a, d, nx * s, ny * s), B = stand(d.b, d, -nx * s, -ny * s); if (!A || !B) { bad.push(`${d.a} | ${d.b}: nowhere to stand near the door on the ${A ? d.b : d.a} side`); continue; }
+    for (const r of [walk(d.a, d.b, A, B), walk(d.b, d.a, B, A)]) if (r) bad.push(r); }
+  cur = keep; return { doors: doors.length, bad };
+};
 window.__scene = scene; window.__state = () => ({ room: cur, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), eye: +eyeY.toFixed(2), dpr: +dpr.toFixed(2), gpu, projectors: TH.on, moving: (dynByRoom[cur] || []).filter((d) => d.live).length, moved: (dynByRoom[cur] || []).filter((d) => d.ox || d.oz).length, swing: +Math.max(0, ...(dynByRoom[cur] || []).map((d) => Math.hypot(d.ax, d.az))).toFixed(3) }); window.__ready = true;
 frame();
 </script>

@@ -44,6 +44,7 @@ def mats():
         lamp_white=K.material('lamp_white', (.9, .9, .88), .4, emit=(1, .95, .86), emit_strength=2.5), carpet_beige=K.material('carpet_beige', tex='poly_wool_herringbone', tex_scale=.5, tint=(.6, .52, .4), rough=.75), laminate=K.material('laminate', (.7, .58, .42), .35),
         pine=K.material('pine', (.62, .5, .33), .7), beacon=K.material('beacon', (.3, 0, 0), .4, emit=(1, .06, .03), emit_strength=12),
         cash_green=K.material('cash_green', (.52, .58, .46), .8),
+        void=K.material('void', (0, 0, 0), 1.0, spec=0),
         wood=K.material('table_wood', tex='dark_paneled_wood', tex_scale=1.2, rough=.35), linen=K.material('linen', (.9, .89, .86), .85), glass=K.material('clear_glass', (.9, .95, .95), .02, 0, alpha=.25),
     )
 

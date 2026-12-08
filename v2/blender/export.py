@@ -146,13 +146,13 @@ for room in bpy.data.collections:
         if d.type == 'SPOT': t = L.matrix_world @ Matrix.Translation((0, 0, -1)); e.update(t=glp(t.translation), angle=round(d.spot_size / 2, 4), blend=d.spot_blend)
         lights.append(e)
     for wc in room.children:
-        works.append(dict(id=wc.name, room=room.name, title=wc['title'], medium=wc['medium'], object=wc['object'], photographs=wc['photographs'], files=wc.get('files', '')))
+        works.append(dict(id=wc.name, room=room.name, title=wc['title'], medium=wc['medium'], object=wc['object'], photographs=wc['photographs'], files=wc.get('files', ''), **{k: wc[k] for k in ('note', 'info') if k in wc}))
         if 'screens' in wc: works[-1]['screens'] = json.loads(wc['screens'])
         for ob in wc.objects:
             if ob.type != 'MESH' or ob.hide_render: continue
             if ob.get('kind') == 'floor': plinths.setdefault(room.name, []).append(ob); continue   # a tableau's own floor is lightmapped with the room
             owner[ob.data.name] = (ob, room.name)
-            if 'kind' in ob: inst.setdefault(ob.data.name, []).append(dict(m=gl(ob.matrix_world), efta=ob.get('efta', ''), ds=ob.get('ds', ''), kind=ob['kind'], work=wc.name, **({'url': ob['url']} if 'url' in ob else {})))
+            if 'kind' in ob: inst.setdefault(ob.data.name, []).append(dict(m=gl(ob.matrix_world), efta=ob.get('efta', ''), ds=ob.get('ds', ''), kind=ob['kind'], work=wc.name, **{k: ob[k] for k in ('url', 'info', 'hang') if k in ob}))
             else: extras.append(ob)
 
 # ------------------------------------------------------------------ architecture: three objects a room

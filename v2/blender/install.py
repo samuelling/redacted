@@ -610,21 +610,35 @@ def cabinet_chairs():
 
 
 def oval_office_pages():
-    """One page for every photograph that shows papers, every line struck out, laid edge to edge over the floor; what would not fit is on the desk."""
-    c = work('oval_office', 'Released', 'paper', 'Pages'); npg = OBJ['paper']['photos']; own = random.Random(34); f = files('paper'); n = 0; cx, cy = -66.8, -7.35
-    c['medium'] = f'{npg:,} pages, one for each photograph that shows papers, every line struck out. They cover the floor; the rest are on the desk.'
+    """The release is mostly not photographs: 1.36 million files of email, scans and records. One page for every thousand of
+    them, every line struck out, laid edge to edge over the floor, and what would not fit on the desk. One page in fifty
+    is black: it stands for a thousand files whose text uses sexual language. Each page is one real file, at the DOJ."""
+    c = work('oval_office', 'Released', 'paper', 'Pages'); own = random.Random(34); n = 0; cx, cy = -66.8, -7.35; DOC = MANIFEST.get('documents')
     pg = [source(c, f'page_{i}', O.page(MM, i)) for i in range(6)]
+    if DOC:
+        names = dict(email=('email', 'emails and messages'), untyped=('scanned document', 'scanned documents the release gives no type'), other=('record', 'statements, court papers, memoranda and logs'))
+        items = [(k, ds, f"One of the release's {cat['files']:,} {names[cat['cat']][1]}, as the Department of Justice published it. This page stands for a thousand of them.", False) for cat in DOC['cats'] for k, ds in cat['sample']]
+        items += [(k, ds, f"Not shown here. This page stands for a thousand of the {DOC['sexual']:,} files whose text uses sexual language. The file is at the Department of Justice, redacted as the Department redacted it.", True) for k, ds, _ in DOC['withheld']['sample']]
+        own.shuffle(items); npg = len(items); black = source(c, 'page_black', [(K.Geo().box(-.108, .108, -.1395, .1395, 0, .004), MM['void'])])
+        c['medium'] = f"{npg:,} pages, one for every thousand of the {DOC['files']:,} files of text in the release: emails, scans, statements, court papers. Every line is struck out. {DOC['withheld']['pages']} are black, one for every thousand files whose text uses sexual language."
+        c['note'] = f"{DOC['files']:,} files of text were released, {DOC['pages']:,} pages. Click a page for one of them."
+
+        def lay(M):
+            k, ds, info, dark = items[n]; ob = O.place(black if dark else own.choice(pg), M, c, dict(efta=k, ds=ds, kind='page', info=info)); ob.hide_render = False; ob.hide_viewport = False
+    else:
+        npg = OBJ['paper']['photos']; f = files('paper'); c['medium'] = f'{npg:,} pages, one for each photograph that shows papers, every line struck out. They cover the floor; the rest are on the desk.'
+        lay = lambda M: field(c, own.choice(pg), M, 'page', 'page', f)
     dk = O.make('oval_desk', O.wood_desk(MM), c); dk.matrix_world = T((cx, cy - 3.1, ZG)); dk['efta'] = ''; dk['ds'] = ''; dk['kind'] = 'desk'
     y = cy + 5.2
     while y > cy - 5.2:
         x = cx - 4.3
         while x < cx + 4.3:
             if ((x - cx) / 4.18) ** 2 + ((y - cy) / 5.18) ** 2 < 1 and not (abs(x - cx) < .95 and abs(y - (cy - 3.1)) < .5) and n < npg:
-                field(c, own.choice(pg), T((x, y, ZG)) @ RZ(own.uniform(-.03, .03) + (math.pi if own.random() < .5 else 0)), 'page', 'page', f); n += 1
+                lay(T((x, y, ZG)) @ RZ(own.uniform(-.03, .03) + (math.pi if own.random() < .5 else 0))); n += 1
             x += .229
         y -= .292
     k = 0
-    while n < npg: field(c, own.choice(pg), T((cx - .5 + (k % 4) * .3, cy - 3.1 + own.uniform(-.02, .02), ZG + .76 + (k // 4) * .0045)) @ RZ(own.uniform(-.15, .15)), 'page', 'page', f); n += 1; k += 1
+    while n < npg: lay(T((cx - .5 + (k % 4) * .3, cy - 3.1 + own.uniform(-.02, .02), ZG + .76 + (k // 4) * .0045)) @ RZ(own.uniform(-.15, .15))); n += 1; k += 1
     spot(c, (cx, cy + 1.0, ZG + 3.75), (cx, cy + 1.0, ZG), 520, 140, .95); spot(c, (cx, cy - 2.4, ZG + 3.75), (cx, cy - 3.1, ZG + .8), 160, 50, .6)
     return n
 
@@ -655,11 +669,12 @@ def kitchen_cold():
     c['medium'] = f'{nf} refrigerators, one for each photograph that shows one, in ranks, doors shut.'
     fr = glb_source(c, '64a8489527994fb498af1cca4a6fda9f', 'refrigerator', .74, None, 1.66)
     rows = [(3.2, 0), (4.95, math.pi), (5.7, 0), (7.45, math.pi), (8.2, 0), (9.95, math.pi), (10.7, 0)]
+    xs = [-24.25 + k * .78 for k in range(7)] + [-17.93 + k * .78 for k in range(13)]          # an aisle on the door's axis runs through every rank
     for y, a in rows:
-        for k in range(21):
-            x = -24.25 + k * .78
-            if (y < 3.5 and abs(x + 18.75) < 1.0) or n >= nf: continue
-            field(c, fr, T((x, y, ZG)) @ RZ(a + FRIDGE_TURN), 'refrigerator', 'refrigerator', f); n += 1
+        for x in xs:
+            if n < nf: field(c, fr, T((x, y, ZG)) @ RZ(a + FRIDGE_TURN), 'refrigerator', 'refrigerator', f); n += 1
+    k = 0
+    while n < nf: field(c, fr, T((-8.57 - k * .78, 11.7, ZG)) @ RZ(math.pi + FRIDGE_TURN), 'refrigerator', 'refrigerator', f); n += 1; k += 1      # the last few against the north wall
     for x in (-21.5, -16.3, -11.1): spot(c, (x, 6.6, ZG + 3.75), (x, 6.6, ZG), 1000, 150, .95, (.9, .95, 1)); spot(c, (x, 11.3, ZG + 3.75), (x, 11.3, ZG), 400, 140, .95, (.9, .95, 1)); spot(c, (x, 4.1, ZG + 3.75), (x, 4.1, ZG), 400, 140, .95, (.9, .95, 1))
     return n
 
@@ -672,7 +687,7 @@ def bath_facilities():
     c = work('bath', 'Facilities', 'toilet', 'Toilets'); nt = OBJ['toilet']['photos']; f = files('toilet'); n = 0
     c['medium'] = f'{nt} toilets, one for each photograph that shows one, in ranks facing the door.'
     to = glb_source(c, '868beb5a0e6840d7a1d647a42a5e5a8c', 'toilet', .74, 1200)
-    for i in range(nt): row, k = divmod(i, 17); field(c, to, T((-6.75 + k * .62, 4.6 + row * 1.0, ZG)) @ RZ(TOILET_TURN), 'toilet', 'toilet', f); n += 1
+    for i in range(nt): row, k = divmod(i, 16); field(c, to, T((-6.0 + k * .55 + (.6 if k > 7 else 0), 4.4 + row * 1.25, ZG) if row < 6 else (-6.0 + 7.5 * .55 + .3 + (i - 96) * .6, 10.65, ZG)) @ RZ(TOILET_TURN), 'toilet', 'toilet', f); n += 1      # ranks a body can walk between, and an aisle up the middle
     c2 = work('bath', 'Cycle', 'washer', 'Washers and dryers'); nw = OBJ['washer']['photos']; f = files('washer')
     c2['medium'] = f'{nw} washers and dryers, one for each photograph that shows them, stacked round the walls.'
     wa = glb_source(c2, 'a27aa928a6664473a0ebfbe2c7f72b23', 'washer', .72, 1500); hw = wa.dimensions.z
@@ -719,12 +734,13 @@ def second_floor():
     n['oncall'] = k
     c = work('landing2', 'Lift', 'lamp', 'The lift'); c['medium'] = 'The way back down.'; glight(c, (10.1, 7.4, Z2 + 3.0), 70, (1, .86, .68), .3)
     # the Yellow Oval Room: pianos in two rings, lids down
-    c = work('yellow_oval', 'Recital', 'piano', 'Pianos'); k = OBJ['piano']['photos']; f = files('piano'); c['medium'] = f'{k} upright pianos, one for each photograph that shows a piano, in two rings, facing in.'
+    c = work('yellow_oval', 'Recital', 'piano', 'Pianos'); k = OBJ['piano']['photos']; f = files('piano'); c['medium'] = f'{k} upright pianos, one for each photograph that shows a piano, in two rings, facing in: one on the floor, one hung over it.'
     pn = glb_source(c, 'fe58e81e5fa940319e79796e23053182', 'piano', 1.5)
     # the outer ring opens at the door
     for i in range(k):
-        ring, j, m = (0, i, 14) if i < 14 else (1, i - 14, k - 14); a = math.radians(114) + j * math.radians(312) / 13 if ring == 0 else j * math.tau / m + .3; rx, ry = (3.55, 5.0) if ring == 0 else (1.75, 2.9); p = Vector((rx * math.cos(a), -8.75 + ry * math.sin(a)))
-        field(c, pn, T((p.x, p.y, Z2)) @ RZ(math.atan2(-8.75 - p.y, -p.x) - math.pi / 2 + TURN['piano']), 'piano', 'piano', f)
+        ring, j, m = (0, i, 14) if i < 14 else (1, i - 14, k - 14); a = math.radians(114) + j * math.radians(312) / 13 if ring == 0 else math.radians(128) + j * math.radians(284) / max(1, m - 1); rx, ry = (3.55, 5.0) if ring == 0 else (1.75, 2.9); p = Vector((rx * math.cos(a), -8.75 + ry * math.sin(a)))      # both rings open toward the door
+        ob = field(c, pn, T((p.x, p.y, Z2 + (2.12 if ring else 0))) @ RZ(math.atan2(-8.75 - p.y, -p.x) - math.pi / 2 + TURN['piano']), 'piano', 'piano', f)
+        if ring: ob['hang'] = 1      # the inner ring hangs overhead: the room can be crossed
     spot(c, (0, -8.75, Z2 + 3.45), (0, -8.75, Z2), 1200, 150, .95); n['recital'] = k
     # the Treaty Room: floor globes in a grid
     c = work('treaty', 'Spheres of Influence', 'globe', 'Globes'); k = OBJ['globe']['photos']; f = files('globe'); own = random.Random(41); c['medium'] = f'{k} floor globes, one for each photograph that shows a globe.'

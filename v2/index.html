@@ -111,7 +111,7 @@
 <div id="stick" aria-label="Walk: push the stick"><i></i></div>
 <div id="esc"><kbd>Esc</kbd> frees the mouse</div>
 <aside id="work" class="label off" aria-live="polite"><p class="eyebrow" id="work-room"></p><h2 id="work-title"></h2><p id="work-medium"></p><p id="work-count"></p></aside>
-<aside id="info" class="label" hidden><button id="info-x" aria-label="Close">×</button><p class="eyebrow" id="info-kind"></p><h2 id="info-file"></h2><p id="info-text"></p><p><a id="info-link" target="_blank" rel="noopener">Open the file at justice.gov ↗</a></p><p class="eyebrow" style="margin-top:.6rem">The DOJ asks your age before it shows a file.</p></aside>
+<aside id="info" class="label" hidden><button id="info-x" aria-label="Close">×</button><p class="eyebrow" id="info-kind"></p><h2 id="info-file"></h2><p id="info-text"></p><p><a id="info-link" target="_blank" rel="noopener">Open the file at justice.gov ↗</a></p><p class="eyebrow" id="info-age" style="margin-top:.6rem">The DOJ asks your age before it shows a file.</p></aside>
 <aside id="proj" class="label" hidden><p class="eyebrow">Family Theater</p><h2>The projectors are off</h2><p>They show photographs the FBI took in the searches: rooms and things with no one in them, as the Department of Justice released them. Where a photograph is described as showing a person, the slide is black.</p><button class="btn" id="proj-on">I am 18 or over · turn them on</button><p class="eyebrow" id="proj-key">or press E</p></aside>
 <aside id="lift" class="label" hidden><p class="eyebrow">Lift</p><button class="btn" id="lift-go">Second Floor</button><p class="eyebrow" id="lift-key">or press E</p></aside>
 <div id="fade"></div>
@@ -124,6 +124,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sound, ROOM_CUE } from './sound.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -281,7 +282,7 @@ function lampFrame(dt, now) {
 // InstancedMesh, and its matrix is rebuilt every frame it moves from its rest pose and a small state (angle or offset).
 const dynByRoom = {}, hung = []; let wires = null, nWires = 0;
 const HANGED = 'figure in white, hung by a rope', ONE_WIRE = { chandelier: 1, cage: 1, [HANGED]: 1 }, NO_WIRE = { 'curtain panel': 1 }, SLIDES = { telephone: 1, page: 1, pillow: 1, 'pair of shoes': 1 };
-const dynKind = (r, w) => w.id === 'work_east_room_sofa' || (ONE_WIRE[r.kind] && (r.kind !== 'cage' || w.title === 'Kept')) || NO_WIRE[r.kind] ? 'hung' : r.kind === 'garment' ? 'garment' : r.kind === 'EXIT sign' ? 'sign' : SLIDES[r.kind] ? 'slide' : null;
+const dynKind = (r, w) => r.hang || w.id === 'work_east_room_sofa' || (ONE_WIRE[r.kind] && (r.kind !== 'cage' || w.title === 'Kept')) || NO_WIRE[r.kind] ? 'hung' : r.kind === 'garment' ? 'garment' : r.kind === 'EXIT sign' ? 'sign' : SLIDES[r.kind] ? 'slide' : null;
 function giveWay(r, i, parts, box) {
   const w = works[r.work], t = dynKind(r, w); if (!t) return;
   const room = plan.rooms[w.room], fz = room.z || 0, sx = box.max.x - box.min.x, sy = box.max.y - box.min.y, sz = box.max.z - box.min.z, size = Math.max(sx, sy, sz);
@@ -300,6 +301,8 @@ const clean = (s) => s.replace(/\s/g, '_').replace(/[\[\]\.:\/]/g, '');
 const kinds = new Map(); [...worksGltf.scene.children, ...groundsGltf.scene.children, ...groundWorksGltf.scene.children].forEach((c) => kinds.set(c.name, c));
 for (const g of [worksGltf, groundWorksGltf]) g.scene.traverse((o) => { if (o.isMesh && o.material.name === 'exit_red') o.material.emissiveIntensity = .9; });   // keep the signs red: any brighter and the tone curve bleaches them
 const pickables = [], solids = [], trunks = [], M4 = new THREE.Matrix4(), workPts = {};
+const FIG = { list: [], active: [], text: '', spots: {} };
+const VOID = new THREE.MeshBasicMaterial({ color: 0x000000 });      // what is withheld takes no light: a black page, a redacted person
 const works = Object.fromEntries(plan.works.map((w) => [w.id, w]));
 for (const [name, list] of Object.entries(plan.placed)) {
   const src = kinds.get(clean('kind_' + name)); if (!src) { console.warn('no mesh for', name); continue; }
@@ -307,7 +310,7 @@ for (const [name, list] of Object.entries(plan.placed)) {
   src.traverse((o) => {
     if (!o.isMesh) return;
     const room = plan.rooms[works[list[0].work].room];
-    const mat = list.length === 1 && list[0].baked && o.geometry.attributes.color && room.lm ? baked(o.material, 'trim', room.scale, null, works[list[0].work].room) : o.material;
+    const mat = o.material.name === 'void' ? VOID : list.length === 1 && list[0].baked && o.geometry.attributes.color && room.lm ? baked(o.material, 'trim', room.scale, null, works[list[0].work].room) : o.material;
     const im = new THREE.InstancedMesh(o.geometry, mat, list.length); im.userData.list = list; im.userData.room = works[list[0].work].room; roomMeshes.push(im);
     o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
     list.forEach((r, i) => im.setMatrixAt(i, M4.fromArray(r.m).multiply(o.matrixWorld)));
@@ -318,7 +321,11 @@ for (const [name, list] of Object.entries(plan.placed)) {
     const b = box.clone().applyMatrix4(M4.fromArray(r.m)); (workPts[r.work] ||= []).push([r.m[12], r.m[14]]);
     const rk = works[r.work].room, fz = plan.rooms[rk].z || 0;
     if (r.rad !== undefined) { if (r.rad > 0) trunks.push([r.m[12], -r.m[14], r.rad, rk]); }
-    else if (!r.dyn && r.kind !== 'floor' && r.kind !== 'page' && r.kind !== 'mask' && r.kind !== 'security_cam' && r.kind !== 'sign' && b.min.y < fz + 1.7) solids.push([b.min.x, b.max.x, b.min.z, b.max.z, rk]);
+    else if (!r.dyn && r.kind !== 'floor' && r.kind !== 'page' && r.kind !== 'mask' && r.kind !== 'security_cam' && r.kind !== 'sign' && r.kind !== 'sundial' && b.min.y < fz + 1.7) {
+      // Only what a body could not pass is in the way: furniture, plinths, machines. A stool, a side table, a bottle, a low thing on the floor is walked through.
+      const wx = b.max.x - b.min.x, wz = b.max.z - b.min.z, big = Math.max(wx, wz), small = Math.min(wx, wz), tall = b.max.y - Math.max(fz, b.min.y);
+      if ((big > .95 && tall > .45) || (small > .27 && tall > .7)) solids.push([b.min.x, b.max.x, b.min.z, b.max.z, rk]);
+    }
   }
 }
 [...worksGltf.scene.children, ...groundWorksGltf.scene.children].filter((c) => c.name.startsWith('extra_') && !(hung.length && c.name.includes('east_room_wires'))).forEach((c) => scene.add(c));
@@ -350,10 +357,11 @@ const tryStand = (x, y, px, py) => {          // returns the room the visitor wo
   if (!inPoly(r.outline, x, y) || edgeDist(r.outline, x, y) < R) return null;
   return free || clearOfThings(x, y, cur) ? cur : null;
 };
-const clearOfThings = (x, y, room) => {
+const clearOfThings = (x, y, room, people = true) => {
   for (const [cx, cy, cr, rk] of plan.columns) if (rk === room && Math.hypot(x - cx, y - cy) < cr + R) return false;
   for (const [cx, cy, cr, rk] of trunks) if (rk === room && Math.abs(x - cx) < cr + R && Math.hypot(x - cx, y - cy) < cr + R * .6) return false;
-  const z = -y; for (const s of solids) if (s[4] === room && x > s[0] - R * .7 && x < s[1] + R * .7 && z > s[2] - R * .7 && z < s[3] + R * .7) return false;
+  if (people) for (const w of FIG.active) if (w.room === room && Math.hypot(x - w.x, y - w.y) < .42) return false;
+  const z = -y; for (const s of solids) if (s[4] === room && x > s[0] - R * .45 && x < s[1] + R * .45 && z > s[2] - R * .45 && z < s[3] + R * .45) return false;
   return true;
 };
 const floorAt = (x, y) => { const r = plan.rooms[cur], p = r.ramp; if (!p) return r.z || 0; return x > p.x0 && y < p.y_top ? p.z * Math.max(0, Math.min(1, (p.y_top - y) / (p.y_top - p.y_bot))) : 0; };
@@ -445,10 +453,15 @@ function pick(nx, ny) {
     $('info-link').href = `https://www.justice.gov/epstein/files/DataSet%20${sl.ds}/${sl.f}.pdf`; $('info-link').textContent = 'Open the file at justice.gov ↗'; $('info').hidden = false;
     if (document.pointerLockElement) document.exitPointerLock(); return true;
   }
+  if (hit && hit.object.userData.figure) {                         // one of the redacted
+    $('info-kind').textContent = 'The Redacted · figure'; $('info-file').textContent = `${hit.object.userData.figure.n} of ${FIG.list.length}`; $('info-text').textContent = FIG.text; $('info-link').parentElement.hidden = true; $('info-age').hidden = true; $('info').hidden = false;
+    if (document.pointerLockElement) document.exitPointerLock(); return true;
+  }
+  $('info-link').parentElement.hidden = false; $('info-age').hidden = false;
   if (!hit || hit.instanceId == null) return closeInfo();
   const r = hit.object.userData.list[hit.instanceId], w = works[r.work]; if (!r.efta) return closeInfo();
   $('info-kind').textContent = `${w.title} · ${r.kind.replace(/_/g, ' ')}`; $('info-file').textContent = r.efta;
-  $('info-text').textContent = w.info ? w.info : w.files ? 'One of the photographs this room was rebuilt from.' : `A photograph in Data Set ${ds(r.ds)} of the release shows ${art(w.object)}${low(w.object)}. This one stands for it.`;
+  $('info-text').textContent = r.info ? r.info : w.info ? w.info : w.files ? 'One of the photographs this room was rebuilt from.' : `A photograph in Data Set ${ds(r.ds)} of the release shows ${art(w.object)}${low(w.object)}. This one stands for it.`;
   $('info-link').href = r.url || `https://www.justice.gov/epstein/files/DataSet%20${ds(r.ds)}/${r.efta}.pdf`; $('info-link').textContent = r.url ? 'The release and its video, at justice.gov ↗' : 'Open the file at justice.gov ↗'; $('info').hidden = false;
   if (document.pointerLockElement) document.exitPointerLock(); return true;
 }
@@ -458,7 +471,7 @@ function updateLabels() {
   if (r.key !== shownRoom) { const out = r.key === 'grounds', hall = r.key === 'halls', low = (r.z || 0) < 0, stair = r.key === 'grand_stair'; outdoor.visible = out || hall; sky.visible = out || hall || !!r.open; scene.background.set(out || r.open ? 0x03050c : 0x010204);
     const near = new Set([r.key]); for (const d of plan.doors) { if (d.a === r.key) near.add(d.b); if (d.b === r.key) near.add(d.a); }      // draw only the works in sight: this room's and its neighbours'
     if (out) near.add('halls'); if (r.key === 'grand_stair') near.add('center_hall');
-    lampNear = new Set(near); if (out || hall) lampNear.add('grounds'); lampFrame(0, shownRoom === null || Math.abs((plan.rooms[shownRoom]?.z || 0) - (r.z || 0)) > 1);      // a new floor is lit at once; a new room fades in
+    lampNear = new Set(near); if (out || hall) lampNear.add('grounds'); lampFrame(0, shownRoom === null || Math.abs((plan.rooms[shownRoom]?.z || 0) - (r.z || 0)) > 1); figRooms();      // a new floor is lit at once; a new room fades in
     for (const im of roomMeshes) im.visible = near.has(im.userData.room) || im.userData.room === 'grounds' && (out || hall) || im.userData.room === 'east_wing' && out;   // the steel and the crane show from the lawn
     shownRoom = r.key; soundRoom(); $('room').textContent = r.name; $('room').style.opacity = 1; clearTimeout(roomTimer); roomTimer = setTimeout(() => { $('room').style.opacity = 0; }, 4000); }
   let best = null, bd = 1e9;
@@ -624,6 +637,66 @@ function theaterFrame(dt) {
   }
 }
 
+// ------------------------------------------------------------------ the redacted
+// The people the release blacks out stand and walk in the rooms as black figures that take no light: one for every
+// thousand redacted passages. The bodies are the Blender Studio human base meshes (CC0), rigged for the first version
+// of this piece and moved by CMU motion capture (a slow walk, standing). A woman where the words beside a redaction say
+// so; the rest are unknown, and are given a woman's or a man's body in turn. Nothing beneath a redaction is read.
+const figClear = (x, y, room, pad = 0) => {
+  if (!inPoly(plan.rooms[room].outline, x, y) || edgeDist(plan.rooms[room].outline, x, y) < .5 + pad || !clearOfThings(x, y, room, false)) return false;
+  for (const d of doors) if ((d.a === room || d.b === room) && Math.hypot(x - d.x, y - d.y) < 1.5) return false;
+  for (const d of dynByRoom[room] || []) if (d.t !== 'slide' && d.t !== 'sign' && Math.hypot(x - d.x, -y - d.z) < (d.rc || .5) + .35) return false;
+  const rp = plan.rooms[room].ramp; return !rp;
+};
+async function figuresLoad() {
+  let info, sx; try { [info, sx] = await Promise.all(['figures', 'sexes'].map(async (f) => (await fetch(`${DATA}figures/${f}.json`)).json())); } catch (e) { return; }
+  const body = {}; for (const t of ['m', 'f']) { try { const g = await new GLTFLoader().loadAsync(`${DATA}figures/figure_${t}.json`); body[t] = { scene: g.scene, clips: Object.fromEntries(g.animations.map((c) => [c.name, c])), speed: info[t]?.walk_speed || .87 }; } catch (e) { return; } }
+  const total = Math.round((sx.female + sx.male + sx.unknown) / 1000), women = Math.round(sx.female / 1000), men = Math.round(sx.male / 1000);
+  FIG.text = `The release blacks out ${(sx.female + sx.male + sx.unknown).toLocaleString('en-US')} passages on ${sx.pages.toLocaleString('en-US')} pages. One figure stands for every thousand. Where the words beside a redaction say so the figure is a woman (${women}) or a man (${men}); the other ${total - women - men} are unknown, and are given a woman's or a man's body in turn. Nothing beneath a redaction was read.`;
+  let seed = 20261208; const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const area = (P) => Math.abs(P.reduce((a, [x, y], i) => a + x * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * y, 0)) / 2;
+  const rs = rooms.filter((r) => r.key !== 'grounds' && !r.ramp && !r.open).map((r) => ({ key: r.key, P: r.outline, a: area(r.outline) })), sum = rs.reduce((a, r) => a + r.a, 0);
+  const proxy = new THREE.CylinderGeometry(.24, .24, 1.7, 8).translate(0, .85, 0), hidden = new THREE.MeshBasicMaterial({ visible: false }); let n = 0;
+  for (const r of rs) {
+    const want = Math.max(1, Math.round(total * r.a / sum)), xs = r.P.map((p) => p[0]), ys = r.P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), spots = [];
+    for (let i = 0; i < 900 && spots.length < want * 4; i++) { const x = x0 + rnd() * (x1 - x0), y = y0 + rnd() * (y1 - y0); if (figClear(x, y, r.key) && !spots.some((q) => Math.hypot(q[0] - x, q[1] - y) < 1.0)) spots.push([x, y]); }
+    FIG.spots[r.key] = spots;
+    for (let i = 0; i < Math.min(want, spots.length) && n < total; i++) {
+      const sex = n < women ? 'f' : n % 2 ? 'm' : 'f', B = body[sex], root = SkeletonUtils.clone(B.scene), [x, y] = spots[i], fz = plan.rooms[r.key].z || 0;
+      root.traverse((o) => { if (o.isMesh) { o.material = VOID; o.frustumCulled = false; } });
+      const px = new THREE.Mesh(proxy, hidden); root.add(px); pickables.push(px);
+      const mixer = new THREE.AnimationMixer(root), acts = {}; for (const [k, c] of Object.entries(B.clips)) acts[k] = mixer.clipAction(c); if (acts.idle) acts.idle.setLoop(THREE.LoopPingPong);
+      const w = { n: ++n, root, mixer, acts, room: r.key, x, y, fz, head: rnd() * 6.283, state: 'idle', cur: 'idle', t: 2 + rnd() * 14, speed: B.speed, rate: .74 + rnd() * .12, target: null };
+      px.userData.figure = w; if (acts.idle) { acts.idle.play(); acts.idle.time = rnd() * acts.idle.getClip().duration; } if (acts.walk) acts.walk.timeScale = w.rate;
+      root.position.set(x, fz, -y); root.rotation.y = w.head + Math.PI; root.visible = false; mixer.update(0); scene.add(root); FIG.list.push(w);
+    }
+  }
+  figRooms();
+}
+function figRooms() { const near = lampNear; FIG.active = FIG.list.filter((w) => { const on = near.has(w.room) && w.room !== 'grounds'; w.root.visible = on; return on; }); }
+const figFade = (w, to, d = .6) => { const from = w.acts[w.cur], a = w.acts[to]; if (!a || from === a) return; a.reset(); a.play(); if (from) from.crossFadeTo(a, d, false); w.cur = to; };
+function figFrame(dt) {
+  for (const w of FIG.active) {
+    w.mixer.update(dt);
+    const here = w.room === cur, toP = here ? Math.hypot(pos.x - w.x, pos.y - w.y) : 99;
+    if (w.state === 'idle') {
+      w.t -= dt; if (w.t > 0) continue;
+      const S = FIG.spots[w.room]; let t = null;
+      for (let i = 0; i < 10 && !t; i++) { const q = S[Math.floor(Math.random() * S.length)], d = Math.hypot(q[0] - w.x, q[1] - w.y); if (d < 1.6 || d > 14) continue; let ok = true; for (let k = 1; k < d / .3 && ok; k++) ok = figClear(w.x + (q[0] - w.x) * k * .3 / d, w.y + (q[1] - w.y) * k * .3 / d, w.room, -.15); if (ok) t = q; }
+      if (t) { w.target = t; w.state = 'walk'; figFade(w, 'walk'); } else w.t = 2 + Math.random() * 3;
+      continue;
+    }
+    // walking: turn toward the target and step at the clip's own pace, so the feet do not slide. Heading as the visitor's: 0 is north.
+    const dx = w.target[0] - w.x, dy = w.target[1] - w.y, d = Math.hypot(dx, dy), want = Math.atan2(-dx, dy), diff = Math.atan2(Math.sin(want - w.head), Math.cos(want - w.head));
+    w.head += Math.sign(diff) * Math.min(Math.abs(diff), dt * 1.5);
+    const fx = -Math.sin(w.head), fy = Math.cos(w.head), ahead = (pos.x - w.x) * fx + (pos.y - w.y) * fy, blocked = toP < 1.1 && ahead > 0;
+    const others = FIG.active.some((o) => o !== w && o.room === w.room && Math.hypot(o.x - w.x, o.y - w.y) < .7 && ((o.x - w.x) * fx + (o.y - w.y) * fy) > 0);
+    if (d < .35 || blocked || others) { w.state = 'idle'; w.t = blocked || others ? 1.5 + Math.random() * 1.5 : 3 + Math.random() * 9; figFade(w, 'idle', .7); continue; }
+    const v = w.speed * w.rate * Math.max(0, Math.cos(diff)) * (w.acts.walk ? w.acts.walk.getEffectiveWeight() : 1);
+    w.x += fx * v * dt; w.y += fy * v * dt; w.root.position.x = w.x; w.root.position.z = -w.y; w.root.rotation.y = w.head + Math.PI;
+  }
+}
+
 // ------------------------------------------------------------------ sound
 // Each room has one of six tones (sound.js): a cello drone, a music box in the minor, synthesizer pads, steel pan from
 // the next room, a playground, or chords on one sung note. The tone follows the visitor from room to room, fading.
@@ -669,10 +742,10 @@ function frame() {
       if (Math.abs(next - dpr) > .015) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
     }
   }
-  lampFrame(dt); dynFrame(dt); theaterFrame(dt); liftFrame(); if (mapOpen) { if (mapShown !== cur) { mapShown = cur; drawMap(); } mapDot(); }
+  lampFrame(dt); dynFrame(dt); figFrame(dt); theaterFrame(dt); liftFrame(); if (mapOpen) { if (mapShown !== cur) { mapShown = cur; drawMap(); } mapDot(); }
   updateLabels(); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
-$('begin').disabled = false; status('Enter the house');
+figuresLoad(); $('begin').disabled = false; status('Enter the house');
 $('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; document.body.classList.add('walking'); $('mapbtn').hidden = false; $('sndbtn').hidden = false; soundStart(); grabMouse(); hint(coarse ? 'Left thumb walks · drag to look · tap an object' : 'Click the room and the mouse looks · W A S D walks · click an object for its source'); });
 if (Q.has('shot')) { $('gate').hidden = true; $('intro').hidden = true; started = true; document.body.classList.add('walking'); $('mapbtn').hidden = false; }
 // A check for the builder, not the visitor: from the nearest place one can stand on each side of every doorway, walk
@@ -689,6 +762,16 @@ window.__doors = () => {
     for (const r of [walk(d.a, d.b, A, B), walk(d.b, d.a, B, A)]) if (r) bad.push(r); }
   cur = keep; return { doors: doors.length, bad };
 };
+window.__outline = (k) => plan.rooms[k].outline; window.__doorsOf = (k) => doors.filter((d) => d.a === k || d.b === k).map((d) => [d.x, d.y]);
+window.__figs = () => ({ n: FIG.list.length, active: FIG.active.length, rooms: Object.fromEntries(Object.entries(FIG.spots).map(([k, v]) => [k, v.length])), walking: FIG.active.filter((w) => w.state === 'walk').length });
+// How much of each room a visitor can reach from its doors: a flood over a quarter-metre grid.
+window.__reach = () => { const keep = cur, out = {};
+  for (const r of rooms) { if (r.key === 'grounds') continue; cur = r.key; const xs = r.outline.map((p) => p[0]), ys = r.outline.map((p) => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), nx = Math.ceil((Math.max(...xs) - x0) / .25), ny = Math.ceil((Math.max(...ys) - y0) / .25), ok = new Uint8Array(nx * ny); let inside = 0, free = 0;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + .5) * .25, y = y0 + (j + .5) * .25; if (!inPoly(r.outline, x, y)) continue; inside++; if (edgeDist(r.outline, x, y) >= R && clearOfThings(x, y, r.key, false)) { ok[j * nx + i] = 1; free++; } }
+    const seen = new Uint8Array(nx * ny), q = []; for (const d of doors) if (d.a === r.key || d.b === r.key) { let best = -1, bd = 1e9; for (let k = 0; k < nx * ny; k++) if (ok[k]) { const dd = Math.hypot(x0 + (k % nx + .5) * .25 - d.x, y0 + (Math.floor(k / nx) + .5) * .25 - d.y); if (dd < bd) { bd = dd; best = k; } } if (best >= 0 && bd < 2 && !seen[best]) { seen[best] = 1; q.push(best); } }
+    let reach = 0; while (q.length) { const k = q.pop(); reach++; const i = k % nx, j = Math.floor(k / nx); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const m = b * nx + a; if (ok[m] && !seen[m]) { seen[m] = 1; q.push(m); } } }
+    out[r.key] = [inside, free, reach]; }
+  cur = keep; return out; };
 window.__scene = scene; window.__state = () => ({ room: cur, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), eye: +eyeY.toFixed(2), dpr: +dpr.toFixed(2), gpu, projectors: TH.on, moving: (dynByRoom[cur] || []).filter((d) => d.live).length, moved: (dynByRoom[cur] || []).filter((d) => d.ox || d.oz).length, swing: +Math.max(0, ...(dynByRoom[cur] || []).map((d) => Math.hypot(d.ax, d.az))).toFixed(3) }); window.__ready = true;
 frame();
 </script>

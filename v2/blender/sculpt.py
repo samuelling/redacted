@@ -438,8 +438,112 @@ def head(M, mat):
     return [(c.geo(900), mat), (K.Geo().box(-.13, .13, -.11, .13, 0, .07), mat)]
 
 
+# ------------------------------------------------------------------ forms taken from the photographs
+# These follow photographs that passed both screens and were looked at; none of them shows a person.
+def longneck(M, mat):
+    """One of the two white heads on the stair hall's console: a broad flat oval, like a mask, on a long neck and a square foot."""
+    c = Clay(); c.ell((0, 0, .8), (.15, .055, .18)); c.limb([(0, .01, .1), (0, .01, .4), (0, .005, .62)], [.045, .036, .045]); c.pair('ell', (.15, .0, .8), (.02, .03, .06))
+    return [(c.geo(900), mat), (K.Geo().box(-.1, .1, -.08, .1, 0, .1), mat)]
+
+
+def walnut(M, mat):
+    """The dark, ridged, bowl-like thing beside them."""
+    r = random.Random(3); c = Clay(); c.ell((0, 0, .17), (.26, .2, .16))
+    for i in range(9): a = i * math.tau / 9; c.limb([(math.cos(a) * .08, math.sin(a) * .06, .3), (math.cos(a) * .24, math.sin(a) * .18, .2), (math.cos(a) * .25, math.sin(a) * .19, .06)], [.035, .045, .04])
+    return [(c.geo(1100), mat)]
+
+
+def boulder(M, mat):
+    """A tall, dark, craggy stone."""
+    r = random.Random(17); c = Clay(); c.ell((0, 0, .45), (.24, .2, .45))
+    for i in range(9): z = .12 + r.random() * .75; a = r.random() * math.tau; c.ell((math.cos(a) * .15, math.sin(a) * .12, z), (.1 + r.random() * .08, .08 + r.random() * .08, .09 + r.random() * .1), rot=(r.uniform(-30, 30), r.uniform(-30, 30), r.uniform(0, 180)))
+    return [(c.geo(1100), mat)]
+
+
+def fluted(h, r=.13, flutes=14):
+    """A fluted drum: the white pedestals of these rooms."""
+    g = K.Geo(); n = flutes * 4; ring = lambda z, k: [(math.cos(i * math.tau / n) * r * k * (1 - .07 * (.5 - .5 * math.cos(i * math.tau / n * flutes))), math.sin(i * math.tau / n) * r * k * (1 - .07 * (.5 - .5 * math.cos(i * math.tau / n * flutes))), z) for i in range(n)]
+    g.add(ring(.05, 1) + ring(h - .05, 1), [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]); g = K.fix_winding(g)
+    g.merge(lathe([(r * 1.15, 0), (r * 1.15, .05), (0, .05)], 20)); g.merge(lathe([(r * 1.15, h - .05), (r * 1.15, h), (0, h)], 20)); return g
+
+
+def urn(M, mat):
+    """A big rounded stone vessel on a white fluted pedestal."""
+    pot = lathe([(.1, 0), (.17, .06), (.24, .2), (.25, .33), (.2, .42), (.17, .42), (.2, .33), (.19, .2), (.1, .1), (0, .1)], 22)
+    return [(K.Geo().merge(pot, Matrix.Translation((0, 0, .8))), mat), (fluted(.8, .15), M['plaster'])]
+
+
+def column(M, mat):
+    """A white fluted column, standing as a sculpture."""
+    return [(fluted(1.0, .12), mat)]
+
+
+def ribbed(M, mat):
+    """A tall white column of stacked rings."""
+    pts = [(.09, 0)]; n = 15
+    for i in range(n): z = i / n; pts += [(.075 + .035, z + .5 / n), (.075, z + 1 / n)]
+    return [(lathe([(.12, -.04), (.12, 0)] + pts + [(0, 1)], 18), mat)]
+
+
+def longhead(M, mat):
+    """A long egg of a head, narrowing to the chin, on a short neck and a block: dark stone."""
+    c = Clay(); c.ell((0, .01, .52), (.105, .13, .2)); c.ell((0, -.02, .36), (.075, .095, .13), rot=(6, 0, 0)); c.limb([(0, .03, .14), (0, .03, .26)], [.065, .06])
+    return [(c.geo(900), mat), (K.Geo().box(-.11, .11, -.09, .13, 0, .12), mat)]
+
+
+def lion_prey(M, mat):
+    """A lion bringing down a horned animal that lies under it with its head thrown back, on a dark wedge."""
+    c = Clay()
+    c.ell((0, .06, .13), (.1, .3, .09)); c.limb([(0, -.2, .16), (0, -.3, .3), (0, -.36, .46)], [.07, .05, .045]); c.limb([(0, -.36, .46), (0, -.3, .58)], [.045, .03]); c.pair('limb', [(.03, -.33, .5), (.06, -.28, .62)], [.012, .008])
+    c.pair('limb', [(.07, -.12, .1), (.1, -.26, .05), (.08, -.4, .04)], [.035, .028, .022]); c.pair('limb', [(.08, .3, .1), (.11, .2, .04), (.1, .08, .03)], [.04, .03, .022])
+    c.ell((0, .12, .34), (.11, .27, .11), rot=(-12, 0, 0)); c.ell((0, -.08, .4), (.12, .12, .13)); c.ball((0, -.2, .4), .075); c.ell((0, -.26, .38), (.045, .05, .04)); c.pair('ball', (.06, -.17, .47), .022)
+    c.pair('limb', [(.09, -.08, .32), (.13, -.2, .2), (.11, -.3, .16)], [.05, .04, .035]); c.pair('limb', [(.1, .32, .3), (.14, .36, .14), (.13, .3, .04)], [.055, .04, .035]); c.limb([(0, .38, .32), (.05, .5, .2), (.1, .52, .08)], [.022, .018, .02])
+    wedge = K.Geo().add([(-.2, -.5, 0), (.2, -.5, 0), (.2, .62, 0), (-.2, .62, 0), (-.16, -.44, .05), (.16, -.44, .05), (.16, .56, .05), (-.16, .56, .05)], [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    return [(K.Geo().merge(c.geo(1900), Matrix.Translation((0, 0, .05))), mat), (wedge, M['black_stone'])]
+
+
+def bust_wig(M, mat):
+    """A bust in a long curled wig, the hands pressed together at the chest."""
+    c = Clay(); c.ell((0, .01, .2), (.19, .095, .12)); c.ell((0, 0, .1), (.1, .075, .08)); c.limb([(0, .005, .3), (0, 0, .37)], [.042, .038]); c.ell((0, -.02, .48), (.068, .08, .095))
+    c.ell((0, .035, .54), (.085, .075, .07)); c.pair('limb', [(.075, .03, .5), (.105, .04, .38), (.12, .04, .28)], [.035, .04, .035]); c.pair('limb', [(.17, .0, .22), (.13, -.09, .14), (.025, -.115, .24)], [.035, .03, .024]); c.ell((0, -.115, .27), (.022, .022, .045))
+    return [(c.geo(1400, .01), mat), (lathe([(.1, -.08), (.1, -.06), (.06, -.04), (.055, -.01), (.08, .02), (0, .02)], 16), mat)]
+
+
+def phrenology(M, mat):
+    """A white glazed phrenology head: bald, on a round foot, the skull divided by dark lines."""
+    c = Clay(); c.ell((0, .01, .4), (.1, .12, .125)); c.ell((0, -.02, .32), (.08, .095, .1), rot=(8, 0, 0)); c.limb([(0, .02, .1), (0, .02, .24)], [.065, .055]); c.ell((0, .02, .08), (.12, .1, .05))
+    lines = K.Geo(); R = lambda th, ph: (.103 * math.sin(th) * math.cos(ph), .01 + .123 * math.sin(th) * math.sin(ph), .4 + .128 * math.cos(th)); w = .004
+    def arc(pts):
+        for a, b in zip(pts, pts[1:]): d = Vector(b) - Vector(a); n = Vector(a) - Vector((0, .01, .4)); t = d.cross(n).normalized() * w; lines.add([Vector(a) - t, Vector(a) + t, Vector(b) + t, Vector(b) - t], [(0, 1, 2, 3)])
+    for ph in (0, 60, 120, 180, 240, 300): arc([R(rad(th), rad(ph)) for th in range(4, 84, 8)])
+    for th in (28, 55, 80): arc([R(rad(th), rad(ph)) for ph in range(0, 361, 15)])
+    return [(c.geo(1000), mat), (K.fix_winding(lines) if False else lines, M['black_stone']), (lathe([(.13, -.03), (.13, 0), (0, 0)], 18), mat)]
+
+
+def woven(M, mat):
+    """A chair, or a sculpture of one, woven of rope into a loop."""
+    c = Clay(); n = 16
+    for i in range(n): a = math.pi * (.08 + .84 * i / (n - 1)); c.ball((math.cos(a) * .3, 0, .08 + math.sin(a) * .36), .17)
+    c.ell((0, .05, .12), (.36, .22, .1))
+    return [(c.geo(240, .03, wire=.016), mat)]
+
+
+def fin(M, mat):
+    """A dark metal plate that rises from the desk and curves over, like a fin."""
+    P = [(-.22, 0), (.24, 0), (.3, .22), (.28, .5), (.16, .76), (-.02, .9), (.04, .62), (-.04, .34)]; n = len(P); t = .025
+    g = K.Geo().add([(x, -t, z) for x, z in P] + [(x, t, z) for x, z in P], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)])
+    return [(g, mat), (K.Geo().box(-.26, .28, -.08, .08, -.03, 0), mat)]
+
+
+def dome(M, mat):
+    """A dome cut with a square spiral, as one photograph in an email shows it."""
+    g = lathe([(.3, 0), (.3, .04), (.29, .1), (.25, .2), (.18, .28), (.09, .33), (0, .345)], 24); ridges = K.Geo()
+    for k in range(5): z = .06 + k * .055; rr = .3 - k * .03; ridges.merge(lathe([(rr * .99 + .012, z), (rr * .99 + .012, z + .015), (rr * .9, z + .015)], 24))
+    return [(g, mat), (ridges, mat), (K.Geo().box(-.34, .34, -.34, .34, -.04, 0), mat)]
+
+
 # ------------------------------------------------------------------ the catalogue
-MATS = dict(clay='clay', plaster='plaster', white='white_enamel', bronze='bronze', gilt='brass', black='black_stone', stone='stone_grey', tan='stone_tan', terracotta='terracotta_clay', slate='slate',
+MATS = dict(clay='clay', plaster='plaster', white='white_enamel', bronze='bronze', gilt='brass', black='black_stone', stone='stone_grey', tan='stone_tan', terracotta='terracotta_clay', pale='terracotta_pale', slate='slate',
             wood='carved_wood', pine='pine', iron='iron', chrome='chrome', steel='steel', green='turtle', blue='glaze_blue', pink='flamingo')
 
 # form: (builder, longest side in metres, 'S' on a plinth | 'L' on the floor, what the label calls it)
@@ -455,6 +559,9 @@ FORMS = dict(
     standing=(standing, .5, 'S', 'statue of a figure'), warrior=(warrior, 1.86, 'L', 'statue resembling a Terracotta Warrior'), seated=(seated, .46, 'S', 'statue of a seated figure'), kneeling=(kneeling, .36, 'S', 'kneeling figure'),
     torch=(torch, .56, 'S', 'figure holding a torch'), lamp=(lambda M, m: torch(M, m, True), .62, 'S', 'figure holding up a lamp'), winged=(winged, .5, 'S', 'winged figure holding a shield'), angel=(lambda M, m: winged(M, m, False), .5, 'S', 'statue resembling an angel'),
     embrace=(embrace, .34, 'S', 'two figures embracing'), figurines2=(figurines2, .26, 'S', 'two figurines'), bowl_figure=(bowl_figure, .5, 'S', 'figure sitting in a bowl'),
+    longneck=(longneck, .5, 'S', 'white head on a long neck'), walnut=(walnut, .3, 'S', 'textured sculptural object'), boulder=(boulder, 1.1, 'L', 'large dark stone'), urn=(urn, .62, 'S', 'stone vessel on a fluted pedestal'), column=(column, .5, 'S', 'white fluted column'),
+    ribbed=(ribbed, 1.55, 'L', 'tall white ribbed column'), longhead=(longhead, .5, 'S', 'abstract sculpture of a head'), lion_prey=(lion_prey, .5, 'S', 'lion bringing down its prey'), bust_wig=(bust_wig, .5, 'S', 'terracotta bust'), phrenology=(phrenology, .34, 'S', 'phrenology head'),
+    woven=(woven, .5, 'S', 'woven chair or sculpture'), fin=(fin, .5, 'S', 'abstract metal sculpture'), dome=(dome, .3, 'S', 'dome cut with a spiral'),
     neptune=(lambda M, m: seated(M, m, big=True), 1.65, 'L', 'large stone sculpture of a seated figure'), triangle=(triangle, .5, 'S', 'figure holding a triangle over its head'), hanging=(hanging, 1.7, 'H', 'figure in white, hung by a rope'), bust=(bust, .46, 'S', 'bust'), head=(head, .44, 'S', 'abstract sculpture of a head'),
 )
 
@@ -462,36 +569,37 @@ FORMS = dict(
 #   h=<metres>   L (stands on the floor)   p=<plinth material>   "what the label says".
 # Material `clay` means the description names no material. Files not listed here stay under a sheet.
 CATALOGUE = '''
-EFTA00000033 head black p=stone_grey "abstract black sculpture of a head"
-EFTA00000043 bust clay
+EFTA00000033 longhead black p=stone_grey "abstract black sculpture of a head"
+EFTA00000043 bust black "dark bust"
+EFTA00000046 bust black "dark bust"
 EFTA00000048 bust clay
 EFTA00000052 beast clay "animal-shaped sculpture"
-EFTA00000053 abstract_c clay "textured sculptural object"
-EFTA00000054 bust plaster "white bust"
+EFTA00000053 walnut wood
+EFTA00000054 longneck plaster
 EFTA00000057 hanging plaster
 EFTA00000058 seated clay
-EFTA00000061 gorilla clay
+EFTA00000061 gorilla black "dark gorilla head"
 EFTA00000067 bust clay h=.3 "small bust"
-EFTA00000088 bust plaster "white bust"
+EFTA00000088 longneck plaster
 EFTA00000116 bust clay "bust of a classical figure"
 EFTA00000117 bust stone "grey bust-like figure"
 EFTA00000121 bust plaster "white bust"
 EFTA00000138 standing clay h=.3 "sculptural figurine"
 EFTA00000140 winged clay
 EFTA00000147 abstract_d gilt
-EFTA00000151 bust clay
+EFTA00000151 bust black "dark bust"
 EFTA00000159 warrior stone "grey statue resembling a Terracotta Warrior"
 EFTA00000161 warrior slate "blue-grey statue resembling a Terracotta Warrior"
 EFTA00000176 standing clay "sculpture of a human figure"
-EFTA00000181 bust terracotta p=turtle "terracotta bust"
+EFTA00000181 bust_wig terracotta p=turtle
 EFTA00000207 bird clay "bird-like sculpture"
-EFTA00000215 warrior clay "life-sized replica of a Terracotta Warrior"
+EFTA00000215 warrior stone "life-sized replica of a Terracotta Warrior"
 EFTA00000266 standing wood h=1.5 L "dark wooden statue of a figure"
 EFTA00000267 standing wood h=1.5 L "dark wooden statue of a figure"
 EFTA00000268 standing wood h=1.5 L "wooden statue of a figure"
 EFTA00000272 legs clay "sculpture of human legs"
 EFTA00000273 legs clay
-EFTA00000278 abstract_c stone "large stone or sculpture"
+EFTA00000278 boulder black
 EFTA00000327 bust clay h=.3 "small decorative bust"
 EFTA00000455 embrace wood "small wooden sculpture of two figures embracing"
 EFTA00000456 standing clay h=.8 "statue of a draped figure"
@@ -500,21 +608,22 @@ EFTA00000538 torch bronze "bronze figure holding a torch"
 EFTA00000565 cat clay
 EFTA00000619 standing stone h=1.6 L "weathered statue of a figure"
 EFTA00000648 bird blue "small blue bird figurine"
-EFTA00000649 bust clay h=.3 "small bust"
-EFTA00000677 bust clay
-EFTA00000678 bust clay "bust-like figure"
-EFTA00000679 bust clay
+EFTA00000649 urn tan
+EFTA00000654 standing pine h=.6 "large carved wooden figure in a robe"
+EFTA00000677 bust plaster "white marble bust"
+EFTA00000678 column plaster
+EFTA00000679 bust plaster "white marble bust"
 EFTA00000685 standing bronze "dark bronze sculpture of a human figure"
 EFTA00000791 standing bronze "dark bronze statue in classical dress"
-EFTA00000805 bust clay
-EFTA00000808 head black "dark sculpture of a human head"
-EFTA00000810 head clay
-EFTA00000823 bust plaster "white bust"
+EFTA00000805 bust black "dark bust"
+EFTA00000808 longhead black "dark sculpture of a human head"
+EFTA00000810 longhead black
+EFTA00000823 longneck plaster
 EFTA00000826 hanging plaster
-EFTA00000887 head black "dark stone sculpture of a head"
+EFTA00000887 longhead black p=stone_tan "dark stone sculpture of a head"
 EFTA00000890 abstract_a clay
-EFTA00000902 head clay "abstract sculpture resembling a human head"
-EFTA00000903 bust clay
+EFTA00000902 longhead black "abstract sculpture resembling a human head"
+EFTA00000903 bust black "dark bust"
 EFTA00000904 bust bronze "dark bronze bust"
 EFTA00000917 bust plaster "white bust"
 EFTA00000918 head clay "abstract bust"
@@ -525,12 +634,13 @@ EFTA00000922 hanging plaster
 EFTA00000947 standing black p=carved_wood "black statue of a figure in a long robe"
 EFTA00000948 bust bronze "bronze bust"
 EFTA00000949 standing stone h=1.2 L "stone statue of a figure in traditional dress"
-EFTA00000985 bust plaster "white bust"
-EFTA00000993 beasts2 tan "light-coloured sculpture of two animals"
-EFTA00000994 lion tan "light-coloured sculpture resembling a lion or mythical beast"
-EFTA00000995 beasts2 tan "light-coloured sculpture of two animals"
+EFTA00000985 longneck plaster
+EFTA00000993 lion_prey pale
+EFTA00000994 lion_prey pale
+EFTA00000995 lion_prey pale
+EFTA00001003 ribbed plaster
 EFTA00001007 bust plaster "white bust"
-EFTA00001008 bust clay h=.3 "small bust of a head"
+EFTA00001008 bust plaster h=.3 "small white bust"
 EFTA00001012 bust plaster "white bust"
 EFTA00001015 horse clay
 EFTA00001016 standing gilt h=.3 "golden figurine"
@@ -540,9 +650,9 @@ EFTA00001031 bust gilt p=glaze_blue "golden bust on a blue pedestal"
 EFTA00001037 horse black "black sculpture of a horse"
 EFTA00001038 bust clay
 EFTA00001040 egg clay
-EFTA00001042 standing white h=.3 "porcelain figurine"
+EFTA00001042 seated white h=.2 "porcelain figurine"
 EFTA00001049 warrior clay
-EFTA00001071 bust terracotta p=turtle "terracotta bust"
+EFTA00001071 bust_wig terracotta p=turtle
 EFTA00001106 elephant clay
 EFTA00001124 figurines2 clay "two small figurines"
 EFTA00001125 figurines2 blue "two painted figurines"
@@ -562,27 +672,28 @@ EFTA00001433 egg chrome "metallic egg-shaped sculpture"
 EFTA00001437 horse clay
 EFTA00001439 bust plaster h=.3 p=orange_vinyl "small white bust on an orange base"
 EFTA00001453 standing clay "sculpture of a person"
+EFTA00001454 bust black "dark bust"
 EFTA00001469 shell plaster "large white shell-like sculpture"
-EFTA00001492 bust plaster "white bust"
-EFTA00001495 bust plaster "white bust"
-EFTA00001496 bust plaster "white bust"
+EFTA00001492 longneck plaster
+EFTA00001495 longneck plaster
+EFTA00001496 longneck plaster
 EFTA00001511 kneeling bronze "dark bronze kneeling or crouching figure"
 EFTA00001512 standing black "dark abstract sculpture of a human figure"
 EFTA00001544 turtle white "white turtle figurine"
 EFTA00001546 abstract_a clay
-EFTA00001547 shell plaster p=red "shell-shaped sculpture on a red stand"
-EFTA00001551 shell clay "abstract sculpture of a shell"
+EFTA00001547 shell plaster p=red "shell-shaped sculpture on a red pedestal"
+EFTA00001551 shell plaster p=red "shell on a tall red pedestal"
 EFTA00001553 seated iron "dark metal sculpture of a seated figure"
-EFTA00001559 bust plaster "white bust"
+EFTA00001559 shell plaster p=red "white shell on a red pedestal"
 EFTA00001568 elephant clay "elephant-like figure"
 EFTA00001571 root wood
-EFTA00001581 bear pine "light wooden bear holding a bar"
+EFTA00001581 bear pine p=carved_wood "light wooden bear holding a bar"
 EFTA00001582 bear pine "wooden bear holding a plank over its head"
 EFTA00001744 standing stone h=1.7 L "stone statue of a standing figure"
-EFTA00001748 bust clay
-EFTA00001749 bust clay
-EFTA00001757 bust clay
-EFTA00001766 bust clay
+EFTA00001748 phrenology white
+EFTA00001749 phrenology white
+EFTA00001757 phrenology white
+EFTA00001766 phrenology white
 EFTA00001820 centaur clay "classical-style statue of a centaur"
 EFTA00001828 standing bronze h=1.5 L "bronze statue of a figure"
 EFTA00001829 sphere clay
@@ -598,26 +709,27 @@ EFTA00001859 turtle green "green turtle figurine"
 EFTA00001863 turtle clay
 EFTA00001869 centaur stone
 EFTA00001870 centaur stone
-EFTA00001895 bust plaster "white bust"
+EFTA00001895 phrenology white
 EFTA00001906 winged black "dark statue resembling an angel"
-EFTA00001966 bust clay
-EFTA00001967 bust plaster "white bust"
+EFTA00001966 phrenology white
+EFTA00001967 phrenology white
 EFTA00001977 bowl_figure iron "dark metal figure sitting in a bowl"
 EFTA00001987 bust bronze "bronze bust"
 EFTA00002006 turtle green "green sea turtle figurine"
 EFTA00002014 turtle clay
-EFTA00002050 bear wood "statue of a koala bear holding a piece of wood over its head"
+EFTA00002024 woven stone
+EFTA00002050 bear stone p=carved_wood "statue of a bear holding a piece of wood over its head"
 EFTA00002054 turtle white "white turtle figurine"
-EFTA00002055 shell clay
+EFTA00002055 shell plaster p=red "shell-shaped sculpture on a red pedestal"
 EFTA00002138 turtles2 clay
 EFTA00002141 fish black "dark figurine of a fish or marine mammal"
 EFTA00002182 turtles2 clay "two turtle figurines, one on the other"
-EFTA00002912 abstract_b steel
+EFTA00002912 fin iron
 EFTA00002921 seated black "dark statue of a seated figure"
-EFTA00002988 abstract_a clay
-EFTA00003008 abstract_c stone
+EFTA00002925 root wood "driftwood root"
+EFTA00003008 boulder stone h=.5 "stone-like sculpture"
 EFTA00003090 bust stone "stone bust"
-EFTA00003091 head clay "abstract sculpture of a face"
+EFTA00003091 head plaster "white sculpture of a face"
 EFTA00003493 standing clay h=1.7 L "classical statue of a figure"
 EFTA00003497 neptune stone
 EFTA00003498 neptune stone
@@ -626,6 +738,7 @@ EFTA00003673 standing wood "dark wooden statue of a figure"
 EFTA00003674 standing wood h=.3 "wooden figurine"
 EFTA00003744 bird black "dark sculpture of a bird-like creature"
 EFTA00037064 flamingo pink
+EFTA01302573 bust_wig terracotta p=turtle
 EFTA01372692 zee chrome
 EFTA01373757 zee chrome
 EFTA01381189 zee chrome
@@ -638,6 +751,7 @@ EFTA01621316 seated gilt "golden statue of a seated figure"
 EFTA01624110 bust stone "stone bust"
 EFTA01833176 leaf clay
 EFTA01897125 wireanimal steel
+EFTA02436093 dome clay
 EFTA02693001 gargoyle black "dark gargoyle or mythical beast, crouching"
 EFTA02693002 standing clay "statue of a figure on a pedestal"
 EFTA02693007 standing iron h=.3 "dark metal figurine"
@@ -648,7 +762,7 @@ HOUSE_OVERSIGHT_009924 standing wood h=2.0 L "weathered wooden statue of a styli
 
 # Under a sheet for a stated reason; everything else unlisted is under a sheet because its description gives it no form.
 DRAPED = {'EFTA00001549': 'large white sculpture, draped in the photograph'}
-LARGE = {'EFTA00001549', 'EFTA00000654'}      # described as large, and as nothing else
+LARGE = {'EFTA00001549'}      # described as large, and as nothing else
 
 
 def catalogue():
@@ -668,7 +782,7 @@ def catalogue():
 def materials(M):
     """The few finishes the sculptures need beyond the house's own."""
     add = dict(clay=((.34, .335, .32), .8, 0), plaster=((.84, .83, .79), .75, 0), black_stone=((.035, .035, .037), .32, 0), terracotta_clay=((.62, .3, .17), .75, 0), slate=((.16, .2, .26), .6, 0),
-               carved_wood=((.2, .12, .07), .55, 0), iron=((.07, .07, .075), .45, 1.0), glaze_blue=((.1, .25, .62), .25, 0), flamingo=((.9, .42, .5), .4, 0))
+               carved_wood=((.2, .12, .07), .55, 0), terracotta_pale=((.7, .5, .38), .8, 0), iron=((.07, .07, .075), .45, 1.0), glaze_blue=((.1, .25, .62), .25, 0), flamingo=((.9, .42, .5), .4, 0))
     for k, (col, rough, metal) in add.items():
         if k not in M: M[k] = K.material(k, col, rough, metal)
     return M

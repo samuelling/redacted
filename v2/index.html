@@ -52,7 +52,7 @@
   #room { position: fixed; z-index: 9; left: 50%; top: max(14px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); font: 600 .62rem var(--mono); letter-spacing: .22em; text-transform: uppercase; color: #cfc6b2; text-shadow: 0 1px 6px #000; transition: opacity .6s; white-space: nowrap; }
   #proj { left: 50%; top: max(44px, calc(env(safe-area-inset-top, 0px) + 30px)); transform: translateX(-50%); width: min(22rem, calc(100vw - 32px)); padding: .9rem 1rem 1rem; display: grid; gap: .55rem; }
   #proj p { margin: 0; } #proj .btn { background: var(--card-ink); color: var(--card); font-size: .68rem; padding: .8rem .9rem; justify-self: stretch; } #proj .btn:hover { background: #000; }
-  #lift { left: 50%; bottom: 84px; transform: translateX(-50%); padding: .8rem 1rem; display: grid; gap: .5rem; text-align: center; } #lift .btn { background: var(--card-ink); color: var(--card); font-size: .68rem; padding: .7rem .9rem; } #lift p { margin: 0; }
+  #lift-stops { display: grid; gap: .35rem; } #lift { left: 50%; bottom: 84px; transform: translateX(-50%); padding: .8rem 1rem; display: grid; gap: .5rem; text-align: center; } #lift .btn { background: var(--card-ink); color: var(--card); font-size: .68rem; padding: .7rem .9rem; } #lift p { margin: 0; }
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .45s; z-index: 4; }
   #map { position: fixed; inset: 0; z-index: 11; background: rgba(4, 5, 8, .9); display: grid; grid-template-rows: auto 1fr; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
   #map h2 { margin: 0 0 .5rem; font: 600 .7rem var(--mono); letter-spacing: .22em; text-transform: uppercase; color: #cfc9ba; text-align: center; } #map svg { width: 100%; height: 100%; min-height: 0; }
@@ -97,7 +97,7 @@
     <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph in the release that shows one. Click any object to see the file it came from, at justice.gov. What stands or hangs in your way gives when you walk into it. M shows a plan of the floor you are on. The rooms have sound: a cello, a music box, synthesizers, steel pan, a playground, voices.</p>
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> hurries · click the room and the mouse looks · click an object for its source · <kbd>Esc</kbd> frees the mouse · arrows turn and look · <kbd>C</kbd> crouches · the wheel zooms. On a phone: the thumbstick lands under your left thumb and walks (past its rim hurries), a drag anywhere else looks, a tap on an object opens its source.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
-    <p class="small">Work in progress. Built so far: the State Floor, the North Lawn, the Ground Floor (down the stair, past the luggage), the West Wing at the corridor's west end, the service rooms north of the corridor, the site of the East Wing beyond the theater, and the Second Floor, by the lift in the Grand Staircase hall. <a href="../site/">The earlier version</a> is still up.</p>
+    <p class="small">Work in progress. Built so far: the State Floor, the North Lawn, the Ground Floor (down the stair, past the luggage), the West Wing at the corridor's west end, the service rooms north of the corridor, the site of the East Wing beyond the theater, and, by the lift in the Grand Staircase hall, the Second Floor, the Third Floor (what the houses were furnished with) and the Basement (what kept them running). <a href="../site/">The earlier version</a> is still up.</p>
     <p class="small">Models, all CC BY 4.0 via Objaverse: "Tiger" by daniel.jibi, "Jet Ranger" by rtulloch, "Dirty Old Truck" by Jace B., "boat" by Damco, "JCB 409 Loader" by EmilyESwan, "Airplane" by Yo Boy, "Quad Bike 3d" by Tech developers, "Golf car - Low Poly model" by Daniel Zhabotinsky, "Tractor" by le0tard, "Old Trailer" by thethieme, "Hyundai Excavator" by Lassi Kaukonen, "Chandelier lowpoly" by Vyacheslav_SD, "Refrigerator" by Shedmon, "Toilet" by SushiKev3d, "Washing Machine" by Zlat, "Dusty Piano" by Vincent074, "treadmill ProForm" by e-restrepo1114, "Floor Globe" by SneakyMrRed, "Cage" by Danylo Tyupa, "Hospital Stretcher" by Gunnar Correa, "sneakers" by abazibiz, "Worn Vagabond women Leather Boot" by Lassi Kaukonen, "Mannequin (1900s): M size" by Aleksei Moskvin, "Bathtub" by 3ddominator. Furniture and textures from Poly Haven, CC0. Everything else is modelled for this piece.</p>
     <p class="small">Sound: made in the browser, except three recordings, all CC0: the cello section of the Versilian Studios Chamber Orchestra 2 Community Edition, "Children in Playground" by acollier123 at Freesound, and "Overtone singing, G" from BigSoundBank. The music box plays traditional nursery tunes, moved into the minor.</p>
   </div>
@@ -113,7 +113,7 @@
 <aside id="work" class="label off" aria-live="polite"><p class="eyebrow" id="work-room"></p><h2 id="work-title"></h2><p id="work-medium"></p><p id="work-count"></p></aside>
 <aside id="info" class="label" hidden><button id="info-x" aria-label="Close">×</button><p class="eyebrow" id="info-kind"></p><h2 id="info-file"></h2><p id="info-text"></p><p><a id="info-link" target="_blank" rel="noopener">Open the file at justice.gov ↗</a></p><p class="eyebrow" id="info-age" style="margin-top:.6rem">The DOJ asks your age before it shows a file.</p></aside>
 <aside id="proj" class="label" hidden><p class="eyebrow">Family Theater</p><h2>The projectors are off</h2><p>They show photographs the FBI took in the searches: rooms and things with no one in them, as the Department of Justice released them. Where a photograph is described as showing a person, the slide is black.</p><button class="btn" id="proj-on">I am 18 or over · turn them on</button><p class="eyebrow" id="proj-key">or press E</p></aside>
-<aside id="lift" class="label" hidden><p class="eyebrow">Lift</p><button class="btn" id="lift-go">Second Floor</button><p class="eyebrow" id="lift-key">or press E</p></aside>
+<aside id="lift" class="label" hidden><p class="eyebrow">Lift</p><div id="lift-stops"></div><p class="eyebrow" id="lift-key">or press its number</p></aside>
 <div id="fade"></div>
 <div id="hint" style="opacity:0"></div>
 
@@ -125,6 +125,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sound, ROOM_CUE } from './sound.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 
 const $ = (id) => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -171,7 +172,8 @@ const DATA = 'data/';
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const status = (t) => { $('begin').textContent = t; };
 const EMPTY = { rooms: {}, works: [], placed: {}, lights: [] };
-const [plan, grounds, ground, groundsGltf, floorGltf, worksGltf, groundGltf, groundWorksGltf, wingsGltf, second, secondGltf, secondWorksGltf] = await Promise.all([
+const UPPER = ['second', 'third', 'basement'];          // the floors the lift reaches; each is optional, like the Ground Floor
+const [plan, grounds, ground, groundsGltf, floorGltf, worksGltf, groundGltf, groundWorksGltf, wingsGltf, ...upper] = await Promise.all([
   fetch(DATA + 'floor.json').then((r) => r.json()),
   fetch(DATA + 'grounds.json').then((r) => r.json()),
   fetch(DATA + 'ground.json').then((r) => r.ok ? r.json() : EMPTY).catch(() => EMPTY),          // the Ground Floor is optional: the house stands without it
@@ -181,9 +183,7 @@ const [plan, grounds, ground, groundsGltf, floorGltf, worksGltf, groundGltf, gro
   loader.loadAsync(DATA + 'ground.glb').catch(() => ({ scene: new THREE.Group() })),
   loader.loadAsync(DATA + 'ground_works.glb').catch(() => ({ scene: new THREE.Group() })),
   loader.loadAsync(DATA + 'wings.glb').catch(() => ({ scene: new THREE.Group() })),          // the wings as the lawn sees them
-  fetch(DATA + 'second.json').then((r) => r.ok ? r.json() : EMPTY).catch(() => EMPTY),          // the Second Floor, likewise optional
-  loader.loadAsync(DATA + 'second.glb').catch(() => ({ scene: new THREE.Group() })),
-  loader.loadAsync(DATA + 'second_works.glb').catch(() => ({ scene: new THREE.Group() })),
+  ...UPPER.flatMap((f) => [fetch(DATA + f + '.json').then((r) => r.ok ? r.json() : EMPTY).catch(() => EMPTY), loader.loadAsync(DATA + f + '.glb').catch(() => ({ scene: new THREE.Group() })), loader.loadAsync(DATA + f + '_works.glb').catch(() => ({ scene: new THREE.Group() }))]),
 ]);
 
 // The North Lawn joins the plan as one more room, reached through the north door.
@@ -194,10 +194,15 @@ plan.rooms.grounds = grounds.room; plan.works.push(...grounds.works); Object.ass
 // texture is the same if its image has the same name and it is laid on the same way. Only the rooms: the borrowed
 // models in the other files reuse generic image names for different pictures.
 { const seen = new Map(), key = (t) => [t.name, t.repeat.x, t.repeat.y, t.offset.x, t.offset.y, t.rotation, t.wrapS, t.wrapT, t.channel, t.colorSpace, t.flipY].join('|');
-  for (const g of [floorGltf, groundGltf, secondGltf]) g.scene.traverse((o) => { for (const m of o.isMesh ? [].concat(o.material) : []) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) { const t = m[k]; if (!t || !t.name) continue; const id = key(t), first = seen.get(id); if (first && first !== t) { m[k] = first; t.dispose(); } else seen.set(id, t); } }); }
+  for (const g of [floorGltf, groundGltf, ...UPPER.map((_, i) => upper[i * 3 + 1])]) g.scene.traverse((o) => { for (const m of o.isMesh ? [].concat(o.material) : []) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) { const t = m[k]; if (!t || !t.name) continue; const id = key(t), first = seen.get(id); if (first && first !== t) { m[k] = first; t.dispose(); } else seen.set(id, t); } }); }
 if (ground === EMPTY) Object.assign(ground, { rooms: {}, works: [], placed: {}, lights: [] });
-Object.assign(ground.rooms, second.rooms); ground.works = ground.works.concat(second.works); Object.assign(ground.placed, second.placed); ground.lights = ground.lights.concat(second.lights);
-ground.doors = (ground.doors || []).concat(second.doors || []); plan.lifts = second.lifts || []; [...secondGltf.scene.children].forEach((c) => groundGltf.scene.add(c)); [...secondWorksGltf.scene.children].forEach((c) => groundWorksGltf.scene.add(c));
+plan.lifts = [];
+UPPER.forEach((_, i) => { const j = upper[i * 3], g = upper[i * 3 + 1], w = upper[i * 3 + 2];
+  Object.assign(ground.rooms, j.rooms); ground.works = ground.works.concat(j.works); Object.assign(ground.placed, j.placed); ground.lights = ground.lights.concat(j.lights); ground.doors = (ground.doors || []).concat(j.doors || []);
+  if ((j.lifts || []).length && (!plan.lifts.length || j.lifts[0].stops)) plan.lifts = j.lifts;
+  [...g.scene.children].forEach((c) => groundGltf.scene.add(c)); [...w.scene.children].forEach((c) => groundWorksGltf.scene.add(c)); });
+// a lift is a shaft with stops; an older file gives it as a pair. Only the stops whose rooms are built are offered.
+plan.lifts = plan.lifts.map((L) => ({ stops: (L.stops || [L.b, L.a].map((s, i) => ({ ...s, name: [L.a, L.b][i].name }))) }));
 Object.assign(plan.rooms, ground.rooms); plan.works.push(...ground.works); Object.assign(plan.placed, ground.placed);
 { const seen = new Set(); plan.doors = plan.doors.concat(ground.doors || [], [grounds.door]).filter((d) => d.b && plan.rooms[d.a] && plan.rooms[d.b] && !seen.has(d.a + '|' + d.b) && seen.add(d.a + '|' + d.b)); }   // each file lists the doors it knew of
 const sky = new THREE.Group(); scene.add(sky);
@@ -302,6 +307,7 @@ const kinds = new Map(); [...worksGltf.scene.children, ...groundsGltf.scene.chil
 for (const g of [worksGltf, groundWorksGltf]) g.scene.traverse((o) => { if (o.isMesh && o.material.name === 'exit_red') o.material.emissiveIntensity = .9; });   // keep the signs red: any brighter and the tone curve bleaches them
 const pickables = [], solids = [], trunks = [], M4 = new THREE.Matrix4(), workPts = {};
 const FIG = { list: [], active: [], text: '', spots: {} };
+const spinByRoom = {}, mirrorGlass = [];      // fans that turn; mirror glass, by the room it hangs in
 const VOID = new THREE.MeshBasicMaterial({ color: 0x000000 });      // what is withheld takes no light: a black page, a redacted person
 const works = Object.fromEntries(plan.works.map((w) => [w.id, w]));
 for (const [name, list] of Object.entries(plan.placed)) {
@@ -310,6 +316,7 @@ for (const [name, list] of Object.entries(plan.placed)) {
   src.traverse((o) => {
     if (!o.isMesh) return;
     const room = plan.rooms[works[list[0].work].room];
+    if (o.material.name === 'mirror') { o.material.metalness = 1; o.material.roughness = .05; o.material.color.set(0x8a9098); o.material.envMapIntensity = 5; }
     const mat = o.material.name === 'void' ? VOID : list.length === 1 && list[0].baked && o.geometry.attributes.color && room.lm ? baked(o.material, 'trim', room.scale, null, works[list[0].work].room) : o.material;
     const im = new THREE.InstancedMesh(o.geometry, mat, list.length); im.userData.list = list; im.userData.room = works[list[0].work].room; roomMeshes.push(im);
     o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
@@ -317,6 +324,8 @@ for (const [name, list] of Object.entries(plan.placed)) {
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); (room === plan.rooms.grounds ? outdoor : scene).add(im); pickables.push(im); parts.push({ im, local: o.matrixWorld.clone() });
   });
   if (list.length > 1) list.forEach((r, i) => giveWay(r, i, parts, box));
+  if (name === 'fan_head' || name === 'fan_blades') list.forEach((r, i) => (spinByRoom[works[r.work].room] ||= []).push({ parts, i, base: new THREE.Matrix4().fromArray(r.m), head: name === 'fan_head', ph: Math.random() * 6.283, w: 5 + Math.random() * 3 }));
+  const glass = /^mirror_[a-z]+_(\d+)x(\d+)_(\d+)$/.exec(name); if (glass) for (const r of list) mirrorGlass.push({ m: r.m, w: +glass[1] / 1000, h: +glass[2] / 1000, b: +glass[3] / 1000, room: works[r.work].room });
   for (const r of list) {
     const b = box.clone().applyMatrix4(M4.fromArray(r.m)); (workPts[r.work] ||= []).push([r.m[12], r.m[14]]);
     const rk = works[r.work].room, fz = plan.rooms[rk].z || 0;
@@ -493,6 +502,28 @@ if (hung.length) {
   wires = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x1a1a1a })); wires.frustumCulled = false; scene.add(wires);
   for (const d of hung) { d.top = d.att.map((a) => a.clone().applyMatrix4(d.base)); d.top.forEach((q, j) => { p.set([q.x, d.py, q.z, q.x, q.y, q.z], (d.w0 + j) * 6); }); }
 }
+// Fans run. A pedestal fan's head is its own instance and turns from side to side; a ceiling fan's blades are theirs and spin.
+let spinT = 0;
+function spinFrame(dt) {
+  spinT += dt; const seen = new Set();
+  for (const rk of lampNear) for (const d of spinByRoom[rk] || []) {
+    Md.copy(d.base).multiply(Mr.makeRotationY(d.head ? Math.sin(spinT * .55 + d.ph) * .85 : spinT * d.w + d.ph));
+    for (const q of d.parts) { Mb.multiplyMatrices(Md, q.local); q.im.setMatrixAt(d.i, Mb); seen.add(q.im); }
+  }
+  for (const im of seen) im.instanceMatrix.needsUpdate = true;
+}
+// Mirrors reflect. All the glass on one wall lies in one plane, so one reflector per wall carries every mirror on it: the
+// room is drawn once more for each wall in view. The visitor has no body, so the room is in the glass and nobody is.
+if (mirrorGlass.length && !coarse && !Q.has('nomirror')) {
+  const groups = new Map(), F = new THREE.Matrix4(), Fi = new THREE.Matrix4(), nrm = new THREE.Vector3(), pt = new THREE.Vector3(), G = new THREE.Matrix4(), D = .031;
+  for (const g of mirrorGlass) { G.fromArray(g.m); nrm.setFromMatrixColumn(G, 2).normalize(); pt.setFromMatrixPosition(G); const key = [g.room, Math.round(nrm.x * 10), Math.round(nrm.y * 10), Math.round(nrm.z * 10), Math.round(pt.dot(nrm) * 20)].join('|'); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(g); }
+  for (const gs of groups.values()) {
+    F.fromArray(gs[0].m); Fi.copy(F).invert(); const P = [], I = [];
+    gs.forEach((g, k) => { G.fromArray(g.m).premultiply(Fi); for (const [x, y] of [[-g.w / 2, g.b], [g.w / 2, g.b], [g.w / 2, g.b + g.h], [-g.w / 2, g.b + g.h]]) { pt.set(x, y, D).applyMatrix4(G); P.push(pt.x, pt.y, 0); } I.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3); });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I);
+    const R = new Reflector(geo, { textureWidth: 768, textureHeight: 768, clipBias: .003, color: 0xc4c8cc }); R.matrixAutoUpdate = false; R.matrix.copy(F).multiply(G.makeTranslation(0, 0, D)); R.userData.room = gs[0].room; R.userData.list = null; R.visible = false; scene.add(R); roomMeshes.push(R);
+  }
+}
 const dynPrev = { x: 0, z: 0 }, Md = new THREE.Matrix4(), Mr = new THREE.Matrix4(), Mt = new THREE.Matrix4(), Mb = new THREE.Matrix4(), Qd = new THREE.Quaternion(), V3 = new THREE.Vector3(), touched = new Set();
 function dynFrame(dt) {
   const px = pos.x, pz = -pos.y, mvx = (px - dynPrev.x) / Math.max(dt, 1e-3), mvz = (pz - dynPrev.z) / Math.max(dt, 1e-3), sp = Math.min(6, Math.hypot(mvx, mvz)); dynPrev.x = px; dynPrev.z = pz;
@@ -535,9 +566,9 @@ function dynFrame(dt) {
 
 // ------------------------------------------------------------------ the plan
 // M, or the button, lays the floor the visitor is on over the view: its rooms, what is in each, and where they stand.
-const LEVELS = [[-1, 'Ground Floor'], [0, 'State Floor'], [1, 'Second Floor']]; let mapOpen = false, mapFit = null;
+const LEVELS = [[-9.2, 'Basement'], [-4.9, 'Ground Floor'], [0, 'State Floor'], [6.6, 'Second Floor'], [10.8, 'Third Floor']], levelOf = (r) => LEVELS.reduce((b, l) => Math.abs(l[0] - (r.z || 0)) < Math.abs(b[0] - (r.z || 0)) ? l : b); let mapOpen = false, mapFit = null;
 function drawMap() {
-  const z = Math.sign(plan.rooms[cur].z || 0), here = Object.entries(plan.rooms).filter(([k, r]) => k !== 'grounds' && Math.sign(r.z || 0) === z);
+  const z = levelOf(plan.rooms[cur])[0], here = Object.entries(plan.rooms).filter(([k, r]) => k !== 'grounds' && levelOf(r)[0] === z);
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [, r] of here) for (const [x, y] of r.outline) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const pad = 2, W = x1 - x0 + pad * 2, H = y1 - y0 + pad * 2, X = (x) => x - x0 + pad, Y = (y) => y1 - y + pad, svg = $('map-svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); mapFit = { X, Y };
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); let h = '';
@@ -548,7 +579,7 @@ function drawMap() {
     h += `<text x="${cx}" y="${cy - (titles.length ? fs * .35 : 0)}" font-size="${fs * .62}" letter-spacing=".08em">${esc(r.name.toUpperCase())}</text>`;
     titles.slice(0, 2).forEach((t, i) => { h += `<text class="t" x="${cx}" y="${cy + fs * (.75 + i * 1.05)}" font-size="${fs * .8}">${esc(t)}</text>`; });
   }
-  for (const L of plan.lifts) for (const a of [L.a, L.b]) if (plan.rooms[a.room] && Math.sign(plan.rooms[a.room].z || 0) === z) h += `<rect x="${X(a.x) - .5}" y="${Y(a.y + .75) - .5}" width="1" height="1" fill="#c9a24a"/><text x="${X(a.x)}" y="${Y(a.y + .75) + 1.5}" font-size=".6">LIFT</text>`;
+  for (const L of plan.lifts) for (const a of L.stops) if (plan.rooms[a.room] && levelOf(plan.rooms[a.room])[0] === z) h += `<rect x="${X(a.x) - .5}" y="${Y(a.y + .75) - .5}" width="1" height="1" fill="#c9a24a"/><text x="${X(a.x)}" y="${Y(a.y + .75) + 1.5}" font-size=".6">LIFT</text>`;
   if (z === 0) h += `<text x="${X(0)}" y="${Y(y1) - .6}" font-size=".7" letter-spacing=".1em">NORTH LAWN ↑</text>`;
   svg.innerHTML = h + '<circle id="map-me" r=".45" fill="#e2452f" stroke="#fff" stroke-width=".12"/>';
   $('map-title').textContent = cur === 'grounds' ? 'North Lawn · the house is to the south' : LEVELS.find((l) => l[0] === z)[1]; mapDot();
@@ -563,14 +594,17 @@ addEventListener('keydown', (e) => { if (e.code === 'KeyM' && started) toggleMap
 // asking for the other floor fades the house out and in again with the visitor on that floor.
 let liftAt = null, liftBusy = false, mapShown = null;
 function liftFrame() {
-  let at = null; for (const L of plan.lifts) for (const [a, b] of [[L.a, L.b], [L.b, L.a]]) if (plan.rooms[a.room] && plan.rooms[b.room] && cur === a.room && Math.hypot(pos.x - a.x, pos.y - a.y) < 1.5) at = [a, b];
-  if ((at && at[0]) !== (liftAt && liftAt[0])) { liftAt = at; $('lift').hidden = !at || !started; if (at) $('lift-go').textContent = at[0].name; } else if (at) $('lift').hidden = !started || liftBusy;
+  let at = null;
+  for (const L of plan.lifts) { const live = L.stops.filter((q) => plan.rooms[q.room]), me = live.find((q) => cur === q.room && Math.hypot(pos.x - q.x, pos.y - q.y) < 1.5); if (me && live.length > 1) at = { me, others: live.filter((q) => q !== me) }; }
+  if ((at && at.me) !== (liftAt && liftAt.me)) { liftAt = at; $('lift').hidden = !at || !started; if (at) { $('lift-stops').innerHTML = at.others.map((q, n) => `<button class="btn" data-n="${n}">${coarse ? '' : n + 1 + ' · '}${q.name}</button>`).join(''); $('lift-key').textContent = at.others.length > 1 ? 'or press its number' : 'or press E'; } }
+  else if (at) $('lift').hidden = !started || liftBusy;
 }
-function liftGo() {
-  if (!liftAt || liftBusy) return; const [, b] = liftAt; liftBusy = true; $('lift').hidden = true; $('fade').style.opacity = 1;
+function liftGo(n = 0) {
+  if (!liftAt || liftBusy) return; const b = liftAt.others[n]; if (!b) return; liftBusy = true; $('lift').hidden = true; $('fade').style.opacity = 1;
   setTimeout(() => { cur = b.room; pos.x = b.x; pos.y = b.y; yaw = Math.PI; pitch = 0; eyeY = EYE + floorAt(pos.x, pos.y); dynPrev.x = pos.x; dynPrev.z = -pos.y; $('fade').style.opacity = 0; setTimeout(() => { liftBusy = false; }, 500); }, 520);
 }
-$('lift-go').addEventListener('click', liftGo); addEventListener('keydown', (e) => { if (e.code === 'KeyE' && started && liftAt) liftGo(); }); if (coarse) $('lift-key').hidden = true;
+$('lift-stops').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) liftGo(+b.dataset.n); });
+addEventListener('keydown', (e) => { if (!started || !liftAt) return; if (e.code === 'KeyE' && liftAt.others.length === 1) liftGo(0); else if (/^(Digit|Numpad)[1-9]$/.test(e.code)) liftGo(+e.code.slice(-1) - 1); }); if (coarse) $('lift-key').hidden = true;
 
 // ------------------------------------------------------------------ the Family Theater: In Camera
 // Four projectors throw photographs from the release onto the four walls. They are off until the visitor turns them on.
@@ -742,7 +776,7 @@ function frame() {
       if (Math.abs(next - dpr) > .015) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
     }
   }
-  lampFrame(dt); dynFrame(dt); figFrame(dt); theaterFrame(dt); liftFrame(); if (mapOpen) { if (mapShown !== cur) { mapShown = cur; drawMap(); } mapDot(); }
+  lampFrame(dt); dynFrame(dt); spinFrame(dt); figFrame(dt); theaterFrame(dt); liftFrame(); if (mapOpen) { if (mapShown !== cur) { mapShown = cur; drawMap(); } mapDot(); }
   updateLabels(); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 figuresLoad(); $('begin').disabled = false; status('Enter the house');

@@ -41,6 +41,7 @@ M = dict(
     gold_silk=K.material('gold_silk', tex='quatrefoil_jacquard_fabric', tex_scale=.7, tint=(.85, .62, .22), rough=.45),
     bulb=K.material('bulb', (1, .9, .7), .3, emit=(1, .82, .55), emit_strength=40),
     black=K.material('void', (.0, .0, .0), .9, spec=0),
+    block=K.material('painted_block', (.74, .74, .71), .7), slab=K.material('grey_slab', (.3, .31, .32), .55), soffit=K.material('soffit', (.62, .62, .6), .8), steel_grey=K.material('steel_grey', (.33, .34, .36), .45),
 )
 H_STATE = 5.6
 WALL_OUT, WALL_IN = .9, .45
@@ -91,20 +92,21 @@ def build_room(key, r):
     cuts = [(d['a'], d['w'], 0, d['h']) for d in doors] + [(w['a'], w['w'], w['zb'], w['zt']) for w in wins]
     K.wall_geo(o, h, cuts).obj(f'{key}_walls', wall, coll=coll, uv_scale=1)
     K.flat_geo(o, 0).obj(f'{key}_floor', M[r['floor']], coll=coll, smooth=0)
-    K.flat_geo(o, h, True).obj(f'{key}_ceiling', M['plaster'], coll=coll, smooth=0)
-    trim, gilt = K.Geo(), K.Geo()
+    K.flat_geo(o, h, True).obj(f'{key}_ceiling', M[r.get('ceil', 'plaster')], coll=coll, smooth=0)
+    trim, gilt = K.Geo(), K.Geo(); plain = r.get('plain')
     ch = r['cornice']; cH = K.CORNICE.height * ch; order = r.get('order'); entH = cH + (1.43 * ch if order else 0)
-    trim.merge(K.moulding(o, K.CORNICE.scaled(ch), h - cH))
+    if not plain: trim.merge(K.moulding(o, K.CORNICE.scaled(ch), h - cH))
     if order: trim.merge(K.moulding(o, K.FRIEZE.scaled(ch), h - entH))
     # dentils
     dw, dp = ch * .06, ch * .1
-    for s in o.seg:
+    for s in ([] if plain else o.seg):
         u = ch * 1.1 if o.rect or len(o.p) < 12 else 0
         while u < s['L'] - (ch * 1.1 if len(o.p) < 12 else 0):
             Mx = o.frame(s['a0'] + u, h - cH + ch * K.DENTILS['t0']); d = K.Geo().box(-dw / 2, dw / 2, 0, ch * K.DENTILS['s'], 0, ch * (K.DENTILS['t1'] - K.DENTILS['t0'])); gilt.merge(d, Mx); u += dp
     blk_d = [(d['a'], d['w'] + .44) for d in doors]; blk_w = [(w['a'], w['w'] + .44) for w in wins]
-    trim.merge(K.moulding(o, K.BASEBOARD.scaled(1.25), 0, blk_d))
-    trim.merge(K.moulding(o, K.CHAIR_RAIL.scaled(1.2), .88, blk_d + blk_w))
+    if not plain:
+        trim.merge(K.moulding(o, K.BASEBOARD.scaled(1.25), 0, blk_d))
+        trim.merge(K.moulding(o, K.CHAIR_RAIL.scaled(1.2), .88, blk_d + blk_w))
     # dado panels and tall wall panels in the clear runs of straight walls
     busy = blk_d + blk_w
     # pilasters at the bay spacing, kept clear of openings
@@ -118,7 +120,7 @@ def build_room(key, r):
                 if any(abs(((a - b + o.P / 2) % o.P) - o.P / 2) < (w + pw) / 2 + .12 for b, w in busy): continue
                 pil_at.append(a); trim.merge(P, o.frame(a)); gilt.merge(PT, o.frame(a))
         busy = busy + [(a, pw + .1) for a in pil_at]
-    if len(o.p) < 12:
+    if len(o.p) < 12 and not plain:
         for a0, a1 in K.free_runs(o, busy, .12):
             a = a0
             while a < a1 - .5:
@@ -136,6 +138,9 @@ def build_room(key, r):
         depth = WALL_OUT if d['outside'] else WALL_IN / 2 + .003
         trim.merge(K.reveal_geo(o, d['a'], d['w'], 0, d['h'], depth, sill=False))
         Mx = o.frame(d['a']); k = 1.25 if d['h'] > 3.6 else 1.0
+        if plain:
+            sill.merge(K.Geo().box(-d['w'] / 2, d['w'] / 2, -WALL_IN - .02, .02, -.05, .002), Mx) if d['other'] is not None and key < d['other'] else None
+            trim.merge(K.Geo().box(-d['w'] / 2 - .05, -d['w'] / 2, 0, .02, 0, d['h'] + .05).box(d['w'] / 2, d['w'] / 2 + .05, 0, .02, 0, d['h'] + .05).box(-d['w'] / 2 - .05, d['w'] / 2 + .05, 0, .02, d['h'], d['h'] + .05), Mx); continue
         trim.merge(K.architrave(K.ARCHITRAVE.scaled(k), d['w'], d['h']), Mx)
         top = d['h'] + .2 * k
         if top + .55 * k < h - entH:
@@ -171,6 +176,7 @@ def build_room(key, r):
         mirror.merge(K.Geo().quad((-mw / 2, .02, hh + .3), (mw / 2, .02, hh + .3), (mw / 2, .02, hh + .3 + mh), (-mw / 2, .02, hh + .3 + mh)), Mx)
         gilt.merge(K.frame_rect(K.ARCHITRAVE.scaled(.55).moved(-.11, 0), mw + .22, mh + .22) if False else K.architrave(K.ARCHITRAVE.scaled(.6), mw, mh), Mx @ T((0, .02, hh + .3)))
         g2 = K.Geo().box(-mw / 2 - .12, mw / 2 + .12, .0, .05, hh + .2, hh + .3); gilt.merge(g2, Mx)
+    if plain: trim_m = M['steel_grey']
     for g, nm, mt in ((trim, 'trim', trim_m), (gilt, 'gilt', M['gilt']), (leaves, 'doors', M['mahogany']), (sill, 'sills', M[r['floor']]), (sashg, 'sash', M['white']), (glassg, 'glass', M['glass']), (cloth, 'curtains', M[r['curtain']]), (marble, 'mantel', M['white']), (dark, 'firebox', M['black'])):
         if g.v: g.obj(f'{key}_{nm}', mt, coll=coll, uv_scale=1)
     if mirror.v:
@@ -256,6 +262,45 @@ for key, r in UPPER.items():
     build_room(key, r)
     for ob in r['coll'].objects: ob.location.z += Z2
 DOORS, WINDOWS = keep
+# ------------------------------------------------------------------ the Third Floor: the rooms under the roof, for what the houses were furnished with
+Z3 = 10.8
+THIRD = dict(
+    hall3=dict(name='Third Floor', o=R(-X1, -2.2, X1, 2.35), h=3.0, wall='paint', floor='parquet', cornice=.22, curtain='gold_silk', lights=[]),
+    landing3=dict(name='Upper Landing', o=R(7.15, 2.8, 13.05, Y1), h=3.0, wall='stone', floor='parquet', cornice=.22, curtain='red', lights=[]),
+    solarium=dict(name='Solarium', o=K.Outline.oval(0, -8.75, 4.6, 6.1, 72), h=3.0, wall='white', floor='parquet', cornice=.22, curtain='gold_silk', lights=[]),
+    game_room=dict(name='Game Room', o=R(5.5, -Y1, 12.4, -2.65), h=3.0, wall='green', floor='parquet', cornice=.22, curtain='gold_silk', lights=[]),
+    mirror_room=dict(name='East Bedroom', o=R(12.85, -Y1, X1, -2.65), h=3.0, wall='blue', floor='parquet', cornice=.22, curtain='gold_silk', lights=[]),
+    linen_room=dict(name='Linen Room', o=R(-12.4, -Y1, -5.5, -2.65), h=3.0, wall='white', floor='parquet', cornice=.22, curtain='gold_silk', lights=[]),
+    control_room=dict(name='Office', o=R(13.5, 2.8, X1, Y1), h=3.0, wall='paint', floor='carpet', cornice=.22, curtain='red', lights=[]),
+    store_room=dict(name='Storeroom', o=R(-X1, -Y1, -12.85, -2.65), h=3.0, wall='paint', floor='parquet', cornice=.22, curtain='gold_silk', lights=[]),
+    fan_room=dict(name='Music Room', o=R(-12.45, 2.8, 6.7, Y1), h=3.0, wall='white', floor='parquet', cornice=.22, curtain='red', lights=[]),
+)
+TDOORS = [('hall3', 'landing3', 10.1, 2.57, 1.4, 2.4), ('hall3', 'solarium', 0, -2.42, 1.4, 2.4), ('hall3', 'game_room', 9.0, -2.42, 1.3, 2.4), ('hall3', 'mirror_room', 18.75, -2.42, 1.3, 2.4),
+          ('hall3', 'linen_room', -9.0, -2.42, 1.3, 2.4), ('hall3', 'control_room', 18.75, 2.57, 1.3, 2.4), ('hall3', 'fan_room', -3.0, 2.57, 1.3, 2.4), ('hall3', 'store_room', -18.75, -2.42, 1.3, 2.4)]
+keep = DOORS, WINDOWS; DOORS, WINDOWS = TDOORS, []
+for key, r in THIRD.items():
+    build_room(key, r)
+    for ob in r['coll'].objects: ob.location.z += Z3
+DOORS, WINDOWS = keep
+# ------------------------------------------------------------------ the Basement: painted block, grey slab, and the plant that kept the houses running
+ZB = -9.2
+PB = dict(h=3.4, wall='block', floor='slab', ceil='soffit', cornice=.2, curtain='red', lights=[], plain=1)
+BASEMENT = dict(
+    b_hall=dict(name='Basement Corridor', o=R(-X1, -3.15, X1, 2.35), **PB),
+    b_landing=dict(name='Lift Lobby', o=R(7.15, 2.8, 13.05, Y1), **PB),
+    plant=dict(name='Plant Room', o=R(-X1, 2.8, 6.7, Y1), **PB),
+    stores=dict(name='Stores', o=R(-X1, -Y1, -5.5, -3.6), **PB),
+    workshop=dict(name='Workshop', o=R(5.5, -Y1, X1, -3.6), **PB),
+    tank_room=dict(name='Tank Room', o=K.Outline.oval(0, -9.7, 4.6, 6.1, 72), **PB),
+    switch_room=dict(name='Switch Room', o=R(13.5, 2.8, X1, Y1), **PB),
+)
+BDOORS = [('b_hall', 'b_landing', 10.1, 2.57, 1.4, 2.4), ('b_hall', 'plant', -9.0, 2.57, 1.8, 2.4), ('b_hall', 'stores', -15.0, -3.37, 1.8, 2.4), ('b_hall', 'workshop', 15.0, -3.37, 1.8, 2.4),
+          ('b_hall', 'tank_room', 0, -3.37, 1.6, 2.4), ('b_hall', 'switch_room', 18.75, 2.57, 1.3, 2.4)]
+keep = DOORS, WINDOWS; DOORS, WINDOWS = BDOORS, []
+for key, r in BASEMENT.items():
+    build_room(key, r)
+    for ob in r['coll'].objects: ob.location.z += ZB
+DOORS, WINDOWS = keep
 M['bulb_lift'] = K.material('bulb', (1, .9, .7), .4, emit=(1, .8, .5), emit_strength=6)
 
 
@@ -267,8 +312,10 @@ def lift_doors(room, x, z):
     f.obj(f'{room}_lift_frame', M['white'], coll=coll, smooth=0); d.obj(f'{room}_lift_doors', M['gilt'], coll=coll, smooth=0); l.obj(f'{room}_lift_light', M['bulb_lift'], coll=coll, smooth=0)
 
 
-lift_doors('grand_stair', 8.2, 0); lift_doors('landing2', 8.2, Z2)
-LIFTS = [dict(a=dict(room='grand_stair', x=8.2, y=11.35, name='Second Floor'), b=dict(room='landing2', x=8.2, y=11.35, name='State Floor'))]
+lift_doors('grand_stair', 8.2, 0); lift_doors('landing2', 8.2, Z2); lift_doors('landing3', 8.2, Z3); lift_doors('b_landing', 8.2, ZB); lift_doors('vault', 8.2, ZG)
+# one shaft, five stops; the page offers every floor but the one the visitor is on
+LIFTS = [dict(stops=[dict(room='landing3', x=8.2, y=11.35, name='Third Floor'), dict(room='landing2', x=8.2, y=11.35, name='Second Floor'), dict(room='grand_stair', x=8.2, y=11.35, name='State Floor'),
+                     dict(room='vault', x=8.2, y=11.35, name='Ground Floor'), dict(room='b_landing', x=8.2, y=11.35, name='Basement')])]
 # the East Wing: gone. A building site behind hoarding, open to the sky, with the steel of the ballroom going up
 EW = R(37.45, -16.0, 67.45, 12.0); ew = collection('east_wing'); M['concrete'] = K.material('site_concrete', (.4, .39, .37), .9); M['plywood'] = K.material('site_plywood', (.5, .38, .22), .8); M['steel'] = K.material('site_steel', (.42, .14, .08), .6)
 K.wall_geo(EW, 3.0, [(EW.project(37.45, 2.85), 1.3, 0, 2.6)], z0=ZG).obj('east_wing_walls', M['plywood'], coll=ew, uv_scale=1)
@@ -307,10 +354,12 @@ import json
 rooms_out = {k: dict(name=r['name'], h=r['h'], outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in ROOMS.items()}
 rooms_out.update({k: dict(name=r['name'], h=r['h'], z=ZG, outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in GROUND.items()})
 rooms_out.update({k: dict(name=r['name'], h=r['h'], z=Z2, outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in UPPER.items()})
+rooms_out.update({k: dict(name=r['name'], h=r['h'], z=Z3, outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in THIRD.items()})
+rooms_out.update({k: dict(name=r['name'], h=r['h'], z=ZB, outline=[[round(p.x, 3), round(p.y, 3)] for p in r['o'].p]) for k, r in BASEMENT.items()})
 rooms_out['grand_stair']['ramp'] = dict(WELL, z=ZG)
 rooms_out['east_wing'] = dict(name='East Wing', h=3.0, z=ZG, open=1, outline=[[round(p.x, 3), round(p.y, 3)] for p in EW.p])
 json.dump(dict(rooms=rooms_out,
-               doors=[dict(a=a, b=b, x=x, y=y, w=w, h=h) for a, b, x, y, w, h in DOORS + GDOORS + UDOORS], wall=WALL_IN, lifts=LIFTS,
+               doors=[dict(a=a, b=b, x=x, y=y, w=w, h=h) for a, b, x, y, w, h in DOORS + GDOORS + UDOORS + TDOORS + BDOORS], wall=WALL_IN, lifts=LIFTS,
                columns=[[x, 2.35, .36, 'halls'] for x in (-5.6, -4.5, -1.6, 1.6, 4.5, 5.6)] + [[x, y, .26, 'east_wing'] for x, y in EW_COLS]), open(OUT / 'plan.json', 'w'))
 tris = sum(len(p.vertices) - 2 for ob in bpy.data.objects if ob.type == 'MESH' for p in ob.data.polygons)
 print('BUILT', len(bpy.data.objects), 'objects', tris, 'triangles')

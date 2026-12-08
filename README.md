@@ -175,6 +175,21 @@ the search photographs), or a **planting** (the island's nursery invoice set out
 | Master Bedroom | Soft Furnishings | pillows over the whole floor |
 | Library | Under Wraps | sculpture and busts: those a description gives a form are modelled, faceless where they are figures; the rest stay under dust sheets |
 | Curator's Office | Consideration | bundles of banknotes counted out down one table |
+| Third Floor hall | Underfoot | rugs in twelve piles, as a dealer stacks them |
+| Solarium | Left On | every lamp in the photographs, all of them on |
+| East Bedroom | No One | mirrors frame to frame on four walls; the room is in them and nobody is |
+| Storeroom | In Storage | armchairs stacked in threes, the middle one upside down |
+| Music Room | Circulation | black pedestal fans in ranks, turning their heads; ceiling fans over them |
+| Game Room | No Time | clocks round the walls, their hands taken off |
+| Office | Night Desk | a wall of black screens over a white desk; black mesh chairs facing them |
+| Linen Room | Sundries | bottles, jars, tubes and boxes of tissues on wire shelves |
+| Basement corridor | Services, Slack | lengths of pipe under the ceiling wall to wall; hoses and cords coiled on hooks |
+| Lift Lobby | Housekeeping | mops and brooms leaning on the walls |
+| Plant Room | Duty, Standby; Conditioned | pumps on plinths in rows; air-conditioner heads in tiers round the walls |
+| Switch Room | Load | switchgear back to back, breaker panels |
+| Tank Room | Reserve | tanks, water heaters and gas cylinders in rings |
+| Stores | Stock, Kit, Solvents, Tins, Touch-up, Drums | racking, one shelf a photograph, and what is on it; drums by the door |
+| Workshop | Bench | yellow workbenches, each with its vise, nothing on them |
 | North Lawn | Plants Available for Shipment | the nursery invoice (EFTA01734105), planted |
 | North Lawn | Motor Pool, Dry Dock, Flight Line, Plant, Rotorcraft | trucks, boats, jets, loaders, helicopters in ranks |
 
@@ -203,6 +218,9 @@ How it is made:
 - The redacted are in the rooms. Where the files black out a person the house has a figure: a rigged body, man or woman, drawn in flat black that takes no light, so only the outline shows. There are 191, spread through the rooms by floor area. They have no faces and stand for no one in particular; they are solid and are walked round.
 - Nothing closes a room. Only things that are both wide and tall are solid; everything else gives way or is stepped through, and someone who ends up inside a thing can always walk out of it. `v2/blender/reach.py` floods the floor from each door over the placed works and is run before a floor is pushed; every room but the State Dining Room, which is wall to wall with beds on purpose, has at least nine tenths of its free floor reachable.
 - The screens miss things, so there are four. A photograph is fetched, kept or looked at only if (1) its written description shows no person, no undress and no picture of a person; (2) image detectors find no face, body or figure in it; (3) its description was not refused by the describing models' content safety filters (an empty description contains no person, which is how two photographs of partly redacted people got through on 8 December; 307 photographs are in this class and are never counted for an object, fetched or linked: `refused` in the manifest is their number and nothing else about them is published); (4) it carries no solid black DOJ redaction box, because the boxes hide what the detectors look for. Photographs that passed and still showed a person when looked at are listed in the research folder and never published; only photographs that were looked at, one by one, are put in the Theater. Reference sheets for modelling are made from the search photographs of the properties (data sets 1 to 8) only.
+- `v2/blender/found.py` holds the things modelled from what the search photographs show, and `REFERENCES.md` beside it says what each was taken from: the lamps (brass candlesticks under white shades, red shades on black stands, one of coloured glass), the chairs (black mesh, white bar stools, rattan, orange), black pedestal fans, flat black televisions, pale blue pipe, orange drums. The Cabinet Room's chairs and the Map Room's sets were generic before and are these now.
+- The Third Floor and the Basement hold the kinds of thing that had no room. The lift has five stops (`LIFTS` in `house.py`); at its doors the page offers every floor but the one the visitor is on, by button or by number.
+- Fans run and mirrors reflect. A pedestal fan's head and a ceiling fan's blades are their own instances, and the page turns them. All the mirror glass on one wall lies in one plane, so one planar reflector per wall carries every mirror on it; `?nomirror` and phones do without.
 - Models that are not made for the piece are CC BY 4.0, from Objaverse, found by scanning its metadata for licence and name; each is listed with its author in `v2/blender/models.json` and credited on the opening screen. Furniture and textures are Poly Haven, CC0.
 - The Second Floor is reached by a lift: brass doors in the Grand Staircase hall and on the landing above. There is no car; the page fades and moves the visitor.
 - `wings.py` builds what stands of the wings above the lawn; their rooms are in `house.py`.

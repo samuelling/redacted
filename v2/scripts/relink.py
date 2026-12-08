@@ -7,7 +7,7 @@ screen and whose descriptions put no person in the picture. Any placed object wh
 loses the number, and so the link. Pages in the Oval Office link to text files by design and are left alone.
 """
 import json, sys
-ok = set(json.load(open(sys.argv[1])))
+ok = set(json.load(open(sys.argv[1]))) | {'EFTA01734105'}       # and the nursery invoice, which is a document: the lawn's plants link to it
 for path in sys.argv[2:]:
     j = json.load(open(path)); n = t = 0
     for items in j.get('placed', {}).values():

@@ -186,6 +186,8 @@ const [plan, grounds, ground, groundsGltf, floorGltf, worksGltf, groundGltf, gro
   ...UPPER.flatMap((f) => [fetch(DATA + f + '.json').then((r) => r.ok ? r.json() : EMPTY).catch(() => EMPTY), loader.loadAsync(DATA + f + '.glb').catch(() => ({ scene: new THREE.Group() })), loader.loadAsync(DATA + f + '_works.glb').catch(() => ({ scene: new THREE.Group() }))]),
 ]);
 
+// A file made from the census of photographs with nobody in them says so, and its works' labels say so in turn.
+for (const j of [plan, grounds, ground, ...UPPER.map((_, i) => upper[i * 3])]) for (const w of j.works || []) w.census = j.census;
 // The North Lawn joins the plan as one more room, reached through the north door.
 plan.columns = plan.columns.filter((c) => !c[3] || c[3] === 'halls').map((c) => [c[0], c[1], c[2], 'halls']).concat(grounds.columns.map((c) => [...c, 'grounds']), (ground.columns || []).filter((c) => c[3] && c[3] !== 'halls'));
 plan.rooms.grounds = grounds.room; plan.works.push(...grounds.works); Object.assign(plan.placed, grounds.placed);
@@ -489,7 +491,7 @@ function updateLabels() {
     shownWork = best; $('work').classList.toggle('off', !best);
     if (best) {
       $('work-room').textContent = plan.rooms[best.room].name; $('work-title').textContent = best.title; $('work-medium').textContent = best.medium;
-      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length === 1 ? 'a photograph' : best.files.split(',').length + ' photographs'} taken in the searches.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${art(best.object)}${low(best.object)}.`;
+      $('work-count').textContent = best.note ? best.note : best.files ? `Rebuilt from ${best.files.split(',').length === 1 ? 'a photograph' : best.files.split(',').length + ' photographs'} taken in the searches.` : `${best.photographs.toLocaleString('en-US')} photographs in the release show ${art(best.object)}${low(best.object)}${best.census === 'nobody' ? ' and nobody' : ''}.`;
     }
   }
 }

@@ -32,8 +32,9 @@ OBJ = MANIFEST['objects']
 
 
 def files(key):
-    """DOJ file numbers of the photographs that show this object, cycled."""
-    fs = OBJ[key]['files'] or [['', '']]
+    """DOJ file numbers for the objects of one kind, cycled: only photographs that show the thing and nobody, and that
+    passed every image screen ('refs' in the manifest). A kind with none gives objects no file number and no link."""
+    fs = OBJ[key].get('refs') or [['', '']]
     i = 0
     while True:
         yield fs[i % len(fs)]; i += 1
@@ -735,7 +736,7 @@ def second_floor():
     for i in range(k): field(c, st, T((-18.0 + i * 4.0, .1, Z2)) @ RZ(math.pi / 2 + TURN['stretcher']), 'stretcher', 'stretcher', f)
     for x in (-20, -12, -4, 4, 12, 20): glight(c, (x, .1, Z2 + 3.1), 50, (1, .86, .68), .3)
     n['oncall'] = k
-    c = work('landing2', 'Lift', 'lamp', 'The lift'); c['medium'] = 'The way back down.'; glight(c, (10.1, 7.4, Z2 + 3.0), 70, (1, .86, .68), .3)
+    c = work('landing2', 'Lift', 'lamp', 'The lift'); c['medium'] = 'The way back down.'; c['note'] = 'Five floors, one shaft.'; glight(c, (10.1, 7.4, Z2 + 3.0), 70, (1, .86, .68), .3)
     # the Yellow Oval Room: pianos in two rings, lids down
     c = work('yellow_oval', 'Recital', 'piano', 'Pianos'); k = OBJ['piano']['photos']; f = files('piano'); c['medium'] = f'{k} upright pianos, one for each photograph that shows a piano, in two rings, facing in: one on the floor, one hung over it.'
     pn = glb_source(c, 'fe58e81e5fa940319e79796e23053182', 'piano', 1.5)
@@ -929,7 +930,7 @@ def third_floor():
         for j, (src, _) in enumerate(pile): field(c, src, T((x + own.uniform(-.1, .1), .08 + own.uniform(-.08, .08), Z3 + j * .0118)) @ RZ(math.pi / 2 + own.uniform(-.05, .05)), 'rug', 'rug', f); placed += 1
     for x in (-20.2, -12.1, -4.0, 4.0, 12.1, 20.2): spot(c, (x, .08, Z3 + 2.9), (x, .08, Z3), 300, 125, .9)
     c['medium'] = f'{k} rugs, one for each photograph that shows one, in twelve piles down the hall, as a dealer stacks them.'; n['underfoot'] = placed
-    c = work('landing3', 'Lift', 'lamp', 'The lift'); c['medium'] = 'The way back down.'; glight(c, (10.1, 7.4, Z3 + 2.6), 60, (1, .86, .68), .3)
+    c = work('landing3', 'Lift', 'lamp', 'The lift'); c['medium'] = 'The way back down.'; c['note'] = 'Five floors, one shaft.'; glight(c, (10.1, 7.4, Z3 + 2.6), 60, (1, .86, .68), .3)
     # the Solarium: every lamp in the photographs, all of them on
     c = work('solarium', 'Left On', 'lamp', 'Lamps'); k = OBJ['lamp']['photos']; f = files('lamp'); L = {kind: source(c, f'lamp_{kind}', F.lamp(MM, kind)) for kind in F.LAMPS}
     cx, cy, a, b = 0.0, -8.75, 4.6, 6.1; d = .5
@@ -959,9 +960,11 @@ def third_floor():
             t = .2
             while t < fr[2] - .2:
                 col = []; z = .3; wmax = 0
-                while True:
-                    fm, w, h = rr.choice(F.MIRRORS); w, h = round(w * sc, 2), round(h * sc, 2); W_, H_ = w + 2 * B[fm], h + 2 * B[fm]
-                    if z + H_ > 2.72: break
+                tries = 0
+                while tries < 14:
+                    fm, w, h = rr.choice(F.MIRRORS); w, h = round(w * sc, 2), round(h * sc, 2); W_, H_ = w + 2 * B[fm], h + 2 * B[fm]; tries += 1
+                    if wmax and not (.72 * wmax <= W_ <= 1.04 * wmax): continue       # a column holds mirrors of about one width
+                    if z + H_ > 2.72: continue
                     col.append((fm, w, h, z)); z += H_ + .05; wmax = max(wmax, W_)
                 if not col or t + wmax > fr[2] - .2: break
                 door = wi == 0 and t < 5.9 + .95 and t + wmax > 5.9 - .95
@@ -976,7 +979,7 @@ def third_floor():
                 t += wmax + .06
         return m
 
-    sc = .7
+    sc = .9
     while hang(sc, False) < k: sc -= .02
     n['no_one'] = hang(sc, True)
     spot(c, (18.75, -7.4, Z3 + 2.9), (18.75, -7.4, Z3), 700, 150, .95); c['medium'] = f'{k} mirrors, one for each photograph that shows one, hung frame to frame on four walls. The room is in them. Nobody is.'
@@ -984,11 +987,11 @@ def third_floor():
     c = work('store_room', 'In Storage', 'armchair', 'Armchairs'); k = OBJ['armchair']['photos']; f = files('armchair')
     ch = [source(c, 'wicker_armchair', F.wicker_armchair(MM)), source(c, 'wicker_armchair_red', F.wicker_armchair(MM, 'cloth_red')), source(c, 'club_chair_cream', F.club_chair(MM)), source(c, 'club_chair_orange', F.club_chair(MM, 'cloth_orange', False))]
     pod = source(c, 'pod_chair', F.pod_chair(MM)); slots = [(x, -11.55 + j * .93, sx) for sx, xs in ((1, [-24.1 + i * .98 for i in range(5)]), (-1, [-17.6 + i * .98 for i in range(5)])) for x in xs for j in range(10)]; m = 0
-    own.shuffle(slots); slots = slots[:(k - 2) // 3]
+    own.shuffle(slots); slots = slots[:k // 3]
     for x, y, sx in slots:
         kind = own.choice(ch); S0 = T((x, y, Z3)) @ RZ(sx * math.pi / 2 + own.uniform(-.04, .04))        # facing the aisle
         for Ms in (S0, S0 @ T((0, 0, 1.27)) @ O.RX(math.pi), S0 @ T((0, 0, 1.28))): field(c, kind, Ms, 'armchair', 'armchair', f); m += 1
-    for y in (-11.3, -10.1)[:k - m]: field(c, pod, T((-18.75, y, Z3)) @ RZ(own.uniform(-.4, .4)), 'armchair', 'woven chair', f); m += 1
+    for y in (-11.3, -10.1)[:max(0, k - m)]: field(c, pod, T((-18.75, y, Z3)) @ RZ(own.uniform(-.4, .4)), 'armchair', 'woven chair', f); m += 1
     for y in (-10.0, -5.2): spot(c, (-18.75, y, Z3 + 2.92), (-18.75, y, Z3), 520, 150, .95)
     c['medium'] = f'{k} armchairs, one for each photograph that shows one: rattan with cream cushions, cream with rolled arms, orange. Stacked in threes, the middle one upside down, as movers stack them.'; n['in_storage'] = m
     # the Music Room: fans. They are running
@@ -1134,11 +1137,13 @@ def basement():
     c = work('stores', 'Stock', 'shelving', 'Shelves'); k = OBJ['shelving']['photos']; f = files('shelving'); bays = math.ceil(k / 5); m = 0
     rp, zs = F.rack_bay(MM, 1.0); rb, _ = F.rack_bay(MM, 1.0, kind='steel'); rk = [source(c, 'rack_bay', rp), source(c, 'rack_bay_blue', rb)]
     xs = [-24.1 + i * 1.05 for i in range(8)] + [-13.5 + i * 1.05 for i in range(7)]; slots = []
+    def short(n_):       # the last bay has only as many shelves as there are photographs left
+        parts, zz = F.rack_bay(MM, 1.0, n=max(2, n_)); return source(c, f'rack_bay_{n_}', parts), zz[:n_]
     for y, a_, q in [(-11.83, 0.0, 1)] + [(yc + dy, a_, 0) for yc in (-10.2, -8.1, -6.0) for dy, a_ in ((-.27, math.pi), (.27, 0.0))]:
         for x in xs:
             if m >= bays: break
-            R_ = T((x, y, ZB)) @ RZ(a_); e, ds = next(f); twin(c, rk[q], R_, 'shelving', e, ds); m += 1
-            for z in zs: slots.append((R_, z)); next(f) if z != zs[0] else None
+            R_ = T((x, y, ZB)) @ RZ(a_); e, ds = next(f); left = k - len(slots); src, zz = (rk[q], zs) if left >= 5 else short(left); twin(c, src, R_, 'shelving', e, ds); m += 1
+            for z in zz: slots.append((R_, z))
     n['stock'] = len(slots); c['medium'] = f'{len(slots)} shelves in {m} bays of racking, one shelf for each photograph that shows shelving.'
     for x in (-20, -10): glight(c, (x, -7.8, ZB + 2.95), 110, cool, .4)
     own.shuffle(slots); it = iter(slots)

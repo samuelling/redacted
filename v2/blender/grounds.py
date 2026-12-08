@@ -247,7 +247,7 @@ def import_glb(path, name, length, yaw=0.0, tris=None, mat=None):
 
 def rank(key, title, medium, model, length, origin, cols, dx, dy, n=None, yaw=0.0, label=None, face=0.0, tris=None, mat=None, stagger=0.0):
     """One object per photograph that shows one, parked in rows on the grass."""
-    files = MANIFEST[key]['files'] or [['', '']]; n = n or MANIFEST[key]['photos']; wid = f'work_grounds_{key}'
+    files = MANIFEST[key].get('refs') or [['', '']]      # link only to photographs with nobody in them; n = n or MANIFEST[key]['photos']; wid = f'work_grounds_{key}'
     works.append(dict(id=wid, room='grounds', title=title, medium=medium, object=MANIFEST[key]['label'], photographs=MANIFEST[key]['photos'], files=''))
     kind(key, ob=import_glb(model, key, length, yaw, tris, MAT.get(mat) if mat else None))
     for i in range(n):
@@ -282,6 +282,6 @@ for o in bpy.context.view_layer.objects: o.select_set(o.type == 'MESH')
 bpy.context.view_layer.objects.active = next(o for o in coll.objects if o.type == 'MESH')
 bpy.ops.export_scene.gltf(filepath=str(WEB / 'grounds.glb'), export_format='GLB', use_selection=True, export_yup=True, export_cameras=False, export_lights=False, export_extras=False, export_image_format='JPEG', export_jpeg_quality=85)
 walk = [[LAWN[0] + 1, YF + .0], [LAWN[1] - 1, YF + .0], [LAWN[1] - 1, LAWN[3] - 3.5], [LAWN[0] + 1, LAWN[3] - 3.5]]
-json.dump(dict(room=dict(name='North Lawn', h=30, outline=walk, lm=None, scale=1), door=dict(a='halls', b='grounds', x=0, y=12.55, w=2.0, h=3.9), columns=[[x, y, PD * .62] for x, y in cols] + [[CX, CY, 7.0]],
+json.dump(dict(census='nobody', room=dict(name='North Lawn', h=30, outline=walk, lm=None, scale=1), door=dict(a='halls', b='grounds', x=0, y=12.55, w=2.0, h=3.9), columns=[[x, y, PD * .62] for x, y in cols] + [[CX, CY, 7.0]],
                lights=lights, works=works, placed=placed), open(WEB / 'grounds.json', 'w'), separators=(',', ':'))
 print('GROUNDS', len(kinds), 'kinds', sum(len(v) for v in placed.values()), 'placed', len(lights), 'lights', sum(len(o.data.polygons) for o in coll.objects if o.type == 'MESH'), 'polys in file', flush=True)

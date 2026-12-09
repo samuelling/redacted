@@ -166,6 +166,8 @@ def fix_winding(g):
 
 
 def lathe(profile, seg=32, a0=0.0, a1=TAU):
+    if 8 <= seg < 28:                               # turned things read as round, not as a dozen facets (9 Dec 2026); a knob needs fewer sides than a vase
+        rmax = max(p[0] for p in profile.pts); seg = 28 if rmax > .04 else 18 if rmax > .012 else max(seg, 10)
     pr = profile.pts; k = len(pr); g = Geo(); full = abs(a1 - a0 - TAU) < 1e-6; n = seg if full else seg + 1
     verts = []
     for i in range(n):
@@ -433,13 +435,48 @@ def curtain(w, h, folds=7, amp=.06):
 # ------------------------------------------------------------------ materials
 _MATS = {}
 
+# ------------------------------------------------------------------ variation: builders draw small differences from here
+# None while the first (reference) copy of a kind is built, so it stays exactly as designed; a seeded Random for its variants.
+VAR = None
+VIDX, _NPICK = 0, 0
+
+
+def set_var(seed, idx=0):
+    """Variant idx draws from Random(seed); its first pick() (a builder's main choice: its form) takes option idx, so
+    the versions of a kind differ in form, not only in detail."""
+    global VAR, VIDX, _NPICK
+    VAR = None if seed is None else __import__('random').Random(seed); VIDX, _NPICK = idx, 0
+
+
+def vary(x, f=.05):
+    """x, or within f of it (a fraction) in a variant."""
+    return x if VAR is None else x * (1 + VAR.uniform(-f, f))
+
+
+def pick(*opts):
+    """The first option, or any of them in a variant."""
+    global _NPICK
+    if VAR is None: return opts[0]
+    _NPICK += 1
+    return opts[VIDX % len(opts)] if _NPICK == 1 else VAR.choice(opts)
+
+
+def chance(p):
+    return False if VAR is None else VAR.random() < p
+
+
+def between(a, b):
+    return (a + b) / 2 if VAR is None else VAR.uniform(a, b)
+
 def image(path, colorspace='sRGB'):
     img = bpy.data.images.get(Path(path).name) or bpy.data.images.load(str(path)); img.colorspace_settings.name = colorspace; return img
 
 
-def material(name, color=(0.8, 0.8, 0.8), rough=.5, metal=0.0, tex=None, tex_scale=1.0, emit=None, emit_strength=1.0, tint=None, bump=.6, alpha=1.0, spec=.5):
-    """Principled material; tex names a Poly Haven set in site/tex (name_diff/_nor/_arm.jpg)."""
+def material(name, color=(0.8, 0.8, 0.8), rough=.5, metal=0.0, tex=None, tex_scale=1.0, emit=None, emit_strength=1.0, tint=None, bump=.6, alpha=1.0, spec=.5, neutral=False):
+    """Principled material; tex names a Poly Haven set in site/tex (name_diff/_nor/_arm.jpg). neutral: use the set's grey
+    copy (name_ndiff.jpg, mean 0.86, from scripts/neutral_tex.py) tinted to `color`, so a weave or a grain takes any colour."""
     if name in _MATS: return _MATS[name]
+    if neutral and tex and (TEX / f'{tex}_ndiff.jpg').exists(): tint = tuple(min(1.0, c / .86) for c in color)
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = (*color, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
     if 'Specular IOR Level' in b.inputs: b.inputs['Specular IOR Level'].default_value = spec
@@ -447,7 +484,7 @@ def material(name, color=(0.8, 0.8, 0.8), rough=.5, metal=0.0, tex=None, tex_sca
     if alpha < 1: b.inputs['Alpha'].default_value = alpha
     if tex and (TEX / f'{tex}_diff.jpg').exists():
         tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / tex_scale,) * 3; nt.links.new(tc.outputs['UV'], mp.inputs['Vector'])
-        d = nt.nodes.new('ShaderNodeTexImage'); d.image = image(TEX / f'{tex}_diff.jpg'); nt.links.new(mp.outputs['Vector'], d.inputs['Vector'])
+        d = nt.nodes.new('ShaderNodeTexImage'); d.image = image(TEX / f"{tex}_{'ndiff' if neutral and (TEX / f'{tex}_ndiff.jpg').exists() else 'diff'}.jpg"); nt.links.new(mp.outputs['Vector'], d.inputs['Vector'])
         if tint:
             mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs[0].default_value = 1; mix.inputs[7].default_value = (*tint, 1)   # exports as the glTF colour factor
             nt.links.new(d.outputs['Color'], mix.inputs[6]); nt.links.new(mix.outputs[2], b.inputs['Base Color'])

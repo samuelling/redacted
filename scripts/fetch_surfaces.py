@@ -19,6 +19,9 @@ SURFACES = [
     "leafy_grass", "asphalt_02", "rectangular_paving", "bark_brown_02", "granite_tile",
     # furniture woods (9 Dec 2026): grain, not panelling
     "wood_table_001", "oak_veneer_01", "fine_grained_wood", "dark_wood", "rosewood_veneer1", "walnut_veneer_02", "lacquered_cherry_wood", "white_oak_veneer",
+    # cloth and leather for the objects (9 Dec 2026); scripts/neutral_tex.py makes the grey copies they are tinted from
+    "caban", "rough_linen", "cotton_jersey", "waffle_pique_cotton", "terry_cloth", "fabric_leather_02", "brown_leather",
+    "hessian_380",
 ]
 MAPS = {"Diffuse": "diff", "nor_gl": "nor", "arm": "arm"}
 

@@ -23,16 +23,16 @@ P = K.Profile
 def mats(M):
     """Materials the photographed things need, added to the objects' dictionary."""
     M.update(
-        mesh_black=K.material('mesh_black', (.035, .035, .04), .75), leather_white=K.material('leather_white', (.86, .85, .82), .35), cloth_cream=K.material('cloth_cream', (.8, .74, .6), .9),
-        cloth_orange=K.material('cloth_orange', (.78, .24, .06), .85), rope_grey=K.material('rope_grey', (.42, .4, .38), .9), leather_red=K.material('leather_red', (.4, .05, .05), .4),
-        leather_brown=K.material('leather_brown', (.2, .1, .05), .4), gilt_frame=K.material('gilt_frame', (.9, .68, .28), .35, 1.0), frame_white=K.material('frame_white', (.85, .85, .82), .4),
+        mesh_black=K.material('mesh_black', (.035, .035, .04), .75), leather_white=K.material('leather_white', (.86, .85, .82), .35, tex='fabric_leather_02', tex_scale=0.45, neutral=True, bump=0.3), cloth_cream=K.material('cloth_cream', (.8, .74, .6), .9, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5),
+        cloth_orange=K.material('cloth_orange', (.78, .24, .06), .85, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5), rope_grey=K.material('rope_grey', (.42, .4, .38), .9), leather_red=K.material('leather_red', (.4, .05, .05), .4, tex='fabric_leather_02', tex_scale=0.45, neutral=True, bump=0.35),
+        leather_brown=K.material('leather_brown', (.2, .1, .05), .4, tex='brown_leather', tex_scale=0.5, neutral=True, bump=0.4), gilt_frame=K.material('gilt_frame', (.9, .68, .28), .35, 1.0), frame_white=K.material('frame_white', (.85, .85, .82), .4),
         shade_white=K.material('shade_white', (.92, .9, .84), .8, emit=(1, .9, .74), emit_strength=.55), shade_cream=K.material('shade_cream', (.9, .85, .7), .8, emit=(1, .8, .5), emit_strength=.55), bulb_soft=K.material('bulb_soft', (.9, .9, .88), .4, emit=(1, .95, .86), emit_strength=.8), shade_red=K.material('shade_red', (.5, .05, .04), .8, emit=(1, .1, .05), emit_strength=.6),
         shade_amber=K.material('shade_amber', (.6, .35, .08), .4, emit=(1, .55, .12), emit_strength=.7), shade_green=K.material('shade_green', (.1, .35, .15), .4, emit=(.2, .8, .3), emit_strength=.5),
         shade_blue=K.material('shade_blue', (.1, .15, .5), .7, emit=(.2, .35, 1), emit_strength=.6), glass_blue=K.material('glass_blue', (.03, .08, .45), .08),
         ceramic=K.material('ceramic_white', (.9, .9, .87), .2), blade=K.material('fan_blade', (.03, .03, .035), .5), mirror=K.material('mirror', (.9, .9, .9), .02, 1.0),
-        rug_navy=K.material('rug_navy', (.04, .06, .2), .95), rug_red=K.material('rug_red', (.45, .05, .05), .95), rug_cream=K.material('rug_cream', (.8, .75, .62), .95), rug_yellow=K.material('rug_yellow', (.78, .6, .12), .95),
-        rug_green=K.material('rug_green', (.12, .38, .2), .95), rug_teal=K.material('rug_teal', (.05, .4, .42), .95), rug_pink=K.material('rug_pink', (.8, .4, .5), .95), rug_black=K.material('rug_black', (.03, .03, .03), .95),
-        rug_blue=K.material('rug_blue', (.1, .22, .6), .95), clock_face=K.material('clock_face', (.92, .92, .9), .5), lcd_off=K.material('lcd_off', (.5, .55, .5), .3),
+        rug_navy=K.material('rug_navy', (.04, .06, .2), .95, tex='caban', tex_scale=0.3, neutral=True, bump=0.7), rug_red=K.material('rug_red', (.45, .05, .05), .95, tex='caban', tex_scale=0.3, neutral=True, bump=0.7), rug_cream=K.material('rug_cream', (.8, .75, .62), .95, tex='caban', tex_scale=0.3, neutral=True, bump=0.7), rug_yellow=K.material('rug_yellow', (.78, .6, .12), .95, tex='caban', tex_scale=0.3, neutral=True, bump=0.7),
+        rug_green=K.material('rug_green', (.12, .38, .2), .95, tex='caban', tex_scale=0.3, neutral=True, bump=0.7), rug_teal=K.material('rug_teal', (.05, .4, .42), .95, tex='caban', tex_scale=0.3, neutral=True, bump=0.7), rug_pink=K.material('rug_pink', (.8, .4, .5), .95, tex='caban', tex_scale=0.3, neutral=True, bump=0.7), rug_black=K.material('rug_black', (.03, .03, .03), .95, tex='caban', tex_scale=0.3, neutral=True, bump=0.7),
+        rug_blue=K.material('rug_blue', (.1, .22, .6), .95, tex='caban', tex_scale=0.3, neutral=True, bump=0.7), clock_face=K.material('clock_face', (.92, .92, .9), .5), lcd_off=K.material('lcd_off', (.5, .55, .5), .3),
         pipe_blue=K.material('pipe_blue', (.55, .7, .78), .45), pipe_cream=K.material('pipe_cream', (.8, .74, .55), .45), cab_blue=K.material('cabinet_blue', (.08, .3, .62), .35), cab_grey=K.material('cabinet_grey', (.5, .52, .53), .4),
         motor_orange=K.material('motor_orange', (.8, .3, .05), .4), drum_orange=K.material('drum_orange', (.85, .32, .04), .4), drum_yellow=K.material('drum_yellow', (.85, .68, .05), .4), rack_orange=K.material('rack_orange', (.85, .35, .05), .5),
         hose_green=K.material('hose_green', (.08, .35, .12), .5), cord_orange=K.material('cord_orange', (.9, .35, .04), .5), bench_yellow=K.material('bench_yellow', (.8, .62, .15), .6), vise_blue=K.material('vise_blue', (.1, .2, .6), .4),
@@ -125,17 +125,28 @@ def wicker_armchair(M, pillow='cloth_orange'):
     return [(w, M['wicker']), (c, M['cloth_cream']), (p, M[pillow])]
 
 
+@O.variable(3)
 def club_chair(M, mat='cloth_cream', rolled=True):
-    """Deep upholstered armchair: rolled arms in cream, square in orange."""
-    g, f = K.Geo(), K.Geo(); r = .1 if rolled else .03
-    g.merge(O.rounded_box(.92, .9, .3, r, 4), T((0, 0, .07))); g.merge(O.rounded_box(.9, .24, .46, r, 4), T((0, .322, .357)) @ RX(math.radians(-6)))
+    """Deep upholstered armchair: rolled arms in cream, square in orange. A crowned, piped seat cushion, a loose back
+    cushion, turned or block feet."""
+    import soft as SF
+    g, f, p = K.Geo(), K.Geo(), K.Geo(); lz = K.pick(.07, .09, .06)
+    g.merge(SF.cushion(.92, .9, .3, r=.05, n_in=3, n_arc=2, belly=.006), T((0, 0, lz)))
+    g.merge(SF.cushion(.9, .46, .24, r=.08, crown=0, n_in=3, n_arc=2, bottom=False), T((0, .45, lz + .29)) @ RX(math.pi / 2 - math.radians(6)))
     for sx in (-1, 1):
-        if rolled: g.merge(O.cyl(.13, .8, 12), T((sx * .352, -.4, .5)) @ RX(-math.pi / 2)); g.merge(O.rounded_box(.2, .79, .16, .05, 3), T((sx * .352, 0, .355)))
-        else: g.merge(O.rounded_box(.2, .89, .26, .03, 3), T((sx * .355, 0, .355)))
-    g.merge(O.rounded_box(.5, .62, .15, .06, 4), T((0, -.1, .362)))
+        if rolled:
+            g.merge(SF.cushion(.24, .88, .26, r=.11, belly=.012, n_in=2, n_arc=3, bottom=False), T((sx * .34, 0, lz + .28)))
+        else: g.merge(SF.cushion(.2, .89, .26, r=.03, n_in=2, n_arc=2, bottom=False), T((sx * .355, 0, lz + .28)))
+    iw = .92 - 2 * (.22 if rolled else .2)
+    g.merge(SF.cushion(iw, .64, .15, r=.05, crown=.07, belly=.005, n_in=3, n_arc=2, bottom=False), T((0, -.12, lz + .29)))
+    p.merge(SF.piped(iw, .64, .15, .05, (.05, .1), .006), T((0, -.12, lz + .29)))
+    g.merge(SF.cushion(iw - .02, .5, .17, r=.07, crown=.1, belly=.01, n_in=3, n_arc=2, bottom=False), T((0, .2, lz + .58)) @ RX(math.radians(80)))
+    leg = K.pick('turned', 'block', 'bun')
     for sx in (-1, 1):
-        for sy in (-1, 1): f.merge(O.cyl(.025, .07, 6), T((sx * .38, sy * .36, 0)))
-    return [(g, M[mat]), (f, M['phone_dark'])]
+        for sy in (-1, 1):
+            if leg == 'block': f.box(sx * .38 - .025, sx * .38 + .025, sy * .36 - .025, sy * .36 + .025, 0, lz)
+            else: f.merge(SF.turned_leg(lz, .028, 2 if leg == 'bun' else 0), T((sx * .38, sy * .36, 0)))
+    return [(g, M[mat]), (f, M['phone_dark'] if leg == 'block' else M['dark_wood']), (p, M[mat])]
 
 
 def pod_chair(M, seed=1):
@@ -314,14 +325,20 @@ def digital_clock(M):
 
 
 # ------------------------------------------------------------------ screens
+@O.variable(2)
 def flat_screen(M, w=1.1, stand=True, face='screen'):
-    """A flat black television, off: on its console, or bare for a wall."""
-    g, s = K.Geo(), K.Geo(); h = w * .58
+    """A flat black television, off: on its console, or bare for a wall. A thin bezel, the deeper back that holds its
+    works, a standby light."""
+    g, s, b, l = K.Geo(), K.Geo(), K.Geo(), K.Geo(); h = w * .58
     if stand:
-        g.box(-w * .62, w * .62, -.22, .22, 0, .48); g.box(-.18, .18, -.1, .1, .48, .5); g.box(-.03, .03, -.02, .02, .5, .58); z = .58
+        b.merge(O.rounded_box(w * 1.24, .44, .48, .01, 2)); b.box(-w * .6, w * .6, -.222, -.218, .06, .44)
+        g.merge(O.rounded_box(.36, .2, .015, .02, 3), T((0, 0, .48))); g.box(-.03, .03, -.015, .015, .495, .6); z = .58
     else: z = 0
-    g.box(-w / 2, w / 2, -.02, .02, z, z + h); s.box(-w / 2 + .012, w / 2 - .012, -.022, -.02, z + .012, z + h - .012)
-    return [(g, M['phone_dark']), (s, M[face])]
+    g.merge(K.Geo().merge(O.rounded_box(w, h, .012, .006, 2), RX(math.pi / 2) @ T((0, h / 2, 0))), T((0, -.008, z)))
+    g.merge(K.Geo().merge(O.rounded_box(w * K.pick(.8, .7), h * .75, .035, .03, 3), RX(math.pi / 2) @ T((0, h * .375, 0))), T((0, .035, z + h * .12)))
+    s.box(-w / 2 + .008, w / 2 - .008, -.0215, -.02, z + .008, z + h - .02)
+    l.box(w / 2 - .06, w / 2 - .055, -.022, -.02, z + .004, z + .007)
+    return [(g, M['phone_dark']), (s, M[face]), (b, M['wood_dark']), (l, M['led'])]
 
 
 # ------------------------------------------------------------------ the bathroom cupboards: bottles, jars, boxes of tissues
@@ -403,16 +420,28 @@ def pump_set(M, motor='motor_orange'):
     return [(c, M['concrete']), (m, M[motor]), (b, M['cab_grey']), (p, M['pipe_blue'])]
 
 
+@O.variable(2)
 def split_ac(M):
-    """The white air-conditioner head on a wall: back at y = 0."""
-    g, d = K.Geo(), K.Geo(); g.merge(O.rounded_box(.85, .2, .28, .05, 3), T((0, -.1, 0))); d.box(-.38, .38, -.205, -.2, .03, .045); d.box(-.38, .38, -.205, -.2, .2, .204)
+    """The white air-conditioner head on a wall: its rounded case, the louvre across the outlet, the intake grille on top,
+    a small dark display. Back at y = 0."""
+    import soft as SF
+    g, d = K.Geo(), K.Geo(); w = K.pick(.85, .95)
+    g.merge(K.Geo().merge(SF.cushion(w, .28, .2, r=.06, n_in=3, n_arc=3), RX(math.pi / 2)), T((0, 0, -.14)))
+    d.merge(K.Geo().merge(SF.cushion(w - .1, .045, .012, r=.005, n_in=2, n_arc=1), RX(math.radians(25))), T((0, -.19, .02)))
+    d.box(-w / 2 + .04, w / 2 - .04, -.18, -.17, .005, .015); g.merge(SF.slats(w - .1, .05, 8, .004, .003), T((0, -.02, .14)) @ RX(-math.pi / 2))
+    d.box(w / 2 - .14, w / 2 - .08, -.2005, -.199, .09, .11)
     return [(g, M['ceramic']), (d, M['cab_grey'])]
 
 
+@O.variable(2)
 def switchgear(M, mat='cab_grey'):
-    """One section of a switchgear line-up: a steel cabinet with a door, meters and a handle. Front to -y."""
+    """One section of a switchgear line-up: a steel cabinet with a door, meters, a handle, vents at the foot. Front to -y."""
+    import soft as SF
     g, d, k = K.Geo(), K.Geo(), K.Geo(); g.box(-.3, .3, -.3, .3, 0, 2.0); g.box(-.31, .31, -.31, .31, 0, .08)
-    d.box(-.27, .27, -.312, -.3, .12, 1.95); k.box(-.2, -.06, -.318, -.312, 1.55, 1.7); k.box(.06, .2, -.318, -.312, 1.55, 1.7); k.box(-.2, .2, -.318, -.312, 1.3, 1.36); k.box(.2, .23, -.33, -.312, .95, 1.1)
+    d.merge(SF.drawer_front(.56, 1.85, .012), T((0, -.3, .11)))
+    for x in (-.13, .13): k.box(x - .07, x + .07, -.318, -.312, 1.55, 1.7); k.merge(O.cyl(.05, .004, 20), T((x, -.318, 1.625)) @ O.RX(math.pi / 2))
+    k.box(-.2, .2, -.318, -.312, 1.3, 1.36); k.merge(SF.bar_pull(.16, .008, .03), T((.21, -.312, 1.0)) @ RY(math.pi / 2)); k.merge(SF.slats(.4, .2, 7), T((0, -.312, .3)))
+    for i in range(K.pick(3, 5)): k.merge(SF.knob(.012, .015), T((-.15 + i * .07, -.312, 1.2)))
     return [(g, M[mat]), (d, M[mat]), (k, M['phone_dark'])]
 
 
@@ -501,11 +530,14 @@ def workbench(M):
     return [(g, M['bench_yellow']), (v, M['vise_blue']), (s, M['steel'])]
 
 
+@O.variable(2)
 def breaker_panel(M):
-    """A grey breaker panel on a wall: back at y = 0."""
-    g, d = K.Geo(), K.Geo(); g.box(-.2, .2, -.1, 0, 0, .6); d.box(-.17, .17, -.106, -.1, .04, .56); d.box(.1, .13, -.115, -.106, .26, .34)
+    """A grey breaker panel on a wall: its hinged door, the latch, a card holder. Back at y = 0."""
+    import soft as SF
+    g, d = K.Geo(), K.Geo(); h = K.pick(.6, .8); g.box(-.2, .2, -.1, 0, 0, h); g.merge(SF.drawer_front(.36, h - .06, .006), T((0, -.1, .03)))
+    d.box(.12, .14, -.118, -.106, h / 2 - .05, h / 2 + .05); d.merge(SF.label_holder(.12, .08), T((-.05, -.106, h - .12)))
+    for i in range(3): d.merge(O.cyl(.004, .003, 10), T((-.17, -.106, .06 + i * (h - .12) / 2)) @ O.RX(math.pi / 2))
     return [(g, M['cab_grey']), (d, M['steel'])]
-
 
 
 # ------------------------------------------------------------------ after the audit of 8 Dec: what the photographs mostly show
@@ -539,10 +571,21 @@ def floor_sign(M, text):
     return [(p, M['sign_black']), (t, M['sign_white'])]
 
 
+@O.variable(3)
 def carton(M, w=.46, d=.46, h=.4):
-    """A brown cardboard carton, taped shut."""
-    g, t = K.Geo(), K.Geo(); g.box(-w / 2, w / 2, -d / 2, d / 2, 0, h); t.box(-w / 2 - .001, w / 2 + .001, -.03, .03, h * .72, h + .001)
-    return [(g, M['card_brown']), (t, M['tape'])]
+    """A brown cardboard carton, taped shut: its sides bellied a little by what is in it, the flaps' seam under the tape,
+    sometimes a white shipping label, sometimes hand holes."""
+    import soft as SF
+    g, t, s, l = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    g.merge(SF.cushion(w - .008, d - .008, h, r=.006, crown=.008, belly=K.between(.002, .006), n_in=3, n_arc=1))
+    s.box(-w / 2 + .004, w / 2 - .004, -.0015, .0015, h - .0005, h + .002)
+    tape = K.pick('cross', 'run', 'cross')
+    t.box(-w / 2 + .01, w / 2 - .01, -.025, .025, h + .002, h + .0035)
+    for sx in (-1, 1): t.box(sx * (w / 2 - .002) - .0007, sx * (w / 2 - .002) + .0007, -.025, .025, h * .7, h + .003)
+    if tape == 'cross' and K.chance(.7): t.box(-.025, .025, -d / 2 + .01, d / 2 - .01, h + .0036, h + .0045)
+    if K.chance(.5):
+        lx, lz = K.between(-w * .2, w * .2), K.between(h * .35, h * .65); l.box(lx - .05, lx + .05, -d / 2 - .0015, -d / 2 + .002, lz - .035, lz + .035)
+    return [(g, M['card_brown']), (t, M['tape']), (s, M['ink']), (l, M['paper'])]
 
 
 CARTONS = ((.46, .46, .4), (.6, .4, .4), (.4, .3, .3), (.5, .35, .26))
@@ -616,10 +659,17 @@ def trash_can(M, mat='phone_dark', liner='cloth_white'):
     return [(g, M[mat]), (l, M[liner])]
 
 
+@O.variable(2)
 def bucket(M, mat='ceramic', lid=False):
-    """A plastic pail with a wire handle."""
-    g, h = K.Geo(), K.Geo(); g.merge(K.lathe(P().to(.125, 0).to(.15, .33).to(.158, .33).to(.158, .345).to(.144, .345).to(.12, .012).to(0, .012), 16) if not lid else K.lathe(P().to(.125, 0).to(.15, .33).to(.16, .33).to(.16, .36).to(0, .36), 16))
-    h.merge(O.tube([(-.155, 0, .31), (-.17, -.06, .2), (-.1, -.16, .1), (0, -.19, .07), (.1, -.16, .1), (.17, -.06, .2), (.155, 0, .31)], [.0035] * 7, 3))
+    """A plastic pail: ribbed under its rolled rim, a wire handle with a grip; or one with its lid on."""
+    import soft as SF
+    g, h = K.Geo(), K.Geo(); r0, r1 = .125, K.vary(.15, .03)
+    if lid: g.merge(K.lathe(P().to(r0, 0).to(r1, .33).to(r1 + .01, .33).to(r1 + .01, .36).to(r1 - .02, .365).to(0, .368), 28))
+    else:
+        g.merge(K.lathe(P().to(r0, 0).to(r1 - .003, .3).to(r1 + .004, .302).to(r1 + .004, .312).to(r1, .315).to(r1 + .008, .33).to(r1 + .008, .345).to(r1 - .006, .345).to(r0 - .006, .012).to(0, .012), 28))
+    h.merge(O.tube([(-.155, 0, .31), (-.17, -.06, .2), (-.1, -.16, .1), (0, -.19, .07), (.1, -.16, .1), (.17, -.06, .2), (.155, 0, .31)], [.0035] * 7, 6))
+    h.merge(O.tube([(-.05, -.188, .072), (.05, -.188, .072)], [.011, .011], 10))
+    for sx in (-1, 1): g.merge(O.cyl(.02, .012, 16), T((sx * (r1 + .002), 0, .305)) @ RY(math.pi / 2))
     return [(g, M[mat]), (h, M['steel'])]
 
 

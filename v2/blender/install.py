@@ -11,6 +11,7 @@ import random
 import shutil
 import sys
 import tempfile
+import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -28,7 +29,7 @@ OUT, MANIFEST, MODELS = Path(argv[0]), json.load(open(argv[1])), Path(argv[2])
 bpy.ops.wm.open_mainfile(filepath=str(OUT / 'state_floor.blend'))
 K._MATS.update({m.name: m for m in bpy.data.materials})
 rnd = random.Random(7); T = Matrix.Translation; RZ = O.RZ
-MM = ST.mats(F.mats(O.mats()))
+MM = ST.mats(F.mats(O.mats())); O.M_NAMES.update(MM)
 OBJ = MANIFEST['objects']
 
 
@@ -354,14 +355,25 @@ def glight(c, loc, energy, color=(1, .86, .68), soft=.2):
     L = bpy.data.lights.new('lamp', 'POINT'); L.energy = energy; L.color = color; L.shadow_soft_size = soft; o = bpy.data.objects.new('lamp', L); c.objects.link(o); o.location = loc; return o
 
 
+VARS, VPICK = {}, {}            # a kind's versions (objects.variable), and the seeded draw that picks one for each placed thing
+
+
 def field(c, src, M, key, kind, f, url=None):
+    if src.name in VARS:
+        vs = VARS[src.name]; r = VPICK.setdefault(src.name, random.Random(zlib.crc32(src.name.encode()))); src = vs[r.randrange(len(vs))]
     k, ds = next(f); meta = dict(efta=k, ds=ds, kind=kind, key=key)      # key: which count this object belongs to, so its link can be re-drawn from the gallery later
     if url: meta['url'] = url
     ob = O.place(src, M, c, meta); ob.hide_render = False; ob.hide_viewport = False; return ob
 
 
 def source(c, name, parts):
-    o = O.make(name, parts, c); o.hide_render = True; o.hide_viewport = True; return o
+    o = O.make(name, parts, c); o.hide_render = True; o.hide_viewport = True
+    if getattr(parts, 'redo', None) and parts.nvar > 1:
+        vs = [o]
+        for i in range(1, parts.nvar):
+            v = O.make(f'{name}_v{i}', parts.redo(zlib.crc32(f'{parts.key}/{i}'.encode()), i), c); v.hide_render = True; v.hide_viewport = True; vs.append(v)
+        VARS[o.name] = vs
+    return o
 
 
 # ------------------------------------------------------------------ Ground Floor corridor: Egress

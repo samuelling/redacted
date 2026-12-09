@@ -16,18 +16,41 @@ RX = lambda a: Matrix.Rotation(a, 4, 'X')
 RY = lambda a: Matrix.Rotation(a, 4, 'Y')
 
 
+M_NAMES = set()          # material names: a builder's colour argument does not change its variants' shapes
+
+
+class Parts(list):
+    """A builder's parts that know how to build themselves again with small differences (see `variable`)."""
+    redo, nvar = None, 1
+
+
+def variable(n=3):
+    """Mark a builder whose kind should come in n versions: the first exactly as written, the others drawn with
+    kit.vary / pick / chance / between from a seeded Random, so a hundred of a thing are not one thing a hundred times."""
+    def deco(fn):
+        def w(*a, **kw):
+            K.set_var(None); p = Parts(fn(*a, **kw))
+            def redo(seed, idx=0):
+                K.set_var(seed, idx)
+                try: return Parts(fn(*a, **kw))
+                finally: K.set_var(None)
+            p.redo, p.nvar, p.key = redo, n, fn.__name__ + repr([x for x in a[1:] if not (isinstance(x, str) and x in M_NAMES)]); return p
+        w.__name__, w.__doc__ = fn.__name__, fn.__doc__; return w
+    return deco
+
+
 def mats():
     return dict(
         phone=K.material('phone_plastic', (.78, .77, .72), .45), phone_dark=K.material('phone_dark', (.05, .05, .055), .4), lcd=K.material('phone_lcd', (.25, .32, .28), .2),
-        card=K.material('card_white', (.86, .85, .80), .75), card_brown=K.material('card_brown', (.5, .37, .22), .85), paper=K.material('paper', (.9, .89, .84), .8),   # card_brown is plain kraft board: the plywood's grain made the cartons read as crates
+        card=K.material('card_white', (.86, .85, .80), .75), card_brown=K.material('card_brown', (.5, .37, .22), .85, tex='kraft', tex_scale=0.5, neutral=True, bump=0.35), paper=K.material('paper', (.9, .89, .84), .8),   # card_brown is plain kraft board: the plywood's grain made the cartons read as crates
         ink=K.material('ink', (.04, .04, .045), .6), steel=K.material('steel', (.55, .56, .58), .35, 1.0), wire=K.material('wire', (.08, .08, .08), .5, 1.0),
         red=K.material('ext_red', (.62, .03, .03), .3), brass=K.material('brass', (.8, .6, .25), .3, 1.0), black=K.material('black_rubber', (.02, .02, .02), .6),
         white_enamel=K.material('white_enamel', (.85, .85, .83), .25), green_glow=K.material('exit_green', (.0, .3, .1), .4, emit=(.05, 1.0, .3), emit_strength=6),
-        exit_red=K.material('exit_red', (.3, .0, .0), .4, emit=(1.0, .08, .04), emit_strength=6), towel=K.material('towel', tex='poly_wool_herringbone', tex_scale=.25, tint=(.93, .92, .88), rough=.9),
-        leather_tan=K.material('leather_tan', (.62, .45, .22), .45), vinyl=K.material('vinyl_cream', (.8, .76, .66), .4), chrome=K.material('chrome', (.8, .8, .82), .08, 1.0),
-        orange_vinyl=K.material('orange_vinyl', (.82, .30, .04), .42), grey_enamel=K.material('grey_enamel', (.36, .37, .38), .35),
+        exit_red=K.material('exit_red', (.3, .0, .0), .4, emit=(1.0, .08, .04), emit_strength=6), towel=K.material('towel', (.93, .92, .88), .9, tex='terry_cloth', tex_scale=.25, neutral=True, bump=.8),
+        leather_tan=K.material('leather_tan', (.62, .45, .22), .45, tex='fabric_leather_02', tex_scale=0.45, neutral=True, bump=0.35), vinyl=K.material('vinyl_cream', (.8, .76, .66), .4, tex='fabric_leather_02', tex_scale=0.6, neutral=True, bump=0.12), chrome=K.material('chrome', (.8, .8, .82), .08, 1.0),
+        orange_vinyl=K.material('orange_vinyl', (.82, .30, .04), .42, tex='fabric_leather_02', tex_scale=0.6, neutral=True, bump=0.12), grey_enamel=K.material('grey_enamel', (.36, .37, .38), .35),
         mask_yellow=K.material('mask_yellow', (.72, .52, .14), .55), mask_brown=K.material('mask_brown', (.36, .2, .09), .55), mask_hair=K.material('mask_hair', (.025, .02, .018), .7),
-        wicker=K.material('wicker', (.52, .38, .2), .8), turtle=K.material('turtle_green', (.1, .35, .16), .3), screen=K.material('screen_off', (.01, .01, .012), .08),
+        wicker=K.material('wicker', (.52, .38, .2), .8, tex='hessian_380', tex_scale=0.18, neutral=True, bump=0.9), turtle=K.material('turtle_green', (.1, .35, .16), .3), screen=K.material('screen_off', (.01, .01, .012), .08),
         alu=K.material('aluminium', (.75, .76, .77), .3, 1.0), plank=K.material('dark_plank', tex='dark_planks', tex_scale=2.4, rough=.4, bump=.5),
         trunk=K.material('trunk_wood', tex='plywood', tex_scale=1.4, tint=(.55, .36, .2), rough=.55), bark=K.material('trunk_bark', tex='bark_brown_02', tex_scale=.8, rough=.9),
         tarp=K.material('blue_tarp', (.01, .12, .62), .38), fur=K.material('dark_fur', (.05, .03, .02), 1.0, spec=.1), horn=K.material('horn', (.2, .15, .1), .25), bone=K.material('bone', (.8, .76, .66), .6),
@@ -35,12 +58,12 @@ def mats():
         terracotta=K.material('terracotta', tex='large_floor_tiles_02', tex_scale=1.2, tint=(.75, .3, .17), rough=.5),
         book_red=K.material('book_red', (.35, .05, .04), .6), book_green=K.material('book_green', (.05, .18, .1), .6), book_navy=K.material('book_navy', (.04, .06, .2), .6),
         book_tan=K.material('book_tan', (.55, .42, .25), .7), book_black=K.material('book_black', (.03, .03, .03), .5), carpet_dark=K.material('carpet_dark', tex='poly_wool_herringbone', tex_scale=.6, tint=(.12, .1, .16), rough=.95),
-        shade=K.material('lamp_shade', (.9, .85, .7), .8, emit=(1, .8, .5), emit_strength=3), sheet=K.material('dust_sheet', (.78, .77, .73), .9),
-        towel_blue=K.material('towel_blue', tex='poly_wool_herringbone', tex_scale=.25, tint=(.12, .2, .5), rough=.9), bronze=K.material('bronze', (.25, .17, .09), .4, 1.0), paving=K.material('paving', tex='rectangular_paving', tex_scale=1.2, rough=.8),
+        shade=K.material('lamp_shade', (.9, .85, .7), .8, emit=(1, .8, .5), emit_strength=3), sheet=K.material('dust_sheet', (.78, .77, .73), .9, tex='rough_linen', tex_scale=0.5, neutral=True, bump=0.4),
+        towel_blue=K.material('towel_blue', (.12, .2, .5), .9, tex='terry_cloth', tex_scale=.25, neutral=True, bump=.8), bronze=K.material('bronze', (.25, .17, .09), .4, 1.0), paving=K.material('paving', tex='rectangular_paving', tex_scale=1.2, rough=.8),
         case_black=K.material('case_black', (.03, .03, .035), .55), case_navy=K.material('case_navy', (.04, .06, .14), .5), case_tan=K.material('case_tan', (.42, .3, .18), .6), case_alu=K.material('case_alu', (.6, .61, .62), .3, 1.0),
         crt_beige=K.material('crt_beige', (.55, .52, .44), .5), crt_glow=K.material('crt_glow', (.1, .12, .14), .2, emit=(.5, .66, 1.0), emit_strength=.8), led=K.material('led_green', (.0, .2, .05), .4, emit=(.1, 1, .3), emit_strength=4),
         passport_navy=K.material('passport_navy', (.03, .05, .16), .5), passport_red=K.material('passport_red', (.25, .04, .06), .5), disc=K.material('disc_case', (.75, .78, .8), .15),
-        cloth_white=K.material('cloth_white', (.84, .83, .79), .9), cloth_black=K.material('cloth_black', (.03, .03, .035), .85), cloth_navy=K.material('cloth_navy', (.05, .07, .17), .85), cloth_beige=K.material('cloth_beige', (.58, .48, .36), .9), cloth_blue=K.material('cloth_blue', (.42, .52, .68), .9), cloth_red=K.material('cloth_red', (.45, .05, .07), .85), cloth_pink=K.material('cloth_pink', (.78, .55, .6), .9), cloth_grey=K.material('cloth_grey', (.3, .3, .32), .9),
+        cloth_white=K.material('cloth_white', (.84, .83, .79), .9, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5), cloth_black=K.material('cloth_black', (.03, .03, .035), .85, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5), cloth_navy=K.material('cloth_navy', (.05, .07, .17), .85, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5), cloth_beige=K.material('cloth_beige', (.58, .48, .36), .9, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5), cloth_blue=K.material('cloth_blue', (.42, .52, .68), .9, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5), cloth_red=K.material('cloth_red', (.45, .05, .07), .85, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5), cloth_pink=K.material('cloth_pink', (.78, .55, .6), .9, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5), cloth_grey=K.material('cloth_grey', (.3, .3, .32), .9, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5),
         lamp_white=K.material('lamp_white', (.9, .9, .88), .4, emit=(1, .95, .86), emit_strength=2.5), carpet_beige=K.material('carpet_beige', tex='poly_wool_herringbone', tex_scale=.5, tint=(.6, .52, .4), rough=.75), laminate=K.material('laminate', (.7, .58, .42), .35),
         pine=K.material('pine', (.62, .5, .33), .7), beacon=K.material('beacon', (.3, 0, 0), .4, emit=(1, .06, .03), emit_strength=12),
         cash_green=K.material('cash_green', (.52, .58, .46), .8),
@@ -49,7 +72,7 @@ def mats():
         walnut=K.material('walnut', tex='walnut_veneer_02', tex_scale=1.2, rough=.35, bump=.25), oak=K.material('oak', tex='oak_veneer_01', tex_scale=1.1, rough=.45, bump=.3),
         cherry=K.material('cherry', tex='lacquered_cherry_wood', tex_scale=1.0, rough=.25, bump=.2), fine_wood=K.material('fine_wood', tex='fine_grained_wood', tex_scale=1.0, rough=.4, bump=.3),
         white_oak=K.material('white_oak', tex='white_oak_veneer', tex_scale=1.1, rough=.45, bump=.3), dark_wood=K.material('dark_wood', tex='dark_wood', tex_scale=1.3, rough=.4, bump=.3),
-        table_top=K.material('table_top', tex='wood_table_001', tex_scale=1.4, rough=.4, bump=.3), linen=K.material('linen', (.9, .89, .86), .85), glass=K.material('clear_glass', (.9, .95, .95), .02, 0, alpha=.25),
+        table_top=K.material('table_top', tex='wood_table_001', tex_scale=1.4, rough=.4, bump=.3), linen=K.material('linen', (.9, .89, .86), .85, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.4), glass=K.material('clear_glass', (.9, .95, .95), .02, 0, alpha=.25),
     )
 
 
@@ -251,11 +274,28 @@ def exam_table(M):
     return [(frame, M['white_enamel']), (pad, M['vinyl'])]
 
 
+@variable(3)
 def white_chair(M):
-    g = K.Geo(); g.merge(rounded_box(.44, .44, .035, .06, 4), T((0, 0, .43))); g.merge(rounded_box(.44, .035, .42, .015, 3), T((0, .2, .46)) @ RX(math.radians(-7)))
+    """A white side chair: a dished seat, a curved back on two posts or a slatted one, legs that taper, stretchers between them."""
+    import soft as SF
+    g = K.Geo(); back = K.pick('solid', 'slats', 'solid'); pad = K.chance(.4)
+    g.merge(SF.cushion(.44, .44, .035, r=.012, crown=-.15, n_in=3, n_arc=1), T((0, 0, .43)))
     for sx in (-1, 1):
-        for sy in (-1, 1): g.merge(K.lathe(K.Profile().to(.014, 0).up(.43).to(0, .43), 8), T((sx * .18, sy * .18, 0)))
-    return [(g, M['white_enamel'])]
+        for sy in (-1, 1): g.merge(SF.tapered_leg(.43, .032, .022, sx * .015, sy * .015), T((sx * .18, sy * .18, 0)))
+        g.merge(tube([(sx * .185, -.16, .16), (sx * .185, .16, .16)], [.009, .009], 10))
+        g.merge(tube([(sx * .18, .19, .43), (sx * .185, .22, .65), (sx * .19, .24, .86)], [.014, .013, .012], 10))
+    g.merge(tube([(-.17, 0, .14), (.17, 0, .14)], [.008, .008], 10))
+    if back == 'solid':
+        arc = [(x, .23 + .03 * (1 - (x / .19) ** 2), z) for z in (.66, .86) for x in [-.19 + .38 * i / 10 for i in range(11)]]
+        bk = K.Geo(); bk.add(arc, [(i, i + 1, 12 + i, 11 + i) for i in range(10)]); g.merge(K.Geo().merge(bk))
+        g.merge(K.Geo().add([(x, y + .02, z) for x, y, z in arc], [(11 + i, 12 + i, i + 1, i) for i in range(10)]))
+    else:
+        g.merge(tube([(-.19, .24, .86), (0, .27, .87), (.19, .24, .86)], [.016] * 3, 10)); g.merge(tube([(-.185, .22, .6), (0, .25, .6), (.185, .22, .6)], [.01] * 3, 10))
+        for x in (-.09, 0, .09): g.merge(tube([(x, .24 + .02 * (1 - (x / .19) ** 2), .6), (x, .25 + .02 * (1 - (x / .19) ** 2), .86)], [.007, .007], 8))
+    out = [(g, M['white_enamel'])]
+    if pad: out.append((SF.cushion(.4, .38, .035, r=.015, crown=.1, n_in=2, n_arc=2), M['cloth_beige']))
+    if pad: out[-1] = (K.Geo().merge(out[-1][0], T((0, -.01, .462))), out[-1][1])
+    return out
 
 
 def hourglass_stool(M):
@@ -264,6 +304,7 @@ def hourglass_stool(M):
 
 def tube(path, radii, seg=8):
     """A tapering tube along a path (a horn, a branch): one ring per point, radius per point."""
+    seg = 8 if seg in (4, 5) else max(seg, 12) if seg >= 6 else seg      # a rod is round, not square (9 Dec 2026)
     g = K.Geo(); pts = [Vector(p) for p in path]; n = len(pts); rings = []
     for i, p in enumerate(pts):
         t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized(); u = t.cross(Vector((0, 0, 1)))
@@ -451,9 +492,17 @@ def crt(M, body='crt_beige', w=.6, d=.5, h=.4):
     return [(case, M[body]), (scr, M['crt_glow']), (dark, M['phone_dark'])]
 
 
+@variable(3)
 def server_unit(M):
-    g, l = K.Geo(), K.Geo(); g.box(-.24, .24, -.35, .35, 0, .042); l.box(-.2, -.19, -.352, -.35, .016, .026); l.box(-.17, -.16, -.352, -.35, .016, .026)
-    return [(g, M['phone_dark']), (l, M['led'])]
+    """A rack server, 1U: its drive bays, the vent, the ears that bolt it into a rack, two status lights."""
+    import soft as SF
+    g, l, b = K.Geo(), K.Geo(), K.Geo(); g.box(-.22, .22, -.35, .35, 0, .042); g.box(-.24, -.22, -.355, -.34, 0, .042); g.box(.22, .24, -.355, -.34, 0, .042)
+    g.box(-.22, .22, -.356, -.35, .003, .039); nb = K.pick(4, 8, 2)
+    for i in range(nb):
+        x = -.2 + i * (.27 / nb); b.box(x + .002, x + .27 / nb - .002, -.359, -.356, .008, .034); l.box(x + .006, x + .01, -.36, -.359, .012, .015)
+    b.merge(SF.grille(.1, .026, 14, 4, .0035, .002), T((.14, -.356, .021)))
+    l.box(-.2, -.19, -.36, -.356, .036, .039); l.box(.19, .2, -.36, -.356, .036, .039)
+    return [(g, M['phone_dark']), (l, M['led']), (b, M['cab_grey'])]
 
 
 def rack(M, h=1.72):
@@ -520,6 +569,7 @@ def picture_frame(M, w=.3, h=.4, mat='phone_dark', border=.028, depth=.026):
 
 def loft(sections, seg=6):
     """A soft flattened tube through sections of (centre, half-width along x, half-depth along y): a garment's body or sleeve."""
+    seg = max(seg, 16) if seg >= 6 else seg
     g = K.Geo(); rings = []
     for (cx, cy, cz), a, b in sections: rings.append([(cx + a * math.cos(i * math.tau / seg), cy + b * math.sin(i * math.tau / seg), cz) for i in range(seg)])
     for r in rings: g.add(r, [])
@@ -766,14 +816,23 @@ def tower_crane(h=40.0, jib=38.0):
     return g, l
 
 
+@variable(4)
 def pillow(M, mat='cloth_white', w=.5):
-    g = K.Geo(); n = 6; P = {}
+    """A pillow or cushion: knife-edged and plump in the middle, piped or plain, square or oblong."""
+    g, p = K.Geo(), K.Geo(); n = 14; P_ = {}; a = K.pick(1.0, .62, 1.0, .75); W, D = w, w * a; puff = K.between(.1, .13); piped = K.pick(False, False, True, True) if K.VAR else False
+    wr = [K.between(-.006, .006) for _ in range(4)]
     for i in range(n + 1):
         for j in range(n + 1):
-            u, v = i / n, j / n; e = (math.sin(u * math.pi) * math.sin(v * math.pi)) ** .5; P[i, j] = ((u - .5) * w * (.9 + .1 * math.sin(v * math.pi)), (v - .5) * w * (.9 + .1 * math.sin(u * math.pi)), .09 * e)
-    top = [P[i, j] for i in range(n + 1) for j in range(n + 1)]; q = [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)]
-    g.add([(x, y, .09 + z) for x, y, z in top], q); g.add([(x, y, .09 - z) for x, y, z in top], [tuple(reversed(f)) for f in q])
-    return [(g, M[mat])]
+            u, v = i / n, j / n; e = (math.sin(u * math.pi) * math.sin(v * math.pi)) ** .4
+            x = (u - .5) * W * (.88 + .12 * math.sin(v * math.pi)); y = (v - .5) * D * (.88 + .12 * math.sin(u * math.pi))
+            P_[i, j] = (x, y, puff * e + wr[0] * math.sin(u * 7 + wr[1] * 300) * e + wr[2] * math.sin(v * 5 + wr[3] * 300) * e)
+    top = [P_[i, j] for i in range(n + 1) for j in range(n + 1)]; q = [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)]
+    g.add([(x, y, puff + z) for x, y, z in top], q); g.add([(x, y, puff - z) for x, y, z in top], [tuple(reversed(f)) for f in q])
+    if piped:
+        edge = [P_[i, 0] for i in range(n)] + [P_[n, j] for j in range(n)] + [P_[i, n] for i in range(n, 0, -1)] + [P_[0, j] for j in range(n, 0, -1)]
+        import soft as SF
+        p.merge(SF.ring([(x, y, puff) for x, y, _ in edge], .006, 6))
+    return [(g, M[mat]), (p, M[mat])]
 
 
 def shroud(M, seed=0, h=1.7, r=.26):
@@ -801,6 +860,57 @@ def plate(M, r=.135):
     return [(K.lathe(K.Profile().to(r * .55, 0).to(r * .62, .004).to(r, .016).to(r, .02).to(r * .6, .009).to(0, .008), 16), M['linen'])]
 
 
+_FS = None
+FLAT = ('page', 'paint_patch', 'sheet_', 'rug', 'operatory_floor', 'octagon_floor', 'massage_floor', 'closet_floor', 'library_carpet', 'canvas_back')
+
+
+def mark_edges(ob, angle=50, least=.06):
+    """Give a bevel weight to the edges sharper than `angle` of every loose piece of ob at least `least` metres across:
+    a desk's top and a drawer's front are softened, a key, a screw or a grille's dot is left as it is."""
+    import bmesh
+    me = ob.data; bm = bmesh.new(); bm.from_mesh(me); bm.edges.ensure_lookup_table()
+    lay = bm.edges.layers.float.get('bevel_weight_edge') or bm.edges.layers.float.new('bevel_weight_edge'); seen = set(); lim = math.radians(angle); isls = []
+    for v0 in bm.verts:
+        if v0.index in seen: continue
+        stack, isl = [v0], []
+        seen.add(v0.index)
+        while stack:
+            v = stack.pop(); isl.append(v)
+            for e in v.link_edges:
+                o = e.other_vert(v)
+                if o.index not in seen: seen.add(o.index); stack.append(o)
+        isls.append(isl)
+    if len(isls) > 120: least = max(least, .3)          # a case of books, a wall of stones: soften the case, not each book
+    for isl in isls:
+        lo = [min(v.co[i] for v in isl) for i in range(3)]; hi = [max(v.co[i] for v in isl) for i in range(3)]
+        if max(hi[i] - lo[i] for i in range(3)) < least: continue
+        es = {e for v in isl for e in v.link_edges}
+        for e in es:
+            if len(e.link_faces) == 2 and e.calc_face_angle(0) > lim: e[lay] = 1.0
+    bm.to_mesh(me); bm.free()
+
+
+def finish(ob):
+    """Soften every hard edge a little, as nothing made is sharp: a 2-segment bevel on edges sharper than 50 degrees,
+    a few millimetres wide by the object's size, with hardened normals so the flat faces stay flat (9 Dec 2026).
+    Only pieces 6 cm or more across are softened (mark_edges): the small ones would cost more than they show."""
+    if ob.name.startswith(FLAT) or len(ob.data.polygons) > 40000: return
+    size = max(ob.dimensions)
+    if size < .03: return
+    w = min(.006, max(.0012, size * .0045)); mark_edges(ob)
+    bv = ob.modifiers.new('soften', 'BEVEL'); bv.width = w; bv.segments = 2; bv.limit_method = 'WEIGHT'
+    bv.use_clamp_overlap = True; bv.harden_normals = True; bv.miter_outer = 'MITER_ARC'
+    global _FS                                       # evaluated in a scene of its own: an operator would update the whole house each time
+    if _FS is None or _FS.name not in bpy.data.scenes: _FS = bpy.data.scenes.new('finish_scratch')
+    _FS.collection.objects.link(ob)
+    try:
+        with bpy.context.temp_override(scene=_FS, view_layer=_FS.view_layers[0]):
+            dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+        old = ob.data; ob.modifiers.remove(bv); nm = old.name; ob.data = me; bpy.data.meshes.remove(old); me.name = nm
+    except Exception as e: print('finish: no bevel on', ob.name, e); ob.modifiers.remove(bv)
+    finally: _FS.collection.objects.unlink(ob)
+
+
 def make(name, parts, coll=None):
     """Join parts into one object with material slots; origin on the floor at the centre."""
     obs = []
@@ -810,6 +920,7 @@ def make(name, parts, coll=None):
     for o in bpy.context.selected_objects: o.select_set(False)
     for o in obs: o.select_set(True)
     bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.join(); ob = bpy.context.view_layer.objects.active; ob.name = name; ob.data.name = name
+    finish(ob)
     return ob
 
 

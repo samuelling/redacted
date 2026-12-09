@@ -15,6 +15,7 @@ from mathutils import Matrix
 import kit as K
 import objects as O
 import found as F
+import soft as SF
 
 T = Matrix.Translation
 RZ = lambda a: Matrix.Rotation(a, 4, 'Z')
@@ -26,13 +27,13 @@ P = K.Profile
 def mats(M):
     M.update(
         wood_dark=K.material('wood_dark', tex='dark_wood', tex_scale=1.3, rough=.45, bump=.3), wood_mid=K.material('wood_mid', tex='oak_veneer_01', tex_scale=1.1, rough=.5, bump=.3), lacquer_white=K.material('lacquer_white', (.88, .88, .86), .35), lacquer_black=K.material('lacquer_black', (.03, .03, .032), .4),
-        stainless=K.material('stainless', (.62, .64, .65), .28, 1.0), marble_white=K.material('marble_white', (.86, .85, .82), .25), stone_fire=K.material('stone_fire', (.5, .47, .42), .8), mattress=K.material('mattress', (.86, .86, .83), .9),
-        straw=K.material('straw', (.72, .6, .35), .9), helmet_yellow=K.material('helmet_yellow', (.9, .68, .04), .35), coat_yellow=K.material('coat_yellow', (.78, .6, .1), .85), vase_blue=K.material('vase_blue', (.05, .12, .45), .12),
+        stainless=K.material('stainless', (.62, .64, .65), .28, 1.0), marble_white=K.material('marble_white', (.86, .85, .82), .25), stone_fire=K.material('stone_fire', (.5, .47, .42), .8), mattress=K.material('mattress', (.86, .86, .83), .9, tex='waffle_pique_cotton', tex_scale=0.22, neutral=True, bump=0.8),
+        straw=K.material('straw', (.72, .6, .35), .9, tex='hessian_380', tex_scale=0.08, neutral=True, bump=0.7), helmet_yellow=K.material('helmet_yellow', (.9, .68, .04), .35), coat_yellow=K.material('coat_yellow', (.78, .6, .1), .85), vase_blue=K.material('vase_blue', (.05, .12, .45), .12),
         vase_red=K.material('vase_red', (.45, .04, .03), .15), vase_dark=K.material('vase_dark', (.04, .035, .03), .2), bronze_gong=K.material('bronze_gong', (.55, .4, .15), .3, 1.0), fresh_paint=K.material('fresh_paint', (.93, .93, .9), .25),
         plastic_red=K.material('plastic_red', (.6, .05, .04), .35), plastic_orange=K.material('plastic_orange', (.9, .38, .04), .35), plastic_yellow=K.material('plastic_yellow', (.9, .72, .05), .35), plastic_clear=K.material('plastic_clear', (.75, .8, .82), .15),
-        iron_purple=K.material('iron_purple', (.35, .2, .5), .8), lion=K.material('toy_lion', (.8, .7, .5), .95), mane=K.material('toy_mane', (.55, .36, .16), .95), gold_box=K.material('gold_box', (.8, .62, .22), .3, 1.0),
-        pink=K.material('toy_pink', (.9, .45, .6), .8), sofa_teal=K.material('sofa_teal', (.05, .35, .36), .9), sofa_cream=K.material('sofa_cream', (.82, .76, .62), .9), sofa_blue=K.material('sofa_blue', (.1, .16, .4), .9),
-        sofa_white=K.material('sofa_white', (.86, .85, .82), .9), sofa_dark=K.material('sofa_dark', (.08, .06, .05), .5), felt_dark=K.material('felt_dark', (.05, .05, .055), .95), cone_orange=K.material('cone_orange', (.85, .3, .03), .5),
+        iron_purple=K.material('iron_purple', (.35, .2, .5), .8, tex='cotton_jersey', tex_scale=0.2, neutral=True, bump=0.3), lion=K.material('toy_lion', (.8, .7, .5), .95), mane=K.material('toy_mane', (.55, .36, .16), .95), gold_box=K.material('gold_box', (.8, .62, .22), .3, 1.0),
+        pink=K.material('toy_pink', (.9, .45, .6), .8), sofa_teal=K.material('sofa_teal', (.05, .35, .36), .9, tex='caban', tex_scale=0.3, neutral=True, bump=0.6), sofa_cream=K.material('sofa_cream', (.82, .76, .62), .9, tex='caban', tex_scale=0.3, neutral=True, bump=0.6), sofa_blue=K.material('sofa_blue', (.1, .16, .4), .9, tex='caban', tex_scale=0.3, neutral=True, bump=0.6),
+        sofa_white=K.material('sofa_white', (.86, .85, .82), .9, tex='caban', tex_scale=0.3, neutral=True, bump=0.6), sofa_dark=K.material('sofa_dark', (.08, .06, .05), .5, tex='brown_leather', tex_scale=0.55, neutral=True, bump=0.45), felt_dark=K.material('felt_dark', (.05, .05, .055), .95, tex='caban', tex_scale=0.2, neutral=True, bump=0.5), cone_orange=K.material('cone_orange', (.85, .3, .03), .5),
         sign_red=K.material('sign_red', (.7, .04, .04), .5), dark_glass=K.material('dark_glass', (.02, .025, .03), .08),
     )
     return M
@@ -45,59 +46,137 @@ def _legs(g, w, d, h, t=.04, inset=.03):
 
 
 # ------------------------------------------------------------------ office
+@O.variable(4)
 def desk(M, mat='wood_dark'):
-    """A desk: a top on two panel ends with a modesty panel. Wooden and dark, white, or black, as the photographs have them."""
-    g = K.Geo(); g.box(-.7, .7, -.35, .35, .72, .76); g.box(-.68, -.64, -.33, .33, 0, .72); g.box(.64, .68, -.33, .33, 0, .72); g.box(-.64, .64, .2, .22, .3, .72); g.box(.24, .64, -.31, .2, .42, .72)
-    return [(g, M[mat])]
+    """A desk, 1.4 by 0.7: a pedestal of three drawers under one end, two pedestals, a writing table on tapered legs, or a
+    top on a steel frame. Wooden and dark, white, or black, as the photographs have them."""
+    g, hw, mt = K.Geo(), K.Geo(), K.Geo(); W, D, H = 1.4, .7, .76; kind = K.pick('pedestal', 'double', 'table', 'frame'); pull = K.pick('bar', 'knob', 'bar')
+    top_t = K.pick(.035, .03, .04); g.merge(O.rounded_box(W, D, top_t, .006, 2), T((0, 0, H - top_t)))
+    def pedestal(x0, x1, n):
+        g.box(x0, x1, -D / 2 + .03, D / 2 - .04, .02, H - top_t); g.box(x0 + .01, x1 - .01, -D / 2 + .035, D / 2 - .05, 0, .02)
+        hh = (H - top_t - .05) / n
+        for i in range(n):
+            z = .04 + i * hh; g.merge(SF.drawer_front(x1 - x0 - .006, hh, .018), T(((x0 + x1) / 2, -D / 2 + .03, z)))
+            hw.merge(SF.bar_pull(min(.16, (x1 - x0) * .4)) if pull == 'bar' else SF.knob(), T(((x0 + x1) / 2, -D / 2 + .012, z + hh * (.7 if i == n - 1 else .5))))
+    if kind in ('pedestal', 'double'):
+        pedestal(W / 2 - .44, W / 2 - .02, 3)
+        if kind == 'double': pedestal(-W / 2 + .02, -W / 2 + .44, 3)
+        else: g.box(-W / 2 + .02, -W / 2 + .045, -D / 2 + .03, D / 2 - .04, 0, H - top_t)
+        g.box(-W / 2 + .05, W / 2 - .45, D / 2 - .06, D / 2 - .04, .3, H - top_t)
+        if kind == 'pedestal': g.merge(SF.drawer_front(W - .5, .1, .018), T((-.02 - .23 + .02, -D / 2 + .03, H - top_t - .11))); hw.merge(SF.bar_pull(.12) if pull == 'bar' else SF.knob(), T((-.23, -D / 2 + .012, H - top_t - .06)))
+    elif kind == 'table':
+        for sx in (-1, 1):
+            for sy in (-1, 1): g.merge(SF.tapered_leg(H - top_t, .05, .032), T((sx * (W / 2 - .06), sy * (D / 2 - .06), 0)))
+        g.box(-W / 2 + .05, W / 2 - .05, -D / 2 + .05, -D / 2 + .07, H - top_t - .11, H - top_t); g.box(-W / 2 + .05, W / 2 - .05, D / 2 - .07, D / 2 - .05, H - top_t - .11, H - top_t)
+        g.merge(SF.drawer_front(.5, .1, .018), T((0, -D / 2 + .05, H - top_t - .11))); hw.merge(SF.knob(), T((-.08, -D / 2 + .032, H - top_t - .06))); hw.merge(SF.knob(), T((.08, -D / 2 + .032, H - top_t - .06)))
+    else:
+        for sx in (-1, 1):
+            mt.box(sx * (W / 2 - .06) - .02, sx * (W / 2 - .06) + .02, -D / 2 + .05, D / 2 - .05, 0, .03); mt.box(sx * (W / 2 - .06) - .02, sx * (W / 2 - .06) + .02, -.02, .02, .03, H - top_t - .03)
+            mt.box(sx * (W / 2 - .06) - .02, sx * (W / 2 - .06) + .02, -D / 2 + .08, D / 2 - .08, H - top_t - .03, H - top_t)
+        mt.box(-W / 2 + .08, W / 2 - .08, D / 2 - .12, D / 2 - .09, H - top_t - .1, H - top_t - .07)
+    return [(g, M[mat]), (hw, M['brass' if pull == 'knob' and mat != 'lacquer_black' else 'chrome']), (mt, M['phone_dark'])]
 
 
+@O.variable(3)
 def filing_cabinet(M, mat='lacquer_black'):
-    g, h = K.Geo(), K.Geo(); g.box(-.235, .235, -.31, .31, 0, 1.32)
-    for i in range(4): z = .03 + i * .322; g.box(-.22, .22, -.322, -.31, z, z + .3); h.box(-.07, .07, -.336, -.322, z + .2, z + .225)
+    """A steel filing cabinet of four drawers, each with its recessed pull and card holder, a lock at the top."""
+    g, h = K.Geo(), K.Geo(); W, D, H = .47, .62, 1.32; g.merge(O.rounded_box(W, D, H - .02, .008, 2), T((0, 0, .02))); g.box(-W / 2 + .02, W / 2 - .02, -D / 2 + .02, D / 2 - .02, 0, .02)
+    n = 4; hh = (H - .04) / n; pull = K.pick('bar', 'cup', 'bar')
+    for i in range(n):
+        z = .03 + i * hh; g.merge(SF.drawer_front(W - .02, hh, .012), T((0, -D / 2, z)))
+        if pull == 'cup': h.merge(SF.cup_pull(.1), T((0, -D / 2 - .012, z + hh * .58)))
+        else: h.merge(SF.bar_pull(.12, .005, .02), T((0, -D / 2 - .012, z + hh * .55)))
+        h.merge(SF.label_holder(.075, .035), T((0, -D / 2 - .012, z + hh * .78)))
+    h.merge(SF.knob(.009, .008), T((W / 2 - .05, -D / 2 - .012, H - .04)))
     return [(g, M[mat]), (h, M['chrome'])]
 
 
+@O.variable(3)
 def bookshelf(M, mat='lacquer_white'):
     """An empty bookshelf: the books are upstairs, with their spines to the wall."""
-    g = K.Geo(); w, d, h = .9, .3, 2.0; g.box(-w / 2, -w / 2 + .025, -d / 2, d / 2, 0, h); g.box(w / 2 - .025, w / 2, -d / 2, d / 2, 0, h); g.box(-w / 2, w / 2, d / 2 - .012, d / 2, 0, h)
-    for i in range(6): z = .06 + i * (h - .085) / 5; g.box(-w / 2 + .025, w / 2 - .025, -d / 2, d / 2 - .012, z, z + .025)
+    g = K.Geo(); w, d, h = .9, .3, 2.0; n = K.pick(5, 5, 6); t = K.pick(.025, .025, .03)
+    g.box(-w / 2, -w / 2 + t, -d / 2, d / 2, 0, h); g.box(w / 2 - t, w / 2, -d / 2, d / 2, 0, h); g.box(-w / 2, w / 2, d / 2 - .008, d / 2, 0, h)
+    g.box(-w / 2, w / 2, -d / 2, d / 2, h - t, h); g.box(-w / 2 + t, w / 2 - t, -d / 2 + .01, -d / 2 + .03, 0, .07)
+    for i in range(n): z = .07 + i * (h - .1) / n; g.box(-w / 2 + t, w / 2 - t, -d / 2 + .005, d / 2 - .008, z, z + .022)
+    if K.chance(.5): g.box(-w / 2 - .01, w / 2 + .01, -d / 2 - .01, d / 2, h - .012, h + .012)
     return [(g, M[mat])]
 
 
+@O.variable(3)
 def printer(M, mat='lacquer_black'):
-    g, p = K.Geo(), K.Geo(); g.merge(O.rounded_box(.44, .38, .2, .03, 2)); g.box(-.17, .17, -.3, -.19, .02, .035); g.box(-.18, .18, .1, .19, .2, .3); p.box(-.105, .105, -.29, -.19, .035, .04)
-    return [(g, M[mat]), (p, M['paper'])]
+    """A desktop printer: its scanner lid, the control strip with a dark screen, the paper tray out in front with a sheet in it."""
+    g, p, d, k = K.Geo(), K.Geo(), K.Geo(), K.Geo(); w, dd, hh = K.vary(.44, .06), K.vary(.38, .05), K.pick(.2, .24, .18)
+    g.merge(O.rounded_box(w, dd, hh - .03, .025, 3)); g.merge(O.rounded_box(w - .004, dd - .004, .028, .022, 3), T((0, 0, hh - .028)))
+    g.box(-w / 2 + .02, w / 2 - .02, -dd / 2 - .003, -dd / 2, .02, .1)                       # the cassette's face
+    g.box(-w * .38, w * .38, -dd / 2 - .11, -dd / 2, .045, .052); g.box(-w * .38, -w * .38 + .006, -dd / 2 - .11, -dd / 2, .052, .07); g.box(w * .38 - .006, w * .38, -dd / 2 - .11, -dd / 2, .052, .07)
+    p.box(-w * .3, w * .3, -dd / 2 - .1, -dd / 2 + .04, .052, .055)
+    d.box(-w / 2 + .03, -w / 2 + .12, -dd / 2 + .01, -dd / 2 + .05, hh - .002, hh + .001)
+    for i in range(4): k.merge(O.cyl(.007, .004, 12), T((-w / 2 + .15 + i * .025, -dd / 2 + .03, hh - .001)))
+    g.box(-w * .3, w * .3, -dd / 2 - .002, -dd / 2, .115, .125)                                 # the output slot's lip
+    return [(g, M[mat]), (p, M['paper']), (d, M['screen']), (k, M['cab_grey'])]
 
 
+@O.variable(3)
 def computer(M, mat='alu'):
     """An all-in-one computer on its foot: silver, or black. The screen is off."""
-    g, s = K.Geo(), K.Geo(); g.merge(O.rounded_box(.55, .025, .43, .01, 2), T((0, 0, .12))); g.merge(O.loft([((0, .04, .0), .1, .08), ((0, .03, .012), .1, .08)], 8)); g.box(-.05, .05, .01, .03, 0, .2)
-    s.box(-.255, .255, -.0135, -.0125, .2, .535)
-    return [(g, M[mat]), (s, M['screen'])]
+    g, s, b = K.Geo(), K.Geo(), K.Geo(); W, H = K.pick(.55, .62, .5), K.pick(.43, .47, .4); th = .012; chin = K.pick(.06, .07, .0)
+    frame = T((0, .02, .12)) @ RX(math.radians(-5))
+    g.merge(K.Geo().merge(O.rounded_box(W, H, th, .014, 3), RX(math.pi / 2) @ T((0, H / 2, 0))), frame)
+    s.merge(K.Geo().box(-W / 2 + .012, W / 2 - .012, -th - .0015, -th, .012 + chin, H - .012), frame)
+    if K.pick('plate', 'arm', 'plate') == 'plate': b.merge(O.rounded_box(.2, .17, .008, .03, 3), T((0, .04, 0))); b.box(-.07, .07, .05, .062, 0, .2)
+    else: b.merge(O.cyl(.09, .01, 24), T((0, .03, 0))); b.merge(O.tube([(0, .05, .01), (0, .07, .12), (0, .045, .2)], [.018, .018, .018], 10))
+    return [(g, M[mat]), (s, M['screen']), (b, M[mat])]
 
 
+@O.variable(2)
 def keyboard(M, mat='lacquer_white'):
-    g, k = K.Geo(), K.Geo(); g.merge(O.rounded_box(.43, .13, .012, .01, 2)); k.box(-.2, .2, -.05, .05, .012, .016)
+    """A keyboard: its keys in their rows, the long space bar, a slight rake."""
+    g, k = K.Geo(), K.Geo(); W = K.pick(.43, .36); g.merge(O.rounded_box(W, .13, .012, .008, 2)); g.merge(O.rounded_box(W, .02, .006, .006, 2), T((0, .055, .012)))
+    pitch = .019; cols = int((W - .02) / pitch)
+    for r in range(5):
+        y = -.045 + r * .021; z = .012 + r * .0012; x0 = -W / 2 + .012
+        if r == 0:
+            for x, w_ in ((x0, .028), (x0 + .03, .022), (x0 + .054, .022), (x0 + .078, .11), (x0 + .19, .022), (x0 + .214, .022)): k.box(x + .001, x + w_ - .001, y - .008, y + .008, z, z + .006)
+            continue
+        for i in range(cols): x = x0 + i * pitch; k.box(x + .0015, x + pitch - .0015, y - .008, y + .008, z, z + .006)
     return [(g, M[mat]), (k, M['paper' if mat == 'lacquer_white' else 'phone_dark'])]
 
 
+@O.variable(3)
 def laptop(M, mat='lacquer_black'):
-    """A laptop, shut."""
-    g = K.Geo(); g.merge(O.rounded_box(.33, .23, .012, .012, 2)); g.merge(O.rounded_box(.33, .23, .007, .012, 2), T((0, 0, .013)))
-    return [(g, M[mat])]
+    """A laptop, shut: base and lid, the hinge between them, four rubber feet."""
+    g, f = K.Geo(), K.Geo(); w, d = K.pick(.33, .36, .31), K.pick(.23, .25, .215)
+    g.merge(O.rounded_box(w, d, .011, .012, 3), T((0, 0, .003))); g.merge(O.rounded_box(w, d, .0065, .012, 3), T((0, 0, .0145)))
+    g.merge(K.lathe(K.Profile().to(.005, 0).up(w * .7).to(0, w * .7), 12), T((-w * .35, d / 2 - .004, .014)) @ RY(math.pi / 2))
+    for sx in (-1, 1):
+        for sy in (-1, 1): f.merge(O.cyl(.006, .003, 12), T((sx * (w / 2 - .025), sy * (d / 2 - .025), 0)))
+    g.box(-.04, .04, -d / 2 - .0005, -d / 2 + .004, .0135, .0145)
+    return [(g, M[mat]), (f, M['phone_dark'])]
 
 
+@O.variable(3)
 def pen_cup(M, kind='pens'):
-    """A cup of pens, or a calculator: what the desks had on them."""
+    """A cup of pens and pencils, or a calculator with its keys: what the desks had on them."""
     g, p, q = K.Geo(), K.Geo(), K.Geo()
-    if kind == 'calculator': g.merge(O.rounded_box(.085, .15, .012, .008, 2)); p.box(-.034, .034, .03, .06, .012, .014); q.box(-.034, .034, -.062, .02, .012, .015); return [(g, M['phone_dark']), (p, M['lcd_off']), (q, M['cab_grey'])]
-    g.merge(K.lathe(P().to(.038, 0).up(.1).to(.034, .1).to(.034, .006).to(0, .006), 12))
-    for i, (a, col) in enumerate(((.3, p), (1.5, q), (2.7, p), (3.9, q), (5.2, p))): col.merge(O.tube([(.012 * math.cos(a), .012 * math.sin(a), .01), (.03 * math.cos(a), .03 * math.sin(a), .16 + .01 * i)], [.0035, .0035], 4))
+    if kind == 'calculator':
+        g.merge(O.rounded_box(.085, .15, .012, .008, 3)); p.box(-.034, .034, .03, .06, .012, .0135)
+        for i in range(4):
+            for j in range(5): q.box(-.036 + i * .019, -.021 + i * .019, -.066 + j * .018, -.053 + j * .018, .012, .0155)
+        return [(g, M['phone_dark']), (p, M['lcd_off']), (q, M['cab_grey'])]
+    n = K.pick(5, 7, 4)
+    g.merge(K.lathe(P().to(.038, 0).to(.04, .1).to(.036, .1).to(.034, .006).to(0, .006), 28)) if K.pick(True, False) else g.merge(SF.rloft([(.07, .07, .008, 0), (.075, .075, .01, .1), (.068, .068, .007, .1), (.064, .064, .006, .006)]))
+    for i in range(n):
+        a = i * math.tau / n + K.between(-.3, .3); col = (p, q)[i % 2]; L = .15 + K.between(0, .03)
+        col.merge(O.tube([(.012 * math.cos(a), .012 * math.sin(a), .01), (.03 * math.cos(a), .03 * math.sin(a), L)], [.0042, .0042], 6))
+        (q if i % 2 == 0 else p).merge(O.cyl(.0045, .012, 8), T((.03 * math.cos(a), .03 * math.sin(a), L)))
     return [(g, M['phone_dark']), (p, M['cloth_blue']), (q, M['red'])]
 
 
 def folder(M, mat='cloth_blue'):
-    g, p = K.Geo(), K.Geo(); g.box(-.155, .155, -.12, .12, 0, .004); g.box(-.155, .155, -.12, .12, .009, .013); p.box(-.148, .148, -.114, .117, .004, .009)
+    """A file folder with its papers, the tab standing up at the back."""
+    g, p = K.Geo(), K.Geo(); t = K.pick(.004, .002, .006); n = K.pick(3, 6, 2)
+    g.box(-.155, .155, -.12, .12, 0, t); g.box(-.155, .155, -.12, .12, t + .004 * n, 2 * t + .004 * n); tx = K.pick(-.08, 0, .08); g.box(tx - .04, tx + .04, .12, .135, t + .004 * n, 2 * t + .004 * n)
+    for i in range(n): p.box(-.148 + K.between(-.003, .003), .148 + K.between(-.003, .003), -.114, .117, t + i * .004, t + i * .004 + .003)
     return [(g, M[mat]), (p, M['paper'])]
 
 
@@ -111,38 +190,73 @@ def whiteboard(M):
 
 
 # ------------------------------------------------------------------ bedroom
+@O.variable(4)
 def mattress(M):
-    g, p = K.Geo(), K.Geo(); g.merge(O.rounded_box(1.5, 2.0, .24, .07, 3)); p.merge(O.rounded_box(1.512, 2.012, .012, .075, 3), T((0, 0, .02))); p.merge(O.rounded_box(1.512, 2.012, .012, .075, 3), T((0, 0, .208)))
-    return [(g, M['mattress']), (p, M['cloth_grey'])]
+    """A mattress off its bed: a quilted top, its border, the piping at both seams, a handle on each side."""
+    top = K.pick('quilt', 'pillow', 'tight', 'quilt'); w, L, h = K.pick(1.5, 1.5, 1.38, 1.52), K.pick(2.0, 2.0, 1.9, 2.02), K.pick(.24, .22, .25, .24)
+    q, b, p = K.Geo(), K.Geo(), K.Geo(); r = .045
+    b.merge(SF.cushion(w, L, h - .05, r=.03, n_in=3, n_arc=2, belly=.004))
+    if top == 'pillow':
+        q.merge(SF.quilted(w - .02, L - .02, .08, 4, 6, .01, .05, .035), T((0, 0, h - .085)))
+    else:
+        q.merge(SF.quilted(w, L, .07, 4 if top == 'quilt' else 3, 6 if top == 'quilt' else 5, .009 if top == 'quilt' else .004, .03, r), T((0, 0, h - .07)))
+    p.merge(SF.ring(SF.rrect(w + .004, L + .004, .03, h - .05, 4), .006, 6)); p.merge(SF.ring(SF.rrect(w + .004, L + .004, .03, .012, 4), .006, 6))
+    for sx in (-1, 1): p.merge(O.tube([(sx * (w / 2 + .002), -.12, h * .45), (sx * (w / 2 + .018), -.1, h * .5), (sx * (w / 2 + .018), .1, h * .5), (sx * (w / 2 + .002), .12, h * .45)], [.006] * 4, 6))
+    return [(q, M['mattress']), (b, M[K.pick('cloth_white', 'cloth_grey', 'mattress', 'cloth_beige')]), (p, M['cloth_grey'])]
 
 
+@O.variable(4)
 def bedding(M, mat='cloth_white'):
-    """Folded linen: a duvet or a set of sheets, folded square."""
-    g = K.Geo()
-    for i in range(3): g.merge(O.rounded_box(.52 - i * .012, .4 - i * .012, .045, .03, 3), T((0, 0, i * .046)))
+    """Folded linen: a duvet or a set of sheets, folded square, two to four of them on each other."""
+    g = K.Geo(); z = 0.0; n = K.pick(3, 2, 4, 3)
+    for i in range(n):
+        h = K.between(.035, .055); w = .52 - i * .01 + K.between(-.02, .02); d = .4 - i * .008 + K.between(-.015, .015)
+        g.merge(SF.cushion(w, d, h, r=h * .48, crown=.05, n_in=2, n_arc=3, bottom=i == 0), T((K.between(-.01, .01), K.between(-.01, .01), z)) @ RZ(K.between(-.04, .04))); z += h - .004
     return [(g, M[mat])]
 
 
+@O.variable(3)
 def dresser(M, mat='wood_dark'):
-    g, k = K.Geo(), K.Geo(); g.box(-.55, .55, -.24, .24, .08, .85); g.box(-.57, .57, -.26, .26, .85, .88); _legs(g, 1.1, .48, .08, .05)
+    """A chest of six drawers, two by three, on its feet: tapered legs, bun feet or a plinth; knobs or bar pulls."""
+    g, k = K.Geo(), K.Geo(); feet = K.pick('taper', 'plinth', 'bun'); pull = K.pick('knob', 'bar', 'knob'); fz = .08
+    g.box(-.55, .55, -.24, .24, fz, .85); g.merge(O.rounded_box(1.14, .52, .03, .01, 2), T((0, 0, .85)))
+    if feet == 'plinth': g.box(-.54, .54, -.23, .23, 0, fz); g.box(-.555, .555, -.245, .245, fz - .02, fz)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            if feet == 'taper': g.merge(SF.tapered_leg(fz, .05, .035), T((sx * .51, sy * .2, 0)))
+            elif feet == 'bun': g.merge(SF.turned_leg(fz, .035, 2), T((sx * .5, sy * .19, 0)))
     for r in range(3):
-        for sx in (-1, 1): z = .11 + r * .245; g.box(sx * .27 - .25, sx * .27 + .25, -.252, -.24, z, z + .225); k.merge(O.cyl(.014, .02, 8), T((sx * .27, -.252, z + .11)) @ RX(math.pi / 2))
-    return [(g, M[mat]), (k, M['brass'])]
+        for sx in (-1, 1):
+            z = fz + .02 + r * .245; g.merge(SF.drawer_front(.54, .245, .02, shaker=K.chance(.4)), T((sx * .27, -.24, z)))
+            k.merge(SF.knob() if pull == 'knob' else SF.bar_pull(.14), T((sx * .27, -.26 if pull == 'knob' else -.26 + .002, z + .125)))
+    return [(g, M[mat]), (k, M['brass'] if pull == 'knob' else M['chrome'])]
 
 
+@O.variable(3)
 def nightstand(M, mat='wood_dark'):
-    g, k = K.Geo(), K.Geo(); g.box(-.25, .25, -.2, .2, .56, .6); g.box(-.24, .24, -.19, .19, .36, .56); g.box(-.245, .245, -.2, -.19, .38, .54); g.box(-.24, .24, -.19, .19, .1, .12); _legs(g, .5, .4, .56, .035, .025)
-    k.merge(O.cyl(.012, .02, 8), T((0, -.2, .46)) @ RX(math.pi / 2))
+    """A nightstand: a drawer and a shelf, or two drawers, on four legs."""
+    g, k = K.Geo(), K.Geo(); two = K.pick(False, True, False); g.merge(O.rounded_box(.5, .4, .03, .008, 2), T((0, 0, .57)))
+    for sx in (-1, 1):
+        for sy in (-1, 1): g.merge(SF.tapered_leg(.57, .04, .03, sx * .006, sy * .006), T((sx * .22, sy * .17, 0)))
+    g.box(-.24, .24, -.19, .19, .36, .57); g.box(-.22, .22, -.17, .17, .12, .14)
+    if two: g.box(-.24, .24, -.19, .19, .14, .36); g.merge(SF.drawer_front(.47, .21, .018), T((0, -.19, .145))); k.merge(SF.knob(.012), T((0, -.208, .25)))
+    g.merge(SF.drawer_front(.47, .2, .018), T((0, -.19, .365))); k.merge(SF.knob(.012), T((0, -.208, .46)))
     return [(g, M[mat]), (k, M['brass'])]
 
 
+@O.variable(3)
 def basket(M, kind='woven'):
-    """A woven basket with handles, a tall hamper with a lid, or a white plastic laundry basket."""
-    g, h = K.Geo(), K.Geo()
-    if kind == 'hamper': g.merge(K.lathe(P().to(.2, 0).to(.25, .58).to(.26, .6).to(.25, .62).to(.06, .66).to(0, .66), 14)); h.merge(O.cyl(.03, .03, 8), T((0, 0, .66))); return [(g, M['wicker']), (h, M['wicker'])]
-    if kind == 'plastic': g.merge(K.lathe(P().to(.2, 0).to(.27, .3).to(.285, .3).to(.285, .32).to(.26, .32).to(.19, .012).to(0, .012), 14)); return [(g, M['ceramic'])]
-    g.merge(K.lathe(P().to(.17, 0).to(.22, .28).to(.23, .3).to(.21, .3).to(.16, .012).to(0, .012), 14))
-    for sx in (-1, 1): h.merge(O.tube([(sx * .22, -.07, .28), (sx * .26, -.04, .34), (sx * .26, .04, .34), (sx * .22, .07, .28)], [.01] * 4, 4))
+    """A woven basket with leather handles, a tall lidded hamper, or a white plastic laundry basket with hand holds."""
+    g, h = K.Geo(), K.Geo(); a = K.vary(1.0, .08)
+    if kind == 'hamper':
+        g.merge(K.lathe(P().to(.2 * a, 0).to(.25 * a, .56).to(.262 * a, .58).to(.262 * a, .6).to(.25 * a, .6).to(0, .6), 28)); h.merge(K.lathe(P().to(.27 * a, .6).to(.27 * a, .63).to(.2, .67).to(0, .68), 28)); h.merge(K.lathe(P().to(.012, 0).to(.01, .015).to(.025, .03).to(.02, .045).to(0, .047), 20), T((0, 0, .675)))
+        return [(g, M['wicker']), (h, M['wicker'])]
+    if kind == 'plastic':
+        g.merge(SF.rloft([(.42, .3, .06, 0), (.54, .4, .08, .28), (.57, .43, .09, .29), (.57, .43, .09, .31), (.52, .38, .075, .31), (.4, .28, .055, .015)]))
+        for sx in (-1, 1): h.box(sx * .285 - .004, sx * .285 + .004, -.06, .06, .24, .27)
+        return [(g, M['ceramic']), (h, M['ceramic'])]
+    g.merge(K.lathe(P().to(.17 * a, 0).to(.22 * a, .28).to(.235 * a, .29).to(.235 * a, .305).to(.215 * a, .305).to(.16 * a, .012).to(0, .012), 28))
+    for sx in (-1, 1): h.merge(O.tube([(sx * .225 * a, -.07, .27), (sx * .262 * a, -.04, .34), (sx * .262 * a, .04, .34), (sx * .225 * a, .07, .27)], [.01] * 4, 8))
     return [(g, M['wicker']), (h, M['leather_brown'])]
 
 
@@ -189,26 +303,45 @@ def hat(M, kind='helmet'):
 
 
 # ------------------------------------------------------------------ kitchen and bath
+@O.variable(3)
 def sink(M, kind='steel'):
-    """A stainless sink bowl out of its counter, a white basin on a pedestal, or a vanity: a cabinet with a white top and a basin."""
-    g, d, c = K.Geo(), K.Geo(), K.Geo()
+    """A stainless sink out of its counter: two bowls or one, its rolled rim, the drains, the tap deck with its mixer;
+    a white basin on a pedestal; or a vanity: a cabinet with a white top, a basin and two doors."""
+    g, d, c, k = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    def mixer(z, y=.17):
+        t = K.Geo(); t.merge(K.lathe(P().to(.028, 0).to(.026, .02).to(.018, .03).up(.1).to(0, .13), 20), T((0, y, z)))
+        t.merge(O.tube([(0, y, z + .12), (0, y - .02, z + .2), (0, y - .09, z + .21), (0, y - .14, z + .17)], [.011] * 4, 12))
+        t.merge(O.tube([(0, y + .01, z + .07), (.06, y + .03, z + .09)], [.007, .006], 10)); return t
     if kind == 'steel':
-        g.box(-.4, .4, -.25, .25, .19, .2)
-        for a in ((-.36, -.02, -.21, .21), (.02, .36, -.21, .21)): x0, x1, y0, y1 = a; g.box(x0, x1, y0, y1, 0, .012); g.box(x0, x0 + .012, y0, y1, 0, .19); g.box(x1 - .012, x1, y0, y1, 0, .19); g.box(x0, x1, y0, y0 + .012, 0, .19); g.box(x0, x1, y1 - .012, y1, 0, .19)
-        return [(g, M['stainless'])]
-    tap = O.tube([(0, .17, 0), (0, .17, .12), (0, .1, .16), (0, .05, .13)], [.012] * 4, 5)
+        two = K.pick(True, False, True); W, D = .8, .5
+        bowls = ((-.36, -.02), (.02, .36)) if two else ((-.34, .34),); y0, y1 = -.02 - .215, -.02 + .215; xs = [-W / 2] + [x for b_ in bowls for x in (b_[0] - .006, b_[1] + .006)] + [W / 2]
+        g.box(-W / 2, W / 2, -D / 2, y0, .19, .202); g.box(-W / 2, W / 2, y1, D / 2, .19, .202)
+        for i in range(0, len(xs), 2): g.box(xs[i], xs[i + 1], y0, y1, .19, .202)
+        for x0, x1 in bowls:
+            cx, bw = (x0 + x1) / 2, x1 - x0
+            g.merge(SF.rloft([(bw - .02, .4, .04, .0), (bw, .42, .05, .18), (bw + .012, .43, .055, .19), (bw - .002, .418, .05, .186), (bw - .022, .398, .04, .004)]), T((cx, -.02, 0)))
+            d.merge(SF.ring(SF.rrect(.07, .07, .035, .005, 4), .006, 6), T((cx, -.02, 0))); d.merge(O.cyl(.03, .002, 20), T((cx, -.02, .003)))
+        g.merge(mixer(.202, .2)); return [(g, M['stainless']), (d, M['phone_dark'])]
     if kind == 'pedestal':
-        g.merge(K.lathe(P().to(.13, 0).to(.1, .08).to(.085, .6).to(.11, .7).to(0, .7), 12), T((0, .08, 0))); g.merge(O.loft([((0, 0, .68), .12, .1), ((0, 0, .74), .27, .2), ((0, 0, .84), .29, .22), ((0, 0, .845), .24, .17), ((0, 0, .76), .1, .08)], 14)); d.merge(tap, T((0, 0, .84)))
-        return [(g, M['ceramic']), (d, M['chrome'])]
-    c.box(-.37, .37, -.24, .24, .08, .8); c.box(-.35, .35, -.22, .22, 0, .08); g.box(-.39, .39, -.26, .26, .8, .84); g.merge(O.loft([((0, -.02, .84), .2, .14), ((0, -.02, .86), .21, .15), ((0, -.02, .861), .17, .11), ((0, -.02, .845), .08, .06)], 12)); d.merge(tap, T((0, 0, .84)))
-    for sx in (-1, 1): d.merge(O.cyl(.01, .012, 6), T((sx * .06, -.24, .5)) @ RX(math.pi / 2))
-    return [(c, M['lacquer_white']), (g, M['ceramic']), (d, M['chrome'])]
+        g.merge(K.lathe(P().to(.13, 0).to(.1, .08).to(.085, .6).to(.11, .7).to(0, .7), 24), T((0, .08, 0)))
+        g.merge(O.loft([((0, 0, .68), .12, .1), ((0, 0, .74), .27, .2), ((0, 0, .84), .29, .22), ((0, 0, .85), .28, .21), ((0, 0, .85), .24, .17), ((0, 0, .77), .1, .08)], 24))
+        g.box(-.29, .29, .14, .2, .82, .855); d.merge(mixer(.855, .17)); return [(g, M['ceramic']), (d, M['chrome'])]
+    c.box(-.37, .37, -.22, .24, .08, .8); c.box(-.35, .35, -.2, .22, 0, .08)
+    for sx in (-1, 1): c.merge(SF.drawer_front(.36, .7, .018, shaker=K.chance(.5)), T((sx * .18, -.22, .09))); k.merge(SF.bar_pull(.1, .005, .02), T((sx * .04, -.24, .72)) @ RY(math.pi / 2))
+    g.merge(O.rounded_box(.8, .52, .04, .015, 2), T((0, 0, .8)))
+    g.merge(O.loft([((0, -.02, .84), .2, .14), ((0, -.02, .86), .21, .15), ((0, -.02, .861), .17, .11), ((0, -.02, .845), .08, .06)], 24)); d.merge(mixer(.84, .2))
+    return [(c, M['lacquer_white']), (g, M['ceramic']), (d, M['chrome']), (k, M['chrome'])]
 
 
+@O.variable(2)
 def shower_door(M):
-    """A glass shower door in its chrome frame, off its stall."""
-    g, f = K.Geo(), K.Geo(); w, h = .78, 1.95; g.box(-w / 2 + .02, w / 2 - .02, -.004, .004, .02, h - .02)
-    f.box(-w / 2, -w / 2 + .02, -.012, .012, 0, h); f.box(w / 2 - .02, w / 2, -.012, .012, 0, h); f.box(-w / 2, w / 2, -.012, .012, 0, .02); f.box(-w / 2, w / 2, -.012, .012, h - .02, h); f.merge(O.tube([(w / 2 - .09, -.012, .95), (w / 2 - .09, -.05, .95), (w / 2 - .09, -.05, 1.15), (w / 2 - .09, -.012, 1.15)], [.008] * 4, 4))
+    """A glass shower door in its chrome frame, off its stall: hinges on one side, a towel bar for a handle."""
+    g, f = K.Geo(), K.Geo(); w, h = K.pick(.78, .7), 1.95; framed = K.pick(True, False)
+    g.box(-w / 2 + .02, w / 2 - .02, -.004, .004, .02, h - .02)
+    if framed:
+        for x0, x1, z0, z1 in ((-w / 2, -w / 2 + .022, 0, h), (w / 2 - .022, w / 2, 0, h), (-w / 2, w / 2, 0, .03), (-w / 2, w / 2, h - .022, h)): f.merge(K.Geo().box(x0, x1, -.012, .012, z0, z1))
+    for z in (.3, h - .3): f.merge(O.rounded_box(.06, .03, .1, .006, 2), T((-w / 2 + .03, 0, z - .05)))
+    f.merge(O.tube([(w / 2 - .09, -.004, .85), (w / 2 - .09, -.05, .87), (w / 2 - .09, -.05, 1.23), (w / 2 - .09, -.004, 1.25)], [.009] * 4, 10)); f.merge(O.tube([(w / 2 - .09, .004, 1.0), (w / 2 - .09, .03, 1.0)], [.008, .008], 8))
     return [(g, M['glass']), (f, M['chrome'])]
 
 
@@ -220,33 +353,74 @@ def glass_rack(M, L=2.2):
     return [(g, M['pine'])]
 
 
+@O.variable(3)
 def kitchen_range(M, mat='stainless'):
-    g, d, k = K.Geo(), K.Geo(), K.Geo(); g.box(-.38, .38, -.32, .33, 0, .9); g.box(-.38, .38, .28, .33, .9, 1.02); d.box(-.31, .31, -.326, -.32, .16, .62); d.box(-.36, .36, -.3, .26, .9, .915)
-    for sx in (-1, 1):
-        for sy in (-1, 1): d.box(sx * .18 - .1, sx * .18 + .1, sy * .14 - .11, sy * .14 + .09, .915, .93)
-    k.box(-.3, .3, -.35, -.335, .64, .66)
-    for i in range(5): k.merge(O.cyl(.02, .025, 8), T((-.28 + i * .14, -.32, .78)) @ RX(math.pi / 2))
-    return [(g, M[mat]), (d, M['dark_glass']), (k, M['chrome'])]
+    """A freestanding range: cast-iron grates over four burners, or a glass top; knobs along the front; the oven door
+    with its window and bar handle; the storage drawer under it."""
+    g, d, k, gr = K.Geo(), K.Geo(), K.Geo(), K.Geo(); top = K.pick('gas', 'glass', 'gas'); back = K.pick(True, False, True)
+    g.box(-.38, .38, -.32, .33, .05, .9); g.box(-.36, .36, -.3, .31, 0, .05); g.merge(O.rounded_box(.76, .66, .012, .01, 2), T((0, 0, .9)))
+    if back: g.box(-.38, .38, .29, .33, .912, 1.05); g.box(-.38, .38, .27, .33, 1.05, 1.06)
+    if top == 'glass':
+        d.box(-.36, .36, -.3, .27, .912, .918)
+        for sx in (-1, 1):
+            for sy in (-1, 1): k.merge(SF.ring([(sx * .17 + .09 * math.cos(a * math.tau / 32), sy * .13 + .09 * math.sin(a * math.tau / 32), .919) for a in range(32)], .002, 4))
+    else:
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                cx, cy = sx * .18, sy * .14; gr.merge(O.cyl(.045, .02, 20), T((cx, cy, .912))); gr.merge(O.cyl(.03, .008, 20), T((cx, cy, .932)))
+                for a in range(4): gr.merge(K.Geo().box(.02, .12, -.006, .006, .945, .957), T((cx, cy, 0)) @ RZ(a * math.pi / 2 + math.pi / 4))
+                gr.merge(SF.ring(SF.rrect(.32, .26, .02, .945, 3), .006, 6), T((cx, cy, 0)) @ T((0, 0, 0)))
+    for i in range(5): k.merge(SF.knob(.018, .025), T((-.28 + i * .14, -.33, .8)))
+    d.box(-.33, .33, -.326, -.32, .2, .66); g.box(-.36, .36, -.33, -.32, .17, .2); g.box(-.36, .36, -.33, -.32, .66, .7)
+    k.merge(SF.bar_pull(.56, .009, .04), T((0, -.33, .64))); g.box(-.36, .36, -.326, -.32, .06, .16); k.merge(SF.bar_pull(.3, .007, .025), T((0, -.33, .13)))
+    g.box(-.36, .36, -.33, -.32, .72, .87)
+    return [(g, M[mat]), (d, M['dark_glass']), (k, M['chrome']), (gr, M['phone_dark'])]
 
 
+@O.variable(3)
 def microwave(M, mat='stainless'):
-    g, d = K.Geo(), K.Geo(); g.merge(O.rounded_box(.5, .38, .29, .02, 2)); d.box(-.23, .11, -.194, -.19, .03, .26); g.box(.125, .14, -.2, -.19, .05, .24)
-    return [(g, M[mat]), (d, M['dark_glass'])]
+    """A countertop microwave: the door's window, its handle, the keypad and the dark display beside it."""
+    g, d, k = K.Geo(), K.Geo(), K.Geo(); w, h = K.vary(.5, .05), K.vary(.29, .05)
+    g.merge(O.rounded_box(w, .38, h, .015, 2)); d.box(-w / 2 + .03, w / 2 - .17, -.194, -.19, .03, h - .03)
+    g.box(-w / 2 + .01, w / 2 - .14, -.196, -.19, .01, .02); g.box(-w / 2 + .01, w / 2 - .14, -.196, -.19, h - .02, h - .01)
+    k.merge(SF.bar_pull(h - .1, .007, .025), T((w / 2 - .155, -.19, h / 2)) @ RY(math.pi / 2))
+    d.box(w / 2 - .12, w / 2 - .03, -.194, -.19, h - .07, h - .035)
+    for i in range(3):
+        for j in range(4): k.box(w / 2 - .115 + i * .028, w / 2 - .093 + i * .028, -.196, -.19, .04 + j * .032, .062 + j * .032)
+    g.merge(SF.slats(.18, .12, 9), T((0, .19, h / 2)) @ RZ(math.pi))
+    return [(g, M[mat]), (d, M['dark_glass']), (k, M['cab_grey'])]
 
 
+@O.variable(2)
 def dishwasher(M, mat='stainless'):
-    g, d = K.Geo(), K.Geo(); g.box(-.3, .3, -.29, .3, .1, .85); g.box(-.28, .28, -.26, .28, 0, .1); d.box(-.3, .3, -.3, -.29, .74, .85); d.box(-.25, .25, -.33, -.31, .68, .7)
-    for sx in (-1, 1): d.box(sx * .25 - .01, sx * .25 + .01, -.33, -.29, .68, .7)
+    """A dishwasher out of its counter: the door with its recessed handle, the control strip, the toe kick."""
+    g, d = K.Geo(), K.Geo(); g.box(-.3, .3, -.29, .3, .1, .85); g.box(-.28, .28, -.26, .28, 0, .1); g.merge(SF.drawer_front(.6, .64, .02), T((0, -.29, .1)))
+    d.box(-.3, .3, -.31, -.29, .76, .85); d.merge(SF.bar_pull(.42, .008, .03), T((0, -.31, .72)))
+    for i in range(5): d.merge(O.cyl(.006, .003, 12), T((-.2 + i * .04, -.3, .855)))
+    d.box(.15, .24, -.3, -.26, .851, .853)
     return [(g, M[mat]), (d, M['phone_dark'])]
 
 
+@O.variable(3)
 def small_appliance(M, kind='coffee'):
-    """A drip coffee maker, a toaster, or a kettle."""
-    g, d = K.Geo(), K.Geo()
-    if kind == 'toaster': g.merge(O.rounded_box(.28, .17, .19, .04, 3)); d.box(-.1, .1, -.05, -.02, .19, .192); d.box(-.1, .1, .02, .05, .19, .192); d.box(.14, .16, -.02, .02, .1, .13); return [(g, M['chrome']), (d, M['phone_dark'])]
-    if kind == 'kettle': g.merge(K.lathe(P().to(.08, 0).to(.09, .02).to(.075, .17).to(.03, .2).to(0, .2), 14)); d.merge(O.tube([(.07, 0, .17), (.13, 0, .2), (.14, 0, .1), (.09, 0, .04)], [.01] * 4, 5)); d.merge(O.tube([(-.07, 0, .12), (-.12, 0, .17)], [.012, .008], 5)); return [(g, M['stainless']), (d, M['phone_dark'])]
-    g.box(-.1, .1, -.08, .12, 0, .03); g.box(-.1, .1, .06, .12, .03, .3); g.box(-.1, .1, -.08, .12, .3, .36); d.merge(K.lathe(P().to(.06, 0).to(.07, .1).to(.045, .14).to(0, .14), 12), T((0, -.01, .03)))
-    return [(g, M['lacquer_black']), (d, M['dark_glass'])]
+    """A drip coffee maker with its carafe, a two-slot toaster, or a kettle on its base."""
+    g, d, h = K.Geo(), K.Geo(), K.Geo()
+    if kind == 'toaster':
+        w = K.vary(.28, .06); g.merge(SF.cushion(w, .17, .19, r=.04, n_in=2, n_arc=3)); d.box(-.1, .1, -.05, -.02, .188, .192); d.box(-.1, .1, .02, .05, .188, .192)
+        h.box(w / 2, w / 2 + .012, -.012, .012, .11, .135); h.merge(SF.knob(.012, .01), T((w / 2 - .06, -.085, .05)))
+        for sx in (-1, 1):
+            for sy in (-1, 1): h.merge(O.cyl(.008, .006, 10), T((sx * (w / 2 - .03), sy * .06, -.006)))
+        return [(g, M['chrome']), (d, M['phone_dark']), (h, M['phone_dark'])]
+    if kind == 'kettle':
+        g.merge(K.lathe(P().to(.085, 0).to(.092, .02).to(.088, .12).to(.07, .19).to(.035, .21).to(0, .215), 28), T((0, 0, .025)))
+        d.merge(O.tube([(.07, 0, .2), (.12, 0, .23), (.145, 0, .18), (.13, 0, .08), (.08, 0, .06)], [.011] * 5, 10)); d.merge(O.tube([(-.08, 0, .14), (-.13, 0, .2)], [.014, .008], 10))
+        h.merge(K.lathe(P().to(.1, 0).to(.1, .02).to(.08, .025).to(0, .025), 28)); d.merge(O.cyl(.03, .012, 20), T((0, 0, .235)))
+        return [(g, M['stainless']), (d, M['phone_dark']), (h, M['phone_dark'])]
+    g.merge(O.rounded_box(.22, .22, .035, .02, 3), T((0, -.01, 0))); g.merge(O.rounded_box(.22, .1, .3, .02, 3), T((0, .08, .035))); g.merge(SF.cushion(.24, .26, .07, r=.02, n_in=2), T((0, .0, .33)))
+    d.merge(K.lathe(P().to(.055, 0).to(.075, .05).to(.075, .1).to(.05, .14).to(.045, .16).to(0, .16), 28), T((0, -.025, .036)))
+    h.merge(O.tube([(.07, -.025, .15), (.11, -.025, .14), (.11, -.025, .06), (.07, -.025, .05)], [.009] * 4, 10)); h.merge(O.cyl(.05, .01, 24), T((0, -.025, .19)))
+    h.box(-.05, .05, -.13, -.128, .28, .3)
+    return [(g, M['lacquer_black']), (d, M['dark_glass']), (h, M['phone_dark'])]
 
 
 def wine_rack(M):
@@ -260,47 +434,116 @@ def wine_rack(M):
     return [(g, M['pine']), (b, M['dark_glass']), (d, M['plastic_clear'])]
 
 
+@O.variable(3)
 def cooler(M, mat='plastic_orange'):
-    g, l = K.Geo(), K.Geo(); g.merge(O.rounded_box(.58, .34, .3, .04, 2)); l.merge(O.rounded_box(.6, .36, .07, .04, 2), T((0, 0, .3))); l.merge(O.tube([(-.2, 0, .37), (-.2, 0, .41), (.2, 0, .41), (.2, 0, .37)], [.012] * 4, 4))
-    return [(g, M[mat]), (l, M['ceramic'])]
+    """A cooler: the body, its white lid hinged at the back, the swing handle, the drain plug."""
+    g, l, h = K.Geo(), K.Geo(), K.Geo(); w = K.pick(.58, .5, .66); g.merge(SF.cushion(w, .34, .3, r=.035, n_in=3, n_arc=2)); l.merge(SF.cushion(w + .02, .36, .07, r=.03, crown=.05, n_in=3, n_arc=2), T((0, 0, .29)))
+    h.merge(O.tube([(-w * .35, 0, .37), (-w * .35, 0, .41), (w * .35, 0, .41), (w * .35, 0, .37)], [.012] * 4, 10))
+    for sx in (-1, 1): h.box(sx * (w / 2 + .005) - .01, sx * (w / 2 + .005) + .01, -.04, .04, .2, .24)
+    h.merge(SF.knob(.012, .012), T((w / 2 - .06, -.17, .04)))
+    return [(g, M[mat]), (l, M['ceramic']), (h, M['ceramic'])]
 
 
+@O.variable(4)
 def dining_table(M, mat='wood_dark'):
-    g = K.Geo(); g.box(-1.0, 1.0, -.5, .5, .72, .76); g.box(-.92, .92, -.42, .42, .64, .72); _legs(g, 2.0, 1.0, .72, .08, .09)
+    """A dining table, 2 by 1: on four tapered legs with an apron, on turned legs, or on two trestles."""
+    g = K.Geo(); kind = K.pick('taper', 'turned', 'trestle', 'taper'); g.merge(O.rounded_box(2.0, 1.0, .04, .02, 3), T((0, 0, .72)))
+    if kind == 'trestle':
+        for sx in (-1, 1): g.box(sx * .75 - .04, sx * .75 + .04, -.38, .38, 0, .06); g.box(sx * .75 - .035, sx * .75 + .035, -.08, .08, .06, .66); g.box(sx * .75 - .04, sx * .75 + .04, -.4, .4, .66, .72)
+        g.box(-.75, .75, -.03, .03, .2, .28)
+        return [(g, M[mat])]
+    g.box(-.92, .92, -.44, -.42, .62, .72); g.box(-.92, .92, .42, .44, .62, .72); g.box(-.94, -.92, -.44, .44, .62, .72); g.box(.92, .94, -.44, .44, .62, .72)
+    for sx in (-1, 1):
+        for sy in (-1, 1): g.merge(SF.tapered_leg(.72, .08, .05) if kind == 'taper' else SF.turned_leg(.72, .045, 1), T((sx * .9, sy * .41, 0)))
     return [(g, M[mat])]
 
 
 # ------------------------------------------------------------------ sitting room
+@O.variable(4)
 def sofa(M, mat='sofa_white'):
-    """A three-seat sofa. White, cream, teal, blue, dark leather: the colours the photographs give."""
-    g = K.Geo(); g.merge(O.rounded_box(2.0, .9, .36, .08, 3), T((0, 0, .06))); g.merge(O.rounded_box(2.0, .22, .44, .08, 3), T((0, .34, .42)))
-    for sx in (-1, 1): g.merge(O.rounded_box(.22, .9, .26, .08, 3), T((sx * .89, 0, .42)))
-    for i in (-1, 0, 1): g.merge(O.rounded_box(.5, .62, .12, .06, 3), T((i * .52, -.1, .42)))
-    return [(g, M[mat])]
+    """A three-seat sofa. White, cream, teal, blue, dark leather: the colours the photographs give. Track, rolled or
+    sloped arms; tapered, block or turned feet; loose seat and back cushions, crowned and piped; the dark leather ones
+    buttoned."""
+    up, ft, pp = K.Geo(), K.Geo(), K.Geo(); W, D = 2.0, .9; arm = K.pick('track', 'roll', 'slope', 'track'); leg = K.pick('taper', 'block', 'turned', 'taper')
+    lz = K.pick(.11, .09, .13, .1); bh = .2; aw = .19 if arm != 'roll' else .22; ns = K.pick(3, 3, 2, 3); leather = mat == 'sofa_dark'
+    up.merge(SF.cushion(W, D, bh, r=.025, n_in=3, n_arc=2), T((0, 0, lz)))
+    back = SF.cushion(W, .5, .19, r=.06, tufts=(9, 2) if leather else (0, 0), tuft=.014, n_in=3, n_arc=2, bottom=False)
+    up.merge(back, T((0, D / 2, lz + bh + .24)) @ RX(math.pi / 2))
+    for sx in (-1, 1):
+        a = SF.cushion(aw, D, .25 if arm != 'slope' else .21, r=.09 if arm == 'roll' else .03 if arm == 'track' else .06, belly=.008 if arm == 'roll' else 0, n_in=2, n_arc=2 if arm != 'roll' else 3, bottom=False)
+        up.merge(a, T((sx * (W / 2 - aw / 2), 0, lz + bh - .02)))
+    iw = W - 2 * aw; cw = iw / ns; sd = D - .2
+    for i in range(ns):
+        x = -iw / 2 + (i + .5) * cw
+        up.merge(SF.cushion(cw - .012, sd, .13, r=.04, crown=.06, belly=.004, n_in=3, n_arc=2, bottom=False), T((x, -D / 2 + sd / 2 + .005, lz + bh - .005)))
+        if not leather:
+            pp.merge(SF.piped(cw - .012, sd, .13, .04, (.04, .09), .005), T((x, -D / 2 + sd / 2 + .005, lz + bh - .005)))
+            up.merge(SF.cushion(cw - .02, .4, .16, r=.06, crown=.1, belly=.01, n_in=3, n_arc=2, bottom=False), T((x, D / 2 - .19 - .042, lz + bh + .33)) @ RX(math.radians(78)))
+    for sx in (-1, 0, 1):
+        if sx == 0 and W < 1.9: continue
+        for sy in (-1, 1):
+            if sx == 0 and sy == 1: continue
+            x, y = sx * (W / 2 - .07), sy * (D / 2 - .07)
+            if leg == 'taper': ft.merge(SF.tapered_leg(lz, .045, .03, sx * .008, sy * .008), T((x, y, 0)))
+            elif leg == 'block': ft.box(x - .03, x + .03, y - .03, y + .03, 0, lz)
+            else: ft.merge(SF.turned_leg(lz, .03, 2), T((x, y, 0)))
+    return [(up, M[mat]), (ft, M['wood_dark' if leg != 'block' else 'phone_dark']), (pp, M[mat])]
 
 
+@O.variable(3)
 def side_table(M, mat='lacquer_white'):
-    g = K.Geo(); g.merge(O.cyl(.24, .025, 18), T((0, 0, .53))); g.merge(O.cyl(.025, .5, 8), T((0, 0, .03))); g.merge(O.cyl(.15, .03, 14))
+    """A small side table: a round top on a pedestal, a square one on four legs, or a drum."""
+    g = K.Geo(); kind = K.pick('pedestal', 'legs', 'drum')
+    if kind == 'legs':
+        g.merge(O.rounded_box(.46, .46, .025, .01, 2), T((0, 0, .53)))
+        for sx in (-1, 1):
+            for sy in (-1, 1): g.merge(SF.tapered_leg(.53, .035, .022, sx * .01, sy * .01), T((sx * .19, sy * .19, 0)))
+        g.box(-.19, .19, -.19, .19, .17, .185)
+        return [(g, M[mat])]
+    if kind == 'drum': g.merge(K.lathe(P().to(.2, 0).to(.21, .02).to(.21, .53).to(.22, .535).to(.22, .555).to(0, .555), 32)); return [(g, M[mat])]
+    g.merge(K.lathe(P().to(.24, 0).to(.24, .018).to(.235, .025).to(0, .025), 36), T((0, 0, .53))); g.merge(K.lathe(P().to(.03, 0).to(.022, .2).to(.03, .48).to(.06, .53).to(0, .53), 20))
+    g.merge(K.lathe(P().to(.16, 0).to(.16, .015).to(.12, .035).to(0, .04), 32))
     return [(g, M[mat])]
 
 
+@O.variable(3)
 def coffee_table(M, kind='wood'):
+    """A coffee table: wooden with a shelf under it, glass on a chrome frame, or wicker."""
     g, t = K.Geo(), K.Geo()
-    if kind == 'glass': _legs(g, 1.1, .6, .4, .03, .02); g.box(-.55, .55, -.3, -.27, .37, .4); g.box(-.55, .55, .27, .3, .37, .4); g.box(-.55, -.52, -.3, .3, .37, .4); g.box(.52, .55, -.3, .3, .37, .4); t.box(-.56, .56, -.31, .31, .4, .412); return [(g, M['chrome']), (t, M['glass'])]
-    g.box(-.6, .6, -.3, .3, .36, .42); _legs(g, 1.2, .6, .36, .06, .05); g.box(-.52, .52, -.24, .24, .12, .14)
+    if kind == 'glass':
+        for sx in (-1, 1):
+            for sy in (-1, 1): g.merge(O.cyl(.012, .4, 16), T((sx * .53, sy * .28, 0)))
+        for sy in (-1, 1): g.merge(O.tube([(-.53, sy * .28, .385), (.53, sy * .28, .385)], [.012, .012], 12))
+        for sx in (-1, 1): g.merge(O.tube([(sx * .53, -.28, .385), (sx * .53, .28, .385)], [.012, .012], 12))
+        t.merge(O.rounded_box(1.12, .62, .012, .02, 3), T((0, 0, .4))); return [(g, M['chrome']), (t, M['glass'])]
+    leg = K.pick('taper', 'block', 'turned'); g.merge(O.rounded_box(1.2, .6, .045, .015, 2), T((0, 0, .375))); g.box(-.56, .56, -.26, .26, .33, .375)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            if leg == 'taper': g.merge(SF.tapered_leg(.33, .05, .035), T((sx * .54, sy * .24, 0)))
+            elif leg == 'turned': g.merge(SF.turned_leg(.33, .03, 1), T((sx * .54, sy * .24, 0)))
+            else: g.box(sx * .54 - .03, sx * .54 + .03, sy * .24 - .03, sy * .24 + .03, 0, .33)
+    g.merge(O.rounded_box(1.06, .46, .02, .01, 2), T((0, 0, .11)))
     return [(g, M['wicker' if kind == 'wicker' else 'wood_dark' if kind == 'dark' else 'wood_mid'])]
 
 
+@O.variable(3)
 def ottoman(M, mat='sofa_dark'):
-    g, l = K.Geo(), K.Geo(); g.merge(O.rounded_box(.52, .52, .32, .07, 3), T((0, 0, .08))); _legs(l, .52, .52, .08, .035, .06)
-    return [(g, M[mat]), (l, M['wood_dark'])]
+    """An ottoman: a crowned, piped cushion on short legs; the leather ones buttoned."""
+    g, l, p = K.Geo(), K.Geo(), K.Geo(); s = K.pick(.52, .6, .48); leather = mat == 'sofa_dark'
+    g.merge(SF.cushion(s, s, .32, r=.05, crown=.04, tufts=(3, 3) if leather or K.chance(.3) else (0, 0), tuft=.012, belly=.008, n_in=4), T((0, 0, .08)))
+    p.merge(SF.piped(s, s, .32, .05, (.13, .35), .006))
+    for sx in (-1, 1):
+        for sy in (-1, 1): l.merge(SF.turned_leg(.09, .025, K.pick(0, 2, 1)), T((sx * (s / 2 - .06), sy * (s / 2 - .06), 0)))
+    return [(g, M[mat]), (l, M['wood_dark']), (p, M[mat])]
 
 
+@O.variable(3)
 def vase(M, kind='dark'):
-    g = K.Geo()
-    if kind == 'urn': g.merge(K.lathe(P().to(.07, 0).to(.06, .04).to(.16, .22).to(.17, .34).to(.09, .46).to(.11, .52).to(.09, .52).to(.07, .46).to(0, .46), 14)); return [(g, M['ceramic'])]
-    if kind == 'glass': g.merge(K.lathe(P().to(.05, 0).to(.06, .02).to(.045, .28).to(.06, .32).to(.05, .32).to(.038, .28).to(.05, .03).to(0, .03), 12)); return [(g, M['plastic_clear'])]
-    g.merge(K.lathe(P().to(.06, 0).to(.07, .02).to(.13, .18).to(.11, .32).to(.05, .4).to(.065, .44).to(.05, .44).to(.04, .4).to(0, .4), 14))
+    """A vase: a dark one, a blue one, a red one, a white urn, a glass cylinder. Its profile differs a little from vase to vase."""
+    g = K.Geo(); a, b = K.vary(1.0, .12), K.vary(1.0, .12)
+    if kind == 'urn': g.merge(K.lathe(P().to(.07, 0).to(.06, .04).to(.16 * a, .22).to(.17 * a, .34 * b).to(.09, .46 * b).to(.11, .52 * b).to(.1, .525 * b).to(.075, .46 * b).to(0, .46 * b), 36)); return [(g, M['ceramic'])]
+    if kind == 'glass': g.merge(K.lathe(P().to(.05 * a, 0).to(.06 * a, .02).to(.055 * a, .28 * b).to(.06 * a, .32 * b).to(.054 * a, .32 * b).to(.048 * a, .28 * b).to(.052 * a, .03).to(0, .03), 32)); return [(g, M['plastic_clear'])]
+    g.merge(K.lathe(P().to(.06, 0).to(.07, .02).to(.13 * a, .18 * b).to(.115 * a, .32 * b).to(.05, .4 * b).to(.068, .44 * b).to(.064, .445 * b).to(.045, .4 * b).to(0, .4 * b), 36))
     return [(g, M[dict(dark='vase_dark', blue='vase_blue', red='vase_red')[kind]])]
 
 
@@ -320,20 +563,31 @@ def candle(M, kind='candelabra'):
     return [(g, M['brass']), (w, M['cloth_white'])]
 
 
+@O.variable(3)
 def mantel(M, mat='marble_white'):
-    """A chimneypiece off its wall: two jambs, a lintel and a shelf. Back on y = 0."""
-    g = K.Geo()
-    for sx in (-1, 1): g.box(sx * .62 - .13, sx * .62 + .13, -.14, 0, 0, 1.05); g.box(sx * .62 - .15, sx * .62 + .15, -.16, 0, 0, .1)
-    g.box(-.75, .75, -.14, 0, .88, 1.1); g.box(-.84, .84, -.22, 0, 1.1, 1.15); g.box(-.8, .8, -.18, 0, 1.06, 1.1)
-    return [(g, M[mat])]
+    """A chimneypiece off its wall: two jambs on plinths, a frieze, a moulded shelf, the firebox's dark slip. Back on y = 0."""
+    g, s = K.Geo(), K.Geo(); W = K.pick(1.5, 1.4, 1.65); jw = K.pick(.26, .2, .3)
+    for sx in (-1, 1):
+        x = sx * (W / 2 - jw / 2); g.box(x - jw / 2, x + jw / 2, -.14, 0, .1, .9); g.box(x - jw / 2 - .02, x + jw / 2 + .02, -.16, 0, 0, .1)
+        if K.chance(.6): g.box(x - jw / 2 + .04, x + jw / 2 - .04, -.15, -.14, .2, .86)
+    g.box(-W / 2, W / 2, -.14, 0, .9, 1.1); g.box(-W / 2 + jw, W / 2 - jw, -.15, -.14, .94, 1.06)
+    g.box(-W / 2 - .06, W / 2 + .06, -.22, 0, 1.13, 1.16)
+    g.box(-W / 2 - .03, W / 2 + .03, -.19, 0, 1.1, 1.13); g.box(-W / 2 - .01, W / 2 + .01, -.165, 0, 1.08, 1.1)
+    s.box(-W / 2 + jw, W / 2 - jw, -.06, -.05, 0, .9)
+    return [(g, M[mat]), (s, M['phone_dark'])]
 
 
 def speaker(M, kind='cabinet'):
-    """A black speaker cabinet, or a soundbar."""
-    g, c = K.Geo(), K.Geo()
-    if kind == 'bar': g.merge(O.rounded_box(.9, .09, .075, .03, 3)); return [(g, M['lacquer_black'])]
-    g.box(-.15, .15, -.14, .14, 0, .5); c.merge(O.cyl(.1, .008, 16), T((0, -.14, .18)) @ RX(math.pi / 2)); c.merge(O.cyl(.04, .008, 12), T((0, -.14, .38)) @ RX(math.pi / 2))
-    return [(g, M['lacquer_black']), (c, M['plastic_orange' if kind == 'orange' else 'felt_dark'])]
+    """A speaker: a cabinet with its woofer, tweeter and port, its grille off; or a soundbar."""
+    g, c, d = K.Geo(), K.Geo(), K.Geo()
+    if kind == 'bar': g.merge(SF.cushion(.9, .09, .075, r=.03, n_in=4, n_arc=3)); c.merge(O.rounded_box(.84, .006, .05, .004, 2), T((0, -.044, .0125))); return [(g, M['lacquer_black']), (c, M['felt_dark'])]
+    w, h = K.vary(.3, .08), K.vary(.5, .1); g.merge(O.rounded_box(w, .28, h, .012, 2))
+    def cone(r, z):
+        c.merge(K.lathe(P().to(r, 0).to(r * .92, .004).to(r * .85, 0).to(r * .35, -.008).to(r * .3, -.0075).to(0, -.006), 36), T((0, -.1485, z)) @ RX(math.pi / 2))
+        d.merge(SF.ring([(r * 1.04 * math.cos(a * math.tau / 36), -.141, z + r * 1.04 * math.sin(a * math.tau / 36)) for a in range(36)], .006, 6))
+    cone(w * .34, h * .36); cone(w * .13, h * .78)
+    if K.chance(.6): d.merge(SF.ring([(.025 * math.cos(a * math.tau / 24), -.141, h * .1 + .025 * math.sin(a * math.tau / 24)) for a in range(24)], .005, 6))
+    return [(g, M['lacquer_black']), (c, M['plastic_orange' if kind == 'orange' else 'felt_dark']), (d, M['phone_dark'])]
 
 
 def guitar(M):
@@ -364,61 +618,76 @@ def chess_table(M):
 
 
 # ------------------------------------------------------------------ sundries
+@O.variable(3)
 def storage_bin(M, kind='black'):
-    """A plastic storage bin with its lid: black with a yellow lid, clear with a white lid, or white."""
-    g, l = K.Geo(), K.Geo(); g.merge(K.lathe(P().to(.25, 0).to(.3, .32).to(0, .32), 4), Matrix.Diagonal((1.41, .94, 1, 1)) @ RZ(math.pi / 4)); l.merge(O.rounded_box(.66, .45, .035, .04, 2), T((0, 0, .32)))
+    """A plastic storage bin with its lid: black with a yellow lid, clear with a white lid, or white. Ribbed sides,
+    a lip, the lid's raised panel and its hand holds."""
+    g, l = K.Geo(), K.Geo(); W, D, H = .66, .45, .32
+    rings = [(W - .1, D - .08, .04, 0), (W - .095, D - .075, .045, .01), (W - .03, D - .03, .06, H - .03), (W, D, .065, H - .028), (W, D, .065, H), (W - .045, D - .045, .05, H), (W - .12, D - .1, .03, .015)]
+    g.merge(SF.rloft(rings))
+    for sx in (-1, 1): g.box(sx * (W / 2 - .02) - .01, sx * (W / 2 - .02) + .01, -.08, .08, H - .07, H - .03)
+    l.merge(SF.cushion(W + .012, D + .012, .025, r=.012, n_in=3, n_arc=2), T((0, 0, H))); l.merge(SF.cushion(W - .14, D - .12, .012, r=.006, n_in=2, n_arc=2), T((0, 0, H + .022)))
     body, lid = dict(black=('lacquer_black', 'plastic_yellow'), clear=('plastic_clear', 'ceramic'), white=('ceramic', 'ceramic'))[kind]
     return [(g, M[body]), (l, M[lid])]
 
 
+@O.variable(3)
 def crate(M, kind='wood'):
-    """A slatted wooden crate, or a plastic one."""
+    """A slatted wooden crate, or a plastic one with hand holds."""
     g = K.Geo()
     if kind == 'wood':
-        for z in (.02, .13, .24): g.box(-.3, .3, -.2, -.185, z, z + .08); g.box(-.3, .3, .185, .2, z, z + .08); g.box(-.3, -.285, -.2, .2, z, z + .08); g.box(.285, .3, -.2, .2, z, z + .08)
-        g.box(-.3, .3, -.2, .2, 0, .02)
+        gap = K.pick(.03, .02, .04); sh = (.34 - .02 - 2 * gap) / 3
+        for z in (.02, .02 + sh + gap, .02 + 2 * (sh + gap)): g.box(-.3, .3, -.2, -.185, z, z + sh); g.box(-.3, .3, .185, .2, z, z + sh); g.box(-.3, -.285, -.2, .2, z, z + sh); g.box(.285, .3, -.2, .2, z, z + sh)
+        for i in range(4): g.box(-.29 + i * .145, -.29 + i * .145 + .13, -.19, .19, 0, .02)
         for sx in (-1, 1):
-            for sy in (-1, 1): g.box(sx * .27 - .02, sx * .27 + .02, sy * .17 - .02, sy * .17 + .02, 0, .34)
+            for sy in (-1, 1): g.box(sx * .265 - .02, sx * .265 + .02, sy * .165 - .02, sy * .165 + .02, 0, .34)
         return [(g, M['pine'])]
-    g.box(-.18, .18, -.18, .18, 0, .015)
-    for z in (.015, .1, .19, .26): g.box(-.18, .18, -.18, -.168, z, z + .04); g.box(-.18, .18, .168, .18, z, z + .04); g.box(-.18, -.168, -.18, .18, z, z + .04); g.box(.168, .18, -.18, .18, z, z + .04)
-    for sx in (-1, 1):
-        for sy in (-1, 1): g.box(sx * .17 - .012, sx * .17 + .012, sy * .17 - .012, sy * .17 + .012, 0, .3)
+    g.merge(SF.rloft([(.34, .34, .02, 0), (.36, .36, .025, .3), (.34, .34, .02, .3), (.32, .32, .015, .012)]))
+    for sx in (-1, 1): g.box(sx * .181 - .004, sx * .181 + .004, -.06, .06, .22, .26)
+    for z in (.06, .14): g.box(-.183, .183, -.183, .183, z, z + .012)
     return [(g, M['plastic_red' if kind == 'red' else 'plastic_blue'])]
 
 
+@O.variable(2)
 def cart(M, kind='utility'):
-    """A metal cart with two shelves, a laundry cart with its white bag, a red hand truck, or a wooden dolly."""
+    """A metal cart with two shelves, a laundry cart with its white bag, a red hand truck, or a wooden dolly; on swivel casters."""
     g, d, w = K.Geo(), K.Geo(), K.Geo()
-    def casters(pts):
-        for x, y in pts: w.merge(O.cyl(.04, .03, 8), T((x - .015, y, .04)) @ RY(math.pi / 2))
-    if kind == 'dolly': g.box(-.38, .38, -.23, .23, .09, .12); g.box(-.38, .38, -.23, -.15, .12, .15); g.box(-.38, .38, .15, .23, .12, .15); casters([(sx * .3, sy * .17) for sx in (-1, 1) for sy in (-1, 1)]); return [(g, M['pine']), (w, M['phone_dark'])]
+    def casters(pts, r=.035):
+        for x, y in pts: cg, ck = SF.caster(r); w.merge(ck, T((x, y, 0))); g.merge(cg, T((x, y, 0)))
+    if kind == 'dolly':
+        for i in range(4): g.box(-.38, .38, -.23 + i * .123, -.23 + i * .123 + .1, .11, .13)
+        g.box(-.38, .38, -.23, -.15, .13, .15); g.box(-.38, .38, .15, .23, .13, .15); casters([(sx * .3, sy * .17) for sx in (-1, 1) for sy in (-1, 1)], .03); return [(g, M['pine']), (w, M['phone_dark'])]
     if kind == 'hand_truck':
-        for sx in (-1, 1): g.merge(O.tube([(sx * .17, .02, .1), (sx * .17, .1, 1.2)], [.014, .014], 5))
-        g.merge(O.tube([(-.17, .1, 1.2), (0, .14, 1.3), (.17, .1, 1.2)], [.014] * 3, 5)); g.box(-.2, .2, -.22, .02, .0, .012)
-        for z in (.4, .8): g.box(-.17, .17, .03, .07, z, z + .03)
-        for sx in (-1, 1): w.merge(O.cyl(.1, .05, 12), T((sx * .23 - .025, .06, .1)) @ RY(math.pi / 2))
+        for sx in (-1, 1): g.merge(O.tube([(sx * .17, .02, .1), (sx * .17, .1, 1.2)], [.014, .014], 10))
+        g.merge(O.tube([(-.17, .1, 1.2), (-.12, .13, 1.3), (.12, .13, 1.3), (.17, .1, 1.2)], [.014] * 4, 10)); g.box(-.2, .2, -.22, .02, .0, .012)
+        for z in (.4, .8): g.merge(O.tube([(-.17, .06, z), (.17, .06, z)], [.01, .01], 10))
+        for sx in (-1, 1):
+            w.merge(K.lathe(P().to(.05, -.03).to(.1, -.025).to(.105, 0).to(.1, .025).to(.05, .03).to(0, .03), 24), T((sx * .23, .06, .1)) @ RY(math.pi / 2)); g.merge(O.cyl(.035, .012, 16), T((sx * .23 - sx * .006, .06, .1)) @ RY(math.pi / 2))
+        g.merge(O.tube([(-.25, .06, .1), (.25, .06, .1)], [.008, .008], 8))
         return [(g, M['red']), (w, M['phone_dark'])]
     if kind == 'laundry':
         for sx in (-1, 1):
-            for sy in (-1, 1): g.merge(O.tube([(sx * .3, sy * .2, .08), (sx * .34, sy * .24, .85)], [.01, .01], 4))
-        for sy in (-1, 1): g.merge(O.tube([(-.34, sy * .24, .85), (.34, sy * .24, .85)], [.01, .01], 4))
-        for sx in (-1, 1): g.merge(O.tube([(sx * .34, -.24, .85), (sx * .34, .24, .85)], [.01, .01], 4))
-        d.merge(O.loft([((0, 0, .14), .26, .16), ((0, 0, .5), .31, .21), ((0, 0, .85), .33, .23)], 10)); casters([(sx * .3, sy * .2) for sx in (-1, 1) for sy in (-1, 1)])
+            for sy in (-1, 1): g.merge(O.tube([(sx * .3, sy * .2, .09), (sx * .34, sy * .24, .85)], [.01, .01], 8))
+        for sy in (-1, 1): g.merge(O.tube([(-.34, sy * .24, .85), (.34, sy * .24, .85)], [.012, .012], 8))
+        for sx in (-1, 1): g.merge(O.tube([(sx * .34, -.24, .85), (sx * .34, .24, .85)], [.012, .012], 8))
+        d.merge(O.loft([((0, 0, .14), .26, .16), ((0, 0, .5), .31, .21), ((0, 0, .8), .34, .24), ((0, 0, .86), .355, .255), ((0, 0, .82), .33, .23)], 16)); casters([(sx * .3, sy * .2) for sx in (-1, 1) for sy in (-1, 1)])
         return [(g, M['chrome']), (d, M['cloth_white']), (w, M['phone_dark'])]
-    for z in (.16, .78): g.box(-.4, .4, -.225, .225, z, z + .02); g.box(-.4, .4, -.225, -.21, z + .02, z + .06); g.box(-.4, .4, .21, .225, z + .02, z + .06)
+    for z in (.16, .78):
+        g.merge(SF.rloft([(.8, .45, .03, z), (.8, .45, .03, z + .05), (.77, .42, .025, z + .05), (.77, .42, .025, z + .015)]))
     for sx in (-1, 1):
-        for sy in (-1, 1): g.merge(O.tube([(sx * .38, sy * .205, .08), (sx * .38, sy * .205, .9)], [.011, .011], 4))
-    g.merge(O.tube([(.38, -.205, .9), (.46, -.205, .95), (.46, .205, .95), (.38, .205, .9)], [.011] * 4, 4)); casters([(sx * .36, sy * .19) for sx in (-1, 1) for sy in (-1, 1)])
-    return [(g, M['stainless']), (w, M['phone_dark'])]
+        for sy in (-1, 1): g.merge(O.tube([(sx * .38, sy * .205, .09), (sx * .38, sy * .205, .9)], [.012, .012], 10))
+    g.merge(O.tube([(.38, -.205, .9), (.46, -.205, .95), (.46, .205, .95), (.38, .205, .9)], [.012] * 4, 10)); d.merge(O.tube([(.46, -.12, .95), (.46, .12, .95)], [.018, .018], 12)); casters([(sx * .36, sy * .19) for sx in (-1, 1) for sy in (-1, 1)])
+    return [(g, M['stainless']), (w, M['phone_dark']), (d, M['phone_dark'])]
 
 
 def locker(M, mat='cab_grey'):
-    """One locker of a bank: a tall steel door with vents and a keyhole."""
-    g, d = K.Geo(), K.Geo(); g.box(-.19, .19, -.225, .225, 0, 1.8); d.box(-.175, .175, -.231, -.225, .03, 1.77)
-    for i in range(5): d.box(-.1, .1, -.236, -.231, 1.5 + i * .04, 1.515 + i * .04)
-    d.merge(O.cyl(.012, .01, 8), T((.13, -.231, .95)) @ RX(math.pi / 2))
-    return [(g, M[mat]), (d, M[mat])]
+    """One locker of a bank: a tall steel door with its louvres, a handle and a hasp."""
+    g, d, h = K.Geo(), K.Geo(), K.Geo(); g.box(-.19, .19, -.225, .225, 0, 1.8); d.merge(SF.drawer_front(.37, 1.74, .008), T((0, -.225, .03)))
+    for top in (1.48, .12):
+        for i in range(5): d.box(-.1, .1, -.241, -.233, top + i * .04, top + .012 + i * .04)
+    h.box(.12, .14, -.25, -.233, .85, 1.05); h.merge(SF.knob(.01, .01), T((.13, -.25, 1.1)))
+    h.box(-.08, .08, -.236, -.233, 1.7, 1.73)
+    return [(g, M[mat]), (d, M[mat]), (h, M['chrome'])]
 
 
 def binoculars(M, kind='binoculars'):
@@ -490,13 +759,20 @@ def handgun(M):
     return [(g, M['lacquer_black'])]
 
 
+@O.variable(2)
 def sign(M, kind='white'):
-    """A sign on a wall: a white plate with a black border, a black plate, or a red and white one. Most of the photographs do not say what the sign says; these say nothing. Back on y = 0."""
-    g, b = K.Geo(), K.Geo()
-    if kind == 'black': g.box(-.15, .15, -.006, 0, 0, .1); return [(g, M['sign_black'])]
-    if kind == 'red': g.box(-.2, .2, -.006, 0, 0, .28); b.box(-.2, .2, -.008, -.006, .2, .28); return [(g, M['sign_white']), (b, M['sign_red'])]
-    g.box(-.14, .14, -.006, 0, 0, .2); b.box(-.15, .15, -.004, 0, -.01, .21)
-    return [(g, M['sign_white']), (b, M['sign_black'])]
+    """A sign on a wall: a white plate with a black border, a black plate, or a red and white one, on four screws.
+    Most of the photographs do not say what the sign says; these say nothing. Back on y = 0."""
+    g, b, s = K.Geo(), K.Geo(), K.Geo()
+    def screws(w, h, z0):
+        for sx in (-1, 1):
+            for sz in (0, 1): s.merge(O.cyl(.006, .002, 12), T((sx * (w / 2 - .015), -.007, z0 + .015 + sz * (h - .03))) @ RX(math.pi / 2))
+    if kind == 'black': g.merge(K.Geo().merge(O.rounded_box(.3, .1, .006, .008, 3), RX(math.pi / 2) @ T((0, .05, 0)))); screws(.3, .1, 0); return [(g, M['sign_black']), (s, M['chrome'])]
+    if kind == 'red': g.merge(K.Geo().merge(O.rounded_box(.4, .28, .006, .01, 3), RX(math.pi / 2) @ T((0, .14, 0)))); b.box(-.19, .19, -.0075, -.006, .19, .27); screws(.4, .28, 0); return [(g, M['sign_white']), (b, M['sign_red']), (s, M['chrome'])]
+    g.merge(K.Geo().merge(O.rounded_box(.3, .21, .006, .01, 3), RX(math.pi / 2) @ T((0, .105, 0))), T((0, 0, -.005)))
+    for x0, x1, z0, z1 in ((-.13, .13, .0, .008), (-.13, .13, .192, .2), (-.13, -.122, 0, .2), (.122, .13, 0, .2)): b.box(x0, x1, -.0072, -.006, z0, z1)
+    screws(.3, .21, -.005)
+    return [(g, M['sign_white']), (b, M['sign_black']), (s, M['chrome'])]
 
 
 def paint_patch(M, w=1.9, h=1.05):

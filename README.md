@@ -61,6 +61,7 @@ the search photographs), or a **planting** (the island's nursery invoice set out
 | Grand Staircase | Departures | suitcases, backpacks and duffels going down the stair a tread at a time; garment bags folded at its head |
 | Ground Floor Corridor | Egress | EXIT signs, the only light; fire extinguishers; the black signs that name a floor, each saying what its photograph says |
 | Ground Floor Corridor | Likenesses | framed pictures and photographs along both walls, every picture blacked out |
+| Ground Floor Corridor, Second and Third Floor Halls, both Stair Landings | The Searches | the 647 search photographs that were looked at and show no one, framed and hung by what they show; a salon hang round the landings (`v2/scripts/hang_photos.py`, which keeps the walls by doors and the lift bare) |
 | Map Room | Watching | television sets tuned to nothing, servers, dome cameras, one chair |
 | Diplomatic Reception Room | Exhibits | passports, hard drives, discs, small cameras, binders, shredders, safes |
 | China Room | Spines In | books shelved with their spines to the wall |

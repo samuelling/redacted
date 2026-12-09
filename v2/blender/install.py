@@ -613,14 +613,14 @@ def cabinet_chairs():
     ns = round(nch * .095)
     for i in range(ns): r_, k = divmod(i, 18); put(stool, T(((-60.1 + k * .46) if k < 9 else (-53.9 + (k - 9) * .46), -2.3 - r_ * .5, ZG)) @ RZ(math.pi + own.uniform(-.5, .5)), 'bar stool')
     # upholstered and wicker chairs, three high as movers stack them, two deep along three walls
-    slots = [(T((-60.05 + r_ * .84, -8.1 + i * .86, ZG)) @ RZ(-math.pi / 2)) for r_ in range(2) for i in range(6)] + [(T((-49.95 - r_ * .84, -8.1 + i * .86, ZG)) @ RZ(math.pi / 2)) for r_ in range(2) for i in range(6)] + [(T((-59.95 + i * .83, -10.55 + r_ * .84, ZG)) @ RZ(math.pi)) for r_ in range(2) for i in range(13)]
-    nest = [T((-58.2 + i * .5, -8.95, ZG)) @ RZ(math.pi) for i in range(13)] + [T((-58.2 + i * .5, -4.3, ZG)) for i in range(13) if abs(-58.2 + i * .5 + 55.0) > .8]
+    slots = [(T((-60.05, -8.1 + i * .86, ZG)) @ RZ(-math.pi / 2)) for i in range(6)] + [(T((-49.95, -8.1 + i * .86, ZG)) @ RZ(math.pi / 2)) for i in range(6)] + [(T((-59.95 + i * .83, -10.55 + r_ * .84, ZG)) @ RZ(math.pi)) for r_ in range(2) for i in range(13)]
+    nest = [T((-58.2 + i * .5, y, ZG)) for y in (-4.3, -3.65) for i in range(13) if abs(-58.2 + i * .5 + 55.0) > .8]
     nsoft = min(len(slots) * 3, round(nch * .55))
     for i in range(nsoft):
         k, lvl = divmod(i, 3); src = soft[(k * 7) % len(soft)] if k % 4 != 3 else soft[3]; S0 = slots[k] @ RZ(own.uniform(-.03, .03)) if lvl == 0 else S0
         put(src, (S0, S0 @ T((0, 0, 1.27)) @ O.RX(math.pi), S0 @ T((0, 0, 1.28)))[lvl], 'wicker chair' if src == soft[3] else 'upholstered chair')
     nf = round(nch * .05); k = 0
-    while n < nch:      # the rest: white chairs nested eight high, and the folding chairs, in a row before the south stacks
+    while n < nch:      # the rest: white chairs nested eight high, and the folding chairs, in two rows north of the table either side of the door
         left = nch - n; src, kind, m = (fold, 'folding chair', min(10, nf)) if nf > 0 and left <= nf else (white, 'chair', min(8, left - nf if left > nf else left)); S0 = nest[k % len(nest)] @ T((0, 0, (k // len(nest)) * .9))
         for j in range(m): put(src, S0 @ T((0, .012 * j, .105 * j)), kind)
         if src == fold: nf -= m
@@ -969,7 +969,7 @@ def third_floor():
             per_ = math.pi * (3 * (a + b) - math.sqrt((3 * a + b) * (a + 3 * b))) * s_; m = int(per_ / d)
             for i in range(m):
                 u = i * math.tau / m + s_ * 7; x, y = cx + a * s_ * math.cos(u), cy + b * s_ * math.sin(u)
-                if abs(x - cx) < .7 and y > cy: continue                      # the way in from the door, to the middle
+                if abs(x - cx) < .7 or abs(y - cy) < .6: continue                # two aisles cross in the middle: from the door to the far wall, and side to side
                 pts.append((x, y, s_))
             s_ -= d * .9 / 5.3
         if len(pts) >= k: break
@@ -1015,12 +1015,14 @@ def third_floor():
     # the Storeroom: armchairs, stacked the way movers stack them
     c = work('store_room', 'In Storage', 'armchair', 'Armchairs'); k = OBJ['armchair']['photos']; f = files('armchair')
     ch = [source(c, 'wicker_armchair', F.wicker_armchair(MM)), source(c, 'wicker_armchair_red', F.wicker_armchair(MM, 'cloth_red')), source(c, 'club_chair_cream', F.club_chair(MM)), source(c, 'club_chair_orange', F.club_chair(MM, 'cloth_orange', False))]
-    pod = source(c, 'pod_chair', F.pod_chair(MM)); slots = [(x, -11.55 + j * .93, sx) for sx, xs in ((1, [-24.1 + i * .98 for i in range(5)]), (-1, [-17.6 + i * .98 for i in range(5)])) for x in xs for j in range(10)]; m = 0
-    own.shuffle(slots); slots = slots[:k // 3]
+    pod = source(c, 'pod_chair', F.pod_chair(MM)); m = 0
+    # four blocks two columns wide, each column facing its aisle; the aisles run from the south wall to a cross aisle along the north, where the door is
+    cols = [(-24.1, -1), (-23.12, 1), (-21.2, -1), (-20.22, 1), (-17.28, -1), (-16.3, 1), (-14.38, -1), (-13.4, 1)]
+    slots = sorted([(x, -11.55 + j * .93, sx) for x, sx in cols for j in range(9)], key=lambda q: q[1])[:k // 3]
     for x, y, sx in slots:
         kind = own.choice(ch); S0 = T((x, y, Z3)) @ RZ(sx * math.pi / 2 + own.uniform(-.04, .04))        # facing the aisle
         for Ms in (S0, S0 @ T((0, 0, 1.27)) @ O.RX(math.pi), S0 @ T((0, 0, 1.28))): field(c, kind, Ms, 'armchair', 'armchair', f); m += 1
-    for y in (-11.3, -10.1)[:max(0, k - m)]: field(c, pod, T((-18.75, y, Z3)) @ RZ(own.uniform(-.4, .4)), 'armchair', 'woven chair', f); m += 1
+    for x in (-24.1, -13.4)[:max(0, k - m)]: field(c, pod, T((x, -3.6, Z3)) @ RZ(own.uniform(-.4, .4)), 'armchair', 'woven chair', f); m += 1
     for y in (-10.0, -5.2): spot(c, (-18.75, y, Z3 + 2.92), (-18.75, y, Z3), 520, 150, .95)
     c['medium'] = f'{k} armchairs, one for each photograph that shows one: rattan with cream cushions, cream with rolled arms, orange. Stacked in threes, the middle one upside down, as movers stack them.'; n['in_storage'] = m
     # the Music Room: fans. They are running

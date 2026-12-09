@@ -25,7 +25,7 @@ P = K.Profile
 
 def mats(M):
     M.update(
-        wood_dark=K.material('wood_dark', (.1, .055, .03), .45), wood_mid=K.material('wood_mid', (.38, .24, .12), .5), lacquer_white=K.material('lacquer_white', (.88, .88, .86), .35), lacquer_black=K.material('lacquer_black', (.03, .03, .032), .4),
+        wood_dark=K.material('wood_dark', tex='dark_wood', tex_scale=1.3, rough=.45, bump=.3), wood_mid=K.material('wood_mid', tex='oak_veneer_01', tex_scale=1.1, rough=.5, bump=.3), lacquer_white=K.material('lacquer_white', (.88, .88, .86), .35), lacquer_black=K.material('lacquer_black', (.03, .03, .032), .4),
         stainless=K.material('stainless', (.62, .64, .65), .28, 1.0), marble_white=K.material('marble_white', (.86, .85, .82), .25), stone_fire=K.material('stone_fire', (.5, .47, .42), .8), mattress=K.material('mattress', (.86, .86, .83), .9),
         straw=K.material('straw', (.72, .6, .35), .9), helmet_yellow=K.material('helmet_yellow', (.9, .68, .04), .35), coat_yellow=K.material('coat_yellow', (.78, .6, .1), .85), vase_blue=K.material('vase_blue', (.05, .12, .45), .12),
         vase_red=K.material('vase_red', (.45, .04, .03), .15), vase_dark=K.material('vase_dark', (.04, .035, .03), .2), bronze_gong=K.material('bronze_gong', (.55, .4, .15), .3, 1.0), fresh_paint=K.material('fresh_paint', (.93, .93, .9), .25),

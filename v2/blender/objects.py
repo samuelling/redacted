@@ -45,7 +45,11 @@ def mats():
         pine=K.material('pine', (.62, .5, .33), .7), beacon=K.material('beacon', (.3, 0, 0), .4, emit=(1, .06, .03), emit_strength=12),
         cash_green=K.material('cash_green', (.52, .58, .46), .8),
         void=K.material('void', (0, 0, 0), 1.0, spec=0),
-        wood=K.material('table_wood', tex='dark_paneled_wood', tex_scale=1.2, rough=.35), linen=K.material('linen', (.9, .89, .86), .85), glass=K.material('clear_glass', (.9, .95, .95), .02, 0, alpha=.25),
+        wood=K.material('table_wood', tex='rosewood_veneer1', tex_scale=1.6, rough=.3, bump=.25),          # polished: the grain of a veneer, not panelling
+        walnut=K.material('walnut', tex='walnut_veneer_02', tex_scale=1.2, rough=.35, bump=.25), oak=K.material('oak', tex='oak_veneer_01', tex_scale=1.1, rough=.45, bump=.3),
+        cherry=K.material('cherry', tex='lacquered_cherry_wood', tex_scale=1.0, rough=.25, bump=.2), fine_wood=K.material('fine_wood', tex='fine_grained_wood', tex_scale=1.0, rough=.4, bump=.3),
+        white_oak=K.material('white_oak', tex='white_oak_veneer', tex_scale=1.1, rough=.45, bump=.3), dark_wood=K.material('dark_wood', tex='dark_wood', tex_scale=1.3, rough=.4, bump=.3),
+        table_top=K.material('table_top', tex='wood_table_001', tex_scale=1.4, rough=.4, bump=.3), linen=K.material('linen', (.9, .89, .86), .85), glass=K.material('clear_glass', (.9, .95, .95), .02, 0, alpha=.25),
     )
 
 
@@ -131,7 +135,7 @@ def massage_table(M):
     legs.box(-.3, .3, -.79, -.77, .25, .28); legs.box(-.3, .3, .77, .79, .25, .28)
     pad.merge(top, T((0, 0, .68))); head = K.lathe(K.Profile(.07, 0).to(.14, 0).ovolo(.01, .03).up(.02).to(.075, .06).to(.07, 0), 20); pad.merge(head, T((0, 1.08, .7)))
     sheet = K.Geo().merge(rounded_box(.73, 1.5, .012, .1, 6), T((0, -.15, .755)))
-    return [(legs, M['wood']), (pad, M['vinyl']), (sheet, M['linen'])]
+    return [(legs, M['oak']), (pad, M['vinyl']), (sheet, M['linen'])]
 
 
 def dental_chair(M, upholstery='leather_tan', base_mat='white_enamel', wheels=False):
@@ -383,7 +387,7 @@ def bookcase(M, w=3.0, h=3.0, d=.36, seed=0):
             books[r.choice(list(books))].box(x, x + bw, -d / 2 + .03 + r.uniform(0, .03), d / 2 - .03, z, z + bh); x += bw + .002
         z += gap + .03
     case.box(-w / 2, w / 2, -d / 2, d / 2, h - .06, h)
-    return [(case, M['wood'])] + [(g, M[k]) for k, g in books.items()]
+    return [(case, M['walnut'])] + [(g, M[k]) for k, g in books.items()]
 
 
 def white_sofa(M):
@@ -399,7 +403,7 @@ def table_lamp(M):
     wood.merge(K.lathe(K.Profile().to(.2, 0).up(.03).to(.05, .06).up(.5).to(.27, .58).up(.03).to(0, .61), 16))
     glass.merge(K.lathe(K.Profile().to(.07, 0).curve(.03, .14, lambda u: (math.sin(u * math.pi), u), 6).to(.02, .3).up(.1).to(0, .4), 12), T((0, 0, .61)))
     shade.merge(K.lathe(K.Profile(.13, 0).to(.2, -.26).to(.21, -.26).to(.14, 0), 24), T((0, 0, 1.3)))
-    return [(wood, M['wood']), (glass, M['glass']), (shade, M['shade'])]
+    return [(wood, M['cherry']), (glass, M['glass']), (shade, M['shade'])]
 
 
 def wood_desk(M):
@@ -407,7 +411,7 @@ def wood_desk(M):
     for sx in (-1, 1): wood.box(sx * .78 - .02 * sx - .2 * (sx > 0), sx * .78 - .02 * sx + .2 * (sx < 0), -.36, .36, 0, .71)
     alu.box(-.26, .26, .12, .14, .86, 1.2); alu.box(-.03, .03, .1, .14, .76, .9); alu.box(-.1, .1, .04, .2, .76, .77); dark.box(-.25, .25, .118, .12, .87, 1.19)
     alu.merge(K.Geo().box(-.16, .16, -.11, .11, 0, .012), T((.48, -.1, .76))); dark.merge(K.Geo().box(-.16, .16, -.005, .005, 0, .21), T((.48, .02, .77)) @ RX(math.radians(12)))
-    return [(wood, M['wood']), (dark, M['screen']), (alu, M['alu'])]
+    return [(wood, M['fine_wood']), (dark, M['screen']), (alu, M['alu'])]
 
 
 def dust_sheet(M, w=1.8, h=2.4, mat='sheet'):
@@ -502,7 +506,7 @@ def unit_book(M):
 def shelves(M, w=1.9, h=2.6, d=.3, n=6):
     g = K.Geo(); g.box(-w / 2 - .03, -w / 2, 0, d, 0, h); g.box(w / 2, w / 2 + .03, 0, d, 0, h); g.box(-w / 2, w / 2, d - .015, d, 0, h)
     for i in range(n + 1): g.box(-w / 2, w / 2, 0, d, .08 + i * (h - .1) / n - .025, .08 + i * (h - .1) / n)
-    return [(g, M['wood'])]
+    return [(g, M['white_oak'])]
 
 
 def picture_frame(M, w=.3, h=.4, mat='phone_dark', border=.028, depth=.026):
@@ -605,14 +609,14 @@ def side_table(M, bottles=3):
         for sy in (-1, 1): g.box(sx * .19 - .015, sx * .19 + .015, sy * .19 - .015, sy * .19 + .015, 0, .58)
     for i in range(bottles): b.merge(cyl(.028, .13 + .04 * i, 8), T((.12, -.14 + i * .09, .61)))
     pad = K.Geo().box(-.17, -.06, -.2, -.05, .61, .62)
-    return [(g, M['wood']), (b, M['towel_blue']), (pad, M['paper'])]
+    return [(g, M['cherry']), (b, M['towel_blue']), (pad, M['paper'])]
 
 
 def face_cradle(M):
     """The U-shaped wooden rest with black padding, on the floor beside the table."""
     g, p = K.Geo(), K.Geo(); g.box(-.14, .14, -.02, .02, 0, .1); g.box(-.14, -.1, -.02, .2, 0, .1); g.box(.1, .14, -.02, .2, 0, .1)
     p.box(-.15, .15, -.03, .03, .1, .14); p.box(-.15, -.09, -.03, .21, .1, .14); p.box(.09, .15, -.03, .21, .1, .14)
-    return [(g, M['wood']), (p, M['phone_dark'])]
+    return [(g, M['walnut']), (p, M['phone_dark'])]
 
 
 def wheeled_stool(M, mat='towel_blue'):
@@ -682,7 +686,7 @@ def tripod_camera(M):
 
 def lectern(M):
     g, t = K.Geo(), K.Geo(); g.merge(rounded_box(.62, .46, 1.08, .03, 3)); t.merge(K.Geo().box(-.36, .36, -.28, .28, 0, .04), T((0, 0, 1.1)) @ RX(math.radians(-14)))
-    return [(g, M['passport_navy']), (t, M['wood'])]
+    return [(g, M['passport_navy']), (t, M['dark_wood'])]
 
 
 def canvas_back(M, w=.7, h=.9):

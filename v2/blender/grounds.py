@@ -63,9 +63,8 @@ for x, w, zb, zt in openings[1:]:
     trim.merge(K.architrave(K.ARCHITRAVE.scaled(1.3), w, zt - zb), Mf(x, zb)); trim.merge(K.Geo().box(-w / 2 - .3, w / 2 + .3, 0, .14, -.12, 0), Mf(x, zb))
     if zt < 5: trim.merge(K.cap(K.CORNICE.scaled(.3), w + .7, .1, zt - zb + .34), Mf(x, zb))
 trim.merge(K.architrave(K.ARCHITRAVE.scaled(1.6), 2.0, 3.9), Mf(0, 0))
-for sx in (-1, 1):                                    # the lining of the doorway through the thick wall
-    stone.quad(*[(sx * 1.0, YF, 0), (sx * 1.0, YF - .95, 0), (sx * 1.0, YF - .95, 3.9), (sx * 1.0, YF, 3.9)][::sx])
-stone.quad((-1, YF, 3.9), (-1, YF - .95, 3.9), (1, YF - .95, 3.9), (1, YF, 3.9))
+# The doorway through the thick wall is lined by the State Floor's own reveal (house.py, the 'halls' door to outside). A second lining here sat
+# in the same planes and flickered between the two bakes, so there is none.
 band = [(-XH, YF, 0), (XH, YF, 0)]
 trim.merge(K.sweep(K.CORNICE.scaled(1.7), band, up=(0, 0, 1), toward=(0, YF + 5, 0)), T((0, 0, HT - 1.0))); trim.box(-XH, XH, YF, YF + .1, 5.55, 5.85)   # main cornice, string course
 trim.box(-XH, XH, YF - .5, YF + .15, HT, HT + .22)

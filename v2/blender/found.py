@@ -159,7 +159,7 @@ def tufted_bench(M):
         for sy in (-1, 1): w.merge(K.lathe(P().to(.05, 0).to(.03, .04).to(.055, .12).to(.035, .2).to(.05, .24).to(0, .24), 8), T((sx * .84, sy * .22, 0)))
     for i in range(9):
         for j in range(3): b.merge(O.cyl(.012, .004, 6), T((-.76 + i * .19, -.19 + j * .19, .49)))
-    return [(s, M['leather_red']), (w, M['wood']), (b, M['leather_brown'])]
+    return [(s, M['leather_red']), (w, M['dark_wood']), (b, M['leather_brown'])]
 
 
 def footstool(M):

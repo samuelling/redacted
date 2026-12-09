@@ -17,6 +17,8 @@ SURFACES = [
     "poly_wool_herringbone", "dark_paneled_wood", "concrete_floor_worn_001", "large_floor_tiles_02", "long_white_tiles", "plywood",
     # the grounds
     "leafy_grass", "asphalt_02", "rectangular_paving", "bark_brown_02", "granite_tile",
+    # furniture woods (9 Dec 2026): grain, not panelling
+    "wood_table_001", "oak_veneer_01", "fine_grained_wood", "dark_wood", "rosewood_veneer1", "walnut_veneer_02", "lacquered_cherry_wood", "white_oak_veneer",
 ]
 MAPS = {"Diffuse": "diff", "nor_gl": "nor", "arm": "arm"}
 

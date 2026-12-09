@@ -116,7 +116,7 @@
 <div id="esc"><kbd>Esc</kbd> frees the mouse</div>
 <aside id="work" class="label off" aria-live="polite"><p class="eyebrow" id="work-room"></p><h2 id="work-title"></h2><p id="work-medium"></p><p id="work-count"></p></aside>
 <aside id="info" class="label" hidden><button id="info-x" aria-label="Close">×</button><p class="eyebrow" id="info-kind"></p><h2 id="info-file"></h2><figure id="info-fig" hidden><img id="info-photo" alt="The photograph, as the Department of Justice published it"><figcaption><button id="info-prev" aria-label="Previous photograph">‹</button><span id="info-n"></span><button id="info-next" aria-label="Next photograph">›</button></figcaption></figure><p id="info-text"></p><p><a id="info-link" target="_blank" rel="noopener">Open the file at justice.gov ↗</a></p><p class="eyebrow" id="info-age" style="margin-top:.6rem">The DOJ asks your age before it shows a file.</p></aside>
-<aside id="proj" class="label" hidden><p class="eyebrow">Family Theater</p><h2>The projectors are off</h2><p>They show photographs the FBI took in the searches: rooms and things with no one in them, as the Department of Justice released them. Where a photograph is described as showing a person, the slide is black.</p><button class="btn" id="proj-on">I am 18 or over · turn them on</button><p class="eyebrow" id="proj-key">or press E</p></aside>
+<aside id="proj" class="label" hidden><p class="eyebrow">Family Theater</p><h2>You turned the projectors off</h2><p>They show photographs the FBI took in the searches: rooms and things with no one in them, as the Department of Justice released them. Where a photograph is described as showing a person, the slide is black.</p><button class="btn" id="proj-on">Turn them on</button><p class="eyebrow" id="proj-key">or press E</p></aside>
 <aside id="lift" class="label" hidden><p class="eyebrow">Lift</p><div id="lift-stops"></div><p class="eyebrow" id="lift-key">or press its number</p></aside>
 <div id="fade"></div>
 <div id="hint" style="opacity:0"></div>
@@ -475,12 +475,19 @@ const art = (o) => /^(luggage|paper|taxidermy|cash)/i.test(o) || o.split(/\s+/).
 $('info-x').addEventListener('click', closeInfo);
 function pick(nx, ny) {
   ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
-  const seen = pickables.filter((m) => m.visible), hit = ray.intersectObjects(TH.on ? seen.concat(TH.screens.map((S) => S.mesh)) : seen, false)[0];
+  const seen = pickables.filter((m) => m.visible && (!m.parent || m.parent.visible)), hit = ray.intersectObjects(TH.on ? seen.concat(TH.screens.map((S) => S.mesh)) : seen, false)[0];
   if (hit && hit.object.userData.screen) {                         // a projection: the slide on the wall right now
     const sl = hit.object.userData.screen.slide; if (!sl) return closeInfo();
     showPhoto(null); $('info-kind').textContent = `In Camera · ${sl.held ? 'withheld' : 'photograph'}`; $('info-file').textContent = sl.f;
     $('info-text').textContent = sl.held ? 'This piece does not show this photograph. Its description mentions a person.' : `A photograph taken in the searches, in Data Set ${sl.ds} of the release, shown as the Department of Justice published it.`;
     $('info-link').href = `https://www.justice.gov/epstein/files/DataSet%20${sl.ds}/${sl.f}.pdf`; $('info-link').textContent = 'Open the file at justice.gov ↗'; $('info').hidden = false;
+    if (document.pointerLockElement) document.exitPointerLock(); return true;
+  }
+  if (hit && hit.object.userData.photo) {                          // The Searches: a framed photograph in a hall
+    const fr = hit.object.userData.photo; $('info-link').parentElement.hidden = false; $('info-age').hidden = false;
+    $('info-kind').textContent = `The Searches · ${fr.key.replace(/_/g, ' ')}`; $('info-file').textContent = fr.f;
+    $('info-text').textContent = `A photograph taken in the searches, in Data Set ${fr.ds} of the release, as the Department of Justice published it. It was looked at before it was hung: no one is in it.`;
+    $('info-link').href = `https://www.justice.gov/epstein/files/DataSet%20${fr.ds}/${fr.f}.pdf`; $('info-link').textContent = 'Open the file at justice.gov ↗'; $('info').hidden = false; showPhoto(fr.f, fr.key);
     if (document.pointerLockElement) document.exitPointerLock(); return true;
   }
   if (hit && hit.object.userData.figure) {                         // one of the redacted
@@ -627,14 +634,45 @@ function liftGo(n = 0) {
 $('lift-stops').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) liftGo(+b.dataset.n); });
 addEventListener('keydown', (e) => { if (!started || !liftAt) return; if (e.code === 'KeyE' && liftAt.others.length === 1) liftGo(0); else if (/^(Digit|Numpad)[1-9]$/.test(e.code)) liftGo(+e.code.slice(-1) - 1); }); if (coarse) $('lift-key').hidden = true;
 
+// ------------------------------------------------------------------ The Searches: the photographs themselves, framed in the halls
+// Every one was looked at before it was hung and has no one in it (hang.json, from v2/scripts/hang_photos.py). The walls carry 384-pixel
+// copies, loaded only for the frames near the visitor and let go again further off; a click opens the photograph itself.
+const HANG = { list: [], busy: 0 };
+fetch(DATA + 'hang.json').then((r) => r.json()).then((h) => {
+  plan.works.push(...h.works);
+  const box = new THREE.BoxGeometry(1, 1, 1), wood = new THREE.MeshBasicMaterial({ color: 0x2b1e15 }), mount = new THREE.MeshBasicMaterial({ color: 0xd9d4c8 });
+  for (const fr of h.frames) {
+    const g = new THREE.Group(); g.position.set(fr.c[0], fr.c[2], -fr.c[1]); g.rotation.y = Math.atan2(fr.n[0], -fr.n[1]);
+    const m = .06, b = .03, back = new THREE.Mesh(box, wood), mt = new THREE.Mesh(box, mount);
+    back.scale.set(fr.w + 2 * (m + b), fr.h + 2 * (m + b), .035); back.position.z = .0175; mt.scale.set(fr.w + 2 * m, fr.h + 2 * m, .004); mt.position.z = .037;
+    const ph = new THREE.Mesh(new THREE.PlaneGeometry(fr.w, fr.h), new THREE.MeshBasicMaterial({ color: 0x3a3732 })); ph.position.z = .04; ph.userData.photo = fr;
+    g.add(back, mt, ph); g.userData.room = fr.room; g.visible = false; scene.add(g); roomMeshes.push(g); pickables.push(ph);
+    HANG.list.push({ fr, g, ph, tex: null, want: false });
+  }
+  shownRoom = null;                                                // so the halls' visibility is worked out again
+});
+function hangFrame() {
+  if (!HANG.list.length) return; let best = null, bd = 12;
+  for (const H of HANG.list) {
+    const d = H.g.visible ? Math.hypot(pos.x - H.fr.c[0], -pos.y - -H.fr.c[1], (eyeY || 0) - H.fr.c[2]) : 1e9;
+    if (H.tex && d > 20) { H.ph.material.map = null; H.ph.material.color.setHex(0x3a3732); H.ph.material.needsUpdate = true; H.tex.dispose(); H.tex = null; }
+    else if (!H.tex && !H.want && d < bd) { bd = d; best = H; }
+  }
+  if (best && HANG.busy < 3) {
+    HANG.busy++; best.want = true;
+    new THREE.TextureLoader().load(`${DATA}hang/${best.fr.f}.jpg`, (t) => { t.colorSpace = THREE.SRGBColorSpace; best.tex = t; best.want = false; HANG.busy--; best.ph.material.map = t; best.ph.material.color.setHex(0xd2d2d2); best.ph.material.needsUpdate = true; },
+      undefined, () => { HANG.busy--; });
+  }
+}
+
 // ------------------------------------------------------------------ the Family Theater: In Camera
 // Four projectors throw photographs from the release onto the four walls. They are off until the visitor turns them on.
 // Every photograph shown was looked at before it was put here and has no one in it. A black slide stands for a
 // photograph described as showing a person; it carries the file number and nothing else.
-const TH = { work: plan.works.find((w) => w.screens), on: false, level: .3, screens: [], data: null, period: +(Q.get('period') || 7) };
+const TH = { work: plan.works.find((w) => w.screens), on: false, off: false, level: .3, screens: [], data: null, period: +(Q.get('period') || 10) };
 if (TH.work) {
   fetch(DATA + 'photos.json').then((r) => r.json()).then((d) => {
-    TH.data = d; TH.work.note = `${d.shown.length} photographs from Data Set 1, each looked at first: no one is in them. The black slides stand for photographs described as showing a person.`;
+    TH.data = d; TH.work.note = `The projectors throw ${d.shown.length} photographs from the searches, each looked at first: no one is in them. A black slide stands for a photograph described as showing a person. E turns them off and on.`;
     let seed = 11; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
     TH.screens.forEach((S, i) => {
       S.list = [...d.shown.filter((_, k) => k % 4 === i), ...d.withheld.filter((_, k) => k % 4 === i).map((x) => ({ ...x, held: true }))];
@@ -654,24 +692,49 @@ if (TH.work) {
     const lamp = new THREE.PointLight(0xc8d6ff, 0, 0, 2); lamp.position.set(s.c[0] + s.n[0] * .6, s.z, -(s.c[1] + s.n[1] * .6)); scene.add(lamp);
     const S = { ...s, cv, tex, mesh, beam, lamp, list: [], at: -1, age: i * 1.75, slide: null, busy: false }; mesh.userData.screen = S; TH.screens.push(S); drawSlide(S, null);
   });
-  $('proj-on').addEventListener('click', () => setProjectors(true));
-  addEventListener('keydown', (e) => { if (e.code === 'KeyE' && started && cur === 'theater') setProjectors(!TH.on); });
+  $('proj-on').addEventListener('click', () => { TH.off = false; setProjectors(true); });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyE' && started && cur === 'theater') { TH.off = TH.on; setProjectors(!TH.on); } });
   if (coarse) $('proj-key').hidden = true;
 }
-function drawSlide(S, slide, img) {
-  const g = S.cv.getContext('2d'), W = S.cv.width, H = S.cv.height, bar = 46; S.slide = slide;
-  g.fillStyle = slide ? '#000' : '#131316'; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';
-  if (slide && img) {
-    const k = Math.min(W / img.width, (H - bar) / img.height), w = img.width * k, h = img.height * k; g.drawImage(img, (W - w) / 2, (H - bar - h) / 2, w, h);
-    g.font = '500 21px "IBM Plex Mono", monospace'; g.fillStyle = '#cfc9ba'; g.textAlign = 'left'; g.fillText(slide.f, 18, H - bar / 2); g.textAlign = 'right'; g.fillText(`DATA SET ${slide.ds}`, W - 18, H - bar / 2);
-  } else if (slide) {
+function drawSlide(S, slide, img) {          // a still: the projector off (slide null) or a withheld card
+  const g = S.cv.getContext('2d'), W = S.cv.width, H = S.cv.height; S.slide = slide; S.img = img || null; S.prev = null;
+  g.globalAlpha = 1; g.fillStyle = slide ? '#000' : '#131316'; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';
+  if (slide && slide.held) {
     g.textAlign = 'center'; g.fillStyle = '#e9e4d6'; g.font = '500 40px "IBM Plex Mono", monospace'; g.fillText(slide.f, W / 2, H / 2 - 18);
     g.font = '500 20px "IBM Plex Mono", monospace'; g.fillStyle = '#8d8676'; g.fillText('W I T H H E L D', W / 2, H / 2 + 30);
   }
   S.tex.needsUpdate = true;
 }
+// The projectors run the photographs as film: twenty-four frames a second, each photograph held for a shot of TH.period
+// seconds while the camera pushes slowly in and drifts across it, a dissolve between shots, the gate's flicker and grain.
+const GRAIN = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), d = g.createImageData(256, 256);
+  for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); return c; })();
+function shot(g, W, H, bar, img, move, t) {
+  const z = 1.02 + .12 * t, k = Math.min(W / img.width, (H - bar) / img.height) * z, w = img.width * k, h = img.height * k;
+  const x = (W - w) / 2 + move.dx * (t - .5) * w * .06, y = (H - bar - h) / 2 + move.dy * (t - .5) * h * .06; g.drawImage(img, x, y, w, h);
+}
+function drawFilm(S, now) {
+  const g = S.cv.getContext('2d'), W = S.cv.width, H = S.cv.height, bar = 46, t = Math.min(1, S.age / TH.period), fade = Math.min(1, S.age / 1.2);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  g.save(); g.beginPath(); g.rect(0, 0, W, H - bar); g.clip();
+  if (S.prev && fade < 1) { g.globalAlpha = 1 - fade; shot(g, W, H, bar, S.prev.img, S.prev.move, 1 + S.age / TH.period); }
+  g.globalAlpha = S.prev ? fade : Math.min(1, S.age / .6); shot(g, W, H, bar, S.img, S.move, t);
+  g.globalAlpha = .07; g.globalCompositeOperation = 'overlay'; g.drawImage(GRAIN, -Math.random() * 256, -Math.random() * 256, W + 512, H + 512);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = .03 + Math.random() * .05; g.fillStyle = '#000'; g.fillRect(0, 0, W, H - bar);   // the gate's flicker
+  if (Math.random() < .04) { g.globalAlpha = .18; g.fillStyle = '#ddd'; g.fillRect(Math.random() * W, 0, 1.5, H - bar); }                      // a scratch
+  g.restore(); g.globalAlpha = 1;
+  g.font = '500 21px "IBM Plex Mono", monospace'; g.fillStyle = '#cfc9ba'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(S.slide.f, 18, H - bar / 2);
+  g.textAlign = 'right'; g.fillText(`DATA SET ${S.slide.ds}`, W - 18, H - bar / 2); S.tex.needsUpdate = true;
+}
 function nextSlide(S) {
-  if (S.busy || !S.list.length) return; S.busy = true; S.at = (S.at + 1) % S.list.length; const slide = S.list[S.at], done = (img) => { if (TH.on) drawSlide(S, slide, img); S.age = 0; S.busy = false; };
+  if (S.busy || !S.list.length) return; S.busy = true; S.at = (S.at + 1) % S.list.length; const slide = S.list[S.at];
+  const done = (img) => {
+    if (TH.on) {
+      if (img) { S.prev = S.img ? { img: S.img, move: S.move } : null; S.img = img; S.slide = slide; S.move = { dx: Math.random() * 2 - 1, dy: Math.random() * 2 - 1 }; }
+      else drawSlide(S, slide, null);
+    }
+    S.age = 0; S.busy = false;
+  };
   if (slide.held) return done(null);
   const img = new Image(); img.onload = () => done(img); img.onerror = () => { S.busy = false; S.age = TH.period; }; img.src = `${DATA}photos/${slide.f}.jpg`;
 }
@@ -682,13 +745,15 @@ function setProjectors(on) {
 }
 function theaterFrame(dt) {
   if (!TH.work) return; const here = cur === 'theater';
+  if (here && started && !TH.on && !TH.off && TH.data) setProjectors(true);    // on as soon as someone comes in: the gate at the door has already asked their age
   $('proj').hidden = !(here && started && !TH.on && TH.data);
   const want = TH.on ? 1 : .3; if (Math.abs(want - TH.level) > .002 || !TH.set) { TH.level += (want - TH.level) * Math.min(1, dt * 1.6); TH.set = true; for (const m of bakedMats) if (m.userData.room === 'theater') { m.userData.uLm.value = m.userData.scale * TH.level; if (m.lightMap) m.lightMapIntensity = m.userData.scale * TH.level; } }
   for (const S of TH.screens) {
-    S.lamp.intensity = TH.on && S.slide && !S.slide.held ? 2.2 : 0;
+    S.lamp.intensity = TH.on && S.slide && !S.slide.held ? 2.0 + Math.random() * .4 : 0;
     if (!TH.on || !here) continue;
     S.age += dt; if (S.age > TH.period) nextSlide(S);
-    const k = Math.max(0, Math.min(1, S.age / .5, (TH.period - S.age) / .5 + .15)) * .92; S.mesh.material.color.setScalar(k);
+    S.mesh.material.color.setScalar(.92);
+    if (S.img && S.slide && !S.slide.held) { S.tick = (S.tick || 0) + dt; if (S.tick >= 1 / 24) { S.tick = 0; drawFilm(S); } }     // twenty-four frames a second
   }
 }
 
@@ -797,7 +862,7 @@ function frame() {
       if (Math.abs(next - dpr) > .015) { dpr = next; renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false); }
     }
   }
-  lampFrame(dt); dynFrame(dt); spinFrame(dt); figFrame(dt); theaterFrame(dt); liftFrame(); if (mapOpen) { if (mapShown !== cur) { mapShown = cur; drawMap(); } mapDot(); }
+  lampFrame(dt); dynFrame(dt); spinFrame(dt); figFrame(dt); theaterFrame(dt); hangFrame(); liftFrame(); if (mapOpen) { if (mapShown !== cur) { mapShown = cur; drawMap(); } mapDot(); }
   updateLabels(); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 figuresLoad(); $('begin').disabled = false; status('Enter the house');
@@ -828,7 +893,7 @@ window.__reach = () => { const keep = cur, out = {};
     let reach = 0; while (q.length) { const k = q.pop(); reach++; const i = k % nx, j = Math.floor(k / nx); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const m = b * nx + a; if (ok[m] && !seen[m]) { seen[m] = 1; q.push(m); } } }
     out[r.key] = [inside, free, reach]; }
   cur = keep; return out; };
-window.__scene = scene; window.__state = () => ({ room: cur, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), eye: +eyeY.toFixed(2), dpr: +dpr.toFixed(2), gpu, projectors: TH.on, moving: (dynByRoom[cur] || []).filter((d) => d.live).length, moved: (dynByRoom[cur] || []).filter((d) => d.ox || d.oz).length, swing: +Math.max(0, ...(dynByRoom[cur] || []).map((d) => Math.hypot(d.ax, d.az))).toFixed(3) }); window.__ready = true;
+window.__scene = scene; window.__hang = () => ({ n: HANG.list.length, vis: HANG.list.filter((H) => H.g.visible).length, tex: HANG.list.filter((H) => H.tex).length, busy: HANG.busy }); window.__state = () => ({ room: cur, x: +pos.x.toFixed(2), y: +pos.y.toFixed(2), eye: +eyeY.toFixed(2), dpr: +dpr.toFixed(2), gpu, projectors: TH.on, moving: (dynByRoom[cur] || []).filter((d) => d.live).length, moved: (dynByRoom[cur] || []).filter((d) => d.ox || d.oz).length, swing: +Math.max(0, ...(dynByRoom[cur] || []).map((d) => Math.hypot(d.ax, d.az))).toFixed(3) }); window.__ready = true;
 frame();
 </script>
 </body>

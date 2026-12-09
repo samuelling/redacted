@@ -17,24 +17,6 @@
   "credit": "\"boat\" by Damco"
  },
  {
-  "key": "tractor",
-  "title": "Grounds Crew",
-  "medium": "Tractors, parked in a row",
-  "file": "278fc1e0516c401eba358d3aa2e55635.glb",
-  "length": 3.6,
-  "origin": [
-   90,
-   58
-  ],
-  "cols": 5,
-  "dx": 4.4,
-  "dy": 6.2,
-  "yaw": 90,
-  "face": 180,
-  "tris": 2500,
-  "credit": "\"Tractor\" by le0tard"
- },
- {
   "key": "trailer",
   "title": "Hitch",
   "medium": "Trailers, unhitched",

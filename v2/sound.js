@@ -24,6 +24,7 @@ export const ROOM_CUE = {
   treaty: 'playground', west_sitting: 'playground', gym: 'caribbean',
   hall3: 'cello', landing3: 'cello', solarium: 'voices', mirror_room: 'voices', store_room: 'pads', fan_room: 'pads', game_room: 'musicbox', control_room: 'pads', linen_room: 'playground',
   b_hall: 'pads', b_landing: 'cello', plant: 'pads', switch_room: 'pads', tank_room: 'voices', stores: 'caribbean', workshop: 'playground',
+  s_hall: 'cello', s_landing: 'pads', s_office: 'pads', s_bed: 'musicbox', s_kitchen: 'caribbean', s_sitting: 'voices', s_sundry: 'playground',
 };
 export const CUE_NAME = { cello: 'cello drone', musicbox: 'music box', pads: 'synthesizer pads', caribbean: 'steel pan', playground: 'a playground', voices: 'voices' };
 const SAMPLES = { cello_D2: 'cello_D2.mp3', cello_A2: 'cello_A2.mp3', cello_F2: 'cello_F2.mp3', cello_C3: 'cello_C3.mp3', voice: 'voice_G3.mp3', playground: 'playground.mp3' };

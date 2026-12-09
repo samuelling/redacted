@@ -291,6 +291,20 @@ park('compactor', 'Rolled Flat', '{n} road rollers, one for each photograph that
 park('atv', 'Off Road', '{n} vehicles, one for each photograph that shows them: quad bikes, and the green utility vehicles with a cargo bed.',
      [('quad', 'quad bike', glb('aa9d465112c8419a832f204e0d97fa52', 'quad', 2.1, 1500), 6), ('utv', 'utility vehicle', lambda: V.utv(VM), 4)], (0, 112), 10, 2.7, 4.2)
 
+park('tractor', 'Grounds Crew', '{n} tractors, one for each photograph that shows one: green, with yellow seats, most with a front loader; one blue.',
+     [('tractor_loader', 'green tractor with a front loader', lambda: V.tractor(VM, 'green', True), 5), ('tractor_green', 'green tractor', lambda: V.tractor(VM, 'green', False), 3), ('tractor_blue', 'blue tractor with a front loader', lambda: V.tractor(VM, 'blue', True), 2)], (90, 58), 5, 4.4, 6.2)
+# 8 Dec: the kinds that were counted and stood nowhere, and belong out of doors
+park('shipping_container', 'Freight', '{n} shipping containers, one for each photograph that shows one: dark green, the doors standing open.', [('shipping_container', 'shipping container', lambda: V.shipping_container(VM), 10)], (-90, 104), 3, 4.6, 8.6)
+park('kayak', 'Paddle', '{n} kayaks, one for each photograph that shows one, yellow and red, lying on the ground.', [('kayak_yellow', 'kayak', lambda: V.kayak(VM, 'kayak_yellow', 'red'), 5), ('kayak_orange', 'kayak', lambda: V.kayak(VM, 'kayak_yellow', 'orange'), 5)], (-112, 64), 2, 1.5, 4, light_w=5000)
+park('temple', 'Shade', '{n} shelters, one for each photograph that shows a gazebo or a pavilion: thatched gazebos with white lattice, and a white pavilion on four square columns.',
+     [('gazebo_thatched', 'thatched gazebo', lambda: V.gazebo(VM, True), 7), ('pavilion_white', 'white pavilion', lambda: V.gazebo(VM, False), 3)], (-128, 96), 2, 8.5, 9)
+park('umbrella', 'Fair Weather', '{n} umbrellas, one for each photograph that shows one, open on their poles: black, white, black and white in stripes. Nobody is under them.',
+     [('umbrella_black', 'black umbrella', lambda: V.market_umbrella(VM, 'dark'), 5), ('umbrella_white', 'white umbrella', lambda: V.market_umbrella(VM, 'white'), 3), ('umbrella_striped', 'striped umbrella', lambda: V.market_umbrella(VM, 'dark', 'white'), 2)], (0, 134), 8, 3.8, 4.2)
+park('grill', 'Covered', '{n} grills, one for each photograph that shows one. Each is under its black cover, as photographed.', [('covered_grill', 'grill under a cover', lambda: V.covered_grill(VM), 10)], (122, 30), 3, 2.6, 2.6, light_w=6000)
+park('fuel', 'Refill', '{n} fuel containers, one for each photograph that shows propane or fuel: white propane cylinders, and red gas cans.', [('propane', 'propane cylinder', lambda: V.fuel(VM, 'propane'), 7), ('gas_can', 'gas can', lambda: V.fuel(VM, 'can'), 3)], (122, 42), 6, 1.0, 1, light_w=4000)
+park('flag', 'Colours', '{n} flags, one for each photograph that shows one: on poles, hanging, too far off to say whose; and one folded on a bin.', [('flagpole', 'flag on a pole', lambda: V.flagpole(VM), 7), ('folded_flag', 'folded flag', lambda: V.flagpole(VM, True), 3)], (122, 58), 4, 4.5, 1, light_w=9000)
+park('lounger', 'Seen Through a Door', 'A glass-topped table and four chairs, as one photograph shows them through a glass door.', [('patio_set', 'patio table and chairs', lambda: V.patio_set(VM), 10)], (122, 74), 1, 3, 1, light_w=5000)
+
 G_ = G
 RANKS = json.load(open(Path(__file__).parent / 'ranks.json')) if (Path(__file__).parent / 'ranks.json').exists() else []
 for r in RANKS:
@@ -303,7 +317,7 @@ sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.use_denoising = T
 OUT.mkdir(parents=True, exist_ok=True); WEB.mkdir(parents=True, exist_ok=True); bpy.ops.wm.save_as_mainfile(filepath=str(OUT / 'grounds.blend'))
 inst = [o for o in coll.objects if o.name.startswith('i_')]
 for o in inst: o.hide_render = False
-VIEWS = dict(west=((-62, 14, 7), (-92, 52, 0), 20), east=((62, 14, 7), (92, 56, 0), 20), atvs=((0, 100, 4), (0, 116, 0), 22), front=((0, 74, 1.7), (0, 13, 7), 24), drive=((-30, 40, 1.7), (6, 14, 6), 22), ranks=((40, 30, 1.7), (30, 60, 2), 20), air=((0, 120, 45), (0, 40, 0), 28), north=((0, -30, 95), (0, 170, 0), 18))
+VIEWS = dict(tractors=((84, 49, 2.2), (92, 59, 1), 24), containers=((-76, 92, 3), (-90, 107, 1.3), 22), umbrellas=((-16, 123, 2.6), (2, 136, 1.5), 22), east2=((115, 20, 2.4), (123, 40, .6), 20), east3=((132, 52, 2.6), (121, 66, 1.2), 22), gazebos=((-110, 84, 3), (-126, 100, 2), 22), kayaks=((-106, 60, 1.8), (-112, 66, .2), 28), west=((-62, 14, 7), (-92, 52, 0), 20), east=((62, 14, 7), (92, 56, 0), 20), atvs=((0, 100, 4), (0, 116, 0), 22), front=((0, 74, 1.7), (0, 13, 7), 24), drive=((-30, 40, 1.7), (6, 14, 6), 22), ranks=((40, 30, 1.7), (30, 60, 2), 20), air=((0, 120, 45), (0, 40, 0), 28), north=((0, -30, 95), (0, 170, 0), 18))
 if '--render' in argv:
     if '--draft' in argv: sc.cycles.samples = 16; sc.render.resolution_x, sc.render.resolution_y = 800, 500
     for name in [a for a in argv[argv.index('--render') + 1:] if a in VIEWS]:

@@ -23,7 +23,7 @@ def mats():
     return dict(
         white=K.material('veh_white', (.85, .85, .84), .35), dark=K.material('veh_dark', (.03, .03, .035), .5), tyre=K.material('veh_tyre', (.02, .02, .02), .8), glass=K.material('veh_glass', (.02, .03, .04), .08),
         yellow=K.material('veh_yellow', (.9, .6, .03), .4), red=K.material('veh_red', (.6, .03, .03), .35), silver=K.material('veh_silver', (.6, .62, .64), .3, 1.0), green=K.material('veh_green', (.1, .32, .1), .4),
-        navy=K.material('veh_navy', (.03, .04, .09), .25), orange=K.material('veh_orange', (.8, .35, .05), .4), cream=K.material('veh_cream', (.85, .8, .65), .4), steel=K.material('veh_steel', (.5, .52, .54), .4, 1.0),
+        navy=K.material('veh_navy', (.03, .04, .09), .25), blue=K.material('veh_blue', (.06, .2, .55), .4), container=K.material('container_green', (.05, .16, .1), .55), thatch=K.material('thatch', (.5, .4, .22), .95), timber=K.material('veh_timber', (.42, .28, .14), .7), cover=K.material('grill_cover', (.02, .02, .022), .7), kayak_yellow=K.material('kayak_yellow', (.9, .7, .05), .3), cloth=K.material('flag_cloth', (.5, .5, .5), .8), flag_navy=K.material('flag_navy', (.03, .05, .2), .8), orange=K.material('veh_orange', (.8, .35, .05), .4), cream=K.material('veh_cream', (.85, .8, .65), .4), steel=K.material('veh_steel', (.5, .52, .54), .4, 1.0),
     )
 
 
@@ -138,3 +138,106 @@ def road_roller(M):
     for sx in (-1, 1): d.merge(O.tube([(sx * .7, -.9, 1.5), (sx * .7, -.9, 2.7)], [.04, .04], 4))
     d.merge(O.tube([(-.7, -.9, 2.7), (.7, -.9, 2.7)], [.04, .04], 4)); wheels(t, [(sx * .72, -1.25) for sx in (-1, 1)], .6, .5)
     return [(b, M['yellow']), (d, M['dark']), (s, M['steel']), (t, M['tyre'])]
+
+
+# ------------------------------------------------------------------ 8 Dec, after v2 replaced the first version: the tractors as photographed, and what stands outdoors
+def tractor(M, mat='green', loader=True):
+    """A farm tractor as the photographs have them: green (one is blue), yellow seat and wheel centres, a roll bar, most with a front loader."""
+    b, d, t, s = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    b.box(-.38, .38, .1, 1.75, .72, 1.32); b.box(-.3, .3, -1.25, .1, .55, .98); b.box(-.42, .42, 1.7, 1.78, .78, 1.26)
+    for sx in (-1, 1):
+        b.box(sx * .95 - .24, sx * .95 + .24, -1.6, -.2, 1.52, 1.57); b.box(sx * .72 - .02, sx * .72 + .02, -1.6, -.2, 1.1, 1.52)
+        s.merge(O.cyl(.4, .03, 14), T((sx * 1.17 - .015, -.9, .75)) @ RY(math.pi / 2)); s.merge(O.cyl(.2, .03, 12), T((sx * .86 - .015, 1.35, .42)) @ RY(math.pi / 2))
+        d.merge(O.tube([(sx * .5, -1.3, 1.0), (sx * .5, -1.3, 2.45)], [.035, .035], 5))
+    d.merge(O.tube([(-.5, -1.3, 2.45), (.5, -1.3, 2.45)], [.035, .035], 5)); d.merge(O.tube([(0, -.25, 1.0), (0, -.45, 1.5)], [.02, .02], 5)); d.merge(O.cyl(.19, .03, 12), T((0, -.46, 1.5)) @ RX(math.radians(-25)))
+    d.merge(O.cyl(.035, .65, 8), T((.25, 1.25, 1.32)))
+    s.merge(O.rounded_box(.5, .44, .12, .05, 2), T((0, -.8, .981))); s.box(-.25, .25, -1.06, -.99, 1.1, 1.5)
+    wheels(t, [(sx * .95, -.9) for sx in (-1, 1)], .75, .42); wheels(t, [(sx * .72, 1.35) for sx in (-1, 1)], .42, .26)
+    if loader:
+        for sx in (-1, 1): b.merge(O.tube([(sx * .56, .15, 1.5), (sx * .56, 1.6, 1.35), (sx * .56, 2.45, .5)], [.06, .06, .06], 4)); b.box(sx * .56 - .05, sx * .56 + .05, .1, .22, .9, 1.5)
+        d.merge(frustum(-.8, .8, 2.4, 2.95, .06, -.8, .8, 2.4, 2.48, .55))
+    return [(b, M[mat]), (d, M['dark']), (t, M['tyre']), (s, M['yellow'])]
+
+
+def shipping_container(M):
+    """A twenty-foot container, dark green, its doors standing open."""
+    g, d = K.Geo(), K.Geo(); L, W, H = 6.06, 2.44, 2.59
+    g.box(-W / 2, W / 2, -L / 2, L / 2, 0, .16); g.box(-W / 2, W / 2, -L / 2, L / 2, H - .08, H); g.box(-W / 2, W / 2, -L / 2, -L / 2 + .05, .16, H - .08)
+    for sx in (-1, 1):
+        g.box(sx * W / 2 - (.05 if sx > 0 else 0), sx * W / 2 + (.05 if sx < 0 else 0), -L / 2, L / 2, .16, H - .08)
+        for i in range(21): y = -L / 2 + .2 + i * .283; g.box(sx * (W / 2 + .001) - (.0 if sx > 0 else .03), sx * (W / 2 + .001) + (.03 if sx > 0 else 0), y, y + .14, .2, H - .12)
+        g.merge(K.Geo().box(0, W / 2 - .02, -.045, 0, .16, H - .08), T((sx * (W / 2 - .01), L / 2, 0)) @ Matrix.Rotation(math.radians(105 if sx < 0 else 75), 4, 'Z'))      # each leaf swung out past square
+    d.box(-W / 2 + .051, W / 2 - .051, -L / 2 + .051, L / 2, .161, .17)
+    return [(g, M['container']), (d, M['dark'])]
+
+
+def covered_grill(M):
+    """A grill under its black cover: what the photographs show is the cover."""
+    g = K.Geo(); g.merge(O.loft([((0, 0, 0), .78, .36), ((0, 0, .7), .76, .34), ((0, 0, .95), .7, .3), ((0, 0, 1.12), .45, .22), ((0, 0, 1.16), .1, .08)], 12))
+    return [(g, M['cover'])]
+
+
+def fuel(M, kind='propane'):
+    """A propane cylinder with its collar, or a red gas can."""
+    g, d = K.Geo(), K.Geo()
+    if kind == 'propane': g.merge(K.lathe(P().to(.12, 0).up(.03).to(.155, .06).up(.26).to(.1, .4).to(0, .41), 14)); d.merge(K.lathe(P(.07, .4).to(.11, .4).up(.1).to(.07, .5), 12)); return [(g, M['white']), (d, M['steel'])]
+    g.merge(O.rounded_box(.34, .2, .36, .04, 2)); d.merge(O.tube([(-.06, 0, .36), (.0, 0, .42), (.14, 0, .44)], [.022, .022, .015], 5)); g.box(-.12, .04, -.03, .03, .36, .41)
+    return [(g, M['red']), (d, M['dark'])]
+
+
+def kayak(M, mat='kayak_yellow', deck='red'):
+    """A sit-on-top kayak lying on the ground."""
+    h, s = K.Geo(), K.Geo(); h.merge(O.loft([((0, 0, -1.6), .03, .03), ((0, 0, -1.1), .26, .13), ((0, 0, 0), .37, .16), ((0, 0, 1.1), .26, .13), ((0, 0, 1.6), .03, .03)], 10), T((0, 0, .16)) @ RX(-math.pi / 2))
+    s.merge(O.rounded_box(.42, 1.1, .03, .15, 3), T((0, -.1, .3)))
+    return [(h, M[mat]), (s, M[deck])]
+
+
+def gazebo(M, thatched=True):
+    """A thatched gazebo on posts with white lattice to the rail, or a white flat-roofed pavilion on four square columns."""
+    r, p, w = K.Geo(), K.Geo(), K.Geo()
+    if not thatched:
+        for sx in (-1, 1):
+            for sy in (-1, 1): w.box(sx * 2.0 - .16, sx * 2.0 + .16, sy * 2.0 - .16, sy * 2.0 + .16, 0, 2.7)
+        w.box(-2.45, 2.45, -2.45, 2.45, 2.7, 2.95); w.box(-2.3, 2.3, -2.3, 2.3, 0, .12); return [(w, M['white'])]
+    r.merge(K.lathe(P(0, 2.32).to(3.0, 2.25).to(2.9, 2.35).to(.2, 4.1).to(0, 4.15), 8))
+    for i in range(8):
+        a = (i + .5) * math.tau / 8; x, y = 2.3 * math.cos(a), 2.3 * math.sin(a); p.merge(O.cyl(.07, 2.4, 6), T((x, y, 0)))
+        if i not in (1, 2):
+            a2 = (i + 1.5) * math.tau / 8; x2, y2 = 2.3 * math.cos(a2), 2.3 * math.sin(a2); n = 7
+            for k in range(n + 1): t_ = k / n; w.merge(O.tube([(x + (x2 - x) * t_, y + (y2 - y) * t_, .05), (x + (x2 - x) * min(1, t_ + .14), y + (y2 - y) * min(1, t_ + .14), .9)], [.012, .012], 3)); w.merge(O.tube([(x + (x2 - x) * t_, y + (y2 - y) * t_, .9), (x + (x2 - x) * min(1, t_ + .14), y + (y2 - y) * min(1, t_ + .14), .05)], [.012, .012], 3))
+            w.merge(O.tube([(x, y, .92), (x2, y2, .92)], [.03, .03], 4))
+    p.merge(K.lathe(P().to(2.6, 0).up(.1).to(0, .1), 8))
+    return [(r, M['thatch']), (p, M['timber']), (w, M['white'])]
+
+
+def market_umbrella(M, mat='dark', trim=None):
+    """A large umbrella open on a wooden pole, as over the tables in the photographs: black, white, or black and white in stripes."""
+    c, c2, p = K.Geo(), K.Geo(), K.Geo(); n = 8; R_, z0, z1 = 1.55, 2.15, 2.75
+    for i in range(n):
+        a0, a1 = i * math.tau / n, (i + 1) * math.tau / n; g = c2 if (trim and i % 2) else c
+        g.add([(0, 0, z1), (R_ * math.cos(a0), R_ * math.sin(a0), z0), (R_ * math.cos(a1), R_ * math.sin(a1), z0), (R_ * math.cos(a0), R_ * math.sin(a0), z0 - .14), (R_ * math.cos(a1), R_ * math.sin(a1), z0 - .14)], [(0, 1, 2), (0, 2, 1), (1, 3, 4, 2), (2, 4, 3, 1)])
+        p.merge(O.tube([(0, 0, z1 - .05), (R_ * math.cos(a0), R_ * math.sin(a0), z0)], [.01, .01], 3))
+    p.merge(O.cyl(.03, z1 + .1, 8)); p.merge(O.cyl(.3, .08, 14))
+    return [(c, M[mat]), (c2, M[trim or mat]), (p, M['timber'])]
+
+
+def flagpole(M, folded=False):
+    """A flag on its pole, hanging; or the one the photographs show folded, on a plastic bin."""
+    p, f = K.Geo(), K.Geo()
+    if folded:
+        p.merge(O.rounded_box(.6, .42, .34, .04, 2)); f.add([(-.2, -.12, .341), (.2, -.12, .341), (0, .16, .341), (-.2, -.12, .4), (.2, -.12, .4), (0, .16, .4)], [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+        return [(p, M['white']), (f, M['flag_navy'])]
+    p.merge(K.lathe(P().to(.06, 0).to(.035, 8.0).to(0, 8.0), 8)); p.merge(O.cyl(.07, .07, 8), T((0, 0, 8.0))); p.merge(O.cyl(.28, .1, 12))
+    f.merge(O.loft([((.09, 0, 5.9), .03, .02), ((.14, 0, 6.6), .09, .04), ((.2, 0, 7.3), .14, .05), ((.16, 0, 7.9), .12, .03)], 6))
+    return [(p, M['silver']), (f, M['cloth'])]
+
+
+def patio_set(M):
+    """A glass-topped table and four chairs."""
+    g, t = K.Geo(), K.Geo(); t.merge(O.cyl(.6, .012, 20), T((0, 0, .72))); g.merge(O.cyl(.03, .72, 8)); g.merge(O.cyl(.3, .03, 12))
+    for i in range(4):
+        Mx = Matrix.Rotation(i * math.pi / 2, 4, 'Z') @ T((0, -.95, 0)); ch = K.Geo(); ch.box(-.24, .24, -.22, .22, .42, .45); ch.box(-.24, .24, -.24, -.2, .45, .9)
+        for sx in (-1, 1):
+            for sy in (-1, 1): ch.box(sx * .22 - .015, sx * .22 + .015, sy * .2 - .015, sy * .2 + .015, 0, .42)
+        g.merge(ch, Mx)
+    return [(g, M['white']), (t, M['glass'])]

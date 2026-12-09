@@ -101,8 +101,8 @@
     <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph the FBI took in the searches that plainly shows one, and nobody. Click any object to see the file it came from, at justice.gov. What stands or hangs in your way gives when you walk into it. M shows a plan of the floor you are on. The rooms have sound: a cello, a music box, synthesizers, steel pan, a playground, voices.</p>
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> hurries · click the room and the mouse looks · click an object for its source · <kbd>Esc</kbd> frees the mouse · arrows turn and look · <kbd>C</kbd> crouches · the wheel zooms. On a phone: the thumbstick lands under your left thumb and walks (past its rim hurries), a drag anywhere else looks, a tap on an object opens its source.</p>
     <button class="btn" id="begin" disabled>Loading…</button>
-    <p class="small">The house: the North Lawn, the State Floor, the Ground Floor (down the stair, past the luggage), the West Wing at the corridor's west end, the service rooms north of the corridor, the site of the East Wing beyond the theater, and, by the lift in the Grand Staircase hall, the Second Floor, the Third Floor (what the houses were furnished with) and the Basement (what kept them running).</p>
-    <p class="small">Models, all CC BY 4.0 via Objaverse: "Tiger" by daniel.jibi, "boat" by Damco, "JCB 409 Loader" by EmilyESwan, "Quad Bike 3d" by Tech developers, "Tractor" by le0tard, "Old Trailer" by thethieme, "Hyundai Excavator" by Lassi Kaukonen, "Chandelier lowpoly" by Vyacheslav_SD, "Refrigerator" by Shedmon, "Toilet" by SushiKev3d, "Washing Machine" by Zlat, "Floor Globe" by SneakyMrRed, "sneakers" by abazibiz, "Worn Vagabond women Leather Boot" by Lassi Kaukonen, "Bathtub" by 3ddominator. Furniture and textures from Poly Haven, CC0. Everything else is modelled for this piece.</p>
+    <p class="small">The house: the North Lawn, the State Floor, the Ground Floor (down the stair, past the luggage), the West Wing at the corridor's west end, the service rooms north of the corridor, the site of the East Wing beyond the theater, and, by the lift in the Grand Staircase hall, the Second Floor, the Third Floor (what the houses were furnished with), the Basement (what kept them running) and the Sub-basement (open storage: everything else the photographs show).</p>
+    <p class="small">Models, all CC BY 4.0 via Objaverse: "Tiger" by daniel.jibi, "boat" by Damco, "JCB 409 Loader" by EmilyESwan, "Quad Bike 3d" by Tech developers, "Old Trailer" by thethieme, "Hyundai Excavator" by Lassi Kaukonen, "Chandelier lowpoly" by Vyacheslav_SD, "Refrigerator" by Shedmon, "Toilet" by SushiKev3d, "Washing Machine" by Zlat, "Floor Globe" by SneakyMrRed, "sneakers" by abazibiz, "Worn Vagabond women Leather Boot" by Lassi Kaukonen, "Bathtub" by 3ddominator. Furniture and textures from Poly Haven, CC0. Everything else is modelled for this piece.</p>
     <p class="small">Sound: made in the browser, except three recordings, all CC0: the cello section of the Versilian Studios Chamber Orchestra 2 Community Edition, "Children in Playground" by acollier123 at Freesound, and "Overtone singing, G" from BigSoundBank. The music box plays traditional nursery tunes, moved into the minor.</p>
   </div>
 </div>
@@ -176,7 +176,7 @@ const DATA = 'data/';
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const status = (t) => { $('begin').textContent = t; };
 const EMPTY = { rooms: {}, works: [], placed: {}, lights: [] };
-const UPPER = ['second', 'third', 'basement'];          // the floors the lift reaches; each is optional, like the Ground Floor
+const UPPER = ['second', 'third', 'basement', 'sub'];          // the floors the lift reaches; each is optional, like the Ground Floor
 const [plan, grounds, ground, groundsGltf, floorGltf, worksGltf, groundGltf, groundWorksGltf, wingsGltf, ...upper] = await Promise.all([
   fetch(DATA + 'floor.json').then((r) => r.json()),
   fetch(DATA + 'grounds.json').then((r) => r.json()),
@@ -587,7 +587,7 @@ function dynFrame(dt) {
 
 // ------------------------------------------------------------------ the plan
 // M, or the button, lays the floor the visitor is on over the view: its rooms, what is in each, and where they stand.
-const LEVELS = [[-9.2, 'Basement'], [-4.9, 'Ground Floor'], [0, 'State Floor'], [6.6, 'Second Floor'], [10.8, 'Third Floor']], levelOf = (r) => LEVELS.reduce((b, l) => Math.abs(l[0] - (r.z || 0)) < Math.abs(b[0] - (r.z || 0)) ? l : b); let mapOpen = false, mapFit = null;
+const LEVELS = [[-13.4, 'Sub-basement'], [-9.2, 'Basement'], [-4.9, 'Ground Floor'], [0, 'State Floor'], [6.6, 'Second Floor'], [10.8, 'Third Floor']], levelOf = (r) => LEVELS.reduce((b, l) => Math.abs(l[0] - (r.z || 0)) < Math.abs(b[0] - (r.z || 0)) ? l : b); let mapOpen = false, mapFit = null;
 function drawMap() {
   const z = levelOf(plan.rooms[cur])[0], here = Object.entries(plan.rooms).filter(([k, r]) => k !== 'grounds' && levelOf(r)[0] === z);
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [, r] of here) for (const [x, y] of r.outline) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

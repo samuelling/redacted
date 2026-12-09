@@ -19,7 +19,7 @@ RY = lambda a: Matrix.Rotation(a, 4, 'Y')
 def mats():
     return dict(
         phone=K.material('phone_plastic', (.78, .77, .72), .45), phone_dark=K.material('phone_dark', (.05, .05, .055), .4), lcd=K.material('phone_lcd', (.25, .32, .28), .2),
-        card=K.material('card_white', (.86, .85, .80), .75), card_brown=K.material('card_brown', (.5, .37, .22), .85),          # kraft board: plain, not the plywood's grain, which made the cartons read as crates paper=K.material('paper', (.9, .89, .84), .8),
+        card=K.material('card_white', (.86, .85, .80), .75), card_brown=K.material('card_brown', (.5, .37, .22), .85), paper=K.material('paper', (.9, .89, .84), .8),   # card_brown is plain kraft board: the plywood's grain made the cartons read as crates
         ink=K.material('ink', (.04, .04, .045), .6), steel=K.material('steel', (.55, .56, .58), .35, 1.0), wire=K.material('wire', (.08, .08, .08), .5, 1.0),
         red=K.material('ext_red', (.62, .03, .03), .3), brass=K.material('brass', (.8, .6, .25), .3, 1.0), black=K.material('black_rubber', (.02, .02, .02), .6),
         white_enamel=K.material('white_enamel', (.85, .85, .83), .25), green_glow=K.material('exit_green', (.0, .3, .1), .4, emit=(.05, 1.0, .3), emit_strength=6),

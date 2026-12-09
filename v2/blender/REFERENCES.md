@@ -113,4 +113,67 @@ search photographs name, and what was changed to match:
 | jet ski | red and black, silver, orange and black; most on trailers | counted as boats | jet skis |
 | compactor | road rollers | not shown | road rollers |
 
-Withdrawn, because no search photograph with nobody in it plainly shows one: stretchers, cash, jets, helicopters, golf carts.
+Withdrawn, because no search photograph with nobody in it plainly shows one: cash, jets, helicopters, golf carts, and the stretcher under a sheet (the census counts one stretcher, beside a fire alarm; it is in the Sub-basement, folded).
+
+## Open storage and the lawn, 8 December (after v2 replaced the first version)
+
+What each kind was built from: the words the search photographs' descriptions use for it, tallied over a sample of up to 25
+photographs a kind (`_research/census_audit_sample2.json`, private). No new photograph was fetched for these.
+
+| kind | what the descriptions say | built as |
+| --- | --- | --- |
+| tractor | green John Deere tractors, yellow seats, front loaders; one blue with a loader | green with yellow seat and wheel centres, most with a loader; one blue (the red model is withdrawn) |
+| shipping container | dark green, doors open, on gravel | dark green twenty-foot containers, doors open |
+| grill | a black grill cover over the grill, in most | grills under black covers |
+| fuel | propane tanks, a red gas can | white propane cylinders, red gas cans |
+| kayak | red and yellow, yellow and orange, lying on a floor | the same, lying on the grass |
+| gazebo | thatched, white lattice walls; one white flat-roofed pavilion on four square columns | both |
+| umbrella | large umbrellas open on wooden poles over tables: black, white, black and white stripes | open market umbrellas in those colours |
+| flag | flags on poles far off; one folded in a bin | grey flags on poles, hanging; one folded, on a bin |
+| sofa | white, cream, teal, blue, dark leather | those colours, stood on end |
+| mural | landscapes and skies on walls and ceilings | not shown: a rectangle of fresh paint for each |
+| sign | white signs, black signs with white lettering, red and white; mostly unread | plates that say nothing |
+| desk | wooden, dark, white, one black | those, stacked in twos |
+| filing cabinet | black and grey metal | black and grey |
+| bookshelf | white, wooden | white and wooden, empty |
+| printer, keyboard, laptop | black and white | black and white |
+| computer | mostly an all-in-one on a foot, silver or black | that, screens off |
+| pens, calculators | pens in holders, a few calculators and scissors | cups of pens, calculators |
+| bed | white four-posters and canopy beds (the Guest Rooms upstairs are those) | one mattress for each |
+| bedding | white linens, nearly all | folded white bedding, one set dark |
+| dresser, nightstand | dark wood, wood, white, grey | those |
+| basket | woven baskets with handles, hampers with lids, white plastic | all three |
+| robe | white bathrobes; a few dark and blue | those, on a rail |
+| ironing board, steamer | boards leaning on walls, one purple; silver-grey steamers | boards against the wall, steamers |
+| vacuum | black, orange shop vacuums, red uprights | canisters, shop vacuums, uprights |
+| hat | firefighters' helmets hung with yellow turnout coats; baseball caps; a straw hat | helmets over coats on hooks; caps and straw hats on the lockers |
+| sink | stainless steel sinks; white sinks; vanities | stainless bowls nested, white pedestal basins, vanities |
+| shower | glass-enclosed stalls, glass doors, chrome frames | glass doors in chrome frames, on A-frames |
+| oven | stainless gas ranges and stoves; a few black, one white | ranges in those finishes |
+| microwave, dishwasher | stainless, white, black | those |
+| coffee maker | coffee makers, toasters, kettles | all three |
+| wine | wooden wine racks with bottles and glass decanters | that |
+| cooler | orange, red, blue, grey | those |
+| dining table | dark wood, wood, one white | those, stacked in twos |
+| fireplace | marble, dark, white, stone | chimneypieces off their walls: white marble, dark wood, stone |
+| guitar | decorative guitars hung on walls | hung on a wall |
+| coffee table | wooden, glass, dark, wicker | all four |
+| side table, ottoman | white, wooden, dark; dark, blue, leather, wicker | those, in threes |
+| vase | dark, blue, red, glass, white urns | those |
+| candle | candelabra and sconces with candles, white candles in glass, a black lantern | candelabra, jar candles, lanterns, unlit |
+| chess | a board set up on a small dark table, white and black or gold pieces | that |
+| gong | a large gong hung by a rope in a wooden stand | that |
+| speaker | black speaker cabinets, stacked; one with an orange woofer; soundbars | that |
+| storage bin | black bins with yellow lids, clear, white | those, in fours |
+| crate | wooden crates; red and blue plastic | those |
+| cart | metal carts with shelves, laundry carts with a white bag, hand trucks, wooden dollies | all four |
+| locker | grey metal, red, cream | those |
+| weights, mats | racks of dumbbells, stacks of weights; blue exercise balls and mats | those |
+| bicycle | a black spin bike beside the weight machine | exercise bikes |
+| binoculars | black binoculars on counters; telescopes | binoculars on a rack, brass telescopes on tripods |
+| toy | a stuffed lion on a gold tissue box on a dresser (four photographs); a pink feather toy on a stick | both |
+| dental chair | white, grey, orange, yellow | the Operatory's chair again, ten times, lamps on |
+| handgun | one black handgun on a vanity among toiletries | one, on a vanity |
+| hairdryer | one, on a sink among toiletries | one, on a vanity |
+| stretcher | one, beside a fire alarm pull on a wall | one, folded, by the door |
+| keypad | an alarm panel; a keypad lock | two keypads by the door |

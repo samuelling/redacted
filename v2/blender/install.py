@@ -1170,13 +1170,13 @@ def basement():
     n['stock'] = len(slots); c['medium'] = f'{len(slots)} shelves in {m} bays of racking, one shelf for each photograph that shows shelving.'
     for x in (-20, -10): glight(c, (x, -7.8, ZB + 2.95), 110, cool, .4)
     own.shuffle(slots); it = iter(slots)
-    for key, title, kind, srcs in (('tools', 'Kit', 'tool box', [source(c, f'toolbox_{q}', F.toolbox(MM, q)) for q in ('red', 'drum_yellow', 'phone_dark', 'cab_blue')]),
-                                   ('cleaning', 'Solvents', 'cleaner', [source(c, 'cleaner_jug', F.bottle(MM, 'jug')), source(c, 'cleaner_spray', F.bottle(MM, 'spray'))]),
-                                   ('paint', 'Touch-up', 'can of paint', [source(c, 'paint_can', F.tin(MM, .085, .19, 'steel', True))])):
+    for key, title, kind, said, srcs in (('tools', 'Kit', 'tool box', 'tool boxes, one for each photograph that shows tools', [source(c, f'toolbox_{q}', F.toolbox(MM, q)) for q in ('red', 'drum_yellow', 'phone_dark', 'cab_blue')]),
+                                   ('cleaning', 'Solvents', 'cleaner', 'jugs and spray bottles of cleaner, one for each photograph that shows cleaning supplies', [source(c, 'cleaner_jug', F.bottle(MM, 'jug')), source(c, 'cleaner_spray', F.bottle(MM, 'spray'))]),
+                                   ('paint', 'Touch-up', 'can of paint', 'cans of paint, one for each photograph that shows paint', [source(c, 'paint_can', F.tin(MM, .085, .19, 'steel', True))])):
         c2 = work('stores', title, key, OBJ[key]['label']); kk = OBJ[key]['photos']; f2 = files(key)
         for _ in range(kk):
             R_, z = next(it); field(c2, own.choice(srcs), R_ @ T((own.uniform(-.3, .3), own.uniform(-.08, .08), z)) @ RZ(own.uniform(-.4, .4)), key, kind, f2)
-        c2['medium'] = f'{kk}, one for each photograph that shows them, on the shelves.'; n[title.lower()] = kk
+        c2['medium'] = f'{kk} {said}, on the shelves.'; n[title.lower()] = kk
     c = work('stores', 'Drums', 'barrel', 'Drums'); k = OBJ['barrel']['photos']; f = files('barrel'); dr = [source(c, f'drum_{q}', F.drum(MM, q)) for q in ('plastic_blue', 'red', 'drum_yellow', 'phone_dark')]; m = 0      # blue plastic barrels most of all; red, yellow and black drums
     spots_ = [(x, y, z) for z in (0, .885) for y in (-3.95, -4.56) for x in [-24.3 + i * .62 for i in range(13)] + [-13.6 + i * .62 for i in range(13)]]
     for x, y, z in spots_[:k]: field(c, dr[0] if own.random() < .6 else own.choice(dr), T((x, y, ZB + z)), 'barrel', 'drum', f); m += 1

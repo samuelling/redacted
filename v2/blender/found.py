@@ -53,7 +53,17 @@ def _shade(r_top, r_bot, h, seg=20):
 
 
 def lamp(M, kind):
-    """The lamps in the photographs, by kind. All are on."""
+    """The lamps in the photographs, by kind. All are on. Each with its harp, finial and socket (lamp_kind)."""
+    parts = lamp_kind(M, kind)
+    if kind in ('candlestick', 'baluster', 'urn', 'drum', 'blue', 'red_stand'):
+        top = {'candlestick': .74, 'baluster': .78, 'urn': .7, 'drum': .56, 'blue': .64, 'red_stand': 1.5}[kind]; r = {'candlestick': .07, 'baluster': .12, 'urn': .13, 'drum': .14, 'blue': .1, 'red_stand': .08}[kind]
+        h = K.Geo(); h.merge(O.tube([(-r * .5, 0, top - .14), (-r * .45, 0, top + .02), (0, 0, top + .05), (r * .45, 0, top + .02), (r * .5, 0, top - .14)], [.0025] * 5, 6))
+        h.merge(K.lathe(P().to(.009, 0).to(.013, .015).to(.007, .03).to(0, .035), 12), T((0, 0, top + .05))); h.merge(K.lathe(P().to(.017, 0).up(.05).to(0, .05), 14), T((0, 0, top - .2)))
+        parts = parts + [(h, M['brass'])]
+    return parts
+
+
+def lamp_kind(M, kind):
     a, b, s, t = K.Geo(), K.Geo(), K.Geo(), K.Geo()   # base, second base material, shade, trim
     if kind == 'candlestick':     # brass column, wide white coolie shade with a gold edge
         a.merge(K.lathe(P().to(.1, 0).up(.02).to(.06, .05).to(.028, .08).to(.022, .3).to(.034, .33).to(.02, .36).up(.2).to(0, .56), 14))
@@ -496,8 +506,19 @@ def bin_box(M):
     return [(g, M['glass']), (l, M['ceramic'])]
 
 
+@O.variable(3)
 def toolbox(M, mat='red'):
-    g, h = K.Geo(), K.Geo(); g.box(-.24, .24, -.11, .11, 0, .17); g.box(-.24, .24, -.09, .09, .17, .2); h.merge(O.tube([(-.1, 0, .2), (-.08, 0, .25), (.08, 0, .25), (.1, 0, .2)], [.009] * 4, 4)); h.box(-.03, .03, -.115, -.11, .08, .13)
+    """A steel toolbox: its lid on two hinges, the latch, the folding handle; or a chest of drawers for tools."""
+    import soft as SF
+    g, h = K.Geo(), K.Geo(); kind = K.pick('box', 'chest', 'box')
+    if kind == 'chest':
+        g.merge(O.rounded_box(.5, .3, .36, .008, 2))
+        for i in range(4): z = .03 + i * .075; g.merge(SF.drawer_front(.46, .075, .008), T((0, -.15, z))); h.merge(SF.bar_pull(.3, .004, .012), T((0, -.158, z + .04)))
+        g.merge(O.rounded_box(.5, .3, .05, .01, 2), T((0, 0, .36))); h.merge(O.tube([(-.12, 0, .41), (-.1, 0, .44), (.1, 0, .44), (.12, 0, .41)], [.008] * 4, 8))
+        return [(g, M[mat]), (h, M['chrome'])]
+    g.merge(O.rounded_box(.48, .22, .17, .01, 2)); g.merge(O.rounded_box(.48, .2, .04, .012, 2), T((0, .005, .17))); g.box(-.24, .24, -.112, -.108, .165, .172)
+    for sx in (-1, 1): h.box(sx * .17 - .025, sx * .17 + .025, -.116, -.108, .13, .2); h.merge(O.cyl(.01, .05, 10), T((sx * .15, .11, .2)) @ RY(math.pi / 2))
+    h.merge(O.tube([(-.1, 0, .21), (-.1, 0, .24), (-.06, 0, .26), (.06, 0, .26), (.1, 0, .24), (.1, 0, .21)], [.008] * 6, 8)); h.merge(O.tube([(-.05, 0, .262), (.05, 0, .262)], [.014, .014], 10))
     return [(g, M[mat]), (h, M['phone_dark'])]
 
 

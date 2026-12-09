@@ -267,26 +267,50 @@ def ironing_board(M, mat='iron_purple'):
     return [(b, M[mat]), (l, M['chrome'])]
 
 
+@O.variable(2)
 def steamer(M):
-    g, d = K.Geo(), K.Geo(); g.merge(O.rounded_box(.3, .34, .22, .06, 3)); g.merge(O.cyl(.012, 1.5, 6), T((0, .1, .2))); d.merge(O.tube([(0, -.05, .22), (.1, -.2, .7), (.06, -.05, 1.3), (0, .08, 1.62)], [.018] * 4, 5)); g.box(-.08, .08, .07, .13, 1.62, 1.7)
-    d.merge(O.cyl(.06, .16, 10), T((0, -.08, .22)))
-    return [(g, M['cab_grey']), (d, M['plastic_clear'])]
+    """A garment steamer: its tank on casters, the telescopic pole, the hose up to the head on its hook."""
+    g, d, k = K.Geo(), K.Geo(), K.Geo()
+    g.merge(SF.cushion(.3, .34, .22, r=.06, crown=.05, n_in=2, n_arc=3), T((0, 0, .03))); d.merge(SF.cushion(.16, .14, .16, r=.04, n_in=2, n_arc=2), T((0, -.11, .2)))
+    k.merge(O.cyl(.012, 1.45, 10), T((0, .1, .25))); k.merge(O.cyl(.016, .3, 10), T((0, .1, .25)))
+    for sx in (-1, 1):
+        for sy in (-1, 1): k.merge(O.cyl(.025, .02, 14), T((sx * .11, sy * .12, .025)) @ RY(math.pi / 2))
+    k.merge(O.tube([(0, -.02, .3), (.12, -.15, .6), (.1, -.08, 1.2), (.03, .06, 1.58), (0, .09, 1.66)], [.013] * 5, 10))
+    g.merge(O.rounded_box(.17, .06, .1, .02, 3), T((0, .1, 1.62))); k.merge(SF.knob(.016, .02), T((.1, -.17, .2)))
+    return [(g, M['cab_grey']), (d, M['plastic_clear']), (k, M['phone_dark'])]
 
 
+@O.variable(2)
 def vacuum(M, kind='shop'):
     """An orange shop vacuum on casters with its black hose, a red upright, or a black canister."""
-    g, d = K.Geo(), K.Geo()
+    g, d, k = K.Geo(), K.Geo(), K.Geo()
     if kind == 'shop':
-        g.merge(K.lathe(P().to(.19, .06).up(.3).to(.2, .37).to(.16, .5).to(0, .52), 14)); d.merge(O.cyl(.2, .06, 14)); d.merge(O.tube([(.19, 0, .3), (.34, 0, .34), (.4, .1, .2), (.36, .3, .03), (.2, .45, .03)], [.028] * 5, 6)); return [(g, M['plastic_orange']), (d, M['phone_dark'])]
+        g.merge(K.lathe(P().to(.18, .075).to(.19, .1).up(.24).to(.2, .35).to(.205, .37).to(0, .37), 28)); g.merge(SF.cushion(.41, .41, .08, r=.035, crown=.12, n_in=2, n_arc=3), T((0, 0, .365)))
+        for a in range(4): k.merge(O.cyl(.03, .015, 14), T((.15 * math.cos(a * math.pi / 2 + .7), .15 * math.sin(a * math.pi / 2 + .7), .03)) @ RY(math.pi / 2))
+        k.merge(O.tube([(-.1, 0, .44), (-.08, 0, .48), (.08, 0, .48), (.1, 0, .44)], [.015] * 4, 10)); for_x = [(.19, 0, .3), (.3, -.02, .33), (.4, .1, .22), (.38, .28, .06), (.22, .45, .03), (.05, .5, .03)]
+        d.merge(O.tube(for_x, [.028] * len(for_x), 14)); d.merge(SF.ring([(.19, .028 * math.cos(a * math.tau / 14), .3 + .028 * math.sin(a * math.tau / 14)) for a in range(14)], .006, 5))
+        return [(g, M['plastic_orange']), (d, M['phone_dark']), (k, M['phone_dark'])]
     if kind == 'upright':
-        g.box(-.15, .15, -.17, .14, 0, .12); g.merge(O.rounded_box(.2, .16, .7, .05, 3), T((0, .06, .12))); d.merge(O.tube([(0, .08, .82), (0, .1, 1.1)], [.018, .018], 5)); d.merge(O.tube([(-.07, .1, 1.1), (.07, .1, 1.1)], [.02, .02], 5)); return [(g, M['plastic_red']), (d, M['phone_dark'])]
-    g.merge(O.rounded_box(.3, .44, .24, .1, 3), T((0, 0, .04))); d.merge(O.tube([(0, -.2, .2), (0, -.4, .35), (.1, -.5, .2), (.2, -.4, .03), (.3, -.2, .03)], [.022] * 5, 6)); d.merge(O.cyl(.06, .04, 10), T((-.17, .1, .06)) @ RY(math.pi / 2)); d.merge(O.cyl(.06, .04, 10), T((.13, .1, .06)) @ RY(math.pi / 2))
-    return [(g, M['lacquer_black']), (d, M['cab_grey'])]
+        g.merge(SF.cushion(.32, .3, .12, r=.04, n_in=2, n_arc=2), T((0, -.02, 0))); g.merge(O.rounded_box(.2, .16, .62, .06, 4), T((0, .06, .12)))
+        d.merge(O.rounded_box(.15, .02, .4, .03, 3), T((0, -.022, .22))); k.merge(O.tube([(0, .08, .74), (0, .1, 1.08)], [.016, .016], 12)); k.merge(O.tube([(-.07, .1, 1.1), (-.05, .1, 1.14), (.05, .1, 1.14), (.07, .1, 1.1)], [.016] * 4, 10))
+        for sx in (-1, 1): k.merge(O.cyl(.035, .025, 16), T((sx * .14, .1, .035)) @ RY(math.pi / 2))
+        return [(g, M['plastic_red']), (d, M['plastic_clear']), (k, M['phone_dark'])]
+    g.merge(SF.cushion(.3, .44, .22, r=.1, crown=.06, n_in=2, n_arc=3), T((0, 0, .04))); d.merge(O.tube([(0, -.2, .2), (0, -.4, .35), (.1, -.5, .2), (.2, -.4, .03), (.3, -.2, .03)], [.022] * 5, 12))
+    for sx in (-1, 1): k.merge(O.cyl(.07, .04, 22), T((sx * .17 - .02, .12, .07)) @ RY(math.pi / 2))
+    k.merge(O.tube([(-.06, -.1, .27), (-.04, -.1, .3), (.04, -.1, .3), (.06, -.1, .27)], [.012] * 4, 10))
+    return [(g, M['lacquer_black']), (d, M['cab_grey']), (k, M['cab_grey'])]
 
 
+@O.variable(2)
 def hairdryer(M):
-    g = K.Geo(); g.merge(O.cyl(.035, .17, 10), T((0, -.085, .035)) @ RX(-math.pi / 2)); g.merge(O.rounded_box(.035, .1, .03, .012, 2), T((0, .0, .0))); g.merge(O.cyl(.028, .05, 10), T((0, -.135, .035)) @ RX(-math.pi / 2))
-    return [(g, M['lacquer_black'])]
+    """A hairdryer: barrel, nozzle, the intake grille at the back, its handle and two switches."""
+    g, d = K.Geo(), K.Geo(); L = K.vary(.17, .1)
+    g.merge(K.lathe(P().to(.03, 0).to(.038, .02).to(.04, L * .6).to(.034, L).to(.026, L + .04).to(0, L + .04), 20), T((0, .05, .1)) @ RX(math.pi / 2))
+    d.merge(K.lathe(P().to(.036, 0).to(0, .002), 20), T((0, .052, .1)) @ RX(-math.pi / 2))
+    g.merge(O.loft([((0, .0, .085), .022, .016), ((0, .01, .0), .02, .015), ((0, .015, -.06), .018, .014)], 12), T((0, 0, .02)))
+    for i in range(2): d.box(-.006, .006, -.012, .002, .01 + i * .03, .03 + i * .03)
+    d.merge(O.tube([(0, .02, -.04), (0, .04, -.1)], [.005, .004], 8))
+    return [(g, M['lacquer_black']), (d, M['cab_grey'])]
 
 
 def hat(M, kind='helmet'):
@@ -590,11 +614,20 @@ def speaker(M, kind='cabinet'):
     return [(g, M['lacquer_black']), (c, M['plastic_orange' if kind == 'orange' else 'felt_dark']), (d, M['phone_dark'])]
 
 
+@O.variable(2)
 def guitar(M):
-    """A guitar as the photographs have it: hung on a wall. Back on y = 0, the body's centre at z = 0."""
-    b, n = K.Geo(), K.Geo(); b.merge(O.loft([((0, 0, -.22), .02, .04), ((0, 0, -.16), .17, .045), ((0, 0, -.06), .19, .045), ((0, 0, .04), .12, .045), ((0, 0, .13), .145, .045), ((0, 0, .2), .11, .045), ((0, 0, .245), .02, .04)], 12), T((0, -.05, 0)))
-    n.box(-.025, .025, -.07, -.045, .24, .72); n.box(-.035, .035, -.075, -.045, .72, .88); n.merge(O.cyl(.045, .004, 14), T((0, -.096, .0)) @ RX(math.pi / 2))
-    return [(b, M['wood_mid']), (n, M['wood_dark'])]
+    """A guitar as the photographs have it: hung on a wall. Back on y = 0, the body's centre at z = 0. Its sound hole and
+    rosette, bridge and saddle, six strings, the frets, the headstock with its tuners."""
+    b, n, s, k = K.Geo(), K.Geo(), K.Geo(), K.Geo(); wd = K.vary(1.0, .05)
+    b.merge(O.loft([((0, 0, -.22), .02, .045), ((0, 0, -.2), .13 * wd, .048), ((0, 0, -.13), .185 * wd, .05), ((0, 0, -.05), .18 * wd, .05), ((0, 0, .03), .12 * wd, .048), ((0, 0, .12), .145 * wd, .048), ((0, 0, .2), .11 * wd, .046), ((0, 0, .245), .02, .044)], 24), T((0, -.05, 0)))
+    k.merge(SF.ring([(.045 * math.cos(a * math.tau / 28), -.1, .07 + .045 * math.sin(a * math.tau / 28)) for a in range(28)], .006, 5)); k.merge(O.cyl(.04, .002, 24), T((0, -.096, .07)) @ RX(math.pi / 2))
+    k.box(-.055, .055, -.106, -.098, -.14, -.115); k.box(-.04, .04, -.109, -.106, -.13, -.125)
+    n.box(-.024, .024, -.075, -.05, .24, .72); n.merge(O.rounded_box(.075, .02, .17, .01, 2), T((0, -.065, .72)) @ RX(math.radians(-12)))
+    for i in range(16): z = .27 + i * .028; n.box(-.025, .025, -.0765, -.0745, z, z + .002)
+    for i in range(6):
+        x0 = -.018 + i * .0072; s.merge(O.tube([(x0 * 1.6, -.11, -.125), (x0, -.08, .72)], [.0007, .0007], 3))
+        k.merge(O.cyl(.006, .02, 10), T((.045 * (1 if i < 3 else -1), -.06, .77 + (i % 3) * .04)) @ RY(math.pi / 2))
+    return [(b, M['wood_mid']), (n, M['wood_dark']), (s, M['chrome']), (k, M['phone_dark'])]
 
 
 def gong(M):

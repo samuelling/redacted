@@ -578,18 +578,42 @@ def loft(sections, seg=6):
     g.f.append(tuple(range(seg))); g.f.append(tuple(reversed(range((len(rings) - 1) * seg, len(rings) * seg)))); return g
 
 
+@variable(3)
 def garment(M, kind='shirt', mat='cloth_white'):
-    """A garment on a hanger, flat towards -y, the hanger's hook at the origin: nobody is in it."""
-    cloth, wire = K.Geo(), K.Geo(); B = lambda z, a, b: ((0, 0, z), a, b)
-    wire.merge(tube([(0, 0, -.1), (0, 0, -.03), (.018, 0, -.005), (.03, 0, .02), (.018, 0, .045), (-.012, 0, .04)], [.004] * 6, 4)); wire.box(-.2, .2, -.006, .006, -.118, -.1)
-    def sleeves(z0, length, r=.055, splay=.07):
-        for sx in (-1, 1): cloth.merge(loft([((sx * .185, 0, z0), r, r * .55), ((sx * (.2 + splay * .6), 0, z0 - length * .5), r * .9, r * .5), ((sx * (.2 + splay), 0, z0 - length), r * .8, r * .45)]))
-    if kind == 'shirt': cloth.merge(loft([B(-.1, .05, .02), B(-.125, .2, .03), B(-.3, .205, .045), B(-.78, .2, .045)])); sleeves(-.14, .22)
-    elif kind == 'jacket': cloth.merge(loft([B(-.09, .06, .03), B(-.12, .225, .045), B(-.4, .22, .07), B(-.86, .225, .07)])); sleeves(-.14, .6, .065, .05)
-    elif kind == 'dress': cloth.merge(loft([B(-.1, .04, .02), B(-.125, .17, .03), B(-.38, .135, .045), B(-.7, .2, .07), B(-1.02, .26, .085)]))
-    elif kind == 'trousers': cloth.merge(loft([B(-.1, .2, .022), B(-.14, .2, .03), B(-.68, .185, .03)]))
-    elif kind == 'robe': cloth.merge(loft([B(-.09, .06, .03), B(-.12, .22, .05), B(-.5, .21, .075), B(-.98, .24, .085)])); sleeves(-.14, .55, .075, .06)
-    return [(cloth, M[mat]), (wire, M['chrome'])]
+    """A garment on a hanger, flat towards -y, the hanger's hook at the origin: nobody is in it. Its collar, placket and
+    buttons, a jacket's lapels and pocket flaps, a robe's belt, trousers' waistband and crease; each hangs a little
+    differently from the next."""
+    cloth, wire, trim = K.Geo(), K.Geo(), K.Geo(); lean = K.between(-.015, .015); flare = K.vary(1.0, .06)
+    B = lambda z, a, b: ((lean * z, 0, z), a * (flare if z < -.5 else 1), b)
+    wire.merge(tube([(0, 0, -.1), (0, 0, -.03), (.018, 0, -.005), (.03, 0, .02), (.018, 0, .045), (-.012, 0, .04)], [.004] * 6, 4))
+    wire.merge(tube([(-.2, 0, -.118), (-.1, 0, -.1), (0, 0, -.098), (.1, 0, -.1), (.2, 0, -.118)], [.006] * 5, 8))
+    def sleeves(z0, length, r=.055, splay=.07, cuff=False):
+        for sx in (-1, 1):
+            sp = splay * K.vary(1.0, .2)
+            cloth.merge(loft([((sx * .185, 0, z0), r, r * .55), ((sx * (.2 + sp * .6), 0, z0 - length * .5), r * .9, r * .5), ((sx * (.2 + sp), 0, z0 - length), r * .8, r * .45)]))
+            if cuff: cloth.merge(loft([((sx * (.2 + sp), 0, z0 - length + .002), r * .82, r * .47), ((sx * (.2 + sp * 1.02), 0, z0 - length - .06), r * .8, r * .45)]))
+    def buttons(z0, z1, n, y=-.047):
+        for i in range(n):
+            z = z0 + (z1 - z0) * i / max(1, n - 1); trim.merge(cyl(.006, .004, 10), T((lean * z, y, z)) @ RX(math.pi / 2))
+    if kind == 'shirt':
+        cloth.merge(loft([B(-.1, .05, .02), B(-.125, .2, .03), B(-.3, .205, .045), B(-.78, .2, .045)])); sleeves(-.14, K.pick(.22, .55, .22), cuff=True)
+        cloth.merge(loft([((0, -.01, -.085), .06, .028), ((0, -.012, -.12), .075, .035)])); buttons(-.16, -.72, 7)
+        cloth.box(-.012, .012, -.048, -.044, -.76, -.13)
+    elif kind == 'jacket':
+        cloth.merge(loft([B(-.09, .06, .03), B(-.12, .225, .045), B(-.4, .22, .07), B(-.86, .225, .07)])); sleeves(-.14, .6, .065, .05)
+        for sx in (-1, 1):
+            cloth.merge(K.Geo().add([(sx * .02, -.072, -.12), (sx * .1, -.074, -.14), (sx * .07, -.076, -.42), (sx * .01, -.073, -.46)], [(0, 1, 2, 3) if sx > 0 else (3, 2, 1, 0)]))
+            cloth.box(sx * .1 - .065, sx * .1 + .065, -.077, -.07, -.62, -.6)
+        buttons(-.5, -.62, K.pick(2, 3, 1), -.074)
+    elif kind == 'dress': cloth.merge(loft([B(-.1, .04, .02), B(-.125, .17, .03), B(-.38, .135, .045), B(-.7, .2, .07), B(-1.02, .26 * K.vary(1, .1), .085)]))
+    elif kind == 'trousers':
+        cloth.merge(loft([B(-.1, .2, .022), B(-.14, .2, .03), B(-.68, .185, .03)])); cloth.box(-.2, .2, -.033, .033, -.14, -.1)
+        for sx in (-1, 1): cloth.box(sx * .095 - .003, sx * .095 + .003, -.034, -.03, -.66, -.15)
+    elif kind == 'robe':
+        cloth.merge(loft([B(-.09, .06, .03), B(-.12, .22, .05), B(-.5, .21, .075), B(-.98, .24, .085)])); sleeves(-.14, .55, .075, .06, cuff=True)
+        cloth.merge(loft([((0, 0, -.5), .225, .082), ((0, 0, -.54), .225, .082)])); cloth.merge(loft([((.07, -.08, -.53), .02, .008), ((.1, -.1, -.75), .02, .008)]))
+        cloth.merge(K.Geo().add([(-.06, -.08, -.1), (.08, -.08, -.1), (.04, -.086, -.5), (-.04, -.086, -.5)], [(0, 1, 2, 3)]))
+    return [(cloth, M[mat]), (wire, M['chrome']), (trim, M['ceramic'] if mat != 'cloth_white' else M['cab_grey'])]
 
 
 def garment_rail(M, length=6.5, heights=(1.12, 2.1), top=2.25):

@@ -1187,7 +1187,7 @@ def basement():
         for x in [6.75 + i * 1.6 for i in range(5)] + [16.85 + i * 1.6 for i in range(5)]:
             if m < k: field(c, wb, T((x, -11.6 + j * 1.4, ZB)) @ RZ(math.pi), 'workbench', 'workbench', f); m += 1
     for x in (10, 20): glight(c, (x, -7.8, ZB + 2.95), 110, cool, .4)
-    c['medium'] = f'{k} workbenches, one for each photograph that shows one. Nothing is on them.'; n['bench'] = m
+    c['medium'] = f'{k} workbenches, one for each photograph that shows one. A vice on each, and nothing else.'; n['bench'] = m
     return n
 
 

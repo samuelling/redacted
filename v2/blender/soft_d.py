@@ -226,3 +226,21 @@ def fold_loft(sections, seg=24, folds=0, amp=0.0, fold_from=0):
         for i in range(seg): j = (i + 1) % seg; g.f.append((k * seg + j, k * seg + i, (k + 1) * seg + i, (k + 1) * seg + j))
     g.f.append(tuple(range(seg))); g.f.append(tuple(reversed(range((m - 1) * seg, m * seg))))
     return g
+
+
+def curve3(pts, n=6):
+    """Points along a Catmull-Rom curve through 3-d control points: a hose's or a cable's run."""
+    out = [tuple(pts[0])]; m = len(pts)
+    for i in range(m - 1):
+        p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, m - 1)]
+        for k in range(1, n + 1):
+            t = k / n; t2, t3 = t * t, t * t * t
+            out.append(tuple(.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3) for j in range(3)))
+    return out
+
+
+def hose(pts, r, n=8, ribbed=True):
+    """A corrugated hose along a smooth curve through pts: its ribs alternate fat and thin."""
+    import objects as O
+    c = curve3(pts, n); radii = [r * (1.12 if (ribbed and i % 2) else 1.0) for i in range(len(c))]
+    return O.tube(c, radii, 10)

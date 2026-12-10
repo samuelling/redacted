@@ -1405,7 +1405,7 @@ def sub_floor():
     mt = source(c, 'mattress', ST.mattress(MM)); cells = line(-24.6, -7.0, -18.95, 1.6) + line(-24.6, -13.4, -16.85, 1.6); grid(c, 'bed', f, [(mt, 'mattress')] * k, cells, 8, .245, rj=.02)
     lamps(c, -24.7, -5.5, -20.0, -3.6)
     c, k, f = W('s_bed', 'vacuum', 'Vacuums', '{n} vacuum cleaners, one for each photograph that shows one: black canisters, orange shop vacuums, red uprights.')
-    seq = mix(c, [('vacuum_canister', 'vacuum cleaner', ST.vacuum(MM, 'canister'), 7), ('vacuum_shop', 'shop vacuum', ST.vacuum(MM, 'shop'), 5), ('vacuum_upright', 'vacuum cleaner', ST.vacuum(MM, 'upright'), 4)], k)
+    seq = mix(c, [('vacuum_canister', 'vacuum cleaner', ST.vacuum(MM, 'canister'), 7), ('vacuum_shop', 'shop vacuum', ST.vacuum(MM, 'shop'), 5), ('vacuum_upright', 'vacuum cleaner', ST.vacuum(MM, 'upright'), 2), ('vacuum_stick', 'stick vacuum', ST.vacuum(MM, 'stick'), 3)], k)
     grid(c, 'vacuum', f, seq, [q for y in (-17.4, -16.7, -16.0) for q in line(-12.8, -7.2, y, .56)], rj=.5)
     c, k, f = W('s_bed', 'weights', 'Weights', '{n} of them, one for each photograph that shows weights: racks of dumbbells, and stacks of plates.')
     seq = mix(c, [('dumbbell_rack', 'rack of dumbbells', ST.weights(MM, 'rack'), 7), ('weight_plates', 'stack of weight plates', ST.weights(MM, 'plates'), 6)], k); grid(c, 'weights', f, seq, line(-24.2, -24.2 + k * 1.02, -14.6, 1.02), rj=.04)

@@ -331,23 +331,41 @@ def steamer(M):
 
 @O.variable(2)
 def vacuum(M, kind='shop'):
-    """An orange shop vacuum on casters with its black hose, a red upright, or a black canister."""
-    g, d, k = K.Geo(), K.Geo(), K.Geo()
+    """A vacuum cleaner as the closets have them: a canister on two rear wheels, its black corrugated hose sagging to a
+    chrome wand and floor head, red (as the two Miele of EFTA00001278) or black (EFTA00002071); a shop vacuum, an orange
+    drum with a black motor head and hose (RIDGID, EFTA00001632, 2303), or all black; a red upright; or a cordless stick
+    vacuum standing in its dock, grey with a purple wand and a clear bin (EFTA00000412, 414)."""
+    import soft_d as SD
+    g, d, k, x = K.Geo(), K.Geo(), K.Geo(), K.Geo()
     if kind == 'shop':
-        g.merge(K.lathe(P().to(.18, .075).to(.19, .1).up(.24).to(.2, .35).to(.205, .37).to(0, .37), 28)); g.merge(SF.cushion(.41, .41, .08, r=.035, crown=.12, n_in=2, n_arc=3), T((0, 0, .365)))
+        col = K.pick('plastic_orange', 'phone_dark')
+        g.merge(K.lathe(P().to(.18, .075).to(.19, .1).up(.24).to(.2, .35).to(.205, .37).to(0, .37), 28)); k.merge(SF.cushion(.41, .41, .1, r=.035, crown=.12, n_in=2, n_arc=3), T((0, 0, .365)))
         for a in range(4): k.merge(O.cyl(.03, .015, 14), T((.15 * math.cos(a * math.pi / 2 + .7), .15 * math.sin(a * math.pi / 2 + .7), .03)) @ RY(math.pi / 2))
-        k.merge(O.tube([(-.1, 0, .44), (-.08, 0, .48), (.08, 0, .48), (.1, 0, .44)], [.015] * 4, 10)); for_x = [(.19, 0, .3), (.3, -.02, .33), (.4, .1, .22), (.38, .28, .06), (.22, .45, .03), (.05, .5, .03)]
-        d.merge(O.tube(for_x, [.028] * len(for_x), 14)); d.merge(SF.ring([(.19, .028 * math.cos(a * math.tau / 14), .3 + .028 * math.sin(a * math.tau / 14)) for a in range(14)], .006, 5))
-        return [(g, M['plastic_orange']), (d, M['phone_dark']), (k, M['phone_dark'])]
+        for sx in (-1, 1): g.box(sx * .2 - .012, sx * .2 + .012, -.03, .03, .26, .34)
+        k.merge(O.tube([(-.1, 0, .46), (-.08, 0, .5), (.08, 0, .5), (.1, 0, .46)], [.015] * 4, 10))
+        d.merge(SD.hose([(.19, 0, .3), (.3, -.02, .33), (.42, .1, .2), (.38, .3, .05), (.2, .45, .03), (.02, .5, .03)], .026, 6))
+        return [(g, M[col]), (d, M['phone_dark']), (k, M['phone_dark'] if col != 'phone_dark' else M['cab_grey'])]
     if kind == 'upright':
         g.merge(SF.cushion(.32, .3, .12, r=.04, n_in=2, n_arc=2), T((0, -.02, 0))); g.merge(O.rounded_box(.2, .16, .62, .06, 4), T((0, .06, .12)))
         d.merge(O.rounded_box(.15, .02, .4, .03, 3), T((0, -.022, .22))); k.merge(O.tube([(0, .08, .74), (0, .1, 1.08)], [.016, .016], 12)); k.merge(O.tube([(-.07, .1, 1.1), (-.05, .1, 1.14), (.05, .1, 1.14), (.07, .1, 1.1)], [.016] * 4, 10))
         for sx in (-1, 1): k.merge(O.cyl(.035, .025, 16), T((sx * .14, .1, .035)) @ RY(math.pi / 2))
         return [(g, M['plastic_red']), (d, M['plastic_clear']), (k, M['phone_dark'])]
-    g.merge(SF.cushion(.3, .44, .22, r=.1, crown=.06, n_in=2, n_arc=3), T((0, 0, .04))); d.merge(O.tube([(0, -.2, .2), (0, -.4, .35), (.1, -.5, .2), (.2, -.4, .03), (.3, -.2, .03)], [.022] * 5, 12))
-    for sx in (-1, 1): k.merge(O.cyl(.07, .04, 22), T((sx * .17 - .02, .12, .07)) @ RY(math.pi / 2))
-    k.merge(O.tube([(-.06, -.1, .27), (-.04, -.1, .3), (.04, -.1, .3), (.06, -.1, .27)], [.012] * 4, 10))
-    return [(g, M['lacquer_black']), (d, M['cab_grey']), (k, M['cab_grey'])]
+    if kind == 'stick':                        # in its floor dock: a motor and clear bin at the top of a long wand, the head at its foot
+        g.merge(SF.cushion(.26, .2, .02, r=.02, n_in=2, n_arc=2)); g.box(-.03, .03, .07, .1, .02, .95)
+        x.merge(O.cyl(.016, .62, 14), T((0, .04, .1)))                                         # the wand
+        k.merge(SF.cushion(.24, .09, .05, r=.02, n_in=2, n_arc=2), T((0, .0, .02)))              # the floor head
+        k.merge(K.Geo().merge(K.lathe(P().to(.045, 0).up(.18).to(.04, .2).to(0, .2), 20), T((0, .05, .72))))   # the motor body
+        d.merge(K.Geo().merge(K.lathe(P().to(.04, 0).up(.14).to(0, .14), 20), T((0, -.01, .76)) @ RX(math.radians(12))))   # the clear bin
+        k.merge(O.tube([(0, .05, .92), (0, .1, 1.0), (0, .13, .92), (0, .1, .86)], [.014] * 4, 10))  # the handle
+        return [(g, M['cab_grey']), (k, M['cab_grey']), (x, SD.mat('plastic_purple')), (d, SD.mat('glass'))]
+    col = K.pick('plastic_red', 'lacquer_black')
+    g.merge(SF.cushion(.3, .44, .22, r=.1, crown=.06, n_in=2, n_arc=3), T((0, 0, .04)))
+    for sx in (-1, 1): k.merge(O.cyl(.075, .04, 22), T((sx * .17 - .02, .12, .075)) @ RY(math.pi / 2))
+    k.merge(O.cyl(.03, .03, 14), T((0, -.18, 0))); k.merge(O.tube([(-.06, .05, .27), (-.04, .05, .3), (.04, .05, .3), (.06, .05, .27)], [.012] * 4, 10))
+    d.merge(SD.hose([(0, -.22, .16), (0, -.34, .2), (.08, -.4, .1), (.2, -.42, .2), (.22, -.36, .5), (.2, -.32, .64)], .021, 6))     # the hose sags, then rises to the handle
+    x.merge(O.tube([(.2, -.32, .64), (.2, -.3, .67)], [.02, .018], 12)); x.merge(O.cyl(.016, .64, 14), T((.2, -.3, .03)))   # the wand standing on its floor head
+    x.merge(SF.cushion(.26, .08, .035, r=.015, n_in=2, n_arc=2), T((.2, -.3, 0)))
+    return [(g, M[col]), (d, M['phone_dark']), (k, M['phone_dark']), (x, SD.mat('chrome'))]
 
 
 @O.variable(2)

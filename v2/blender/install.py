@@ -1506,7 +1506,7 @@ def sub_floor():
     seq = mix(c, [('candelabra', 'candelabra', ST.candle(MM, 'candelabra'), 5), ('candle_jar', 'candle', ST.candle(MM, 'jar'), 9), ('lantern', 'lantern', ST.candle(MM, 'lantern'), 2)], k); shelve(c, 'candle', f, seq, sbays[3:5], zs5, 5, rot=.6)
     c['medium'] = c['medium'].replace(f'{k} of them', f'{k} candelabra, candles and lanterns')
     c, k, f = W('s_sitting', 'coffee_table', 'Low Tables', '{n} coffee tables, one for each photograph that shows one, stacked in threes: wood, dark wood, glass on chrome, wicker.')
-    seq = mix(c, [(f'coffee_table_{q_}', 'coffee table', ST.coffee_table(MM, q_), w_) for q_, w_ in (('wood', 3), ('dark', 2), ('glass', 3), ('wicker', 1))], k)
+    seq = mix(c, [(f'coffee_table_{q_}', 'coffee table', ST.coffee_table(MM, q_), w_) for q_, w_ in (('wood', 2), ('dark', 1), ('glass', 3), ('slab', 2), ('octagon', 1), ('gold', 1), ('wicker', 2))], k)
     grid(c, 'coffee_table', f, seq, [(x, 4.75 + r * .7, 0.0) for r in range(11) for x in (15.75, 17.05)], 3, .425, rj=.04)
     c, k, f = W('s_sitting', 'ottoman', 'Footstools', '{n} ottomans, one for each photograph that shows one, stacked in threes: dark, blue, white, wicker.')
     seq = mix(c, [(f'ottoman_{m_}', 'ottoman', ST.ottoman(MM, m_), w_) for m_, w_ in (('sofa_dark', 10), ('sofa_blue', 4), ('sofa_white', 2), ('wicker', 2))], k)

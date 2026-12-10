@@ -600,22 +600,71 @@ def side_table(M, mat='lacquer_white'):
 
 @O.variable(3)
 def coffee_table(M, kind='wood'):
-    """A coffee table: wooden with a shelf under it, glass on a chrome frame, or wicker."""
-    g, t = K.Geo(), K.Geo()
+    """A coffee table, 1.2 by 0.6 and 0.4 high at most, so they stack in threes: wooden with a shelf; glass on a chrome
+    frame, rectangular or round (EFTA00000810), the glass 12 mm with a green edge; a live-edge slab with its bark on
+    chunky block legs (EFTA00002057, 2054); an octagonal dark top with a gilt edge on gilt cabriole legs (EFTA00001039,
+    919); a gold geometric frame under glass (EFTA00000148, 1028); or wicker."""
+    import random
+    import soft_d as SD
+    g, t, e_ = K.Geo(), K.Geo(), K.Geo()
     if kind == 'glass':
+        form = K.pick('rect', 'round', 'rect')
+        if form == 'round':
+            g.merge(K.lathe(P().to(.2, 0).to(.2, .015).to(.04, .03).to(.035, .36).to(.12, .375).to(.12, .388).to(0, .388), 28))
+            t.merge(K.lathe(P(0, .388).to(.3, .388).up(.012).to(0, .4), 48)); e_.merge(K.lathe(P(.3, .388).to(.302, .388).up(.012).to(.3, .4), 48))
+        else:
+            for sx in (-1, 1):
+                for sy in (-1, 1): g.merge(O.cyl(.014, .388, 16), T((sx * .53, sy * .27, 0)))
+            for sy in (-1, 1): g.merge(O.tube([(-.53, sy * .27, .375), (.53, sy * .27, .375)], [.013, .013], 12)); g.merge(O.tube([(-.53, sy * .27, .08), (.53, sy * .27, .08)], [.011, .011], 12))
+            for sx in (-1, 1): g.merge(O.tube([(sx * .53, -.27, .375), (sx * .53, .27, .375)], [.013, .013], 12))
+            t.box(-.558, .558, -.298, .298, .388, .4)
+            for x0, x1, y0, y1 in ((-.56, .56, -.3, -.298), (-.56, .56, .298, .3), (-.56, -.558, -.298, .298), (.558, .56, -.298, .298)): e_.box(x0, x1, y0, y1, .388, .4)
+        return [(g, SD.mat('chrome')), (t, SD.mat('glass')), (e_, SD.mat('glass_edge'))]
+    if kind == 'slab':                         # live edge: an irregular slab 9 cm thick, its bark on, on two chunky blocks
+        r = random.Random(7); L, W_ = 1.18, .58; n = 40; ph = [r.uniform(0, 6) for _ in range(4)]
+        ring = []
+        for i in range(n):
+            a = i / n * math.tau; c, s = math.cos(a), math.sin(a)
+            rr = 1 + .05 * math.sin(3 * a + ph[0]) + .03 * math.sin(7 * a + ph[1]) + .015 * math.sin(13 * a + ph[2])
+            sq = (abs(c) ** 3 + abs(s) ** 3) ** (-1 / 3)                               # squarish ends, wavy sides
+            ring.append((c * sq * rr * L / 2 * .98, s * sq * rr * W_ / 2 * .96))
+        mx = max(abs(x) for x, _ in ring); my = max(abs(y) for _, y in ring); ring = [(x * L / 2 / mx, y * W_ / 2 / my) for x, y in ring]
+        z0, z1 = .31, .4
+        g.add([(x, y, z0) for x, y in ring] + [(x, y, z1) for x, y in ring], [tuple(reversed(range(n))), tuple(range(n, 2 * n))])
+        cx, cy = 0, 0
+        e_.add([(x * 1.006, y * 1.012, z0 + .004) for x, y in ring] + [(x * 1.006, y * 1.012, z1 - .006) for x, y in ring], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+        e_.add([(x, y, z0) for x, y in ring] + [(x * 1.006, y * 1.012, z0 + .004) for x, y in ring], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+        e_.add([(x * 1.006, y * 1.012, z1 - .006) for x, y in ring] + [(x, y, z1) for x, y in ring], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+        for sx in (-1, 1): t.merge(SF.cushion(.16, .42, .31, r=.01, n_in=2, n_arc=1), T((sx * .38, 0, 0)))
+        return [(K.fix_winding(g), SD.mat('slab')), (K.fix_winding(e_), SD.mat('bark')), (t, SD.mat('slab'))]
+    if kind == 'octagon':                      # dark top, a gilt edge band, gilt cabriole legs with paw feet
+        cw, cd, ch_ = .55, .29, .13; oc = [(cw, -cd + ch_), (cw, cd - ch_), (cw - ch_, cd), (-cw + ch_, cd), (-cw, cd - ch_), (-cw, -cd + ch_), (-cw + ch_, -cd), (cw - ch_, -cd)]
+        g.add([(x, y, .37) for x, y in oc] + [(x, y, .4) for x, y in oc], [(i, (i + 1) % 8, 8 + (i + 1) % 8, 8 + i) for i in range(8)] + [tuple(reversed(range(8))), tuple(range(8, 16))])
+        e_.merge(K.fix_winding(K.Geo().add([(x * 1.012, y * 1.022, .365) for x, y in oc] + [(x * 1.012, y * 1.022, .385) for x, y in oc], [(i, (i + 1) % 8, 8 + (i + 1) % 8, 8 + i) for i in range(8)])))
+        e_.add([(x * .96, y * .94, .33) for x, y in oc] + [(x * .97, y * .95, .37) for x, y in oc], [(i, (i + 1) % 8, 8 + (i + 1) % 8, 8 + i) for i in range(8)])
         for sx in (-1, 1):
-            for sy in (-1, 1): g.merge(O.cyl(.012, .4, 16), T((sx * .53, sy * .28, 0)))
-        for sy in (-1, 1): g.merge(O.tube([(-.53, sy * .28, .385), (.53, sy * .28, .385)], [.012, .012], 12))
-        for sx in (-1, 1): g.merge(O.tube([(sx * .53, -.28, .385), (sx * .53, .28, .385)], [.012, .012], 12))
-        t.merge(O.rounded_box(1.12, .62, .012, .02, 3), T((0, 0, .4))); return [(g, M['chrome']), (t, M['glass'])]
-    leg = K.pick('taper', 'block', 'turned'); g.merge(O.rounded_box(1.2, .6, .045, .015, 2), T((0, 0, .375))); g.box(-.56, .56, -.26, .26, .33, .375)
+            for sy in (-1, 1):
+                x0, y0 = sx * .4, sy * .19; pts = [(x0, y0, .35), (x0 + sx * .03, y0 + sy * .02, .26), (x0 + sx * .0, y0, .14), (x0 - sx * .03, y0 - sy * .015, .06), (x0 - sx * .0, y0, .02)]
+                e_.merge(SD.rod(pts, .022, up=(-sy, sx, 0), n=10)); e_.merge(K.lathe(P().to(.03, 0).to(.032, .015).to(.02, .03).to(0, .03), 12), T((x0, y0, 0)))
+        return [(g, M['wood_dark']), (e_, SD.mat('gilt'))]
+    if kind == 'gold':                         # a gold geometric frame: crossed diagonals between two rectangles, glass on top
+        W, D, H = 1.1, .58, .388
+        for z in (.015, H - .015):
+            for sy in (-1, 1): g.box(-W / 2, W / 2, sy * D / 2 - .012, sy * D / 2 + .012, z - .012, z + .012)
+            for sx in (-1, 1): g.box(sx * W / 2 - .012, sx * W / 2 + .012, -D / 2, D / 2, z - .012, z + .012)
+        for sx in (-1, 1):
+            for sy in (-1, 1): g.merge(SD.rod([(sx * W / 2, sy * D / 2, .015), (-sx * W / 6, sy * D / 2, H - .015)], .009, up=(0, 1, 0), n=8)); g.box(sx * W / 2 - .012, sx * W / 2 + .012, sy * D / 2 - .012, sy * D / 2 + .012, 0, H)
+        t.box(-.57, .57, -.3, .3, H, .4)
+        for x0, x1, y0, y1 in ((-.572, .572, -.302, -.3), (-.572, .572, .3, .302), (-.572, -.57, -.3, .3), (.57, .572, -.3, .3)): e_.box(x0, x1, y0, y1, H, .4)
+        return [(g, SD.mat('gold')), (t, SD.mat('glass')), (e_, SD.mat('glass_edge'))]
+    leg = K.pick('taper', 'block', 'turned'); g.merge(O.rounded_box(1.2, .6, .045, .015, 2), T((0, 0, .355))); g.box(-.56, .56, -.26, .26, .31, .355)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            if leg == 'taper': g.merge(SF.tapered_leg(.33, .05, .035), T((sx * .54, sy * .24, 0)))
-            elif leg == 'turned': g.merge(SF.turned_leg(.33, .03, 1), T((sx * .54, sy * .24, 0)))
-            else: g.box(sx * .54 - .03, sx * .54 + .03, sy * .24 - .03, sy * .24 + .03, 0, .33)
+            if leg == 'taper': g.merge(SF.tapered_leg(.31, .05, .035), T((sx * .54, sy * .24, 0)))
+            elif leg == 'turned': g.merge(SF.turned_leg(.31, .03, 1), T((sx * .54, sy * .24, 0)))
+            else: g.box(sx * .54 - .03, sx * .54 + .03, sy * .24 - .03, sy * .24 + .03, 0, .31)
     g.merge(O.rounded_box(1.06, .46, .02, .01, 2), T((0, 0, .11)))
-    return [(g, M['wicker' if kind == 'wicker' else 'wood_dark' if kind == 'dark' else 'wood_mid'])]
+    return [(g, SD.mat('rattan') if kind == 'wicker' else M['wood_dark'] if kind == 'dark' else M['wood_mid'])]
 
 
 @O.variable(3)

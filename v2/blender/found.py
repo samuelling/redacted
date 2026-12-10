@@ -630,9 +630,9 @@ def split_ac(M):
     a small dark display. Back at y = 0."""
     import soft as SF
     g, d = K.Geo(), K.Geo(); w = K.pick(.85, .95)
-    g.merge(K.Geo().merge(SF.cushion(w, .28, .2, r=.06, n_in=3, n_arc=3), RX(math.pi / 2)), T((0, 0, -.14)))
-    d.merge(K.Geo().merge(SF.cushion(w - .1, .045, .012, r=.005, n_in=2, n_arc=1), RX(math.radians(25))), T((0, -.19, .02)))
-    d.box(-w / 2 + .04, w / 2 - .04, -.18, -.17, .005, .015); g.merge(SF.slats(w - .1, .05, 8, .004, .003), T((0, -.02, .14)) @ RX(-math.pi / 2))
+    g.merge(K.Geo().merge(SF.cushion(w, .28, .2, r=.06, n_in=3, n_arc=3), RX(math.pi / 2)), T((0, 0, 0)))          # the case spans z -.14 to .14: the details sit on it, none floats
+    d.merge(K.Geo().merge(SF.cushion(w - .1, .045, .012, r=.005, n_in=2, n_arc=1), RX(math.radians(25))), T((0, -.185, -.1)))
+    d.box(-w / 2 + .04, w / 2 - .04, -.19, -.17, -.125, -.115); g.merge(SF.slats(w - .1, .14, 12, .004, .003), T((0, -.1, .1395)) @ RX(-math.pi / 2))
     d.box(w / 2 - .14, w / 2 - .08, -.2005, -.199, .09, .11)
     return [(g, M['ceramic']), (d, M['cab_grey'])]
 
@@ -745,14 +745,30 @@ def workbench(M):
     return [(g, M['bench_yellow']), (v, M['vise_blue']), (s, M['steel'])]
 
 
-@O.variable(2)
+@O.variable(6)
 def breaker_panel(M):
-    """A grey breaker panel on a wall: its hinged door, the latch, a card holder. Back at y = 0."""
-    import soft as SF
-    g, d = K.Geo(), K.Geo(); h = K.pick(.6, .8); g.box(-.2, .2, -.1, 0, 0, h); g.merge(SF.drawer_front(.36, h - .06, .006), T((0, -.1, .03)))
-    d.box(.12, .14, -.118, -.106, h / 2 - .05, h / 2 + .05); d.merge(SF.label_holder(.12, .08), T((-.05, -.106, h - .12)))
-    for i in range(3): d.merge(O.cyl(.004, .003, 10), T((-.17, -.106, .06 + i * (h - .12) / 2)) @ O.RX(math.pi / 2))
-    return [(g, M['cab_grey']), (d, M['steel'])]
+    """A breaker panel on a wall: its hinged door on a piano hinge, the latch, a card holder, four corner screws and a
+    yellow and black warning label; grey most, white, beige, or bright blue enamel (EFTA00000448, 2917, 2949). Some
+    stand open, the two columns of black breakers showing (EFTA00002949), and some carry red and yellow switches
+    (EFTA00002361). Back at y = 0."""
+    import soft as SF, soft_c as SC
+    SC.mats(M)
+    col = K.pick('cab_grey', 'cab_grey', 'frame_white', 'cab_blue', 'cab_grey', 'pipe_cream'); h = K.pick(.6, .8); ajar = K.chance(.35) if K.VAR else False
+    g, dr, d, bk, y_, r_ = K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    g.box(-.2, .2, -.1, 0, 0, h); hinge = Matrix.Translation((-.18, -.1, 0)) @ RZ(math.radians(-50) if ajar else 0) @ Matrix.Translation((.18, .1, 0))
+    dr.merge(SF.drawer_front(.36, h - .06, .006), hinge @ T((0, -.1, .03)))
+    d.merge(K.Geo().box(-.186, -.178, -.108, -.1, .03, h - .03)); d.merge(K.Geo().box(.12, .14, -.118, -.106, h / 2 - .05, h / 2 + .05), hinge); d.merge(SF.label_holder(.12, .08), hinge @ T((-.05, -.106, h - .12)))
+    for sx in (-1, 1):
+        for z in (.015, h - .015): d.merge(O.cyl(.005, .003, 10), T((sx * .19, -.1, z)) @ O.RX(math.pi / 2))
+    tri = K.Geo().add([(-.03, -.107, 0), (.03, -.107, 0), (0, -.107, .052)], [(0, 1, 2)]); y_.merge(tri, hinge @ T((0, 0, h * .62)))
+    bk.merge(K.Geo().add([(-.022, -.1075, .009), (.022, -.1075, .009), (0, -.1075, .045)], [(0, 1, 2)]), hinge @ T((0, 0, h * .62)))
+    if ajar:                                                 # inside: the dead front and two columns of breakers
+        g.box(-.17, .17, -.06, -.055, .05, h - .05)
+        for sx in (-1, 1):
+            for i in range(int((h - .16) / .03)): bk.box(sx * .045 - .03, sx * .045 + .03, -.075, -.06, .08 + i * .03, .08 + i * .03 + .022)
+    elif K.chance(.3):                                       # a row of switches on the door, red and yellow
+        for i in range(4): (r_ if i % 2 else y_).merge(O.rounded_box(.03, .02, .05, .006, 2), hinge @ T((-.11 + i * .07, -.115, h * .3)))
+    return [(g, M[col]), (dr, M[col]), (d, M['steel']), (y_, M['plastic_yellow']), (bk, M['phone_dark']), (r_, M['plastic_red'])]
 
 
 # ------------------------------------------------------------------ after the audit of 8 Dec: what the photographs mostly show
@@ -961,8 +977,13 @@ PROJECTOR_LENS = (-.1, .22, .085)
 
 def duct_length(M, L=2.4, w=.5, h=.34):
     """A length of galvanised duct hung under a ceiling: along x from the origin, its top .12 below it."""
+    import soft_c as SC
     g, s = K.Geo(), K.Geo(); g.box(.012, L - .012, -w / 2, w / 2, -h - .12, -.12)
-    for x in (0, L - .012): g.box(x, x + .012, -w / 2 - .02, w / 2 + .02, -h - .14, -.1)
+    for x in (0, L / 2 - .006, L - .012): g.box(x, x + .012, -w / 2 - .03, w / 2 + .03, -h - .15, -.09)      # transverse flange joints, 30 mm proud
+    for x0, x1 in ((.03, L / 2 - .02), (L / 2 + .02, L - .03)):                                                 # cross-breaks: an X pressed into each broad face
+        for sy in (-1, 1):
+            for za, zb in ((-.13, -h - .11), (-h - .11, -.13)): s.merge(SC.tube([(x0, sy * (w / 2 + .001), za), (x1, sy * (w / 2 + .001), zb)], .0025, 6, caps=False))
+        for ya, yb in ((-w / 2 + .01, w / 2 - .01), (w / 2 - .01, -w / 2 + .01)): s.merge(SC.tube([(x0, ya, -h - .1205), (x1, yb, -h - .1205)], .0025, 6, caps=False))
     for x in (L * .25, L * .75):
         for sy in (-1, 1): s.box(x - .012, x + .012, sy * (w / 2 + .004) - .002, sy * (w / 2 + .004) + .002, -h - .12, 0)
         s.box(x - .012, x + .012, -w / 2 - .006, w / 2 + .006, -h - .125, -h - .1205)
@@ -981,8 +1002,12 @@ def dehumidifier(M, mat='ceramic'):
 
 def junction_box(M):
     """A grey electrical box on a wall, a conduit up out of it and one to the side. Back at y = 0."""
+    import soft_c as SC
     g, c = K.Geo(), K.Geo(); g.box(-.07, .07, -.06, 0, -.07, .07); g.box(-.075, .075, -.066, -.0601, -.075, .075)
-    c.merge(O.cyl(.011, .5, 6), T((0, -.03, .0701))); c.merge(O.cyl(.011, .32, 6), T((.0701, -.03, -.02)) @ RY(math.pi / 2))
+    c.merge(O.cyl(.011, .5, 12), T((0, -.03, .0701))); c.merge(O.cyl(.016, .02, 12), T((0, -.03, .07)))           # up to the ceiling run, through a fitting
+    c.merge(SC.tube([(.03, -.03, -.07), (.03, -.03, -.25), (.035, -.03, -.27), (.05, -.03, -.28), (.45, -.03, -.28)], .011, 12))   # down, then a right-angle bend along the wall
+    c.merge(O.cyl(.016, .02, 12), T((.03, -.03, -.09)))
+    for x in (.25,): c.box(x - .012, x + .012, -.045, 0, -.295, -.265)                                                            # a strap
     return [(g, M['cab_grey']), (c, M['galv'])]
 
 

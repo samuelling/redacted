@@ -1179,7 +1179,8 @@ def basement():
     # the switch room: the grey panels the photographs show on walls, the small boxes on their conduit, and the two sections of switchgear
     c = work('switch_room', 'Load', 'electrical', 'Electrical panels and junction boxes'); k = OBJ['electrical']['photos']; kj = OBJ['junction_box']['photos']; f = files('electrical'); fj = files('junction_box'); m = 0
     sg = source(c, 'switchgear', F.switchgear(MM)); bp = source(c, 'breaker_panel', F.breaker_panel(MM)); jb = source(c, 'junction_box', F.junction_box(MM)); nsg = min(k, round(k * 2 / 25)); frames = wall_frames(13.5, 2.8, 24.7, 12.1)
-    for i in range(nsg): field(c, sg, T((18.75 + (i - (nsg - 1) / 2) * .62, 8.0, ZB)) @ RZ(math.pi), 'electrical', 'switchgear', f); m += 1
+    sgb = source(c, 'switchgear_blue', F.switchgear(MM, 'cab_blue'))      # two bright blue enamel cabinets in the line-up (EFTA00000448)
+    for i in range(nsg): field(c, sgb if nsg >= 4 and abs(i - (nsg - 1) / 2) < 1 else sg, T((18.75 + (i - (nsg - 1) / 2) * .62, 8.0, ZB)) @ RZ(math.pi), 'electrical', 'switchgear', f); m += 1
     at = [(wi, t, z) for wi in (1, 3) for z in (1.1, 1.95) for t in [.5 + q * .62 for q in range(int((frames[wi][2] - 1.7) / .62))]]
     for wi, t, z in at[:k - nsg]: field(c, bp, on_wall(frames[wi], t, ZB + z), 'electrical', 'electrical panel', f); m += 1
     at = [(wi, t, z) for z in (1.5, 2.2, .9) for wi in (0, 2) for t in [.5 + q * .5 for q in range(int((frames[wi][2] - 1.0) / .5))] if not (wi == 2 and abs(t - 5.95) < 1.0)]

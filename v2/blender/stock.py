@@ -237,21 +237,60 @@ def bedding(M, mat='cloth_white'):
     return [(g, M[mat])]
 
 
-@O.variable(3)
+@O.variable(5)
 def dresser(M, mat='wood_dark'):
-    """A chest of six drawers, two by three, on its feet: tapered legs, bun feet or a plinth; knobs or bar pulls."""
-    g, k = K.Geo(), K.Geo(); feet = K.pick('taper', 'plinth', 'bun'); pull = K.pick('knob', 'bar', 'knob'); fz = .08
-    g.box(-.55, .55, -.24, .24, fz, .85); g.merge(O.rounded_box(1.14, .52, .03, .01, 2), T((0, 0, .85)))
-    if feet == 'plinth': g.box(-.54, .54, -.23, .23, 0, fz); g.box(-.555, .555, -.245, .245, fz - .02, fz)
+    """A chest of six drawers, two by three, on its feet: tapered legs, bun feet or a plinth; knobs or bar pulls. Or a
+    brown bombe chest, its front and sides swelling, three drawers with brass bail pulls on cabriole feet (REFERENCES
+    EFTA00000246; EFTA00000601 'antique-looking ... ornate hardware'); or a narrower chest of five drawers, each with
+    one knob (EFTA00001610). White ones have black or chrome knobs (EFTA00001652, 618, 1615), not brass; the dark wood
+    is a calm walnut brown. All 0.88 m high at most: they stack in twos."""
+    import soft_c as SC
+    SC.mats(M)
+    form = K.pick('double', 'bombe', 'double', 'five', 'double')
+    if form == 'bombe' and mat in ('lacquer_white', 'cab_grey'): form = 'five'        # the bombe chests are brown
+    if mat == 'wood_dark': mat = 'wood_walnut'
+    g, k, d = K.Geo(), K.Geo(), K.Geo(); fz = .08
+    knob_m = ('phone_dark' if K.chance(.6) or K.VAR is None else 'chrome') if mat in ('lacquer_white', 'cab_grey') else 'brass'
+    if form == 'bombe':
+        mat = 'wood_walnut'; W0, D0, z0, z1 = .98, .46, .12, .82; rings = []; nz = 10
+        bul = lambda z: .045 * math.sin(math.pi * min(1.0, max(0.0, (z - z0) / (z1 - z0) * 1.15))) ** 1.3
+        for j in range(nz + 1):
+            z = z0 + (z1 - z0) * j / nz; b = bul(z)
+            rings.append([(x, y - b / 2, z) for x, y, _ in SF.rrect(W0 + 2 * b, D0 + b, .03 + b * .5, 0, 3)])
+        g.merge(SC.skin(rings)); g.merge(O.rounded_box(W0 + .06, D0 + .06, .03, .015, 3), T((0, -.01, z1)))
+        g.merge(O.rounded_box(W0 + .03, D0 + .03, .03, .01, 2), T((0, 0, z0 - .03)))
+        for sx in (-1, 1):                               # cabriole feet
+            for sy in (-1, 1):
+                x, y = sx * (W0 / 2 - .03), sy * (D0 / 2 - .03)
+                g.merge(SC.tube([(x + sx * .015, y + sy * .015, 0), (x + sx * .005, y + sy * .005, .03), (x - sx * .005, y - sy * .005, .06), (x, y, z0 - .03)], [.018, .015, .02, .03], 10))
+        for zb in (z0 + .23, z0 + .46):                  # the drawer joints, following the swell
+            b = bul(zb); d.box(-W0 / 2 - b + .02, W0 / 2 + b - .02, -D0 / 2 - b - .002, -D0 / 2 - b + .004, zb - .003, zb + .003)
+        for i in range(3):                               # bail pulls: a back plate and a swinging handle, two to a drawer, a keyhole between
+            zc = z0 + .115 + i * .23; b = bul(zc); yf = -D0 / 2 - b
+            for sx in (-1, 1):
+                k.merge(O.rounded_box(.075, .006, .035, .01, 2), T((sx * .26, yf - .003, zc - .017)))
+                k.merge(SC.tube([(sx * .26 + .03 * math.cos(a * math.pi / 8), yf - .012, zc - .006 - .028 * math.sin(a * math.pi / 8)) for a in range(9)], .0035, 6))
+            k.merge(O.rounded_box(.016, .004, .028, .006, 2), T((0, yf - .002, zc - .014)))
+        return [(g, M[mat]), (k, M['brass']), (d, M['phone_dark'])]
+    pull = K.pick('knob', 'bar', 'knob') if form == 'double' else 'knob'; feet = K.pick('taper', 'plinth', 'bun')
+    W = 1.1 if form == 'double' else .78
+    g.box(-W / 2, W / 2, -.24, .24, fz, .85); g.merge(O.rounded_box(W + .04, .52, .03, .01, 2), T((0, 0, .85)))
+    if feet == 'plinth': g.box(-W / 2 + .01, W / 2 - .01, -.23, .23, 0, fz); g.box(-W / 2 - .005, W / 2 + .005, -.245, .245, fz - .02, fz)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            if feet == 'taper': g.merge(SF.tapered_leg(fz, .05, .035), T((sx * .51, sy * .2, 0)))
-            elif feet == 'bun': g.merge(SF.turned_leg(fz, .035, 2), T((sx * .5, sy * .19, 0)))
-    for r in range(3):
-        for sx in (-1, 1):
-            z = fz + .02 + r * .245; g.merge(SF.drawer_front(.54, .245, .02, shaker=K.chance(.4)), T((sx * .27, -.24, z)))
-            k.merge(SF.knob() if pull == 'knob' else SF.bar_pull(.14), T((sx * .27, -.26 if pull == 'knob' else -.26 + .002, z + .125)))
-    return [(g, M[mat]), (k, M['brass'] if pull == 'knob' else M['chrome'])]
+            if feet == 'taper': g.merge(SF.tapered_leg(fz, .05, .035), T((sx * (W / 2 - .04), sy * .2, 0)))
+            elif feet == 'bun': g.merge(SF.turned_leg(fz, .035, 2), T((sx * (W / 2 - .05), sy * .19, 0)))
+    shaker = K.chance(.4)
+    if form == 'double':
+        for r in range(3):
+            for sx in (-1, 1):
+                z = fz + .02 + r * .245; g.merge(SF.drawer_front(W / 2 - .01, .245, .02, shaker=shaker), T((sx * W / 4, -.24, z)))
+                k.merge(SF.knob() if pull == 'knob' else SF.bar_pull(.14), T((sx * W / 4, -.26 if pull == 'knob' else -.26 + .002, z + .125)))
+    else:
+        hh = (.85 - fz - .03) / 5
+        for r in range(5):
+            z = fz + .02 + r * hh; g.merge(SF.drawer_front(W - .02, hh, .02, shaker=shaker), T((0, -.24, z))); k.merge(SF.knob(), T((0, -.26, z + hh / 2)))
+    return [(g, M[mat]), (k, M[knob_m] if pull == 'knob' else M['chrome'])]
 
 
 @O.variable(3)

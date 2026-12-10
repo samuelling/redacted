@@ -690,10 +690,43 @@ def sofa(M, mat='sofa_white'):
     return out
 
 
-@O.variable(3)
+@O.variable(7)
 def side_table(M, mat='lacquer_white'):
-    """A small side table: a round top on a pedestal, a square one on four legs, or a drum."""
-    g = K.Geo(); kind = K.pick('pedestal', 'legs', 'drum')
+    """A small side table: a round top on a pedestal, a square one on four legs, or a drum. Or what the photographs and
+    descriptions add: a brass drum table with reeded sides and an open shelf (photograph EFTA00000714), a mirrored cube
+    with chrome edges (EFTA00000035, 1224), a tree-stump table with bark sides and a ringed top (EFTA00001084), a dark
+    wood table with carved cabriole legs (EFTA00001403)."""
+    import soft_c as SC
+    SC.mats(M)
+    if mat == 'wood_dark': mat = 'wood_walnut'
+    g = K.Geo(); kind = K.pick('pedestal', 'brass', 'legs', 'mirror', 'drum', 'stump', 'carved')
+    if kind == 'brass':
+        b_ = K.Geo(); r = .225
+        b_.merge(SC.lathe([(0, .53), (r, .53), (r, .55), (0, .55)], 40)); b_.merge(SC.lathe([(0, 0), (r, 0), (r, .03), (0, .03)], 40)); b_.merge(SC.lathe([(0, .27), (r - .01, .27), (r - .01, .285), (0, .285)], 40))
+        for i in range(36):
+            a = i * math.tau / 36; b_.merge(O.cyl(.007, .5, 8), T((r * math.cos(a), r * math.sin(a), .03)))
+        return [(b_, M['brass'])]
+    if kind == 'mirror':
+        mi, ch = K.Geo(), K.Geo(); h = .5; e = .012
+        mi.box(-.225, .225, -.225, .225, 0, h)
+        for x in (-.225, .225):
+            for y in (-.225, .225): ch.box(x - e, x + e, y - e, y + e, 0, h)
+            for z in (0, h): ch.box(x - e, x + e, -.225, .225, z - e * (z > 0), z + e * (z == 0)); ch.box(-.225, .225, x - e, x + e, z - e * (z > 0), z + e * (z == 0))
+        return [(mi, M['mirror']), (ch, M['chrome'])]
+    if kind == 'stump':
+        st, tp = K.Geo(), K.Geo(); r = K.between(.2, .25)
+        st.merge(SC.lathe([(0, 0), (r * 1.12, 0), (r * 1.03, .06), (r, .2), (r * .98, .44), (0, .44)], 28))
+        tp.merge(SC.lathe([(0, .44), (r * .97, .44), (r * .97, .452), (0, .452)], 28))
+        for i in range(10): a = i * math.tau / 10; st.merge(O.tube([(r * 1.0 * math.cos(a), r * math.sin(a), .03), (r * 1.0 * math.cos(a + .1), r * math.sin(a + .1), .4)], [.01, .008], 6))
+        return [(st, M['bark']), (tp, M['pine'])]
+    if kind == 'carved':
+        if mat == 'lacquer_white': mat = 'wood_mid'
+        g.merge(O.rounded_box(.5, .4, .03, .02, 3), T((0, 0, .56))); g.box(-.22, .22, -.17, .17, .48, .56)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                x, y = sx * .2, sy * .15; g.merge(SC.tube([(x + sx * .03, y + sy * .03, 0), (x + sx * .01, y + sy * .01, .06), (x - sx * .01, y - sy * .01, .2), (x + sx * .015, y + sy * .015, .38), (x, y, .5)], [.015, .013, .016, .022, .025], 10))
+        g.merge(SC.tube([(-.2, -.17, .47), (-.1, -.17, .44), (0, -.17, .46), (.1, -.17, .44), (.2, -.17, .47)], .01, 8))      # the carved apron's scroll
+        return [(g, M['wood_espresso' if mat == 'wood_dark' else mat])]
     if kind == 'legs':
         g.merge(O.rounded_box(.46, .46, .025, .01, 2), T((0, 0, .53)))
         for sx in (-1, 1):

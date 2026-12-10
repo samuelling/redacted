@@ -179,3 +179,24 @@ def rloft(rings, cap_first=True, cap_last=True, n=4):
     if cap_first: g.f.append(tuple(reversed(range(m))))
     if cap_last: g.f.append(tuple(range((len(loops) - 1) * m, len(loops) * m)))
     return K.fix_winding(g)
+
+
+ASSETS = __import__('pathlib').Path(__file__).resolve().parent / 'assets'
+_ASSET_CACHE = {}
+
+
+def asset(name, scale=1.0):
+    """A sculpted or modelled mesh saved as v2/blender/assets/<name>.glb (z up, front towards -y, base on z = 0), as a
+    Geo a builder can merge like any other part. Made once per build and cached. Keep each under about 15,000 triangles."""
+    import bpy
+    if name not in _ASSET_CACHE:
+        before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(ASSETS / f'{name}.glb'))
+        new = [o for o in set(bpy.data.objects) - before]; v, f = [], []
+        for o in new:
+            if o.type != 'MESH': continue
+            M = o.matrix_world; base = len(v)
+            v.extend(tuple(M @ p.co) for p in o.data.vertices); f.extend(tuple(base + i for i in p.vertices) for p in o.data.polygons)
+        for o in new: bpy.data.objects.remove(o, do_unlink=True)
+        _ASSET_CACHE[name] = (v, f)
+    v, f = _ASSET_CACHE[name]
+    return K.Geo().add([(x * scale, y * scale, z * scale) for x, y, z in v], f)

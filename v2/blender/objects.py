@@ -178,7 +178,8 @@ def dental_chair(M, upholstery='leather_tan', base_mat='white_enamel', wheels=Fa
     seg = K.sweep(K.Profile(-.018, -.018).to(.018, -.018).to(.018, .018).to(-.018, .018), [(-.42, .5, 1.85), (-.1, .25, 2.05), (.25, .05, 1.85)], up=(0, 0, 1)); arm.merge(seg)
     lamp.merge(rounded_box(.26, .18, .08, .05, 4), T((.25, .05, 1.72)) @ RX(math.radians(-25))); arm.merge(K.Geo().box(-.42 - .22, -.42 + .22, .5 - .15, .5 + .15, .98, 1.01))
     glow = K.Geo().box(-.1, .1, -.06, .06, -.004, 0)
-    return [(up, M[upholstery]), (base, M[base_mat]), (arm, M['white_enamel']), (lamp, M['white_enamel']), (K.Geo().merge(glow, T((.25, .05, 1.72)) @ RX(math.radians(-25))), K.material('exam_light', (1, 1, 1), .3, emit=(1, .97, .9), emit_strength=30))]
+    import soft_d as SD
+    return [(up, M[upholstery] if upholstery in M else SD.mat(upholstery)), (base, M[base_mat]), (arm, M['white_enamel']), (lamp, M['white_enamel']), (K.Geo().merge(glow, T((.25, .05, 1.72)) @ RX(math.radians(-25))), K.material('exam_light', (1, 1, 1), .3, emit=(1, .97, .9), emit_strength=30))]
 
 
 def mask(M, seed=0, size=None, colour=None, plain=False):

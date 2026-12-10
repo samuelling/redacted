@@ -1552,7 +1552,7 @@ def sub_floor():
     for i, u in enumerate([math.pi / 2 - .42, math.pi / 2 + .42][:k]):
         x, y = cx + (a - .02) * math.cos(u), cy + (b - .02) * math.sin(u); d_ = math.hypot(cx - x, cy - y); put(c, 'intercom', f, (kp, 'keypad'), T((x, y, Z + 1.35)) @ RZ(math.atan2((cx - x) / d_, -(cy - y) / d_)))
     c, k, f = W('s_sundry', 'dental_chair', 'Recline', '{n} dental chairs, one for each photograph that shows one, in two rows, their feet to the aisle and their lamps on: white, grey, orange, tan.')
-    seq = mix(c, [(f'stock_dental_chair_{m_}', 'dental chair', O.dental_chair(MM, m_, 'grey_enamel' if m_ == 'orange_vinyl' else 'white_enamel'), w_) for m_, w_ in (('leather_white', 4), ('cloth_grey', 2), ('orange_vinyl', 2), ('leather_tan', 2))], k)
+    seq = mix(c, [(f'stock_dental_chair_{m_}', 'dental chair', O.dental_chair(MM, m_, 'grey_enamel', wheels=True), w_) for m_, w_ in (('vinyl_orange', 5), ('vinyl_yellow', 3), ('vinyl_white', 2))], k)      # orange, yellow, white, as the descriptions count them; grey bases
     for i in range(k): side = -1 if i % 2 else 1; put(c, 'dental_chair', f, seq[i], T((side * 1.8, cy + 2.3 - (i // 2) * 1.25, Z)) @ RZ(-side * math.pi / 2))
     rko = source(c, 'stock_rack_sundry', rack5); Rr = T((cx, cy - 4.3, Z)); neutral(c, rko, Rr)
     c, k, f = W('s_sundry', 'binoculars', 'Lookout', '{n} of them, one for each photograph that shows binoculars or a telescope: black binoculars on the rack, brass telescopes on tripods beside it.')

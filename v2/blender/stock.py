@@ -1103,18 +1103,33 @@ def binoculars(M, kind='binoculars'):
 
 
 def weights(M, kind='rack'):
-    """A rack of dumbbells, or a stack of weight plates."""
-    g, d = K.Geo(), K.Geo()
+    """A black two-tier rack of hex dumbbells with green accents on their ends (EFTA00002241), three black kettlebells on
+    the floor under it (EFTA00000616); or a plate tree: weight plates with their centre holes and raised hubs on the
+    tree's posts."""
+    import soft_d as SD
+    g, d, gr, kb = K.Geo(), K.Geo(), K.Geo(), K.Geo()
     if kind == 'plates':
-        for i in range(6): d.merge(O.cyl(.19 - i * .015, .035, 16), T((0, 0, i * .036)))
-        return [(d, M['lacquer_black'])]
-    for sx in (-1, 1): g.merge(O.tube([(sx * .5, .22, 0), (sx * .5, -.05, .75)], [.02, .02], 4)); g.box(sx * .5 - .03, sx * .5 + .03, -.25, .25, 0, .04)
+        g.merge(SF.cushion(.5, .4, .04, r=.01, n_in=2, n_arc=1)); g.merge(O.cyl(.025, .95, 14), T((0, 0, .04)))
+        for z, sy in ((.26, -1), (.26, 1), (.72, -1), (.72, 1)): g.merge(O.cyl(.016, .2, 12), T((0, 0, z)) @ RX(sy * math.pi / 2))
+        for (z, sy), rs in zip(((.26, -1), (.26, 1), (.72, -1), (.72, 1)), ((.225, .2), (.225, .17), (.17, .14), (.17,))):
+            y = .04
+            for R in rs:
+                pr = P(.026, 0).to(R * .35, 0).to(R * .4, .008).to(R * .9, .008).to(R, .002).to(R, .03).to(R * .9, .024).to(R * .4, .024).to(R * .35, .032).to(.026, .032).to(.026, 0)
+                d.merge(K.lathe(pr, 32), T((0, sy * y, z)) @ RX(-sy * math.pi / 2)); y += .036
+        return [(g, M['lacquer_black']), (d, M['lacquer_black'])]
+    for sx in (-1, 1): g.merge(O.tube([(sx * .5, .22, 0), (sx * .5, -.05, .75)], [.02, .02], 8)); g.box(sx * .5 - .03, sx * .5 + .03, -.25, .25, 0, .04)
     for z, y in ((.3, .1), (.62, -.02)):
         g.box(-.5, .5, y - .1, y - .08, z, z + .02); g.box(-.5, .5, y + .08, y + .1, z, z + .02)
         for i in range(4):
-            x = -.36 + i * .24; d.merge(O.cyl(.018, .2, 6), T((x, y - .1, z + .08)) @ RX(-math.pi / 2))
-            for yy in (y - .1, y + .05): d.merge(O.cyl(.06, .05, 10), T((x, yy, z + .08)) @ RX(-math.pi / 2))
-    return [(g, M['cab_grey']), (d, M['lacquer_black'])]
+            x = -.36 + i * .24; s_ = .045 + i * .006
+            d.merge(O.cyl(.016, .2, 10), T((x, y - .1, z + .08)) @ RX(-math.pi / 2))
+            for yy in (y - .1, y + .05):
+                d.merge(K.Geo().merge(O.cyl(s_ * 1.15, .05, 6), RZ(math.pi / 6)), T((x, yy, z + .08)) @ RX(-math.pi / 2))      # hex heads
+                gr.merge(O.cyl(s_ * 1.05, .006, 6), T((x, yy - .001 if yy < y else yy + .045, z + .08)) @ RX(-math.pi / 2) @ RZ(math.pi / 6))   # green ends
+    for i, x in enumerate((-.25, 0, .25)):
+        R = .085 + i * .01; kb.merge(K.lathe(P().to(R * .6, 0).to(R * .95, R * .4).to(R, R).to(R * .8, R * 1.6).to(R * .45, R * 1.8).to(0, R * 1.8), 28), T((x, .02, .045)))
+        kb.merge(O.tube([(x - R * .55, .02, .045 + R * 1.6), (x - R * .5, .02, .045 + R * 2.4), (x, .02, .045 + R * 2.6), (x + R * .5, .02, .045 + R * 2.4), (x + R * .55, .02, .045 + R * 1.6)], [.016] * 5, 10))
+    return [(g, M['lacquer_black']), (d, M['lacquer_black']), (gr, K.material('d_dumbbell_green', (.05, .45, .12), .4)), (kb, SD.mat('black_iron'))]
 
 
 def yoga(M, kind='ball'):

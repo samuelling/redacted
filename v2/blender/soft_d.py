@@ -89,7 +89,7 @@ def mat(name):
         label=lambda: K.material('d_label', (.95, .95, .93), .7),
         leather_red=lambda: K.material('d_leather_oxblood', (.26, .025, .03), .38, tex='fabric_leather_02', tex_scale=.45, neutral=True, bump=.4),
         vinyl_white=lambda: K.material('d_vinyl_white', (.9, .9, .87), .35),
-        vinyl_yellow=lambda: K.material('d_vinyl_yellow', (.92, .7, .08), .35),
+        vinyl_yellow=lambda: K.material('d_vinyl_yellow', (.82, .5, .02), .35),
         vinyl_orange=lambda: K.material('d_vinyl_orange', (.86, .33, .05), .35),
         vinyl_lightblue=lambda: K.material('d_vinyl_lightblue', (.45, .66, .82), .38),
         fur_grey=lambda: K.material('d_fur_grey', (.42, .42, .43), .95, tex='caban', tex_scale=.05, neutral=True, bump=1.0, spec=.2),

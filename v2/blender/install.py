@@ -854,8 +854,8 @@ def second_floor():
     n['drawn'] = k
     # the Workout Room: the machines the photographs name, facing the wall
     c = work('gym', 'Reps', 'gym_machine', 'Gym machines'); k = OBJ['gym_machine']['photos']; f = files('gym_machine'); own = random.Random(44)
-    c['medium'] = f'{k} gym machines, one for each photograph that shows one: white multi-gyms with brown pads, black exercise bikes, grey weight machines. All of them face the wall.'
-    gm = {q: source(c, q, getattr(F, q)(MM)) for q in F.GYM}; order = ['multi_gym'] * 6 + ['exercise_bike'] * 4 + ['weight_machine'] * 2
+    c['medium'] = f'{k} gym machines, one for each photograph that shows one: white multi-gyms with brown pads, black exercise bikes, silver and grey weight machines, ellipticals. All of them face the wall.'
+    gm = {q: source(c, q, getattr(F, q)(MM)) for q in F.GYM}; order = ['multi_gym'] * 6 + ['exercise_bike'] * 3 + ['weight_machine'] * 2 + ['elliptical']
     for i in range(k): row, col = divmod(i, 9); q = order[(i * 5) % len(order)]; field(c, gm[q], T((-11.2 + col * 2.05, 10.9 - row * 2.5, Z2)) @ RZ(math.pi), 'gym_machine', q.replace('_', ' ').replace('multi gym', 'multi-gym'), f)
     for x in (-8.5, -2.9, 2.8): spot(c, (x, 7.4, Z2 + 3.45), (x, 7.4, Z2), 480, 150, .95, (.92, .96, 1))
     n['reps'] = k
@@ -1376,16 +1376,16 @@ def sub_floor():
     for M_ in slots[:k]: put(c, 'mural', f, (patch, 'where a mural was'), M_)
 
     # ---------------------------------------------------------------- the lift lobby: carts, lockers, hats, signs
-    c, k, f = W('s_landing', 'cart', 'Waiting', '{n} carts, one for each photograph that shows a cart, a hand truck or a dolly: steel carts with two shelves, laundry carts with their white bags, red hand trucks against the wall, wooden dollies in a stack.')
+    c, k, f = W('s_landing', 'cart', 'Waiting', '{n} carts, one for each photograph that shows a cart, a hand truck or a dolly: steel and black carts with two shelves, laundry carts with their white bags, grey carts of drawers, a brass bar cart, red hand trucks against the wall, wooden dollies in a stack.')
     floor_n = k - round(k * 3 / 25) - round(k * 3 / 25); nh = round(k * 3 / 25); ndl = k - floor_n - nh
-    seq = mix(c, [('cart_utility', 'cart', ST.cart(MM, 'utility'), 15), ('cart_laundry', 'laundry cart', ST.cart(MM, 'laundry'), 4)], floor_n)
+    seq = mix(c, [('cart_utility', 'cart', ST.cart(MM, 'utility'), 12), ('cart_laundry', 'laundry cart', ST.cart(MM, 'laundry'), 4), ('cart_drawers', 'cart of drawers', ST.cart(MM, 'drawers'), 3), ('cart_bar', 'bar cart', ST.cart(MM, 'bar'), 1)], floor_n)
     cells = [(x, y, own.choice((0, math.pi))) for y in [4.6 + r * .52 for r in range(14)] for x in (9.95, 10.77, 11.59, 12.41)]; grid(c, 'cart', f, seq, cells)
     ht = source(c, 'hand_truck', ST.cart(MM, 'hand_truck')); dl = source(c, 'dolly', ST.cart(MM, 'dolly'))
     for i in range(nh): put(c, 'cart', f, (ht, 'hand truck'), on_wall(fl[0], 2.5 + i * .42, Z, .2))
     for i in range(ndl): put(c, 'cart', f, (dl, 'dolly'), T((7.75, 3.3, Z + i * .16)) @ RZ(own.uniform(-.08, .08)))
     lamps(c, 7.15, 13.05, 2.8, 12.1, 80)
-    c, k, f = W('s_landing', 'locker', 'Lockers', '{n} lockers, one for each photograph that shows lockers: grey steel, red, cream. All shut.')
-    seq = mix(c, [(f'locker_{m_}', 'locker', ST.locker(MM, m_), w_) for m_, w_ in (('cab_grey', 5), ('plastic_red', 3), ('sofa_cream', 3))], k)
+    c, k, f = W('s_landing', 'locker', 'Lockers', '{n} lockers, one for each photograph that shows lockers, in one bank: grey steel, white, red with mesh doors, cream. All shut.')
+    seq = mix(c, [(f'locker_{m_}', 'locker', ST.locker(MM, m_), w_) for m_, w_ in (('grey', 5), ('white', 3), ('red', 3), ('cream', 2))], k)
     for i in range(k): put(c, 'locker', f, seq[i], T((7.15 + .23, 4.2 + i * .385, Z)) @ RZ(math.pi / 2))
     c, k, f = W('s_landing', 'hat', 'Turnout', '{n} of them, one for each photograph that shows a hat: firefighters\' helmets hung over their yellow coats, baseball caps and straw hats on the lockers.')
     nhel = round(k * 7 / 19); hel = source(c, 'helmet_and_coat', ST.hat(MM, 'helmet')); rail = source(c, 'hook_rail', ST.hook_rail(MM, 3.0)); cap = source(c, 'baseball_cap', ST.hat(MM, 'cap')); straw = source(c, 'straw_hat', ST.hat(MM, 'straw'))
@@ -1452,7 +1452,7 @@ def sub_floor():
     c['medium'] = c['medium'].replace(f'{k} of them', f'{k} racks and stacks')
     xb = -24.2 + k * 1.02 + .5
     c, k, f = W('s_bed', 'bicycle', 'Stationary', '{n} exercise bikes, one for each photograph that calls one a bicycle. Both are the kind that go nowhere.')
-    bk = source(c, 'spin_bike', F.exercise_bike(MM)); grid(c, 'bicycle', f, [(bk, 'exercise bike')] * k, line(xb, xb + k * 1.2, -14.6, 1.2, math.pi / 2))
+    bk = source(c, 'spin_bike', F.exercise_bike(MM, 'spin')); grid(c, 'bicycle', f, [(bk, 'exercise bike')] * k, line(xb, xb + k * 1.2, -14.6, 1.2, math.pi / 2))
     c, k, f = W('s_bed', 'crate', 'Crates', '{n} crates, one for each photograph that shows one: wooden, and red and blue plastic, stacked.')
     kp = round(k * .4); ks = k - kp      # large plywood shipping crates (EFTA00002395, 2453, 2976, 2249), stacked three high, their long side across the aisle; then the small crates
     seqp = mix(c, [('crate_plywood', 'plywood crate', ST.crate(MM, 'plywood'), 1)], kp); xp = -24.2 + math.ceil(kp / 3) * .8
@@ -1492,7 +1492,7 @@ def sub_floor():
     for i in range(k): put(c, 'robe', f, seq[i], T((-13.1 + (i + .5) * .25, -4.3, Z + 1.78 - .012)) @ RZ(math.pi / 2 + own.uniform(-.12, .12)))
 
     # ---------------------------------------------------------------- Kitchen and Bath Stock
-    c, k, f = W('s_kitchen', 'sink', 'Basins', '{n} sinks, one for each photograph that shows one: stainless bowls out of their counters, nested in stacks; white basins on pedestals, in ranks; vanities, in rows. All of them face the door.')
+    c, k, f = W('s_kitchen', 'sink', 'Basins', '{n} sinks, one for each photograph that shows one: stainless bowls out of their counters, nested in stacks; white basins on pedestals, in ranks; vanities and marble washstands, in rows. All of them face the door.')
     ns_, nv = round(k * .4), round(k * .25); npd = k - ns_ - nv
     st = source(c, 'sink_steel', ST.sink(MM, 'steel')); pd = source(c, 'sink_pedestal', ST.sink(MM, 'pedestal')); vn = source(c, 'sink_vanity', ST.sink(MM, 'vanity'))
     grid(c, 'sink', f, [(st, 'stainless sink')] * ns_, line(5.9, 5.9 + math.ceil(ns_ / 8) * .9, -19.65, .9), 8, .05, rj=.02)

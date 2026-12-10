@@ -165,8 +165,8 @@ def fix_winding(g):
     bm.verts.index_update(); out = Geo(); out.v = [tuple(v.co) for v in bm.verts]; out.f = [tuple(v.index for v in f.verts) for f in bm.faces]; bm.free(); return out
 
 
-def lathe(profile, seg=32, a0=0.0, a1=TAU):
-    if 8 <= seg < 28:                               # turned things read as round, not as a dozen facets (9 Dec 2026); a knob needs fewer sides than a vase
+def lathe(profile, seg=32, a0=0.0, a1=TAU, exact=False):
+    if 8 <= seg < 28 and not exact:                               # turned things read as round, not as a dozen facets (9 Dec 2026); a knob needs fewer sides than a vase
         rmax = max(p[0] for p in profile.pts); seg = 28 if rmax > .04 else 18 if rmax > .012 else max(seg, 10)
     pr = profile.pts; k = len(pr); g = Geo(); full = abs(a1 - a0 - TAU) < 1e-6; n = seg if full else seg + 1
     verts = []

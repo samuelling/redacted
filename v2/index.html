@@ -128,6 +128,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sound, ROOM_CUE } from './sound.js';
+import { makeSky, worldSurface, floodlit, leafTexture, crownCards, smoothCrown, makeGrass, haloSprite, MOON, HORIZON } from './night.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
@@ -216,10 +217,10 @@ const outdoor = new THREE.Group(), outdoorLights = new THREE.Group(), indoorLigh
 [...groundsGltf.scene.children].filter((c) => !c.name.startsWith('kind_')).forEach((c) => outdoor.add(c));
 outdoor.add(wingsGltf.scene);
 { const far = new THREE.Mesh(new THREE.CircleGeometry(1500, 48), new THREE.MeshStandardMaterial({ color: 0x0b1408, roughness: 1 })); far.rotation.x = -Math.PI / 2; far.position.set(0, -.08, -60); outdoor.add(far); }   // the dark ground beyond the lawn
-{ // stars
-  const n = 1400, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, e = Math.asin(Math.random() * .98 + .02), r = 900; p[i * 3] = r * Math.cos(e) * Math.cos(a); p[i * 3 + 1] = r * Math.sin(e); p[i * 3 + 2] = r * Math.cos(e) * Math.sin(a); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); sky.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 1.6, sizeAttenuation: false, fog: false })));
-}
+const SKY = makeSky(coarse); sky.add(SKY.mesh);                    // the night sky (night.js)
+scene.fog = new THREE.FogExp2(HORIZON.clone(), 0);                   // haze over the lawn, the colour of the horizon's glow; none indoors
+const moonL = new THREE.DirectionalLight(0xaab8e8, 0); moonL.position.copy(MOON).multiplyScalar(100); scene.add(moonL);
+for (const L of grounds.lights) { const h = haloSprite(new THREE.Color(...L.color), L.type === 'spot' ? .7 : 1.6); h.position.set(...L.p); outdoor.add(h); }
 
 // Baked light. Flat surfaces carry a lightmap on their second UV set; mouldings and joinery carry it in vertex colours.
 // Either way the stored value is the radiance of a white surface over the room's scale, and it replaces all diffuse light;
@@ -283,7 +284,7 @@ function lampFrame(dt, now) {
       sl.l.intensity = sl.rec ? sl.rec.I * sl.k : 0;
     }
   }
-  const out = cur === 'grounds' || cur === 'halls'; hemi.intensity = now ? (out ? .5 : 0) : hemi.intensity + ((out ? .5 : 0) - hemi.intensity) * Math.min(1, dt * 3);
+  const out = cur === 'grounds' || cur === 'halls'; hemi.intensity = now ? (out ? .5 : 0) : hemi.intensity + ((out ? .5 : 0) - hemi.intensity) * Math.min(1, dt * 3); moonL.intensity = hemi.intensity * .9;
 }
 
 
@@ -309,7 +310,7 @@ function giveWay(r, i, parts, box) {
 
 // The works: one InstancedMesh per material of each kind of object; every instance remembers its DOJ file.
 const clean = (s) => s.replace(/\s/g, '_').replace(/[\[\]\.:\/]/g, '');
-const kinds = new Map(); [...worksGltf.scene.children, ...groundsGltf.scene.children, ...groundWorksGltf.scene.children].forEach((c) => kinds.set(c.name, c));
+const LEAF = new Map(); const kinds = new Map(); [...worksGltf.scene.children, ...groundsGltf.scene.children, ...groundWorksGltf.scene.children].forEach((c) => kinds.set(c.name, c));
 for (const g of [worksGltf, groundWorksGltf]) g.scene.traverse((o) => { if (o.isMesh && o.material.name === 'exit_red') o.material.emissiveIntensity = .9; });   // keep the signs red: any brighter and the tone curve bleaches them
 const pickables = [], solids = [], trunks = [], M4 = new THREE.Matrix4(), workPts = {};
 const FIG = { list: [], active: [], text: '', spots: {} };
@@ -324,10 +325,16 @@ for (const [name, list] of Object.entries(plan.placed)) {
     const room = plan.rooms[works[list[0].work].room];
     if (o.material.name === 'mirror') { o.material.metalness = 1; o.material.roughness = .05; o.material.color.set(0x8a9098); o.material.envMapIntensity = 5; }
     const mat = o.material.name === 'void' ? VOID : list.length === 1 && list[0].baked && o.geometry.attributes.color && room.lm ? baked(o.material, 'trim', room.scale, null, works[list[0].work].room) : o.material;
-    const im = new THREE.InstancedMesh(o.geometry, mat, list.length); im.userData.list = list; im.userData.room = works[list[0].work].room; roomMeshes.push(im);
+    const leafy = room === plan.rooms.grounds && /^leaf_/.test(o.material.name);      // a tree's crown: smoothed, and covered in leaves (night.js)
+    if (leafy) o.material.flatShading = false;
+    const im = new THREE.InstancedMesh(leafy ? smoothCrown(o.geometry, !!o.material.map) : o.geometry, mat, list.length); im.userData.list = list; im.userData.room = works[list[0].work].room; roomMeshes.push(im);
     o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
     list.forEach((r, i) => im.setMatrixAt(i, M4.fromArray(r.m).multiply(o.matrixWorld)));
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); (room === plan.rooms.grounds ? outdoor : scene).add(im); pickables.push(im); parts.push({ im, local: o.matrixWorld.clone() });
+    if (leafy) {
+      const lm = LEAF.get(o.material) || new THREE.MeshStandardMaterial({ map: LEAF.tex ||= leafTexture(), color: o.material.color.clone().multiplyScalar(1.15), alphaTest: .5, side: THREE.DoubleSide, roughness: .8 }); LEAF.set(o.material, lm);
+      const cm = new THREE.InstancedMesh(crownCards(o.geometry), lm, list.length); cm.instanceMatrix.copy(im.instanceMatrix); cm.computeBoundingSphere(); cm.userData.room = im.userData.room; roomMeshes.push(cm); outdoor.add(cm);
+    }
   });
   if (list.length > 1) list.forEach((r, i) => giveWay(r, i, parts, box));
   if (name === 'fan_head' || name === 'fan_blades') list.forEach((r, i) => (spinByRoom[works[r.work].room] ||= []).push({ parts, i, base: new THREE.Matrix4().fromArray(r.m), head: name === 'fan_head', ph: Math.random() * 6.283, w: 5 + Math.random() * 3 }));
@@ -343,6 +350,14 @@ for (const [name, list] of Object.entries(plan.placed)) {
     }
   }
 }
+{ // the lawn and the drive get real surfaces, the house its floodlighting; grass grows round the visitor (night.js)
+  const tl = (f, srgb) => { const t = texLoader.load(DATA + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, done = new Set();
+  outdoor.traverse((o) => { if (!o.isMesh || done.has(o.material)) return; const n = o.material.name; done.add(o.material);
+    if (n === 'lawn') worldSurface(o.material, tl('grass_diff.jpg', 1), tl('grass_nor.jpg'), 2.6, .35, [.24, .34, .16]);
+    else if (n === 'drive') worldSurface(o.material, tl('asphalt_diff.jpg', 1), tl('asphalt_nor.jpg'), 3.2, .2, [.75, .75, .78]);
+    else if (n === 'wh_white') floodlit(o.material); });
+}
+const GRASS = makeGrass(renderer, outdoor, coarse); if (GRASS) outdoor.add(GRASS.mesh);
 [...worksGltf.scene.children, ...groundWorksGltf.scene.children].filter((c) => c.name.startsWith('extra_') && !(hung.length && c.name.includes('east_room_wires'))).forEach((c) => scene.add(c));
 for (const [id, pts] of Object.entries(workPts)) { const k = Math.ceil(pts.length / 80); works[id].pts = pts.filter((_, i) => i % k === 0); }   // a sample of where each work stands
 
@@ -505,7 +520,7 @@ function pick(nx, ny) {
 let shownWork = null, shownRoom = null, roomTimer = 0;
 function updateLabels() {
   const r = { key: cur, ...plan.rooms[cur] };
-  if (r.key !== shownRoom) { const out = r.key === 'grounds', hall = r.key === 'halls', low = (r.z || 0) < 0, stair = r.key === 'grand_stair'; outdoor.visible = out || hall; sky.visible = out || hall || !!r.open; scene.background.set(out || r.open ? 0x03050c : 0x010204);
+  if (r.key !== shownRoom) { const out = r.key === 'grounds', hall = r.key === 'halls', low = (r.z || 0) < 0, stair = r.key === 'grand_stair'; outdoor.visible = out || hall; sky.visible = out || hall || !!r.open; scene.background.set(out || r.open ? 0x03050c : 0x010204); scene.fog.density = out ? .0075 : hall ? .0015 : 0;
     const near = new Set([r.key]); for (const d of plan.doors) { if (d.a === r.key) near.add(d.b); if (d.b === r.key) near.add(d.a); }      // draw only the works in sight: this room's and its neighbours'
     if (out) near.add('halls'); if (r.key === 'grand_stair') near.add('center_hall');
     lampNear = new Set(near); if (out || hall) lampNear.add('grounds'); lampFrame(0, shownRoom === null || Math.abs((plan.rooms[shownRoom]?.z || 0) - (r.z || 0)) > 1); figRooms();      // a new floor is lit at once; a new room fades in
@@ -768,9 +783,60 @@ const figClear = (x, y, room, pad = 0) => {
   for (const d of dynByRoom[room] || []) if (d.t !== 'slide' && d.t !== 'sign' && Math.hypot(x - d.x, -y - d.z) < (d.rc || .5) + .35) return false;
   const rp = plan.rooms[room].ramp; return !rp;
 };
+// Hair, so a silhouette reads as somebody: a dozen cuts for each body, built once as shells round the skull in the
+// body's bind pose and carried on its head bone. Black like the rest of them; only the outline changes.
+const HEAD = { m: { c: [0, 1.592, .006], r: [.083, .098, .097] }, f: { c: [0, 1.543, .022], r: [.08, .096, .092] } };      // the skull, measured from the meshes
+function hairStyles(sex) {
+  const { c, r } = HEAD[sex], nz = (x, y, z) => Math.sin(x * 13 + 1.3) * Math.sin(y * 11 + .7) * Math.sin(z * 9 + 2.1);
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // shell(f): a sphere whose every direction d (y up, z to the face) is sent where f says, or tucked inside the head
+  const shell = (f, ws = 22, hs = 16) => {
+    const g = new THREE.SphereGeometry(1, ws, hs), P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), th = Math.atan2(x, z), q = f(x, y, z, th);
+      if (q) P.setXYZ(i, q[0], q[1], q[2]); else P.setXYZ(i, c[0] + x * r[0] * .8, c[1] + y * r[1] * .8, c[2] + z * r[2] * .8);
+    }
+    g.computeVertexNormals(); return g;
+  };
+  const out = (x, y, z, t) => [c[0] + x * r[0] * (1 + t), c[1] + y * r[1] * (1 + t), c[2] + z * r[2] * (1 + t)];
+  const face = (x, y, z, hl) => z > .3 && y < hl && Math.abs(x) < .78, ear = (x, y, z) => Math.abs(x) > .7 && y < .05 && y > -.6 && z > -.4;
+  // a short cut: thickness t (a fraction of the skull), hairline hl, the nape at nape, a lift over the forehead
+  const short = (t, hl = .38, nape = -.45, lift = 0, rough = .25) => shell((x, y, z) => face(x, y, z, hl) || ear(x, y, z) || y < nape ? null
+    : out(x, y, z, t * (1 + rough * nz(x, y, z)) + lift * sm(.2, .7, z) * sm(.2, .6, y)));
+  // hair that falls: above `fall` it is a shell; below, it hangs straight down to `len` metres under the skull's centre,
+  // flaring a little, its ends in clumps; it leaves the face open (or a fringe to `fringe`)
+  const fallen = (t, len, flare = .12, fringe = .38, open = .9, clumps = .06) => shell((x, y, z, th) => {
+    if (z > .25 && y < fringe && Math.abs(th) < open) return null;
+    if (y > .05) return out(x, y, z, t * (1 + .2 * nz(x, y, z)));
+    const h = Math.hypot(x, z) || 1, k = Math.min(1, -y / .95), hr = 1 + t + flare * k, L = len * (1 + clumps * Math.sin(th * 9) * k);
+    return [c[0] + x / h * r[0] * hr, c[1] + .05 * r[1] - k * L, c[2] + z / h * r[2] * hr];
+  }, 26, 18);
+  const blob = (R, at, sy = 1) => { const g = new THREE.SphereGeometry(R, 12, 9); g.scale(1, sy, 1); g.translate(c[0] + at[0], c[1] + at[1], c[2] + at[2]); return g; };
+  const tail = (top, len, r0, r1, tilt = .25) => { const g = new THREE.CylinderGeometry(r0, r1, len, 10, 3); g.translate(0, -len / 2, 0); g.rotateX(-tilt); g.translate(c[0] + top[0], c[1] + top[1], c[2] + top[2]); return g; };
+  const back = (dy) => [0, dy, -r[2] * 1.02];
+  const horseshoe = (t) => shell((x, y, z, th) => (y > .3 && Math.abs(th) < 2.3) || ear(x, y, z) || y < -.45 || face(x, y, z, .38) ? null : out(x, y, z, t));
+  if (sex === 'm') return [
+    [short(.07)], [short(.04, .42, -.5, 0, .1)], [short(.12, .36, -.4, .14)], [short(.1, .4, -.35, .25, .15)],      // crop, buzz, side-parted, a quiff
+    [horseshoe(.06)], [],                                                                                          // receding, and bald
+    [short(.3, .32, -.42, 0, .45)], [short(.62, .3, -.5, 0, .3)],                                                  // curls, an afro
+    [fallen(.14, .17, .06, .3)], [short(.08), blob(.042, [0, r[1] * .78, -r[2] * .55])],                           // to the collar; a man bun
+    [short(.1, .38, -.4), tail(back(-.1), .16, .022, .012, .15)], [short(.16, .3, -.45, .1, .5)]];                 // a short ponytail; tousled
+  return [
+    [fallen(.12, .19, .12, .38)], [fallen(.1, .42, .14, .38)], [fallen(.12, .36, .16, .12, .95)],                  // a bob, long, long with a fringe
+    [short(.08, .4, -.35), tail(back(.15), .3, .03, .014, .3)], [short(.08, .4, -.35), blob(.05, back(.1), .9)],   // a ponytail, a bun
+    [short(.07, .4, -.3), blob(.055, [0, r[1] * .95, -r[2] * .35])],                                               // a top knot
+    [fallen(.38, .16, .2, .38, .95, .12)], [short(.6, .3, -.5, 0, .3)], [short(.07, .42, -.45, .08, .2)],          // curls to the jaw, an afro, a pixie
+    [fallen(.11, .26, .1, .38)], [fallen(.14, .5, .1, .38, .85, .03)], [short(.1, .4, -.35), tail(back(-.05), .34, .028, .016, .05), tail(back(-.05), .34, .028, .016, -.05)]];   // shoulder length, very long, two braids
+}
 async function figuresLoad() {
   let info, sx; try { [info, sx] = await Promise.all(['figures', 'sexes'].map(async (f) => (await fetch(`${DATA}figures/${f}.json`)).json())); } catch (e) { return; }
   const body = {}; for (const t of ['m', 'f']) { try { const g = await new GLTFLoader().loadAsync(`${DATA}figures/figure_${t}.json`); body[t] = { scene: g.scene, clips: Object.fromEntries(g.animations.map((c) => [c.name, c])), speed: info[t]?.walk_speed || .87 }; } catch (e) { return; } }
+  for (const t of ['m', 'f']) {                // the cuts, moved from the bind pose into the head bone's own space
+    let sm = null; body[t].scene.traverse((o) => { if (o.isSkinnedMesh && !sm) sm = o; }); if (!sm) continue;
+    const hi = sm.skeleton.bones.findIndex((b) => b.name === 'Head'); if (hi < 0) continue;
+    const M = sm.skeleton.boneInverses[hi].clone().multiply(sm.bindMatrix);
+    body[t].hair = hairStyles(t).map((gs) => gs.map((g) => g.applyMatrix4(M)));
+  }
   const total = Math.round((sx.female + sx.male + sx.unknown) / 1000), women = Math.round(sx.female / 1000), men = Math.round(sx.male / 1000);
   FIG.text = `The release blacks out ${(sx.female + sx.male + sx.unknown).toLocaleString('en-US')} passages on ${sx.pages.toLocaleString('en-US')} pages. One figure stands for every thousand. Where the words beside a redaction say so the figure is a woman (${women}) or a man (${men}); the other ${total - women - men} are unknown, and are given a woman's or a man's body in turn. Nothing beneath a redaction was read.`;
   let seed = 20261208; const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -784,6 +850,7 @@ async function figuresLoad() {
     for (let i = 0; i < Math.min(want, spots.length) && n < total; i++) {
       const sex = n < women ? 'f' : n % 2 ? 'm' : 'f', B = body[sex], root = SkeletonUtils.clone(B.scene), [x, y] = spots[i], fz = plan.rooms[r.key].z || 0;
       root.traverse((o) => { if (o.isMesh) { o.material = VOID; o.frustumCulled = false; } });
+      if (B.hair) { let hb = null; root.traverse((o) => { if (o.isBone && o.name === 'Head') hb = o; }); if (hb) for (const g of B.hair[Math.floor(rnd() * B.hair.length)]) { const hm = new THREE.Mesh(g, VOID); hm.frustumCulled = false; hb.add(hm); } }
       const px = new THREE.Mesh(proxy, hidden); root.add(px); pickables.push(px);
       const mixer = new THREE.AnimationMixer(root), acts = {}; for (const [k, c] of Object.entries(B.clips)) acts[k] = mixer.clipAction(c); if (acts.idle) acts.idle.setLoop(THREE.LoopPingPong);
       const w = { n: ++n, root, mixer, acts, room: r.key, x, y, fz, head: rnd() * 6.283, state: 'idle', cur: 'idle', t: 2 + rnd() * 14, speed: B.speed, rate: .74 + rnd() * .12, target: null };
@@ -793,6 +860,7 @@ async function figuresLoad() {
   }
   figRooms();
 }
+if (Q.has('shot')) window.__FIG = FIG;          // for the screenshot scripts
 function figRooms() { const near = lampNear; FIG.active = FIG.list.filter((w) => { const on = near.has(w.room) && w.room !== 'grounds'; w.root.visible = on; return on; }); }
 const figFade = (w, to, d = .6) => { const from = w.acts[w.cur], a = w.acts[to]; if (!a || from === a) return; a.reset(); a.play(); if (from) from.crossFadeTo(a, d, false); w.cur = to; };
 function figFrame(dt) {
@@ -863,7 +931,7 @@ function frame() {
     }
   }
   lampFrame(dt); dynFrame(dt); spinFrame(dt); figFrame(dt); theaterFrame(dt); hangFrame(); liftFrame(); if (mapOpen) { if (mapShown !== cur) { mapShown = cur; drawMap(); } mapDot(); }
-  updateLabels(); renderer.render(scene, camera); requestAnimationFrame(frame);
+  updateLabels(); if (sky.visible) SKY.update(clock.elapsedTime, camera); if (GRASS && outdoor.visible) GRASS.update(clock.elapsedTime, camera); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 figuresLoad(); $('begin').disabled = false; status('Enter the house');
 $('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; document.body.classList.add('walking'); $('mapbtn').hidden = false; $('sndbtn').hidden = false; soundStart(); grabMouse(); hint(coarse ? 'Left thumb walks · drag to look · tap an object' : 'Click the room and the mouse looks · W A S D walks · click an object for its source'); });

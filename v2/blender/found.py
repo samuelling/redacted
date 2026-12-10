@@ -1341,42 +1341,6 @@ def bucket(M, mat='ceramic', lid=False):
     return [(g, M[mat]), (h, M['steel'])]
 
 
-def multi_gym(M):
-    """The white multi-station frame with brown pads: pull-up bar above, dip handles, a back pad."""
-    f, p = K.Geo(), K.Geo(); r = [.025, .025]
-    for sx in (-1, 1):
-        f.merge(O.tube([(sx * .28, .5, 0), (sx * .28, .5, 2.15)], r, 4)); f.merge(O.tube([(sx * .28, .5, .03), (sx * .5, -.6, .03)], r, 4)); f.merge(O.tube([(sx * .28, .5, 2.12), (sx * .28, .05, 2.2), (sx * .52, -.05, 2.2)], [.02] * 3, 5))
-        f.merge(O.tube([(sx * .28, .5, 1.25), (sx * .3, -.15, 1.25)], [.02, .02], 5)); p.merge(O.rounded_box(.09, .26, .05, .02, 2), T((sx * .3, .1, 1.27))); p.merge(O.cyl(.02, .14, 6), T((sx * .3, -.29, 1.25)) @ RX(math.pi / 2))
-    f.merge(O.tube([(-.52, .5, .03), (.52, .5, .03)], r, 4)); f.merge(O.tube([(-.28, .5, 2.12), (.28, .5, 2.12)], r, 4)); f.merge(O.tube([(-.28, .5, 1.25), (.28, .5, 1.25)], r, 4))
-    p.merge(O.rounded_box(.3, .07, .46, .03, 3), T((0, .43, 1.36)))
-    return [(f, M['frame_white']), (p, M['pad_brown'])]
-
-
-def exercise_bike(M):
-    """A black upright exercise bike."""
-    f, s = K.Geo(), K.Geo()
-    for y in (-.45, .45): f.merge(O.tube([(-.25, y, .03), (.25, y, .03)], [.03, .03], 5))
-    f.merge(O.tube([(0, -.45, .05), (0, .45, .05)], [.03, .03], 5)); f.merge(O.rounded_box(.12, .5, .46, .05, 3), T((0, -.18, .08))); f.merge(O.tube([(0, .1, .3), (0, .2, .92)], [.03, .025], 6)); f.merge(O.tube([(0, -.32, .5), (0, -.42, 1.2)], [.03, .025], 6))
-    f.merge(O.tube([(-.24, -.4, 1.22), (-.2, -.46, 1.18), (.2, -.46, 1.18), (.24, -.4, 1.22)], [.016] * 4, 5)); f.merge(O.rounded_box(.16, .04, .12, .015, 2), T((0, -.44, 1.2)) @ RX(math.radians(25)))
-    for sx in (-1, 1): f.merge(O.tube([(sx * .07, -.14, .32), (sx * .13, -.14, .32), (sx * .13, -.02, .2)], [.012] * 3, 4)); f.box(sx * .13 - .045, sx * .13 + .045, -.07, .03, .185, .2)
-    s.merge(O.rounded_box(.24, .26, .06, .08, 3), T((0, .22, .93)))
-    return [(f, M['phone_dark']), (s, M['pad_brown'])]
-
-
-def weight_machine(M):
-    """A silver and grey weight machine: a frame, a stack of plates, a padded seat and back, two handles."""
-    f, w, p = K.Geo(), K.Geo(), K.Geo()
-    for sx in (-1, 1):
-        f.merge(O.tube([(sx * .4, .55, 0), (sx * .4, .55, 1.95)], [.03, .03], 4)); f.merge(O.tube([(sx * .4, .55, .03), (sx * .4, -.6, .03)], [.03, .03], 4)); f.merge(O.tube([(sx * .4, .55, 1.92), (sx * .4, -.2, 1.92)], [.025, .025], 4))
-        f.merge(O.tube([(sx * .4, -.2, 1.92), (sx * .4, -.3, 1.3), (sx * .33, -.36, 1.3)], [.018] * 3, 5))
-    f.merge(O.tube([(-.4, .55, 1.92), (.4, .55, 1.92)], [.03, .03], 4)); f.merge(O.tube([(-.4, -.6, .03), (.4, -.6, .03)], [.03, .03], 4)); f.merge(O.tube([(0, -.25, .03), (0, -.25, .42)], [.03, .03], 4)); f.merge(O.tube([(0, .02, .03), (0, .08, 1.2)], [.03, .03], 4))
-    for i in range(12): w.box(-.16, .16, .44, .6, .12 + i * .06, .17 + i * .06)
-    for sx in (-1, 1): f.merge(O.cyl(.012, 1.75, 6), T((sx * .1, .52, .1)))
-    p.merge(O.rounded_box(.36, .38, .07, .05, 3), T((0, -.22, .42))); p.merge(O.rounded_box(.32, .07, .6, .03, 3), T((0, .0, .55)) @ RX(math.radians(-6)))
-    return [(f, M['cab_grey']), (w, M['phone_dark']), (p, M['mesh_black'])]
-
-
-GYM = ('multi_gym', 'exercise_bike', 'weight_machine')
 
 
 def watch_drawer(M):
@@ -1559,3 +1523,6 @@ def torso_form(M):
     g = SD.fold_loft(secs, 32)
     cap = K.lathe(P(0, .72).to(.056, .72).up(.012).to(.03, .74).to(.012, .75).to(.018, .77).to(0, .78), 24)
     return [(g, M['white_enamel']), (cap, SD.mat('walnut'))]
+
+
+from refine_e import multi_gym, exercise_bike, weight_machine, elliptical, GYM      # rebuilt from the audits' notes (10 Dec 2026)

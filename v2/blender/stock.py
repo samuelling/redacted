@@ -419,26 +419,6 @@ def basket(M, kind='woven'):
     return [(g, cane), (r_, cane), (h, M['leather_brown'] if hd == 'leather' else M['rope_grey'])]
 
 
-def ironing_board(M, mat='iron_purple'):
-    """An ironing board folded and leaning against a wall: its back on y = 0."""
-    b, l = K.Geo(), K.Geo(); b.merge(O.loft([((0, 0, 0), .19, .012), ((0, 0, 1.0), .19, .012), ((0, 0, 1.3), .06, .012)], 8), T((0, -.2, 0)) @ RX(math.radians(-8)))
-    for sx in (-1, 1): l.merge(O.tube([(sx * .12, -.24, .02), (sx * .1, -.085, 1.1)], [.01, .01], 4))
-    return [(b, M[mat]), (l, M['chrome'])]
-
-
-@O.variable(2)
-def steamer(M):
-    """A garment steamer: its tank on casters, the telescopic pole, the hose up to the head on its hook."""
-    g, d, k = K.Geo(), K.Geo(), K.Geo()
-    g.merge(SF.cushion(.3, .34, .22, r=.06, crown=.05, n_in=2, n_arc=3), T((0, 0, .03))); d.merge(SF.cushion(.16, .14, .16, r=.04, n_in=2, n_arc=2), T((0, -.11, .2)))
-    k.merge(O.cyl(.012, 1.45, 10), T((0, .1, .25))); k.merge(O.cyl(.016, .3, 10), T((0, .1, .25)))
-    for sx in (-1, 1):
-        for sy in (-1, 1): k.merge(O.cyl(.025, .02, 14), T((sx * .11, sy * .12, .025)) @ RY(math.pi / 2))
-    k.merge(O.tube([(0, -.02, .3), (.12, -.15, .6), (.1, -.08, 1.2), (.03, .06, 1.58), (0, .09, 1.66)], [.013] * 5, 10))
-    g.merge(O.rounded_box(.17, .06, .1, .02, 3), T((0, .1, 1.62))); k.merge(SF.knob(.016, .02), T((.1, -.17, .2)))
-    return [(g, M['cab_grey']), (d, M['plastic_clear']), (k, M['phone_dark'])]
-
-
 @O.variable(2)
 def vacuum(M, kind='shop'):
     """A vacuum cleaner as the closets have them: a canister on two rear wheels, its black corrugated hose sagging to a
@@ -547,36 +527,6 @@ def hat(M, kind='helmet'):
 
 
 # ------------------------------------------------------------------ kitchen and bath
-@O.variable(3)
-def sink(M, kind='steel'):
-    """A stainless sink out of its counter: two bowls or one, its rolled rim, the drains, the tap deck with its mixer;
-    a white basin on a pedestal; or a vanity: a cabinet with a white top, a basin and two doors."""
-    g, d, c, k = K.Geo(), K.Geo(), K.Geo(), K.Geo()
-    def mixer(z, y=.17):
-        t = K.Geo(); t.merge(K.lathe(P().to(.028, 0).to(.026, .02).to(.018, .03).up(.1).to(0, .13), 20), T((0, y, z)))
-        t.merge(O.tube([(0, y, z + .12), (0, y - .02, z + .2), (0, y - .09, z + .21), (0, y - .14, z + .17)], [.011] * 4, 12))
-        t.merge(O.tube([(0, y + .01, z + .07), (.06, y + .03, z + .09)], [.007, .006], 10)); return t
-    if kind == 'steel':
-        two = K.pick(True, False, True); W, D = .8, .5
-        bowls = ((-.36, -.02), (.02, .36)) if two else ((-.34, .34),); y0, y1 = -.02 - .215, -.02 + .215; xs = [-W / 2] + [x for b_ in bowls for x in (b_[0] - .006, b_[1] + .006)] + [W / 2]
-        g.box(-W / 2, W / 2, -D / 2, y0, .19, .202); g.box(-W / 2, W / 2, y1, D / 2, .19, .202)
-        for i in range(0, len(xs), 2): g.box(xs[i], xs[i + 1], y0, y1, .19, .202)
-        for x0, x1 in bowls:
-            cx, bw = (x0 + x1) / 2, x1 - x0
-            g.merge(SF.rloft([(bw - .02, .4, .04, .0), (bw, .42, .05, .18), (bw + .012, .43, .055, .19), (bw - .002, .418, .05, .186), (bw - .022, .398, .04, .004)]), T((cx, -.02, 0)))
-            d.merge(SF.ring(SF.rrect(.07, .07, .035, .005, 4), .006, 6), T((cx, -.02, 0))); d.merge(O.cyl(.03, .002, 20), T((cx, -.02, .003)))
-        g.merge(mixer(.202, .2)); return [(g, M['stainless']), (d, M['phone_dark'])]
-    if kind == 'pedestal':
-        g.merge(K.lathe(P().to(.13, 0).to(.1, .08).to(.085, .6).to(.11, .7).to(0, .7), 24), T((0, .08, 0)))
-        g.merge(O.loft([((0, 0, .68), .12, .1), ((0, 0, .74), .27, .2), ((0, 0, .84), .29, .22), ((0, 0, .85), .28, .21), ((0, 0, .85), .24, .17), ((0, 0, .77), .1, .08)], 24))
-        g.box(-.29, .29, .14, .2, .82, .855); d.merge(mixer(.855, .17)); return [(g, M['ceramic']), (d, M['chrome'])]
-    c.box(-.37, .37, -.22, .24, .08, .8); c.box(-.35, .35, -.2, .22, 0, .08)
-    for sx in (-1, 1): c.merge(SF.drawer_front(.36, .7, .018, shaker=K.chance(.5)), T((sx * .18, -.22, .09))); k.merge(SF.bar_pull(.1, .005, .02), T((sx * .04, -.24, .72)) @ RY(math.pi / 2))
-    g.merge(O.rounded_box(.8, .52, .04, .015, 2), T((0, 0, .8)))
-    g.merge(O.loft([((0, -.02, .84), .2, .14), ((0, -.02, .86), .21, .15), ((0, -.02, .861), .17, .11), ((0, -.02, .845), .08, .06)], 24)); d.merge(mixer(.84, .2))
-    return [(c, M['lacquer_white']), (g, M['ceramic']), (d, M['chrome']), (k, M['chrome'])]
-
-
 @O.variable(3)
 def shower_door(M):
     """Glass shower doors off their stalls, the glass clear with a green-blue edge: a hinged door in a 20 mm polished
@@ -1374,48 +1324,6 @@ def crate(M, kind='wood'):
     return [(g, M[{'red': 'plastic_red', 'blue': 'plastic_blue', 'black': 'phone_dark'}.get(kind, 'plastic_red')])]
 
 
-@O.variable(2)
-def cart(M, kind='utility'):
-    """A metal cart with two shelves, a laundry cart with its white bag, a red hand truck, or a wooden dolly; on swivel casters."""
-    g, d, w = K.Geo(), K.Geo(), K.Geo()
-    def casters(pts, r=.035):
-        for x, y in pts: cg, ck = SF.caster(r); w.merge(ck, T((x, y, 0))); g.merge(cg, T((x, y, 0)))
-    if kind == 'dolly':
-        for i in range(4): g.box(-.38, .38, -.23 + i * .123, -.23 + i * .123 + .1, .11, .13)
-        g.box(-.38, .38, -.23, -.15, .13, .15); g.box(-.38, .38, .15, .23, .13, .15); casters([(sx * .3, sy * .17) for sx in (-1, 1) for sy in (-1, 1)], .03); return [(g, M['pine']), (w, M['phone_dark'])]
-    if kind == 'hand_truck':
-        for sx in (-1, 1): g.merge(O.tube([(sx * .17, .02, .1), (sx * .17, .1, 1.2)], [.014, .014], 10))
-        g.merge(O.tube([(-.17, .1, 1.2), (-.12, .13, 1.3), (.12, .13, 1.3), (.17, .1, 1.2)], [.014] * 4, 10)); g.box(-.2, .2, -.22, .02, .0, .012)
-        for z in (.4, .8): g.merge(O.tube([(-.17, .06, z), (.17, .06, z)], [.01, .01], 10))
-        for sx in (-1, 1):
-            w.merge(K.lathe(P().to(.05, -.03).to(.1, -.025).to(.105, 0).to(.1, .025).to(.05, .03).to(0, .03), 24), T((sx * .23, .06, .1)) @ RY(math.pi / 2)); g.merge(O.cyl(.035, .012, 16), T((sx * .23 - sx * .006, .06, .1)) @ RY(math.pi / 2))
-        g.merge(O.tube([(-.25, .06, .1), (.25, .06, .1)], [.008, .008], 8))
-        return [(g, M['red']), (w, M['phone_dark'])]
-    if kind == 'laundry':
-        for sx in (-1, 1):
-            for sy in (-1, 1): g.merge(O.tube([(sx * .3, sy * .2, .09), (sx * .34, sy * .24, .85)], [.01, .01], 8))
-        for sy in (-1, 1): g.merge(O.tube([(-.34, sy * .24, .85), (.34, sy * .24, .85)], [.012, .012], 8))
-        for sx in (-1, 1): g.merge(O.tube([(sx * .34, -.24, .85), (sx * .34, .24, .85)], [.012, .012], 8))
-        d.merge(O.loft([((0, 0, .14), .26, .16), ((0, 0, .5), .31, .21), ((0, 0, .8), .34, .24), ((0, 0, .86), .355, .255), ((0, 0, .82), .33, .23)], 16)); casters([(sx * .3, sy * .2) for sx in (-1, 1) for sy in (-1, 1)])
-        return [(g, M['chrome']), (d, M['cloth_white']), (w, M['phone_dark'])]
-    for z in (.16, .78):
-        g.merge(SF.rloft([(.8, .45, .03, z), (.8, .45, .03, z + .05), (.77, .42, .025, z + .05), (.77, .42, .025, z + .015)]))
-    for sx in (-1, 1):
-        for sy in (-1, 1): g.merge(O.tube([(sx * .38, sy * .205, .09), (sx * .38, sy * .205, .9)], [.012, .012], 10))
-    g.merge(O.tube([(.38, -.205, .9), (.46, -.205, .95), (.46, .205, .95), (.38, .205, .9)], [.012] * 4, 10)); d.merge(O.tube([(.46, -.12, .95), (.46, .12, .95)], [.018, .018], 12)); casters([(sx * .36, sy * .19) for sx in (-1, 1) for sy in (-1, 1)])
-    return [(g, M['stainless']), (w, M['phone_dark']), (d, M['phone_dark'])]
-
-
-def locker(M, mat='cab_grey'):
-    """One locker of a bank: a tall steel door with its louvres, a handle and a hasp."""
-    g, d, h = K.Geo(), K.Geo(), K.Geo(); g.box(-.19, .19, -.225, .225, 0, 1.8); d.merge(SF.drawer_front(.37, 1.74, .008), T((0, -.225, .03)))
-    for top in (1.48, .12):
-        for i in range(5): d.box(-.1, .1, -.241, -.233, top + i * .04, top + .012 + i * .04)
-    h.box(.12, .14, -.25, -.233, .85, 1.05); h.merge(SF.knob(.01, .01), T((.13, -.25, 1.1)))
-    h.box(-.08, .08, -.236, -.233, 1.7, 1.73)
-    return [(g, M[mat]), (d, M[mat]), (h, M['chrome'])]
-
-
 def binoculars(M, kind='binoculars'):
     """A pair of black porro-prism binoculars lying on their side (EFTA00002006, 1881, 1895): two offset prism housings,
     the objective barrels forward with their blue-coated lenses, the narrower eyepieces behind with rubber cups, the
@@ -1591,3 +1499,6 @@ def hook_rail(M, L=3.0):
     g = K.Geo(); g.box(-L / 2, L / 2, -.02, 0, -.04, .04)
     for i in range(int(L / .5)): g.merge(O.tube([(-L / 2 + .25 + i * .5, -.02, 0), (-L / 2 + .25 + i * .5, -.07, -.01), (-L / 2 + .25 + i * .5, -.07, .03)], [.006] * 3, 4))
     return [(g, M['pine'])]
+
+
+from refine_e import sink, ironing_board, steamer, cart, locker      # rebuilt from the audits' notes (10 Dec 2026)

@@ -19,8 +19,11 @@ RY = lambda a: Matrix.Rotation(a, 4, 'Y')
 P = K.Profile
 
 
-def _lathe(pts, seg=28):
-    return SC.lathe(pts, seg)
+def _lathe(pts, seg=28, exact=False):
+    if not exact: return SC.lathe(pts, seg)
+    p = K.Profile(*pts[0])
+    for q in pts[1:]: p.to(*q)
+    return K.lathe(p, seg, exact=True)
 
 
 def _drop(L=.055, r=.009, sides=4):
@@ -36,19 +39,19 @@ def _bead(r=.007):
     return _drop(r * 2, r, 4)
 
 
-def _chain(a, b, link=.028, r=.0022):
+def _chain(a, b, link=.034, r=.0024):
     """A chain of oval links from a to b, alternate links turned a quarter."""
     a, b = Vector(a), Vector(b); L = (b - a).length; n = max(2, int(L / (link * .8))); t = (b - a).normalized(); g = K.Geo()
     u = t.cross(Vector((1, 0, 0))); u = u if u.length > 1e-3 else t.cross(Vector((0, 1, 0))); u.normalize()
     for i in range(n):
         c = a.lerp(b, (i + .5) / n); w = u if i % 2 else t.cross(u)
-        pts = [c + t * (link * .5 * math.cos(q * math.tau / 10)) + w * (link * .22 * math.sin(q * math.tau / 10)) for q in range(10)]
-        g.merge(SC.tube(pts, r, 5, closed=True, caps=False))
+        pts = [c + t * (link * .5 * math.cos(q * math.tau / 8)) + w * (link * .22 * math.sin(q * math.tau / 8)) for q in range(8)]
+        g.merge(SC.tube(pts, r, 4, closed=True, caps=False))
     return g
 
 
 def _candle(g_sleeve, g_flame, M_, h=.085, r=.011):
-    g_sleeve.merge(O.cyl(r, h, 12), M_); g_flame.merge(_lathe([(0, 0), (.007, .008), (.009, .02), (.006, .033), (0, .045)], 12), M_ @ T((0, 0, h)))
+    g_sleeve.merge(O.cyl(r, h, 8), M_); g_flame.merge(_lathe([(0, 0), (.007, .008), (.009, .02), (.006, .033), (0, .045)], 8, True), M_ @ T((0, 0, h)))
 
 
 @O.variable(8)
@@ -66,50 +69,50 @@ def chandelier(M):
         # stem: a turned baluster with urns and collars, a finial below, a rod to the canopy
         stem = [(0, 0), (.018, .0), (.03, .03), (.026, .06), (.05, .1), (.06, .14), (.05, .18), (.022, .2), (.02, .25), (.035, .27), (.02, .29),
                 (.022, .42), (.04, .44), (.045, .48), (.03, .52), (.016, .56), (.016, .8), (.03, .82), (.012, .84), (.012, H - .06), (.07, H - .03), (.075, H - .01), (0, H)]
-        metal.merge(_lathe(stem, 24)); metal.merge(_lathe([(0, .2), (.11, .2), (.13, .215), (.11, .23), (0, .23)], 28))          # lower arm plate
+        metal.merge(_lathe(stem, 16, True)); metal.merge(_lathe([(0, .2), (.11, .2), (.13, .215), (.11, .23), (0, .23)], 28))          # lower arm plate
         metal.merge(_lathe([(0, .5), (.07, .5), (.085, .512), (.07, .524), (0, .524)], 24))
         nlow = K.pick(8, 6, 8, 10); tiers = ((nlow, R - .05, .215, .14), (6, .2, .512, .12))
         tips = []
         for n, rad, z0, rise in tiers:
             for i in range(n):
                 a = (i + (.5 if z0 > .4 else 0)) / n * math.tau; c, s = math.cos(a), math.sin(a); pts = []
-                for k in range(15):           # an S-scroll: a curl at the plate, out and down, round and up to the candle cup
-                    t = k / 14; r_ = .1 + (rad - .1) * t + .035 * math.sin(t * math.pi * 2) * (1 - t) ** 2; z = z0 - .07 * math.sin(t * math.pi) + rise * t ** 2.2 + .03 * math.sin(t * math.pi * 3) * (1 - t) ** 3
+                for k in range(10):           # an S-scroll: a curl at the plate, out and down, round and up to the candle cup
+                    t = k / 9; r_ = .1 + (rad - .1) * t + .035 * math.sin(t * math.pi * 2) * (1 - t) ** 2; z = z0 - .07 * math.sin(t * math.pi) + rise * t ** 2.2 + .03 * math.sin(t * math.pi * 3) * (1 - t) ** 3
                     pts.append((c * r_, s * r_, z))
-                metal.merge(SC.tube(pts, [.01 - .004 * k / 14 for k in range(15)], 8, caps=False))
+                metal.merge(SC.tube(pts, [.01 - .004 * k / 9 for k in range(10)], 6, caps=False))
                 tip = Vector((c * rad, s * rad, z0 + rise)); tips.append((tip, a, z0 < .4))
-                metal.merge(_lathe([(0, -.035), (.006, -.018), (.03, -.004), (.038, .003), (.014, .008), (0, .01)], 16), T(tip))   # bobeche and cup
+                metal.merge(_lathe([(0, -.035), (.006, -.018), (.03, -.004), (.038, .003), (.014, .008), (0, .01)], 10, True), T(tip))   # bobeche and cup
                 _candle(sleeve, flame, T(tip + Vector((0, 0, .012))))
         if kind == 'crystal':
             for tip, a, n in tips:          # prisms off each drip pan, a swag of beads to the next arm on the lower tier
-                for j in range(6 if n else 4):
-                    q = a + j / (6 if n else 4) * math.tau; glass.merge(_drop(.07 if n else .055, .012), T(tip + Vector((math.cos(q) * .036, math.sin(q) * .036, .0))))
+                for j in range(4 if n else 3):
+                    q = a + j / (4 if n else 3) * math.tau; glass.merge(_drop(.07 if n else .055, .012), T(tip + Vector((math.cos(q) * .036, math.sin(q) * .036, .0))))
             low = [t_ for t_ in tips if t_[2]]
             for i in range(len(low)):
                 A, B = low[i][0], low[(i + 1) % len(low)][0]
-                for k in range(1, 10): p = A.lerp(B, k / 10) - Vector((0, 0, .11 * math.sin(math.pi * k / 10))); glass.merge(_bead(.008), T(p))
+                for k in range(1, 10, 2): p = A.lerp(B, k / 10) - Vector((0, 0, .11 * math.sin(math.pi * k / 10))); glass.merge(_bead(.008), T(p))
                 glass.merge(_drop(.1, .016), T(A.lerp(B, .5) - Vector((0, 0, .11))))
                 for k in (3, 7): glass.merge(_drop(.06, .011), T(A.lerp(B, k / 10) - Vector((0, 0, .11 * math.sin(math.pi * k / 10)))))
-            for k in range(16):             # two rings of long prisms round the lower plate and the upper, and a ball at the foot
-                q = k / 16 * math.tau; glass.merge(_drop(.15, .014), T((math.cos(q) * .125, math.sin(q) * .125, .2))); glass.merge(_drop(.09, .011), T((math.cos(q) * .08, math.sin(q) * .08, .5)))
+            for k in range(10):             # two rings of long prisms round the lower plate and the upper, and a ball at the foot
+                q = k / 10 * math.tau; glass.merge(_drop(.15, .014), T((math.cos(q) * .125, math.sin(q) * .125, .2))); glass.merge(_drop(.09, .011), T((math.cos(q) * .08, math.sin(q) * .08, .5)))
             glass.merge(_lathe([(0, -.0), (.03, .015), (.035, .04), (.03, .065), (0, .08)], 12), T((0, 0, -.06)))
     elif kind == 'cobalt':
         # blown glass: a column of stacked bulbs and cups, twisted glass arms with tulip cups, leaves hanging between
         col = [(0, 0), (.03, .02), (.045, .06), (.03, .1), (.018, .12), (.05, .16), (.065, .21), (.05, .26), (.02, .29), (.03, .33), (.022, .38),
                (.045, .43), (.04, .48), (.018, .51), (.018, .7), (.035, .74), (.02, .78), (.01, .8)]
-        glass.merge(_lathe(col, 22)); metal.merge(_lathe([(0, .8), (.008, .8), (.008, H - .05), (.06, H - .03), (.065, H - .01), (0, H)], 16))
+        glass.merge(_lathe(col, 16, True)); metal.merge(_lathe([(0, .8), (.008, .8), (.008, H - .05), (.06, H - .03), (.065, H - .01), (0, H)], 16))
         glass.merge(_lathe([(0, .26), (.15, .27), (.17, .29), (.12, .3), (0, .3)], 24))
         for tier, (n, rad, z0, rise) in enumerate(((8, R - .04, .28, .2), (6, .19, .5, .14))):
             for i in range(n):
                 a = (i + .5 * tier) / n * math.tau; c, s = math.cos(a), math.sin(a); pts = []; rr = []
-                for k in range(17):
-                    t = k / 16; r_ = .05 + (rad - .05) * t; z = z0 - .09 * math.sin(t * math.pi) + rise * t ** 2
+                for k in range(11):
+                    t = k / 10; r_ = .05 + (rad - .05) * t; z = z0 - .09 * math.sin(t * math.pi) + rise * t ** 2
                     tw = .006 * math.sin(t * math.pi * 5); pts.append((c * r_ - s * tw, s * r_ + c * tw, z)); rr.append(.012 - .004 * t)
-                glass.merge(SC.tube(pts, rr, 8, caps=False))
-                tip = Vector(pts[-1]); glass.merge(_lathe([(0, -.02), (.016, -.012), (.032, .02), (.04, .05), (.03, .04), (0, .022)], 14), T(tip))
+                glass.merge(SC.tube(pts, rr, 6, caps=False))
+                tip = Vector(pts[-1]); glass.merge(_lathe([(0, -.02), (.016, -.012), (.032, .02), (.04, .05), (.03, .04), (0, .022)], 10, True), T(tip))
                 _candle(sleeve, flame, T(tip + Vector((0, 0, .02))), .07, .01)
                 for j in (-1, 1):                 # glass leaves: flat, pointed, drooping off the arm's elbow
-                    q = Vector(pts[6]); lf = O.loft([((0, 0, 0), .003, .001), ((0, 0, -.03), .02, .004), ((0, 0, -.08), .002, .001)], 5)
+                    q = Vector(pts[4]); lf = O.loft([((0, 0, 0), .003, .001), ((0, 0, -.03), .02, .004), ((0, 0, -.08), .002, .001)], 5)
                     glass.merge(lf, T(q) @ RZ(a + j * .6) @ RY(j * .5))
         glass.merge(_drop(.13, .02, 6), T((0, 0, .02)))
     elif kind == 'lantern':

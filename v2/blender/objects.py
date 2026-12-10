@@ -623,10 +623,6 @@ def passport(M, red=False):
     g, s = K.Geo(), K.Geo(); g.box(-.044, .044, -.0625, .0625, 0, .006); s.box(-.016, .016, -.005, .027, .006, .0065); return [(g, M['passport_red' if red else 'passport_navy']), (s, M['brass'])]
 
 
-def hard_drive(M):
-    g, l = K.Geo(), K.Geo(); g.box(-.05, .05, -.073, .073, 0, .026); l.box(-.04, .04, -.05, .03, .026, .0265); return [(g, M['alu']), (l, M['paper'])]
-
-
 def disc_case(M):
     g, d = K.Geo(), K.Geo(); g.box(-.071, .071, -.0625, .0625, 0, .01); d.merge(K.lathe(K.Profile(.008, 0).to(.058, 0).up(.0012).to(.008, .0012), 24), T((.005, 0, .0101))); return [(g, M['disc']), (d, M['chrome'])]
 
@@ -638,10 +634,6 @@ def shredder(M):
 def safe(M):
     g, t = K.Geo(), K.Geo(); g.merge(rounded_box(.5, .5, .65, .02, 2)); t.box(-.23, .23, -.256, -.25, .04, .61)
     t.merge(K.lathe(K.Profile().to(.045, 0).up(.02).to(.03, .03).to(0, .03), 16), T((-.02, -.256, .38)) @ RX(math.pi / 2)); t.box(.1, .12, -.29, -.256, .28, .42); return [(g, M['phone_dark']), (t, M['grey_enamel'])]
-
-
-def binder(M, mat='card'):
-    g, l = K.Geo(), K.Geo(); g.box(-.035, .035, -.145, .145, 0, .32); l.box(-.022, .022, -.1465, -.145, .2, .27); return [(g, M[mat]), (l, M['paper'])]
 
 
 def unit_book(M):
@@ -1101,7 +1093,8 @@ def plate(M, r=.135):
 
 
 _FS = None
-FLAT = ('page', 'paint_patch', 'sheet_', 'rug', 'operatory_floor', 'octagon_floor', 'massage_floor', 'closet_floor', 'library_carpet', 'canvas_back')
+FLAT = ('page', 'paint_patch', 'sheet_', 'rug', 'operatory_floor', 'octagon_floor', 'massage_floor', 'closet_floor', 'library_carpet', 'canvas_back',
+        'sofa_', 'east_sofa', 'white_sofa', 'ottoman_', 'chandelier', 'birdcage')      # upholstery is rounded already, and the hung glass and cages are thin: a bevel only adds triangles (10 Dec 2026)
 
 
 def mark_edges(ob, angle=50, least=.06):
@@ -1170,3 +1163,6 @@ def place(src, M, coll=None, meta=None):
     if meta:
         for k, v in meta.items(): ob[k] = v
     return ob
+
+
+from refine_e import hard_drive, binder      # rebuilt from the audits' notes (10 Dec 2026)

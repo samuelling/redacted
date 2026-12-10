@@ -891,15 +891,34 @@ def gong(M):
     return [(f, M['wood_dark']), (d, M['bronze_gong']), (r, M['rope_grey'])]
 
 
+@O.variable(3)
 def chess_table(M):
-    """A small dark table with a chessboard set up for a game."""
-    g, b, w, k = K.Geo(), K.Geo(), K.Geo(), K.Geo(); g.box(-.32, .32, -.32, .32, .66, .7); _legs(g, .64, .64, .66, .04, .04); b.box(-.2, .2, -.2, .2, .7, .712)
+    """A small chess table as the descriptions give it (EFTA00000056, 919, 927, 918, 825, 824; photograph 053): an
+    octagonal top of black lacquer with a gilt edge band, at coffee-table height, on a gilt pedestal or on four splayed
+    gilt legs, one round; a board inlaid, white and black pieces set up for a game (one set gold)."""
+    import soft_c as SC
+    SC.mats(M)
+    g, gl, b, w, k = K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo(); base = K.pick('pedestal', 'legs', 'round'); H = .5; R = .32
+    n = 8 if base != 'round' else 40; a0 = math.pi / 8 if n == 8 else 0
+    top = [(R * math.cos(a0 + i * math.tau / n), R * math.sin(a0 + i * math.tau / n)) for i in range(n)]
+    g.add([(x, y, H - .03) for x, y in top] + [(x, y, H) for x, y in top], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n, 2 * n)), tuple(reversed(range(n)))])
+    gl.merge(SC.tube([(x * 1.012, y * 1.012, H - .015) for x, y in top], .009, 8, closed=True, caps=False))          # the gilt edge band
+    if base == 'legs':
+        for i in range(4):
+            a = math.pi / 4 + i * math.pi / 2; c, s_ = math.cos(a), math.sin(a)
+            gl.merge(SC.tube([(c * .2, s_ * .2, H - .03), (c * .22, s_ * .22, H * .6), (c * .27, s_ * .27, .08), (c * .3, s_ * .3, 0)], [.018, .015, .012, .014], 10))
+        gl.merge(SC.tube([(.2 * math.cos(math.pi / 4 + i * math.pi / 2), .2 * math.sin(math.pi / 4 + i * math.pi / 2), H - .05) for i in range(4)], .01, 8, closed=True, caps=False))
+    else:
+        gl.merge(SC.lathe([(0, 0), (.2, 0), (.2, .02), (.12, .05), (.05, .08), (.035, .14), (.05, .22), (.03, .3), (.03, H - .08), (.06, H - .04), (.1, H - .03), (0, H - .03)], 28))
+    b.box(-.2, .2, -.2, .2, H, H + .004)
+    gold = K.VAR is not None and K.VIDX == 2
     for i in range(8):
-        for r, col in ((0, w), (1, w), (6, k), (7, k)): h = .028 if r in (1, 6) else .045; col.merge(O.cyl(.012, h, 6), T((-.175 + i * .05, -.175 + r * .05, .712)))
+        for r, col in ((0, w), (1, w), (6, k), (7, k)):
+            h = .028 if r in (1, 6) else .045; col.merge(SC.lathe([(0, 0), (.013, 0), (.013, .006), (.007, .012), (.006, h * .7), (.01, h * .8), (.0, h)], 12), T((-.175 + i * .05, -.175 + r * .05, H + .004)))
     for i in range(8):
         for j in range(8):
-            if (i + j) % 2 == 0: w.box(-.2 + i * .05, -.15 + i * .05, -.2 + j * .05, -.15 + j * .05, .712, .7125)
-    return [(g, M['wood_dark']), (b, M['lacquer_black']), (w, M['ceramic']), (k, M['brass'])]
+            if (i + j) % 2 == 0: w.box(-.2 + i * .05, -.15 + i * .05, -.2 + j * .05, -.15 + j * .05, H + .004, H + .0045)
+    return [(g, M['lacquer_black']), (gl, M['gilt_frame']), (b, M['phone_dark']), (w, M['ceramic']), (k, M['brass' if gold else 'piano_black'])]
 
 
 # ------------------------------------------------------------------ sundries

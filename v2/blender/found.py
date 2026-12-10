@@ -963,13 +963,20 @@ def bowl(M, r=.09):
 
 
 def video_projector(M):
-    """A black video projector, its lens to +y (the way a projector is placed to face its screen)."""
-    g, l, v = K.Geo(), K.Geo(), K.Geo(); g.merge(O.rounded_box(.45, .35, .135, .03, 3), T((0, 0, .015)))
+    """A black video projector (photograph EFTA00001583), its lens to +y (the way a projector is placed to face its
+    screen): a recessed lens barrel with its glass offset to one side, a ring round it, a vent grille across the rest of
+    the front and on the sides, a control pad on top, four screw feet. 0.47 x 0.4 x 0.16."""
+    import soft as SF
+    g, l, v, k = K.Geo(), K.Geo(), K.Geo(), K.Geo(); g.merge(SF.cushion(.47, .4, .14, r=.03, n_in=3, n_arc=2), T((0, 0, .02)))
     for sx in (-1, 1):
-        for sy in (-1, 1): g.merge(O.cyl(.015, .0149, 6), T((sx * .18, sy * .13, 0)))
-    l.merge(O.cyl(.045, .04, 14), T((-.1, .175, .085)) @ RX(-math.pi / 2)); v.merge(O.cyl(.034, .003, 12), T((-.1, .215, .085)) @ RX(-math.pi / 2))
-    for i in range(6): l.box(.06 + i * .02, .07 + i * .02, .1751, .1765, .04, .12)
-    return [(g, M['phone_dark']), (l, M['mesh_black']), (v, M['glass_blue'])]
+        for sy in (-1, 1): k.merge(O.cyl(.015, .02, 14), T((sx * .19, sy * .15, 0)))
+    l.merge(K.lathe(P().to(.055, 0).to(.055, .006).to(.046, .01).to(.042, .03).to(.036, .03).to(.036, .0).to(0, 0), 28), T((-.1, .203, .085)) @ RX(math.pi / 2) @ RX(math.pi))   # the barrel, sunk into the front
+    v.merge(O.cyl(.035, .002, 28), T((-.1, .19, .085)) @ RX(-math.pi / 2))
+    k.merge(SF.slats(.2, .09, 9, .004, .004), T((.1, .2, .09)) @ RZ(math.pi))
+    for sx in (-1, 1): k.merge(SF.slats(.2, .07, 7, .004, .003), T((sx * .236, 0, .09)) @ RZ(sx * math.pi / 2))
+    k.merge(O.rounded_box(.12, .07, .004, .01, 2), T((.12, -.06, .16)))
+    for i in range(4): k.merge(O.cyl(.007, .004, 10), T((.08 + i * .028, -.06, .163)))
+    return [(g, M['phone_dark']), (l, M['mesh_black']), (v, M['glass_blue']), (k, M['mesh_black'])]
 
 
 PROJECTOR_LENS = (-.1, .22, .085)

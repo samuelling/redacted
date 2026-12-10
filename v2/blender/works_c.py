@@ -431,3 +431,58 @@ def gilt_coffee_table(M, w=1.2, d=.7, h=.45):
         for sy in (-1, 1): f.box(sx * (w / 2 - t / 2) - t / 2, sx * (w / 2 - t / 2) + t / 2, sy * (d / 2 - t / 2) - t / 2, sy * (d / 2 - t / 2) + t / 2, t, h - t)
     gl.box(-w / 2 + t, w / 2 - t, -d / 2 + t, d / 2 - t, h - .012, h - .002); gl.box(-w / 2 + t, w / 2 - t, -d / 2 + t, d / 2 - t, .12 + t, .12 + t + .008)
     return [(f, M['gilt_frame']), (gl, M['glass'])]
+
+
+def _ell_like(ring, a, b, z):
+    """An ellipse of half-axes a, b at height z with a point at the same angle as each point of `ring`."""
+    out = []
+    for x, y, _ in ring:
+        t = math.atan2(y / b, x / a); out.append((a * math.cos(t), b * math.sin(t), z))
+    return out
+
+
+@O.variable(4)
+def bathtub(M):
+    """A bathtub as the photographs show them, long side along y, 1.7 long: a large white oval soaking tub dropped into
+    a white stone surround with a deck-mounted chrome filler (EFTA00001800, 1809, 1812, 2025; EFTA00000274 'white
+    marble surround'), or an alcove tub with a marble apron behind two chrome-framed sliding glass doors, between tiled
+    end walls, its spout on the end wall (EFTA00000311, 562, 557)."""
+    SC.mats(M)
+    form = K.pick('oval', 'alcove', 'oval', 'alcove')
+    china, stone, chrome, glass = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    if form == 'oval':
+        W, L, Hd = 1.0, 1.7, .55; a, b = .4, .78
+        outer0 = SF.rrect(W, L, .04, 0, 6); outer1 = SF.rrect(W, L, .04, Hd, 6); m = len(outer0)
+        stone.merge(SC.skin([outer0, outer1], cap0=True, cap1=False))
+        rim = _ell_like(outer1, a, b, Hd); stone.merge(SC.skin([outer1, rim], False, False))
+        bowl = [rim, _ell_like(outer1, a - .005, b - .005, Hd + .012), _ell_like(outer1, a - .03, b - .03, Hd + .012), _ell_like(outer1, a - .04, b - .045, Hd - .05),
+                _ell_like(outer1, a - .07, b - .1, Hd - .3), _ell_like(outer1, a - .12, b - .2, Hd - .44), _ell_like(outer1, a - .2, b - .34, Hd - .46)]
+        china.merge(SC.skin(bowl, False, True))
+        y0 = L / 2 - .06                                  # the filler: a tall arched spout and two handles on the deck at one end
+        chrome.merge(SC.tube([(0, y0, Hd), (0, y0, Hd + .3), (0, y0 - .03, Hd + .36), (0, y0 - .12, Hd + .34), (0, y0 - .16, Hd + .28)], .014, 12))
+        chrome.merge(O.cyl(.03, .012, 16), T((0, y0, Hd)))
+        for sx in (-1, 1): chrome.merge(O.cyl(.018, .06, 14), T((sx * .16, y0, Hd))); chrome.merge(SC.tube([(sx * .16, y0, Hd + .06), (sx * .16, y0 - .07, Hd + .07)], .007, 8))
+        return [(china, M['china']), (stone, M['marble_white']), (chrome, M['chrome'])]
+    W, L, Hd = .76, 1.52, .55; wt = .08
+    out0 = SF.rrect(W, L, .02, 0, 3); out1 = SF.rrect(W, L, .02, Hd, 3)
+    china.merge(SC.skin([out0, out1], True, False))
+    inner = [SF.rrect(W - .1, L - .1, .08, Hd, 3), SF.rrect(W - .14, L - .16, .1, Hd - .06, 3), SF.rrect(W - .22, L - .32, .12, Hd - .4, 3), SF.rrect(W - .3, L - .44, .1, Hd - .42, 3)]
+    china.merge(SC.skin([out1] + inner, False, True))
+    stone.merge(O.rounded_box(.02, L - .02, Hd - .06, .005, 2), T((-W / 2 - .01, 0, .03)))           # the marble apron
+    tile = K.Geo()
+    for sy in (-1, 1):                                    # tiled end walls, the spout's on one, and the back wall: the alcove
+        tile.box(-W / 2 - .04, W / 2 + .005, sy * (L / 2 + wt / 2) - wt / 2, sy * (L / 2 + wt / 2) + wt / 2, 0, 2.0)
+    tile.box(W / 2 + .005, W / 2 + .06, -L / 2 - wt, L / 2 + wt, 0, 2.0)
+    chrome.merge(SC.tube([(0, L / 2, Hd + .25), (0, L / 2 - .1, Hd + .25), (0, L / 2 - .13, Hd + .22)], .016, 12))
+    chrome.merge(O.cyl(.03, .02, 14), T((0, L / 2, 1.0)) @ RX(math.pi / 2)); chrome.merge(O.cyl(.04, .01, 16), T((0, L / 2, 1.0)) @ RX(math.pi / 2))
+    chrome.merge(SC.tube([(0, L / 2, 1.9), (0, L / 2 - .2, 1.9)], .01, 10)); chrome.merge(O.cyl(.06, .02, 16), T((0, L / 2 - .2, 1.87)))
+    zt = Hd + 1.45; x0 = -W / 2 + .03                     # sliding doors: a bottom and a top track, two framed panes overlapping
+    for z in (Hd + .005, zt):
+        chrome.box(x0 - .02, x0 + .02, -L / 2, L / 2, z, z + .03)
+    for k_, (ya, yb, dx) in enumerate(((-L / 2 + .02, .06, -.012), (-.06, L / 2 - .02, .012))):
+        x = x0 + dx
+        glass.box(x - .003, x + .003, ya + .02, yb - .02, Hd + .045, zt - .015)
+        for yy in (ya, yb - .02): chrome.box(x - .006, x + .006, yy, yy + .02, Hd + .035, zt - .005)
+        chrome.box(x - .006, x + .006, ya, yb, Hd + .035, Hd + .055); chrome.box(x - .006, x + .006, ya, yb, zt - .025, zt - .005)
+        chrome.box(x - .012 * (1 if dx > 0 else -1) - .004, x - .012 * (1 if dx > 0 else -1) + .004, (ya + yb) / 2 + (.25 if dx < 0 else -.25), (ya + yb) / 2 + (.27 if dx < 0 else -.23), Hd + .8, Hd + 1.1)
+    return [(china, M['china']), (stone, M['marble_white']), (chrome, M['chrome']), (glass, M['glass']), (tile, M['marble_tile'])]

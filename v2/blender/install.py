@@ -824,7 +824,8 @@ def second_floor():
     spot(c, (-8.95, -8.0, Z2 + 3.45), (-8.95, -8.4, Z2), 500, 150, .95); spot(c, (-8.95, -10.6, Z2 + 3.45), (-8.95, -11.8, Z2 + 1.2), 260, 60, .7); n['fitting'] = k + (2 if fl else 0)
     # the Queens' Bedroom: bathtubs
     c = work('queens', 'Drawn', 'bathtub', 'Bathtubs'); k = OBJ['bathtub']['photos']; f = files('bathtub'); c['medium'] = f'{k} bathtubs, one for each photograph that shows one, empty.'
-    tb = glb_source(c, '3350f81025974c53808a2efd2b31d4fd', 'bathtub', 1.7, 3000)
+    import works_c as WC
+    tb = source(c, 'bathtub', WC.bathtub(MM))      # oval soaking tubs in a stone surround and alcove tubs behind sliding glass (was a downloaded clawfoot tub)
     for i in range(k): row, col = divmod(i, 5); field(c, tb, T((15.3 + col * 1.75, 5.2 + row * 2.3, Z2)) @ RZ(TURN['tub'] + (math.pi if (row + col) % 2 else 0)), 'bathtub', 'bathtub', f)
     for x in (16.3, 21.9): spot(c, (x, 7.4, Z2 + 3.45), (x, 7.4, Z2), 450, 150, .95)
     n['drawn'] = k

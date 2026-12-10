@@ -775,7 +775,7 @@ def treatment_table(M):
         f.merge(tube([(sx * .29, -.82, .16), (sx * .29, .82, .16)], [.013, .013], 10))
     for sy in (-1, 1): f.merge(tube([(-.29, sy * .82, .16), (.29, sy * .82, .16)], [.013, .013], 10))
     p.merge(SF.cushion(.7, 1.3, .1, r=.04, crown=.03, n_in=3, n_arc=3), T((0, -.27, .53)))
-    p.merge(K.Geo().merge(SF.cushion(.7, .5, .1, r=.04, crown=.03, n_in=3, n_arc=3), T((0, .25, 0))), T((0, .13, .54)) @ RX(math.radians(10)))
+    p.merge(K.Geo().merge(SF.cushion(.7, .5, .1, r=.04, crown=.03, n_in=3, n_arc=3), T((0, .25, 0))), T((0, .385, .54)) @ RX(math.radians(10)))
     return [(f, SD.mat('enamel_white')), (p, SD.mat('vinyl_lightblue')), (k, SD.mat('rubber'))]
 
 

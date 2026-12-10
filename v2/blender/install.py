@@ -428,10 +428,16 @@ def map_room_watching():
     """A wall of television sets, one for each photograph that shows one, all on and showing nothing; four racks of
     servers; the cameras; and one chair they are all pointed at."""
     c = work('map_room', 'Watching', 'tv', 'Television sets, servers, cameras, one chair'); nt, nsv, ncam = OBJ['tv']['photos'], OBJ['server']['photos'], OBJ['security_cam']['photos']; own = random.Random(22)
-    nrk = math.ceil(nsv / 36); c['medium'] = f"{nt} television sets, {nsv} servers in {'a rack' if nrk == 1 else f'{nrk} racks'}, {ncam} dome cameras in the ceiling, and one chair"; n = 0
+    nrk = math.ceil(nsv / 36); c['medium'] = f"{nt} television sets (large ones below, on feet and on the wall; smaller above), {nsv} servers in {'a rack' if nrk == 1 else f'{nrk} racks'}, {ncam} dome cameras in the ceiling, and one chair"; n = 0
     crts = [source(c, 'flat_tv', F.flat_screen(MM, .6, False, 'crt_glow'))]; f = files('tv'); cols = 13      # the sets in the photographs are flat black panels
-    for i in range(nt):
-        row, col = divmod(i, cols); field(c, own.choice(crts), T((-12.4 + .04, -12.1 + .42 + col * .64, ZG + .14 + row * .4)) @ RZ(math.pi / 2), 'tv', 'television', f, url='https://www.justice.gov/epstein'); n += 1
+    big = [source(c, 'flat_tv_55', F.flat_screen(MM, 1.23, False, 'crt_glow', pedestal=True)), source(c, 'flat_tv_49', F.flat_screen(MM, 1.1, False, 'crt_glow', pedestal=True))]
+    bigw = [source(c, 'flat_tv_55w', F.flat_screen(MM, 1.23, False, 'crt_glow'))]       # the large sets of the photographs (55 to 65 inches) on the two lowest rows: on pedestal feet on the floor, and over them on the wall
+    nb_ = min(12, nt); i = 0
+    for i in range(nb_):
+        row, col = divmod(i, 6); y = -12.1 + .68 + col * 1.31
+        field(c, own.choice(big) if row == 0 else bigw[0], T((-12.4 + .04 + (.12 if row == 0 else 0), y, ZG + (0 if row == 0 else .98))) @ RZ(math.pi / 2), 'tv', 'television', f, url='https://www.justice.gov/epstein'); n += 1
+    for j in range(nt - nb_):
+        row, col = divmod(j, cols); field(c, own.choice(crts), T((-12.4 + .04, -12.1 + .42 + col * .64, ZG + 1.72 + row * .38)) @ RZ(math.pi / 2), 'tv', 'television', f, url='https://www.justice.gov/epstein'); n += 1
     unit = source(c, 'server_unit', O.server_unit(MM)); rk = source(c, 'rack', O.rack(MM)); f = files('server')
     for i in range(nsv):
         r_, u = divmod(i, 36); field(c, unit, T((-5.5 - .5, -11.3 + r_ * .7, ZG + .06 + u * .0455)) @ RZ(-math.pi / 2), 'server', 'server', f); n += 1

@@ -371,13 +371,15 @@ def digital_clock(M):
 
 # ------------------------------------------------------------------ screens
 @O.variable(2)
-def flat_screen(M, w=1.1, stand=True, face='screen'):
-    """A flat black television, off: on its console, or bare for a wall. A thin bezel, the deeper back that holds its
-    works, a standby light."""
+def flat_screen(M, w=1.1, stand=True, face='screen', pedestal=False):
+    """A flat black television or monitor: on its console, on a centre pedestal foot (EFTA00001565, 307), or bare for a
+    wall. An 8 mm bezel, the slim deeper back that holds its works, a standby light."""
     g, s, b, l = K.Geo(), K.Geo(), K.Geo(), K.Geo(); h = w * .58
     if stand:
         b.merge(O.rounded_box(w * 1.24, .44, .48, .01, 2)); b.box(-w * .6, w * .6, -.222, -.218, .06, .44)
         g.merge(O.rounded_box(.36, .2, .015, .02, 3), T((0, 0, .48))); g.box(-.03, .03, -.015, .015, .495, .6); z = .58
+    elif pedestal:
+        fw = max(.22, w * .26); g.merge(O.rounded_box(fw, fw * .7, .014, .02, 3)); g.box(-.03, .03, .02, .045, .014, .1 + h * .3); z = .09
     else: z = 0
     g.merge(K.Geo().merge(O.rounded_box(w, h, .012, .006, 2), RX(math.pi / 2) @ T((0, h / 2, 0))), T((0, -.008, z)))
     g.merge(K.Geo().merge(O.rounded_box(w * K.pick(.8, .7), h * .75, .035, .03, 3), RX(math.pi / 2) @ T((0, h * .375, 0))), T((0, .035, z + h * .12)))

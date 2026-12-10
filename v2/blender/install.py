@@ -1481,7 +1481,7 @@ def sub_floor():
     c, k, f = W('s_kitchen', 'microwave', 'Microwaves', '{n} microwave ovens, one for each photograph that shows one: stainless, white, black.')
     seq = mix(c, [(f'microwave_{m_}', 'microwave oven', ST.microwave(MM, m_), w_) for m_, w_ in (('stainless', 6), ('lacquer_white', 4), ('lacquer_black', 4))], k); shelve(c, 'microwave', f, seq, kb[:5], zs5, 2, rot=.04)
     c, k, f = W('s_kitchen', 'coffee_maker', 'Counter Top', '{n} of them, one for each photograph that shows a coffee maker, a toaster or a kettle.')
-    seq = mix(c, [('coffee_maker', 'coffee maker', ST.small_appliance(MM, 'coffee'), 14), ('toaster', 'toaster', ST.small_appliance(MM, 'toaster'), 7), ('kettle', 'kettle', ST.small_appliance(MM, 'kettle'), 4)], k); shelve(c, 'coffee_maker', f, seq, kb[5:7], zs5, 5, rot=.3)
+    seq = mix(c, [('coffee_maker', 'coffee maker', ST.small_appliance(MM, 'coffee'), 12), ('toaster', 'toaster', ST.small_appliance(MM, 'toaster'), 6), ('kettle', 'kettle', ST.small_appliance(MM, 'kettle'), 4), ('toaster_oven', 'toaster oven', ST.small_appliance(MM, 'toaster_oven'), 6), ('espresso_machine', 'espresso machine', ST.small_appliance(MM, 'espresso'), 3)], k); shelve(c, 'coffee_maker', f, seq, kb[5:7], zs5, 5, rot=.3)
     c['medium'] = c['medium'].replace(f'{k} of them', f'{k} coffee makers, toasters and kettles')
     c, k, f = W('s_kitchen', 'wine', 'Cellar', '{n} wine racks with their bottles and a decanter, one for each photograph that shows wine.')
     wr = source(c, 'wine_rack', ST.wine_rack(MM)); shelve(c, 'wine', f, [(wr, 'wine rack')] * k, kb[7:], zs5[:4], 2, rot=.03)

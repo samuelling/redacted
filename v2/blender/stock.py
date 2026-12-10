@@ -544,11 +544,28 @@ def small_appliance(M, kind='coffee'):
         d.merge(O.tube([(.07, 0, .2), (.12, 0, .23), (.145, 0, .18), (.13, 0, .08), (.08, 0, .06)], [.011] * 5, 10)); d.merge(O.tube([(-.08, 0, .14), (-.13, 0, .2)], [.014, .008], 10))
         h.merge(K.lathe(P().to(.1, 0).to(.1, .02).to(.08, .025).to(0, .025), 28)); d.merge(O.cyl(.03, .012, 20), T((0, 0, .235)))
         return [(g, M['stainless']), (d, M['phone_dark']), (h, M['phone_dark'])]
+    if kind == 'toaster_oven':       # a small white or stainless toaster oven: glass door with a dark window, two dials, a bar handle (EFTA00000301, 303, 304)
+        body = K.pick('lacquer_white', 'stainless', 'lacquer_white'); w_ = K.Geo()
+        g.merge(SF.cushion(.42, .33, .24, r=.02, n_in=2, n_arc=2), T((0, 0, .012)))
+        w_.box(-.19, .07, -.168, -.164, .045, .22); d.box(-.17, .05, -.17, -.166, .065, .2)
+        for z in (.18, .09): h.merge(SF.knob(.016, .018), T((.14, -.165, z)))
+        h.merge(SF.bar_pull(.2, .006, .025), T((-.06, -.168, .235)))
+        for sx in (-1, 1):
+            for sy in (-1, 1): h.merge(O.cyl(.01, .012, 10), T((sx * .18, sy * .13, 0)))
+        return [(g, M[body]), (d, M['dark_glass']), (h, M['phone_dark']), (w_, M['glass'])]
+    if kind == 'espresso':           # a compact pod or espresso machine, silver and black
+        g.merge(SF.cushion(.15, .3, .25, r=.03, n_in=2, n_arc=2), T((0, .0, .0))); d.merge(O.rounded_box(.13, .1, .03, .01, 2), T((0, -.12, .0)))
+        d.box(-.035, .035, -.17, -.14, .2, .23); h.merge(O.cyl(.025, .04, 16), T((0, -.135, .16))); d.merge(O.cyl(.028, .055, 16), T((0, -.11, .035)))
+        return [(g, M['stainless']), (d, M['phone_dark']), (h, M['chrome'])]
+    import soft_c as SC
+    SC.mats(M)
+    body = K.pick('lacquer_black', 'stainless', 'lacquer_white'); cf = K.Geo(); gl = K.Geo()
     g.merge(O.rounded_box(.22, .22, .035, .02, 3), T((0, -.01, 0))); g.merge(O.rounded_box(.22, .1, .3, .02, 3), T((0, .08, .035))); g.merge(SF.cushion(.24, .26, .07, r=.02, n_in=2), T((0, .0, .33)))
-    d.merge(K.lathe(P().to(.055, 0).to(.075, .05).to(.075, .1).to(.05, .14).to(.045, .16).to(0, .16), 28), T((0, -.025, .036)))
+    gl.merge(K.lathe(P().to(.055, 0).to(.075, .05).to(.075, .1).to(.05, .14).to(.045, .16), 28), T((0, -.025, .036)))   # the carafe: one skin of clear glass
+    cf.merge(K.lathe(P().to(.05, 0).to(.069, .05).to(.069, .066).to(0, .066), 28), T((0, -.025, .043)))                                                            # coffee in it, to 40 percent
     h.merge(O.tube([(.07, -.025, .15), (.11, -.025, .14), (.11, -.025, .06), (.07, -.025, .05)], [.009] * 4, 10)); h.merge(O.cyl(.05, .01, 24), T((0, -.025, .19)))
-    h.box(-.05, .05, -.13, -.128, .28, .3)
-    return [(g, M['lacquer_black']), (d, M['dark_glass']), (h, M['phone_dark'])]
+    h.box(-.05, .05, -.131, -.129, .345, .365)                                                                                                                         # the label plate, on the head's front
+    return [(g, M[body]), (gl, M['acrylic']), (cf, M['dark_glass']), (h, M['phone_dark'])]
 
 
 def wine_rack(M):

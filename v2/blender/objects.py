@@ -764,12 +764,19 @@ def wheeled_stool(M, mat='towel_blue'):
 
 
 def treatment_table(M):
-    """The blue padded table with a red frame."""
-    f, p = K.Geo(), K.Geo(); f.box(-.33, .33, -.9, .9, .5, .56); f.box(-.2, .2, .55, .92, .68, .72)
+    """The treatment table of the closet (EFTA00001949, 643): a light-blue vinyl pad, its head section raised a little,
+    on a white steel frame with four legs, a stretcher between them, rubber feet."""
+    import soft as SF
+    import soft_d as SD
+    f, p, k = K.Geo(), K.Geo(), K.Geo()
+    f.box(-.32, .32, -.88, .88, .5, .53)
     for sx in (-1, 1):
-        for sy in (-1, 1): f.box(sx * .3 - .02, sx * .3 + .02, sy * .84 - .02, sy * .84 + .02, 0, .5)
-    p.merge(rounded_box(.7, 1.86, .1, .06, 4), T((0, 0, .56)))
-    return [(f, M['red']), (p, M['towel_blue'])]
+        for sy in (-1, 1): f.merge(cyl(.022, .5, 14), T((sx * .29, sy * .82, 0))); k.merge(cyl(.028, .02, 14), T((sx * .29, sy * .82, 0)))
+        f.merge(tube([(sx * .29, -.82, .16), (sx * .29, .82, .16)], [.013, .013], 10))
+    for sy in (-1, 1): f.merge(tube([(-.29, sy * .82, .16), (.29, sy * .82, .16)], [.013, .013], 10))
+    p.merge(SF.cushion(.7, 1.3, .1, r=.04, crown=.03, n_in=3, n_arc=3), T((0, -.27, .53)))
+    p.merge(K.Geo().merge(SF.cushion(.7, .5, .1, r=.04, crown=.03, n_in=3, n_arc=3), T((0, .25, 0))), T((0, .13, .54)) @ RX(math.radians(10)))
+    return [(f, SD.mat('enamel_white')), (p, SD.mat('vinyl_lightblue')), (k, SD.mat('rubber'))]
 
 
 def oxygen_tank(M):

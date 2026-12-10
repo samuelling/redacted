@@ -611,15 +611,38 @@ TANK_R = dict(pressure=.32, filter=.42, heater=.29, gas_green=.13, gas_grey=.13,
 
 
 def rack_bay(M, w=1.25, d=.5, h=2.4, n=5, kind='pallet'):
-    """One bay of racking: black uprights and orange beams, or blue steel shelving. Returns the parts and the shelf heights."""
+    """One bay of shelving, as the stores and closets have it: black pallet racking with orange beams and pine decks
+    ('pallet'), the same with yellow decks ('pallet_yellow', EFTA00002402), blue steel shelving ('steel'), chrome wire
+    shelving with its plastic collars ('wire', REFERENCES; EFTA00001727), or white melamine ('white', EFTA00003023,
+    1786). Returns the parts and the height of each shelf's top; the heights are the same for every kind."""
+    import soft_d as SD
     u, b, sh = K.Geo(), K.Geo(), K.Geo(); zs = [.12 + i * (h - .35) / (n - 1) for i in range(n)]
+    if kind == 'wire':
+        col = K.Geo()
+        for sx in (-1, 1):
+            for sy in (-1, 1): u.merge(O.cyl(.0125, h, 10), T((sx * (w / 2 - .0125), sy * (d / 2 - .0125), 0))); u.merge(K.lathe(P().to(.016, 0).up(.02).to(0, .02), 10), T((sx * (w / 2 - .0125), sy * (d / 2 - .0125), 0)))
+        for z in zs:
+            for sx in (-1, 1):
+                for sy in (-1, 1): col.merge(K.lathe(P().to(.018, -.02).to(.015, 0).to(0, 0), 10), T((sx * (w / 2 - .0125), sy * (d / 2 - .0125), z - .02)))
+            for sy in (-1, 1): sh.box(-w / 2 + .012, w / 2 - .012, sy * (d / 2 - .012) - .003, sy * (d / 2 - .012) + .003, z - .03, z)
+            for sx in (-1, 1): sh.box(sx * (w / 2 - .012) - .003, sx * (w / 2 - .012) + .003, -d / 2 + .012, d / 2 - .012, z - .03, z)
+            nw_ = int(w / .068)
+            for i in range(nw_): x = -w / 2 + .03 + i * (w - .06) / (nw_ - 1); sh.box(x - .0025, x + .0025, -d / 2 + .012, d / 2 - .012, z - .005, z)
+            for j in range(2): y = -d / 2 + .12 + j * (d - .24); sh.box(-w / 2 + .012, w / 2 - .012, y - .002, y + .002, z - .02, z - .005)
+        return [(u, SD.mat('chrome')), (sh, SD.mat('chrome')), (col, SD.mat('plastic_black'))], zs
+    if kind == 'white':
+        for sx in (-1, 1): u.box(sx * w / 2 - .009, sx * w / 2 + .009, -d / 2, d / 2, 0, h)
+        u.box(-w / 2, w / 2, d / 2 - .008, d / 2, 0, h); u.box(-w / 2, w / 2, -d / 2 + .02, d / 2 - .01, 0, .08); u.box(-w / 2, w / 2, -d / 2, d / 2, h - .018, h)
+        for z in zs: sh.box(-w / 2 + .009, w / 2 - .009, -d / 2 + .005, d / 2 - .008, z - .018, z)
+        return [(u, SD.mat('enamel_white')), (sh, SD.mat('enamel_white'))], zs
     for sx in (-1, 1):
         for sy in (-1, 1): u.box(sx * w / 2 - .025, sx * w / 2 + .025, sy * (d / 2 - .02) - .02, sy * (d / 2 - .02) + .02, 0, h)
         for i in range(4): z = .2 + i * (h - .4) / 3; u.box(sx * w / 2 - .01, sx * w / 2 + .01, -d / 2, d / 2, z - .015, z + .015)
     for z in zs:
         for sy in (-1, 1): b.box(-w / 2 + .025, w / 2 - .025, sy * (d / 2 - .02) - .018, sy * (d / 2 - .02) + .018, z - .07, z - .005)
         sh.box(-w / 2 + .03, w / 2 - .03, -d / 2 + .02, d / 2 - .02, z - .012, z)
-    return [(u, M['phone_dark'] if kind == 'pallet' else M['cab_blue']), (b, M['rack_orange'] if kind == 'pallet' else M['cab_blue']), (sh, M['pine'] if kind == 'pallet' else M['cab_blue'])], zs
+    if kind == 'steel': return [(u, M['cab_blue']), (b, M['cab_blue']), (sh, M['cab_blue'])], zs
+    return [(u, M['phone_dark']), (b, M['rack_orange']), (sh, M['pine'] if kind == 'pallet' else SD.mat('plastic_yellow'))], zs
 
 
 def bin_box(M):

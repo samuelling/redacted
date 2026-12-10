@@ -1200,14 +1200,16 @@ def basement():
     c['medium'] = f'{m} tanks, one for each photograph that shows one: white and black storage tanks round the wall, a gas cylinder between each pair, and blue pressure vessels and white water heaters in the middle.'; n['reserve'] = m; assert m == k, (m, k)
     # the stores: racking, and what is on it; drums by the door
     c = work('stores', 'Stock', 'shelving', 'Shelves'); k = OBJ['shelving']['photos']; f = files('shelving'); bays = math.ceil(k / 5); m = 0
-    rp, zs = F.rack_bay(MM, 1.0); rb, _ = F.rack_bay(MM, 1.0, kind='steel'); rk = [source(c, 'rack_bay', rp), source(c, 'rack_bay_blue', rb)]
+    BAYK = ('white', 'wire', 'white', 'wire', 'pallet', 'white', 'wire', 'steel', 'white', 'pallet_yellow', 'wire', 'white', 'wire', 'pallet', 'white', 'wire', 'white', 'steel', 'wire', 'white')   # white most, chrome wire next, then black racking (orange or yellow), blue
+    rk, zs = {}, None
+    for q_ in sorted(set(BAYK)): parts_, zs = F.rack_bay(MM, 1.0, kind=q_); rk[q_] = source(c, f'rack_bay_{q_}' if q_ != 'pallet' else 'rack_bay', parts_)
     xs = [-24.1 + i * 1.05 for i in range(8)] + [-13.5 + i * 1.05 for i in range(7)]; slots = []
     def short(n_):       # the last bay has only as many shelves as there are photographs left
-        parts, zz = F.rack_bay(MM, 1.0, n=max(2, n_)); return source(c, f'rack_bay_{n_}', parts), zz[:n_]
+        parts, zz = F.rack_bay(MM, 1.0, n=max(2, n_), kind='white'); return source(c, f'rack_bay_white_{n_}', parts), zz[:n_]
     for y, a_, q in [(-11.83, 0.0, 1)] + [(yc + dy, a_, 0) for yc in (-10.2, -8.1, -6.0) for dy, a_ in ((-.27, math.pi), (.27, 0.0))]:
         for x in xs:
             if m >= bays: break
-            R_ = T((x, y, ZB)) @ RZ(a_); e, ds = next(f); left = k - len(slots); src, zz = (rk[q], zs) if left >= 5 else short(left); twin(c, src, R_, 'shelving', e, ds, 'shelving'); m += 1
+            R_ = T((x, y, ZB)) @ RZ(a_); e, ds = next(f); left = k - len(slots); src, zz = (rk[BAYK[m % len(BAYK)]], zs) if left >= 5 else short(left); twin(c, src, R_, 'shelving', e, ds, 'shelving'); m += 1
             for z in zz: slots.append((R_, z))
     n['stock'] = len(slots); c['medium'] = f'{len(slots)} shelves in {m} bays of racking, one shelf for each photograph that shows shelving.'
     for x in (-20, -10): glight(c, (x, -7.8, ZB + 2.95), 110, cool, .4)

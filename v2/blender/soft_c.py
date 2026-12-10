@@ -54,6 +54,7 @@ def mats(M):
         cloth_green=K.material('cloth_green', (.12, .4, .2), .85, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5),
         cloth_darkgrey=K.material('cloth_darkgrey', (.13, .13, .14), .9, tex='caban', tex_scale=0.3, neutral=True, bump=0.5),
         fur_grey=K.material('fur_grey', (.33, .32, .31), 1.0, tex='terry_cloth', tex_scale=.12, neutral=True, bump=1.0, spec=.2),
+        leather_white_smooth=K.material('leather_white_smooth', (.86, .85, .82), .38, tex='brown_leather', tex_scale=0.35, neutral=True, bump=0.2),
         leather_black=K.material('leather_black', (.025, .022, .02), .35, tex='brown_leather', tex_scale=0.3, neutral=True, bump=0.35),
         leather_cognac=K.material('leather_cognac', (.36, .17, .07), .4, tex='brown_leather', tex_scale=0.3, neutral=True, bump=0.35),
         suede_tan=K.material('suede_tan', (.5, .34, .18), .9, tex='fabric_leather_02', tex_scale=0.3, neutral=True, bump=0.2),

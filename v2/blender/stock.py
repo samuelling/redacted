@@ -505,35 +505,63 @@ def dining_table(M, mat='wood_dark'):
 
 
 # ------------------------------------------------------------------ sitting room
-@O.variable(4)
+@O.variable(6)
 def sofa(M, mat='sofa_white'):
-    """A three-seat sofa. White, cream, teal, blue, dark leather: the colours the photographs give. Track, rolled or
-    sloped arms; tapered, block or turned feet; loose seat and back cushions, crowned and piped; the dark leather ones
-    buttoned."""
-    up, ft, pp = K.Geo(), K.Geo(), K.Geo(); W, D = 2.0, .9; arm = K.pick('track', 'roll', 'slope', 'track'); leg = K.pick('taper', 'block', 'turned', 'taper')
-    lz = K.pick(.11, .09, .13, .1); bh = .2; aw = .19 if arm != 'roll' else .22; ns = K.pick(3, 3, 2, 3); leather = mat == 'sofa_dark'
+    """A sofa, 2.0 long and 0.9 deep at most (they stand on end, as movers stand them). White, cream, teal, blue, dark
+    leather: the colours the photographs give. Its forms: a three-seat sofa with track arms; an English sofa with low
+    rolled arms, a deep seat and turned feet on casters (REFERENCES EFTA00000289, 568); a sectional's one-armed run, in
+    white leather when it is white and piped in yellow when it is cream (EFTA00001581, 1547, 886, 1558); a low modern
+    sofa on a black plinth that shows as a band (EFTA00000373, photograph 536); a gently curved sofa (EFTA00000648); a
+    sloped-arm sofa. Loose seat and back cushions, crowned and piped; the dark leather and teal ones buttoned
+    (EFTA00001018). The back is closed behind."""
+    import soft_c as SC
+    SC.mats(M)
+    up, ft, pp = K.Geo(), K.Geo(), K.Geo(); form = K.pick('track', 'english', 'sectional', 'low', 'curved', 'slope')
+    W, D = (2.0, .9) if form != 'curved' else (1.8, .8)
+    arm = {'english': 'roll', 'slope': 'slope', 'low': 'low'}.get(form, 'track'); leg = 'turned' if form == 'english' else 'plinth' if form == 'low' else K.pick('taper', 'block', 'taper')
+    lz = .13 if form == 'low' else .1 if form == 'english' else K.pick(.11, .09, .1); bh = .2 if form != 'low' else .16
+    aw = .22 if arm == 'roll' else .19; ns = 3; leather = mat == 'sofa_dark'; tufted = leather or (mat == 'sofa_teal' and form == 'track')
+    um = mat; pm = mat
+    if form == 'sectional' and mat == 'sofa_white': um = pm = 'leather_white_smooth'
+    if form == 'sectional' and mat == 'sofa_cream': pm = 'bench_yellow'
     up.merge(SF.cushion(W, D, bh, r=.025, n_in=3, n_arc=2), T((0, 0, lz)))
-    back = SF.cushion(W, .5, .19, r=.06, tufts=(9, 2) if leather else (0, 0), tuft=.014, n_in=3, n_arc=2, bottom=False)
-    up.merge(back, T((0, D / 2, lz + bh + .24)) @ RX(math.pi / 2))
-    for sx in (-1, 1):
-        a = SF.cushion(aw, D, .25 if arm != 'slope' else .21, r=.09 if arm == 'roll' else .03 if arm == 'track' else .06, belly=.008 if arm == 'roll' else 0, n_in=2, n_arc=2 if arm != 'roll' else 3, bottom=False)
-        up.merge(a, T((sx * (W / 2 - aw / 2), 0, lz + bh - .02)))
-    iw = W - 2 * aw; cw = iw / ns; sd = D - .2
+    bk_h = .19 if form != 'low' else .17; bk_t = .42 if form != 'low' else .3
+    back = SF.cushion(W - .014, bk_t + .08, bk_h, r=.06, tufts=(9, 2) if tufted else (0, 0), tuft=.014, n_in=3, n_arc=2, bottom=True)
+    up.merge(back, T((0, D / 2 - bk_h / 2, lz + bh + bk_t / 2 - .01)) @ RX(math.pi / 2))      # flush with the back of the base, closed behind
+    arms = (-1, 1) if form != 'sectional' else (-1,)
+    for sx in arms:
+        if arm == 'roll':      # a low English roll, scrolled over outwards
+            a = SF.cushion(aw, D - .02, .2, r=.095, belly=.012, n_in=2, n_arc=2, bottom=True); up.merge(a, T((sx * (W / 2 - aw / 2 - .012), -.01, lz + bh - .03)))
+        elif arm == 'low': up.merge(SF.cushion(aw, D, .2, r=.03, n_in=2, n_arc=2, bottom=True), T((sx * (W / 2 - aw / 2), 0, lz + bh - .02)))
+        else:
+            a = SF.cushion(aw, D, .25 if arm != 'slope' else .21, r=.03 if arm == 'track' else .06, n_in=2, n_arc=2, bottom=True)
+            up.merge(a, T((sx * (W / 2 - aw / 2), 0, lz + bh - .02)))
+    if form == 'sectional': x0, x1 = -W / 2 + aw, W / 2 - .01
+    else: x0, x1 = -W / 2 + aw, W / 2 - aw
+    iw = x1 - x0; cw = iw / ns; sd = D - .2
     for i in range(ns):
-        x = -iw / 2 + (i + .5) * cw
+        x = x0 + (i + .5) * cw
         up.merge(SF.cushion(cw - .012, sd, .13, r=.04, crown=.06, belly=.004, n_in=3, n_arc=2, bottom=False), T((x, -D / 2 + sd / 2 + .005, lz + bh - .005)))
         if not leather:
             pp.merge(SF.piped(cw - .012, sd, .13, .04, (.04, .09), .005), T((x, -D / 2 + sd / 2 + .005, lz + bh - .005)))
-            up.merge(SF.cushion(cw - .02, .4, .16, r=.06, crown=.1, belly=.01, n_in=3, n_arc=2, bottom=False), T((x, D / 2 - .19 - .042, lz + bh + .33)) @ RX(math.radians(78)))
-    for sx in (-1, 0, 1):
-        if sx == 0 and W < 1.9: continue
-        for sy in (-1, 1):
-            if sx == 0 and sy == 1: continue
-            x, y = sx * (W / 2 - .07), sy * (D / 2 - .07)
-            if leg == 'taper': ft.merge(SF.tapered_leg(lz, .045, .03, sx * .008, sy * .008), T((x, y, 0)))
-            elif leg == 'block': ft.box(x - .03, x + .03, y - .03, y + .03, 0, lz)
-            else: ft.merge(SF.turned_leg(lz, .03, 2), T((x, y, 0)))
-    return [(up, M[mat]), (ft, M['wood_dark' if leg != 'block' else 'phone_dark']), (pp, M[mat])]
+            if not tufted: up.merge(SF.cushion(cw - .02, .4 if form != 'low' else .3, .16, r=.06, crown=.1, belly=.01, n_in=3, n_arc=2, bottom=True), T((x, D / 2 - .19 - .042, lz + bh + (.33 if form != 'low' else .26))) @ RX(math.radians(78)))
+    if leg == 'plinth':
+        ft.merge(O.rounded_box(W - .08, D - .1, lz, .02, 2), T((0, .0, 0)))
+    else:
+        for sx in (-1, 0, 1):
+            for sy in (-1, 1):
+                if sx == 0 and sy == 1: continue
+                x, y = sx * (W / 2 - .07), sy * (D / 2 - .07)
+                if leg == 'taper': ft.merge(SF.tapered_leg(lz, .045, .03, sx * .008, sy * .008), T((x, y, 0)))
+                elif leg == 'block': ft.box(x - .03, x + .03, y - .03, y + .03, 0, lz)
+                else: ft.merge(SF.turned_leg(lz, .03, 0), T((x, y, 0)))
+    out = [(up, M[um]), (ft, M['wood_walnut' if leg in ('taper', 'turned') else 'lacquer_black' if leg == 'plinth' else 'phone_dark']), (pp, M[pm])]
+    if form == 'curved':       # bend the whole sofa round a centre in front of it, so the back is the long side of the arc
+        Rc = 4.0
+        for g, _ in out:
+            for i, (x, y, z) in enumerate(g.v):
+                th = x / Rc; r = Rc + y; g.v[i] = (r * math.sin(th), r * math.cos(th) - Rc + .07, z)
+    return out
 
 
 @O.variable(3)

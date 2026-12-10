@@ -1058,16 +1058,24 @@ def third_floor():
     # the Music Room: fans. They are running
     c = work('fan_room', 'Circulation', 'fan', 'Fans'); k = OBJ['fan']['photos']; f = files('fan'); nc = round(k * .18); m = 0      # about one photographed fan in six is a ceiling fan
     st, hd, mt, bl = source(c, 'pedestal_fan', F.pedestal_fan_stand(MM)), source(c, 'fan_head', F.pedestal_fan_head(MM)), source(c, 'ceiling_fan', F.ceiling_fan_mount(MM)), source(c, 'fan_blades', F.ceiling_fan_blades(MM))
+    stw, hdw = source(c, 'pedestal_fan_white', F.pedestal_fan_stand(MM, 'white_enamel')), source(c, 'fan_head_white', F.pedestal_fan_head(MM, 'white_enamel'))     # white standing fans (EFTA00000306, 1130)
+    tw, dr = source(c, 'tower_fan', F.tower_fan(MM)), source(c, 'drum_fan', F.drum_fan(MM))
+    mtw, blw = source(c, 'ceiling_fan_white', F.ceiling_fan_mount(MM, 'white_enamel')), source(c, 'fan_blades_white', F.ceiling_fan_blades(MM, 3, 'white_enamel'))      # white three-blade ceiling fans
     for i in range(nc):
-        col, row = divmod(i, 3); x, y = -10.4 + col * 2.1, 4.9 + row * 2.5; e, ds = next(f)
-        twin(c, mt, T((x, y, Z3 + 3.0)), 'fan', e, ds, 'fan'); twin(c, bl, T((x, y, Z3 + 3.0 - F.FAN_DROP)) @ RZ(own.uniform(0, math.tau)), 'fan blades', e, ds, 'fan'); m += 1
+        col, row = divmod(i, 3); x, y = -10.4 + col * 2.1, 4.9 + row * 2.5; e, ds = next(f); white = own.random() < .3
+        twin(c, mtw if white else mt, T((x, y, Z3 + 3.0)), 'fan', e, ds, 'fan'); twin(c, blw if white else bl, T((x, y, Z3 + 3.0 - F.FAN_DROP)) @ RZ(own.uniform(0, math.tau)), 'fan blades', e, ds, 'fan'); m += 1
     xs = [-3.0 - .655 - i * 1.31 for i in range(7)] + [-3.0 + .655 + i * 1.31 for i in range(7)]
     for x in xs:
         for j in range(10):
             if m >= k: break
-            y = 4.3 + j * .8; e, ds = next(f); twin(c, st, T((x, y, Z3)), 'fan', e, ds, 'fan'); twin(c, hd, T((x, y, Z3 + F.FAN_HEAD_Z)), 'fan head', e, ds, 'fan'); m += 1
+            y = 4.3 + j * .8; e, ds = next(f); r_ = own.random()
+            if r_ < .1: twin(c, tw, T((x, y, Z3)) @ RZ(own.uniform(-.3, .3)), 'fan', e, ds, 'fan')            # a white tower fan
+            elif r_ < .2: twin(c, dr, T((x, y, Z3)) @ RZ(own.uniform(-.3, .3)), 'fan', e, ds, 'fan')          # a black drum fan on its stand
+            else:
+                w_ = r_ < .5; twin(c, stw if w_ else st, T((x, y, Z3)), 'fan', e, ds, 'fan'); twin(c, hdw if w_ else hd, T((x, y, Z3 + F.FAN_HEAD_Z)), 'fan head', e, ds, 'fan')
+            m += 1
     for x in (-9.5, -3.0, 3.5): spot(c, (x, 7.4, Z3 + 2.95), (x, 7.4, Z3), 520, 150, .95)
-    c['medium'] = f'{k} fans, one for each photograph that shows one: black pedestal fans in ranks, turning their heads, and ceiling fans over them. They are running.'; n['circulation'] = m
+    c['medium'] = f'{k} fans, one for each photograph that shows one: black and white pedestal fans in ranks, turning their heads, tower and drum fans among them, and ceiling fans over them. They are running.'; n['circulation'] = m
     # the Game Room: clocks, their hands removed
     c = work('game_room', 'No Time', 'clock', 'Clocks'); k = OBJ['clock']['photos']; f = files('clock'); frames = wall_frames(5.5, -12.1, 12.4, -2.65)
     ck = [source(c, 'wall_clock', F.wall_clock(MM)), source(c, 'wall_clock_chrome', F.wall_clock(MM, .15, 'chrome')), source(c, 'wall_clock_brass', F.wall_clock(MM, .18, 'brass')), source(c, 'digital_clock', F.digital_clock(MM))]

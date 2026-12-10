@@ -297,46 +297,102 @@ def footstool(M):
 
 
 # ------------------------------------------------------------------ fans
-def pedestal_fan_stand(M):
-    """The stand of a black pedestal fan; the head is a separate piece so the page can turn it."""
-    return [(K.lathe(P().to(.22, 0).up(.02).to(.05, .04).to(.022, .06).up(.56).to(.017, .64).up(.5).to(0, 1.14), 14), M['phone_dark'])]
+def pedestal_fan_stand(M, mat='phone_dark'):
+    """The stand of a pedestal fan, black or white (EFTA00000306 'a tall, white standing fan', 1130); the head is a
+    separate piece so the page can turn it."""
+    return [(K.lathe(P().to(.22, 0).up(.02).to(.05, .04).to(.022, .06).up(.56).to(.017, .64).up(.5).to(0, 1.14), 28), M[mat])]
 
 
 FAN_HEAD_Z = 1.16
 
 
-def pedestal_fan_head(M):
-    """Wire cage, hub and blades, facing -y, its neck at the origin."""
-    g, bl = K.Geo(), K.Geo(); R = .23; c = Vector((0, -.1, .1))
-    g.merge(O.cyl(.03, .09, 8)); g.merge(O.cyl(.07, .15, 10), T((0, .06, .1)) @ RX(math.pi / 2))
-    def ring(y, r, rad=.006): return O.tube([(r * math.cos(i * math.tau / 20), y, .1 + r * math.sin(i * math.tau / 20)) for i in range(21)], [rad] * 21, 4)
-    g.merge(ring(-.1, R, .008)); g.merge(ring(-.17, R * .55, .004)); g.merge(ring(-.03, R * .7, .004))
-    for i in range(20):
-        u = i * math.tau / 20; cx, sz = math.cos(u), math.sin(u)
-        g.merge(O.tube([(.05 * cx, -.19, .1 + .05 * sz), (R * .55 * cx, -.17, .1 + R * .55 * sz), (R * cx, -.1, .1 + R * sz), (R * .7 * cx, -.03, .1 + R * .7 * sz)], [.0025] * 4, 3))
-    g.merge(O.cyl(.05, .012, 10), T((0, -.19, .1)) @ RX(math.pi / 2))
+def pedestal_fan_head(M, mat='phone_dark'):
+    """Wire guard, motor, hub and blades, facing -y, its neck at the origin: a guard of 36 radial wires front and back
+    and three rings, a badge at the centre, which is what makes a fan read as a fan from across a room."""
+    import soft_c as SC
+    g, bl, bd = K.Geo(), K.Geo(), K.Geo(); R = .23
+    g.merge(O.cyl(.03, .09, 14)); g.merge(SC.lathe([(0, 0), (.06, .0), (.075, .04), (.072, .12), (.05, .15), (0, .155)], 24), T((0, .02, .1)) @ RX(-math.pi / 2))
+    def ring(y, r, rad=.004):
+        pts = [(r * math.cos(i * math.tau / 48), y, .1 + r * math.sin(i * math.tau / 48)) for i in range(49)]
+        return SC.tube(pts[:-1], rad, 8, closed=True, caps=False) if rad > .005 else _wire(pts, rad)
+    g.merge(ring(-.1, R, .007)); g.merge(ring(-.165, R * .62, .003)); g.merge(ring(-.185, R * .3, .003)); g.merge(ring(-.04, R * .75, .003)); g.merge(ring(.0, R * .45, .003))
+    for i in range(36):
+        u = i * math.tau / 36; cx, sz = math.cos(u), math.sin(u)
+        g.merge(_wire([(.045 * cx, -.19, .1 + .045 * sz), (R * .62 * cx, -.165, .1 + R * .62 * sz), (R * .95 * cx, -.12, .1 + R * .95 * sz), (R * cx, -.1, .1 + R * sz),
+                       (R * .75 * cx, -.04, .1 + R * .75 * sz), (.06 * cx, .01, .1 + .06 * sz)], .0018))
+    bd.merge(O.cyl(.045, .008, 20), T((0, -.19, .1)) @ RX(math.pi / 2))
     for i in range(3):
         u = i * math.tau / 3 + .3; B = T((0, -.1, .1)) @ RY(u) @ RX(math.radians(18))
         bl.merge(K.Geo().add([(0, 0, .03), (.07, 0, .1), (.085, 0, .19), (.02, 0, .205), (-.05, 0, .16), (-.04, 0, .06)], [(0, 1, 2, 3, 4, 5), (5, 4, 3, 2, 1, 0)]), B)
-    return [(g, M['phone_dark']), (bl, M['blade'])]
+    bl.merge(O.cyl(.04, .03, 16), T((0, -.085, .1)) @ RX(math.pi / 2))
+    return [(g, M[mat]), (bl, M['blade'] if mat == 'phone_dark' else M['white_enamel']), (bd, M['chrome'])]
 
 
-def ceiling_fan_mount(M):
-    """Downrod and motor of a ceiling fan, hanging from the origin."""
-    g = K.Geo(); g.merge(K.lathe(P().to(.06, 0).to(.05, -.04).to(.014, -.05).to(.014, -.42).to(.1, -.44).to(.11, -.52).to(.06, -.56).to(0, -.56), 12))
-    return [(g, M['bronze'])]
+def _wire(pts, r):
+    """A thin wire as two crossed ribbons: reads as a round wire at a guard's scale for a tenth of a tube's triangles,
+    and has no hard edges for the finish to bevel."""
+    g = K.Geo(); P_ = [Vector(p) for p in pts]; n = len(P_)
+    for k in range(2):
+        vs = []
+        for i, p in enumerate(P_):
+            t = (P_[min(i + 1, n - 1)] - P_[max(i - 1, 0)]).normalized(); u = t.cross(Vector((0, 0, 1)) if k == 0 else Vector((1, 0, 0)))
+            if u.length < 1e-4: u = t.cross(Vector((0, 1, 0)))
+            u.normalize(); vs += [tuple(p + u * r), tuple(p - u * r)]
+        o = len(g.v); g.v.extend(vs); g.f.extend((o + 2 * i, o + 2 * i + 1, o + 2 * i + 3, o + 2 * i + 2) for i in range(n - 1))
+    return g
+
+
+def tower_fan(M):
+    """A white tower fan: a rounded column with a grille slot down its front, on a round base (REFERENCES)."""
+    import soft as SF
+    g, d = K.Geo(), K.Geo()
+    g.merge(SF.cushion(.2, .2, .92, r=.07, n_in=2, n_arc=3), T((0, 0, .06))); g.merge(O.cyl(.17, .05, 32))
+    d.merge(SF.slats(.075, .7, 28, .004, .002), T((0, -.101, .5)))
+    d.box(-.04, .04, -.102, -.1, .14, .15); d.box(-.04, .04, -.102, -.1, .85, .86)
+    return [(g, M['white_enamel']), (d, M['phone_dark'])]
+
+
+def drum_fan(M):
+    """A black industrial drum fan in a steel cage, tilting on a U-frame stand with wheels (EFTA00002727; the plant room)."""
+    import soft_c as SC
+    g, w, bl = K.Geo(), K.Geo(), K.Geo(); R, c = .32, Vector((0, 0, .5))
+    Mh = T(c) @ RX(math.radians(-8))
+    g.merge(SC.lathe([(R, -.12), (R + .012, -.12), (R + .012, .14), (R, .14)], 40), Mh @ RX(math.pi / 2))   # the drum's shell
+    for y in (-.13, .15):
+        for rr in (R * .33, R * .66): g.merge(SC.tube([(rr * math.cos(i * math.tau / 40), 0, rr * math.sin(i * math.tau / 40)) for i in range(40)], .003, 5, closed=True, caps=False), Mh @ T((0, y, 0)))
+        for i in range(24):
+            u = i * math.tau / 24; g.merge(O.tube([(.04 * math.cos(u), 0, .04 * math.sin(u)), (R * math.cos(u), 0, R * math.sin(u))], [.0025] * 2, 3), Mh @ T((0, y, 0)))
+    g.merge(SC.lathe([(0, 0), (.1, 0), (.11, .05), (.08, .18), (0, .2)], 24), Mh @ T((0, .14, 0)) @ RX(-math.pi / 2))   # the motor behind
+    for i in range(3):
+        u = i * math.tau / 3; bl.merge(K.Geo().add([(.04, 0, -.03), (R * .9, 0, -.09), (R * .92, 0, .09), (.04, 0, .03)], [(0, 1, 2, 3), (3, 2, 1, 0)]), Mh @ RY(u) @ RZ(.3))
+    for sx in (-1, 1):                                   # the U-frame and its feet
+        g.merge(SC.tube([(sx * (R + .05), 0, .5), (sx * (R + .05), 0, .08), (sx * (R + .05), .2, .04), (sx * (R + .05), -.2, .04)], .014, 10))
+        w.merge(O.cyl(.04, .03, 16), T((sx * (R + .05) - .015, .22, .04)) @ RY(math.pi / 2))
+    g.merge(SC.tube([(-(R + .05), 0, .08), (R + .05, 0, .08)], .014, 10)); g.merge(SC.tube([(-(R + .05), 0, .5), (-(R + .05), .0, .9), (R + .05, 0, .9), (R + .05, 0, .5)], .012, 10))
+    return [(g, M['phone_dark']), (bl, M['blade']), (w, M['black'])]
+
+
+def ceiling_fan_mount(M, mat='bronze_dark'):
+    """Downrod and motor of a ceiling fan, hanging from the origin: a canopy, the rod, a dark bronze motor housing
+    domed below (REFERENCES: five dark blades, a dark motor), or white."""
+    import soft_c as SC
+    SC.mats(M)
+    g = K.Geo(); g.merge(K.lathe(P().to(.07, 0).to(.065, -.04).to(.014, -.055).to(.014, -.38).to(.03, -.39).to(.1, -.41).to(.105, -.47).to(.09, -.5).to(.05, -.54).to(0, -.56), 28))
+    return [(g, M[mat])]
 
 
 FAN_DROP = .5
 
 
-def ceiling_fan_blades(M, n=5, mat='wood'):
-    """The blades, flat about the origin; the page spins them."""
+def ceiling_fan_blades(M, n=5, mat='wood_espresso'):
+    """The blades, flat about the origin; the page spins them. Five dark walnut blades, or three white ones."""
+    import soft_c as SC
+    SC.mats(M)
     g, h = K.Geo(), K.Geo()
     for i in range(n):
-        B = RZ(i * math.tau / n) @ RX(math.radians(10)); g.merge(K.Geo().box(.16, .66, -.065, .065, -.005, .005), B); h.merge(K.Geo().box(.08, .2, -.02, .02, -.006, .006), B)
-    h.merge(O.cyl(.09, .03, 10), T((0, 0, -.015)))
-    return [(g, M[mat]), (h, M['bronze'])]
+        B = RZ(i * math.tau / n) @ RX(math.radians(10)); g.merge(O.rounded_box(.5, .13, .01, .05, 3), B @ T((.41, 0, -.005)) @ RZ(math.pi / 2) if False else B @ T((.41, 0, -.005))); h.merge(K.Geo().box(.08, .2, -.02, .02, -.006, .006), B)
+    h.merge(O.cyl(.09, .03, 28), T((0, 0, -.015)))
+    return [(g, M[mat]), (h, M['bronze_dark'] if mat != 'white_enamel' else M['white_enamel'])]
 
 
 # ------------------------------------------------------------------ mirrors: glass in the x-z plane at the origin, facing -y

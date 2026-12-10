@@ -920,10 +920,37 @@ def birdcage(M, r=.3, h=.5):
 
 
 def trash_can(M, mat='phone_dark', liner='cloth_white'):
-    """A waste bin with a liner folded over its rim."""
-    g, l = K.Geo(), K.Geo(); g.merge(K.lathe(P().to(.125, 0).to(.155, .36).to(.148, .36).to(.12, .012).to(0, .012), 16))
-    l.merge(K.lathe(P(.158, .3).to(.161, .366).to(.143, .366).to(.138, .2).to(.142, .2).to(.146, .36).to(.158, .3), 16))
-    return [(g, M[mat]), (l, M[liner])]
+    """A waste bin: a tapered round bin with a plastic liner bag folded over its rim, drooping in soft folds (black,
+    white, grey; blue with a white liner, EFTA00000418); a brushed stainless step can with its black lid and foot pedal
+    (EFTA00002029, 962, 870; mat 'steel'); or a woven wastebasket, orange-brown (EFTA00000815, 1155; mat 'wicker')."""
+    import soft_d as SD
+    g, l, k = K.Geo(), K.Geo(), K.Geo()
+    if mat == 'steel':                         # the step can: a cylinder, a black lid band and domed lid hinged at the back, a pedal
+        R, H = .15, .6
+        g.merge(K.lathe(P().to(R - .01, 0).to(R, .015).up(H - .05).to(R - .002, H - .03).to(0, H - .03), 40))
+        k.merge(K.lathe(P(0, H - .035).to(R + .004, H - .035).up(.03).to(R, H).to(R * .7, H + .03).to(0, H + .04), 40))
+        k.merge(K.Geo().box(-.05, .05, -R - .07, -R + .02, .02, .045)); k.merge(K.Geo().box(-.04, .04, -R - .01, -R + .02, .015, .06))
+        k.box(-.04, .04, R - .01, R + .025, H - .06, H - .02)
+        return [(g, SD.mat('brushed')), (k, SD.mat('plastic_black'))]
+    if mat == 'wicker':                        # a woven wastebasket, its rim rolled
+        g.merge(K.lathe(P().to(.11, 0).to(.135, .3).to(.125, .3).to(.1, .012).to(0, .012), 32))
+        k.merge(SD.braid([(.136 * math.cos(t * math.tau / 40), .136 * math.sin(t * math.tau / 40), .298) for t in range(40)], .011))
+        k.merge(SD.braid([(.112 * math.cos(t * math.tau / 40), .112 * math.sin(t * math.tau / 40), .008) for t in range(40)], .009))
+        return [(g, SD.mat('wicker_orange')), (k, SD.mat('wicker_orange'))]
+    g.merge(K.lathe(P().to(.125, 0).to(.155, .36).to(.148, .36).to(.12, .012).to(0, .012), 32))
+    # the liner: a thin bag over the rim, drooping outside in soft folds and scallops
+    ring = []
+    for i in range(48):
+        a = i * math.tau / 48; dz = .04 + .018 * math.sin(a * 3 + 1) ** 2 + .006 * math.sin(a * 7); ring.append((a, dz))
+    vs, fs = [], []
+    for a, dz in ring:
+        c, s_ = math.cos(a), math.sin(a)
+        for r_, z_ in ((.14, .3), (.152, .358), (.158, .366), (.162, .36), (.161 + .003 * math.sin(a * 9), .366 - dz)): vs.append((r_ * c, r_ * s_, z_))
+    for i in range(48):
+        j = (i + 1) % 48
+        for q in range(4): fs.append((i * 5 + q, j * 5 + q, j * 5 + q + 1, i * 5 + q + 1))
+    l.add(vs, fs); l.add([(x * .995, y * .995, z) for x, y, z in vs], [tuple(reversed(f_)) for f_ in fs])
+    return [(g, M[mat] if mat in M else SD.mat(mat)), (l, M[liner])]
 
 
 @O.variable(2)

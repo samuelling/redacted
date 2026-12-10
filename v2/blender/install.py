@@ -781,7 +781,7 @@ def second_floor():
     n = {}
     # the hall: waste bins, each with a liner, down the middle
     c = work('hall2', 'Emptied', 'trash_can', 'Waste bins'); k = OBJ['trash_can']['photos']; f = files('trash_can'); own = random.Random(40); c['medium'] = f'{k} waste bins, one for each photograph that shows one, each with its liner, along both walls of the hall.'
-    bins = [source(c, f'bin_{m}', F.trash_can(MM, m, l)) for m, l in (('phone_dark', 'cloth_white'), ('white_enamel', 'cloth_white'), ('steel', 'cloth_black'), ('phone_dark', 'cloth_black'))]
+    bins = [source(c, f'bin_{m}_{l}', F.trash_can(MM, m, l)) for m, l in (('phone_dark', 'cloth_white'), ('white_enamel', 'cloth_white'), ('steel', 'cloth_black'), ('phone_dark', 'cloth_black'), ('wicker', 'cloth_white'), ('plastic_blue', 'cloth_white'), ('cab_grey', 'cloth_black'))]   # stainless step cans, woven baskets and a blue bin among them
     doors = {1: (10.1, 18.75, -3.0, -18.75), -1: (0, 9.0, 18.75, -9.0, -18.75)}; at = [(x, sy) for j in range(80) for sy in (1, -1) for x in [-24.0 + j * .61] if all(abs(x - d) > 1.05 for d in doors[sy])]
     for x, sy in at[:k]: field(c, own.choice(bins), T((x + own.uniform(-.04, .04), (2.3 if sy > 0 else -2.15) + own.uniform(-.03, .03), Z2)) @ RZ(own.uniform(0, math.tau)), 'trash_can', 'waste bin', f)
     for x in (-20, -12, -4, 4, 12, 20): glight(c, (x, .1, Z2 + 3.1), 50, (1, .86, .68), .3)

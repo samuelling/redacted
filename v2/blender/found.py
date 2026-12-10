@@ -134,13 +134,35 @@ LAMPS = ('candlestick', 'baluster', 'red_stand', 'stained', 'urn', 'square', 'ph
 
 # ------------------------------------------------------------------ seating
 def mesh_chair(M):
-    """The black mesh task chair at the wall of screens: high back, headrest, arms, five-star base."""
-    g, p = O.star_base(.3, 5, .06), K.Geo(); g.merge(O.cyl(.026, .34), T((0, 0, .09)))
-    p.merge(O.rounded_box(.5, .48, .07, .08, 3), T((0, 0, .44)))
-    back = K.Geo().merge(O.rounded_box(.46, .035, .62, .016, 3)); p.merge(back, T((0, .24, .56)) @ RX(math.radians(-10))); p.merge(O.rounded_box(.28, .05, .16, .02, 3), T((0, .36, 1.2)) @ RX(math.radians(-10)))
-    g.merge(O.tube([(0, .2, .44), (0, .3, .58)], [.02, .02], 5))
-    for sx in (-1, 1): g.merge(O.tube([(sx * .26, .12, .46), (sx * .3, .1, .68), (sx * .3, -.12, .68)], [.014] * 3, 5)); p.merge(O.rounded_box(.07, .26, .03, .012, 2), T((sx * .3, -.02, .68)))
-    return [(g, M['phone_dark']), (p, M['mesh_black'])]
+    """The black mesh task chair at the wall of screens (EFTA00000016, 873, 1461): a framed mesh back curved in an S to
+    the lumbar, with a lumbar pad; a framed mesh headrest; a thick cushioned seat rolling over at the front; T-arms
+    with pads; the gas lift and a five-star base on casters."""
+    import soft as SF
+    import soft_d as SD
+    g, p, m = O.star_base(.3, 5, .06), K.Geo(), K.Geo(); g.merge(O.cyl(.026, .34), T((0, 0, .09))); g.merge(O.cyl(.04, .1, 14), T((0, 0, .09)))
+    g.merge(SF.cushion(.44, .42, .03, r=.01, n_in=2, n_arc=1), T((0, .02, .41)))
+    p.merge(SF.cushion(.5, .48, .08, r=.035, crown=.12, n_in=3, n_arc=3), T((0, 0, .44)))
+    def surf(z0, z1, w0, w1, y_of, nu=8, nv=10):
+        vs, fs = [], []
+        for j in range(nv + 1):
+            v = j / nv; z = z0 + (z1 - z0) * v; hw = (w0 + (w1 - w0) * v) / 2
+            for i in range(nu + 1):
+                u = i / nu * 2 - 1; vs.append((u * hw, y_of(v) + .05 * u * u, z))
+        for j in range(nv):
+            for i in range(nu): a = j * (nu + 1) + i; fs.append((a, a + 1, a + nu + 2, a + nu + 1))
+        return vs, fs
+    yb = lambda v: .26 + .1 * v - .035 * math.sin(math.pi * min(1, v * 1.6))            # leaning back, the lumbar pushed forward
+    vs, fs = surf(.54, 1.12, .44, .46, yb); m.add(vs, fs); m.add([(x, y + .002, z) for x, y, z in vs], [tuple(reversed(f_)) for f_ in fs])
+    nu = 8; nv = 10; ring = [vs[j * (nu + 1)] for j in range(nv + 1)] + [vs[nv * (nu + 1) + i] for i in range(1, nu + 1)] + [vs[j * (nu + 1) + nu] for j in range(nv - 1, -1, -1)] + [vs[i] for i in range(nu - 1, 0, -1)]
+    g.merge(SF.ring(ring, .014, 6))
+    g.merge(SF.cushion(.36, .04, .08, r=.015, n_in=2, n_arc=2), T((0, yb(.25) + .01, .54 + .58 * .25 - .04)))                  # lumbar pad
+    vh, fh = surf(1.18, 1.34, .26, .26, lambda v: .4 + .04 * v, 4, 3); m.add(vh, fh); m.add([(x, y + .002, z) for x, y, z in vh], [tuple(reversed(f_)) for f_ in fh])
+    ringh = [vh[j * 5] for j in range(4)] + [vh[15 + i] for i in range(1, 5)] + [vh[j * 5 + 4] for j in range(2, -1, -1)] + [vh[i] for i in range(3, 0, -1)]
+    g.merge(SF.ring(ringh, .012, 6)); g.merge(O.tube([(0, .4, 1.12), (0, .41, 1.18)], [.012, .012], 8))
+    g.merge(O.tube([(0, .18, .44), (0, .27, .5), (0, .28, .56)], [.022] * 3, 8))
+    for sx in (-1, 1):
+        g.merge(O.tube([(sx * .2, .1, .43), (sx * .27, .08, .5), (sx * .27, .06, .65)], [.016] * 3, 8)); g.merge(SF.cushion(.07, .26, .03, r=.012, n_in=2, n_arc=2), T((sx * .27, .0, .65)))
+    return [(g, M['phone_dark']), (p, M['mesh_black']), (m, K.material('d_mesh_weave', (.02, .02, .025), .7, alpha=.72))]
 
 
 def bar_stool(M):

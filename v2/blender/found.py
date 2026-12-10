@@ -52,11 +52,23 @@ def _shade(r_top, r_bot, h, seg=20):
     return K.lathe(P(r_top, 0).to(r_bot, -h).to(r_bot - .006, -h).to(r_top - .006, 0).to(r_top, 0), seg)
 
 
+def _pleated(r_top, r_bot, h, n=28, depth=.012):
+    """A pleated lampshade, open top and bottom, its top at z = 0: a ring of shallow vertical folds."""
+    g = K.Geo(); m = n * 2; vs = []
+    for z, r in ((0, r_top), (-h, r_bot)):
+        for i in range(m): a = i * math.tau / m; rr = r + (depth * (r / r_bot) if i % 2 else 0); vs.append((rr * math.cos(a), rr * math.sin(a), z))
+    for z, r in ((0, r_top - .004), (-h, r_bot - .004)):
+        for i in range(m): a = i * math.tau / m; rr = r + (depth * (r / r_bot) if i % 2 else 0); vs.append((rr * math.cos(a), rr * math.sin(a), z))
+    fs = [(i, (i + 1) % m, m + (i + 1) % m, m + i) for i in range(m)] + [(2 * m + (i + 1) % m, 2 * m + i, 3 * m + i, 3 * m + (i + 1) % m) for i in range(m)]
+    fs += [(i, 2 * m + i, 2 * m + (i + 1) % m, (i + 1) % m) for i in range(m)] + [(m + (i + 1) % m, 3 * m + (i + 1) % m, 3 * m + i, m + i) for i in range(m)]
+    return K.fix_winding(g.add(vs, fs))
+
+
 def lamp(M, kind):
     """The lamps in the photographs, by kind. All are on. Each with its harp, finial and socket (lamp_kind)."""
     parts = lamp_kind(M, kind)
-    if kind in ('candlestick', 'baluster', 'urn', 'drum', 'blue', 'red_stand'):
-        top = {'candlestick': .74, 'baluster': .78, 'urn': .7, 'drum': .56, 'blue': .64, 'red_stand': 1.5}[kind]; r = {'candlestick': .07, 'baluster': .12, 'urn': .13, 'drum': .14, 'blue': .1, 'red_stand': .08}[kind]
+    if kind in ('candlestick', 'baluster', 'urn', 'drum', 'blue', 'red_stand', 'candlestick_pleated', 'crystal'):
+        top = {'candlestick': .74, 'baluster': .78, 'urn': .7, 'drum': .56, 'blue': .64, 'red_stand': 1.5, 'candlestick_pleated': .74, 'crystal': .76}[kind]; r = {'candlestick': .07, 'baluster': .12, 'urn': .13, 'drum': .14, 'blue': .1, 'red_stand': .08, 'candlestick_pleated': .09, 'crystal': .12}[kind]
         h = K.Geo(); h.merge(O.tube([(-r * .5, 0, top - .14), (-r * .45, 0, top + .02), (0, 0, top + .05), (r * .45, 0, top + .02), (r * .5, 0, top - .14)], [.0025] * 5, 6))
         h.merge(K.lathe(P().to(.009, 0).to(.013, .015).to(.007, .03).to(0, .035), 12), T((0, 0, top + .05))); h.merge(K.lathe(P().to(.017, 0).up(.05).to(0, .05), 14), T((0, 0, top - .2)))
         parts = parts + [(h, M['brass'])]
@@ -67,12 +79,27 @@ def lamp_kind(M, kind):
     a, b, s, t = K.Geo(), K.Geo(), K.Geo(), K.Geo()   # base, second base material, shade, trim
     if kind == 'candlestick':     # brass column, wide white coolie shade with a gold edge
         a.merge(K.lathe(P().to(.1, 0).up(.02).to(.06, .05).to(.028, .08).to(.022, .3).to(.034, .33).to(.02, .36).up(.2).to(0, .56), 14))
-        s.merge(_shade(.07, .27, .2), T((0, 0, .74))); t.merge(K.lathe(P(.27, 0).to(.276, 0).up(.012).to(.27, .012), 20), T((0, 0, .54)))
-        return [(a, M['brass']), (s, M['shade_white']), (t, M['brass'])]
-    if kind == 'baluster':        # white turned base, pleated cream shade
-        a.merge(K.lathe(P().to(.09, 0).up(.03).to(.04, .06).to(.07, .16).to(.03, .26).to(.055, .36).to(.02, .44).up(.12).to(0, .56), 14))
-        s.merge(_shade(.12, .2, .24), T((0, 0, .78)))
-        return [(a, M['ceramic']), (s, M['shade_cream'])]
+        s.merge(_shade(.07, .27, .2, 36), T((0, 0, .74))); t.merge(K.lathe(P(.27, 0).to(.276, 0).up(.012).to(.27, .012), 36), T((0, 0, .54)))
+        return [(a, M['brass']), (s, K.material('d_shade_ivory', (.93, .89, .8), .8, emit=(1, .86, .62), emit_strength=.55)), (t, M['brass'])]
+    import soft_d as SD
+    ivory = K.material('d_shade_ivory', (.93, .89, .8), .8, emit=(1, .86, .62), emit_strength=.55)       # lit shades are warm ivory in the photographs
+    if kind == 'baluster':        # white turned base, pleated cream shade (EFTA00001404, 691)
+        a.merge(K.lathe(P().to(.09, 0).up(.03).to(.04, .06).to(.07, .16).to(.03, .26).to(.055, .36).to(.02, .44).up(.12).to(0, .56), 28))
+        s.merge(_pleated(.12, .2, .24), T((0, 0, .78)))
+        return [(a, M['ceramic']), (s, ivory)]
+    if kind == 'candlestick_pleated':   # brass candlestick, a pleated cream shade
+        a.merge(K.lathe(P().to(.1, 0).up(.02).to(.06, .05).to(.028, .08).to(.022, .3).to(.034, .33).to(.02, .36).up(.2).to(0, .56), 28))
+        s.merge(_pleated(.09, .2, .22, 32), T((0, 0, .74)))
+        return [(a, M['brass']), (s, ivory)]
+    if kind == 'crystal':         # a cut-crystal column on a brass foot, a pleated cream shade (EFTA00000691)
+        a.merge(K.lathe(P().to(.08, 0).up(.02).to(.05, .03).up(.01).to(0, .04), 28)); b.merge(K.Geo().merge(K.lathe(P(0, .04).to(.05, .04).to(.065, .1).to(.05, .16).to(.07, .24).to(.055, .32).to(.04, .38).to(.025, .42).to(0, .42), 8), RZ(math.pi / 8)))
+        a.merge(K.lathe(P(0, .42).to(.02, .42).up(.14).to(0, .56), 14))
+        s.merge(_pleated(.12, .2, .24), T((0, 0, .76)))
+        return [(a, M['brass']), (b, SD.mat('glass')), (s, ivory)]
+    if kind == 'black_column':    # a tall black cylinder floor lamp, its light thrown up (EFTA00000589)
+        a.merge(K.lathe(P().to(.15, 0).up(.02).to(.11, .03).to(0, .03), 32)); a.merge(K.lathe(P(0, .03).to(.11, .03).up(1.57).to(.104, 1.6).to(.104, 1.59).to(0, 1.59), 40))
+        s.merge(K.lathe(P().to(.104, 0).to(0, 0), 32), T((0, 0, 1.592)))
+        return [(a, M['phone_dark']), (s, M['bulb_soft'])]
     if kind == 'red_stand':       # floor lamp: thin black stand, red tapered shade
         a.merge(K.lathe(P().to(.14, 0).up(.02).to(.012, .035).up(1.3).to(0, 1.335), 12)); s.merge(_shade(.08, .15, .2), T((0, 0, 1.5)))
         return [(a, M['phone_dark']), (s, M['shade_red'])]
@@ -87,7 +114,7 @@ def lamp_kind(M, kind):
     if kind == 'square':          # ribbed disc on a foot, a tall square white shade
         a.merge(K.Geo().box(-.09, .09, -.05, .05, 0, .03)); a.merge(K.lathe(P().to(.16, 0).up(.012).to(.13, .03).to(.16, .05).up(.012).to(0, .062), 20), T((0, .031, .19)) @ RX(math.pi / 2)); a.merge(O.cyl(.012, .16), T((0, 0, .34)))
         s.merge(K.lathe(P(.17, 0).to(.24, -.4).to(.232, -.4).to(.162, 0).to(.17, 0), 4), T((0, 0, .9)) @ RZ(math.pi / 4))
-        return [(a, M['ceramic']), (s, M['shade_white'])]
+        return [(a, M['ceramic']), (s, ivory)]
     if kind == 'pharmacy':        # brass floor lamp with an arched arm and a small dome
         a.merge(K.lathe(P().to(.13, 0).up(.02).to(.012, .035).up(1.15).to(0, 1.185), 12)); a.merge(O.tube([(0, 0, 1.18), (0, -.08, 1.32), (0, -.22, 1.36), (0, -.34, 1.28)], [.01] * 4, 6))
         a.merge(K.lathe(P(.02, 0).to(.07, -.04).to(.085, -.1).to(.08, -.1).to(.066, -.045).to(.02, -.006), 12), T((0, -.34, 1.3)) @ RX(math.radians(-25)))
@@ -102,7 +129,7 @@ def lamp_kind(M, kind):
     raise KeyError(kind)
 
 
-LAMPS = ('candlestick', 'baluster', 'red_stand', 'stained', 'urn', 'square', 'pharmacy', 'drum', 'blue')
+LAMPS = ('candlestick', 'baluster', 'red_stand', 'stained', 'urn', 'square', 'pharmacy', 'drum', 'blue', 'candlestick_pleated', 'crystal', 'black_column')
 
 
 # ------------------------------------------------------------------ seating

@@ -1003,9 +1003,9 @@ def third_floor():
             s_ -= d * .9 / 5.3
         if len(pts) >= k: break
         d -= .01
-    table = [q for q in F.LAMPS if q not in ('red_stand', 'pharmacy')]
-    for x, y, s_ in pts[:k]:
-        kind = own.choice(('red_stand', 'pharmacy', 'red_stand')) if s_ > .9 and own.random() < .7 else own.choice(table)
+    table = [q for q in F.LAMPS if q not in ('red_stand', 'pharmacy', 'black_column', 'blue')] + ['candlestick_pleated', 'baluster']     # pleated shades often; the one of blue glass once
+    for i_, (x, y, s_) in enumerate(pts[:k]):
+        kind = 'blue' if i_ == k // 2 else own.choice(('red_stand', 'pharmacy', 'red_stand', 'black_column')) if s_ > .9 and own.random() < .7 else own.choice(table)
         field(c, L[kind], T((x, y, Z3)) @ RZ(math.atan2(cy - y, cx - x) + math.pi / 2 + own.uniform(-.3, .3)), 'lamp', 'lamp', f)
     for dx, dy in ((0, 0), (2.4, 2.6), (-2.4, 2.6), (2.4, -3.2), (-2.4, -3.2)): glight(c, (cx + dx, cy + dy, Z3 + .9), 26, (1, .82, .56), .25)
     c['medium'] = f'{k} lamps, one for each photograph that shows one: brass candlesticks, white urns, red shades on black stands, one of coloured glass. All of them are on.'; n['left_on'] = k

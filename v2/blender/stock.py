@@ -1111,13 +1111,31 @@ def yoga(M, kind='ball'):
 
 
 def toy(M, kind='lion'):
-    """A stuffed lion sitting on a gold tissue box, as four photographs show it; or a pink feather toy on a stick."""
-    g, m, b = K.Geo(), K.Geo(), K.Geo()
-    if kind == 'feather': b.merge(O.tube([(0, -.2, .006), (0, .2, .006)], [.004, .004], 4)); g.merge(O.loft([((0, .2, .008), .004, .004), ((0, .26, .012), .03, .01), ((0, .34, .012), .02, .008), ((0, .38, .01), .003, .003)], 6)); return [(b, M['lacquer_black']), (g, M['pink'])]
-    b.merge(O.rounded_box(.26, .13, .09, .01, 2)); g.merge(O.loft([((0, 0, .09), .05, .045), ((0, 0, .13), .07, .06), ((0, 0, .2), .055, .05), ((0, 0, .23), .02, .02)], 10)); g.merge(O.loft([((0, -.025, .2), .02, .02), ((0, -.03, .24), .045, .042), ((0, -.03, .28), .03, .03), ((0, -.03, .295), .008, .008)], 10))
-    m.merge(K.lathe(P(.03, 0).to(.06, .0).to(.065, .03).to(.03, .04), 12), T((0, 0, .215)) @ RX(math.radians(-12)))
-    for sx in (-1, 1): g.merge(O.loft([((sx * .05, -.05, .09), .018, .025), ((sx * .05, -.07, .1), .018, .02)], 6))
-    return [(b, M['gold_box']), (g, M['lion']), (m, M['mane'])]
+    """A stuffed lion, light cream, sitting on a gold tissue box with a white tissue pulled up from its slot, as four
+    photographs show it (EFTA00000298, 299, 1153, 1389); or a small pink marabou feather toy at the end of a black stick
+    (EFTA00000289), its feathers double-sided."""
+    import random
+    import sculpt_d as SCD
+    import soft as SF
+    import soft_d as SD
+    g, m, b, t = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    if kind == 'feather':
+        b.merge(O.tube([(0, -.2, .006), (0, .2, .006)], [.004, .004], 8)); r = random.Random(5)
+        for i in range(26):                    # marabou: soft feather cards radiating from the stick's end, both faces
+            a = r.uniform(0, math.tau); e = r.uniform(-.9, .9); L = r.uniform(.04, .07); d = (math.cos(a) * math.cos(e), math.sin(e) * .6 + .4, math.sin(a) * math.cos(e))
+            c0 = (0, .21, .012); tip = (c0[0] + d[0] * L, c0[1] + abs(d[1]) * L + .01, max(.004, c0[2] + d[2] * L)); w = .012
+            side = (-d[2] * w, 0, d[0] * w)
+            q = [(c0[0] - side[0], c0[1], c0[2] - side[2]), (c0[0] + side[0], c0[1], c0[2] + side[2]), (tip[0] + side[0] * 1.6, tip[1], tip[2] + side[2] * 1.6), (tip[0] - side[0] * 1.6, tip[1], tip[2] - side[2] * 1.6)]
+            g.add(q, [(0, 1, 2, 3)]); g.add(q, [(3, 2, 1, 0)])
+        g.merge(K.lathe(P().to(.012, 0).to(.016, .015).to(0, .03), 10), T((0, .2, .012)) @ RX(-math.pi / 2))
+        return [(b, M['lacquer_black']), (g, SD.mat('feather_pink'))]
+    b.merge(SF.cushion(.265, .135, .095, r=.012, n_in=3, n_arc=2))
+    t.merge(K.Geo().merge(K.lathe(P().to(1, 0).to(0, 0), 24), T((-.05, 0, .0965)) @ Matrix.Diagonal((.05, .02, 1, 1))))
+    tissue = K.Geo().merge(O.loft([((-.05, 0, .09), .04, .01), ((-.05, .004, .115), .035, .016), ((-.045, 0, .14), .026, .006), ((-.04, -.004, .155), .01, .002)], 12))
+    body, mane = SCD.lion_clay()
+    k_ = .2 / .85; X = T((.04, 0, .095)) @ Matrix.Diagonal((k_, k_, k_, 1))
+    g.merge(body, X); m.merge(mane, X)
+    return [(b, SD.mat('gold')), (g, SD.mat('plush')), (m, SD.mat('plush_mane')), (t, M['ink']), (tissue, M['cloth_white'])]
 
 
 def keypad(M):

@@ -481,28 +481,55 @@ def glass_rack(M, L=2.2):
     return [(g, M['pine'])]
 
 
-@O.variable(3)
+@O.variable(5)
 def kitchen_range(M, mat='stainless'):
-    """A freestanding range: cast-iron grates over four burners, or a glass top; knobs along the front; the oven door
-    with its window and bar handle; the storage drawer under it."""
-    g, d, k, gr = K.Geo(), K.Geo(), K.Geo(), K.Geo(); top = K.pick('gas', 'glass', 'gas'); back = K.pick(True, False, True)
-    g.box(-.38, .38, -.32, .33, .05, .9); g.box(-.36, .36, -.3, .31, 0, .05); g.merge(O.rounded_box(.76, .66, .012, .01, 2), T((0, 0, .9)))
-    if back: g.box(-.38, .38, .29, .33, .912, 1.05); g.box(-.38, .38, .27, .33, 1.05, 1.06)
-    if top == 'glass':
+    """A freestanding range: a black enamel gas top with cast-iron grates over four burners (EFTA00000566, 2128, 999), or
+    a glass top; knobs along the front; the oven door with its window and bar handle; the storage drawer under it. Or a
+    professional-style range (EFTA00000104, 388, 960, 1252, 1531): continuous heavy grates, chunky knobs (red on some),
+    a tubular handle, a tall stainless backguard with a shelf. Or a double wall-oven stack (EFTA00001531 'two built-in
+    ovens'). All 0.76 m wide, as they stand back to back."""
+    form = K.pick('gas', 'pro', 'glass', 'pro', 'wall')
+    g, d, k, gr, en = K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    if form == 'wall':                                  # two ovens stacked in a cabinet column
+        g.box(-.38, .38, -.3, .32, 0, 2.0)
+        for z0 in (.62, 1.32):
+            g.box(-.36, .36, -.33, -.3, z0, z0 + .62); d.box(-.27, .27, -.332, -.33, z0 + .1, z0 + .45); k.merge(SF.bar_pull(.56, .009, .04), T((0, -.33, z0 + .55)))
+        d.box(-.2, .2, -.332, -.33, 1.98 - .06, 1.98 - .02)
+        return [(g, M[mat]), (d, M['dark_glass']), (k, M['chrome'])]
+    pro = form == 'pro'; back = pro or K.pick(True, False, True)
+    g.box(-.38, .38, -.32, .33, .05, .9); g.box(-.36, .36, -.3, .31, 0, .05)
+    if pro: g.merge(O.rounded_box(.76, .7, .02, .005, 2), T((0, -.02, .9))); g.box(-.38, .38, .25, .33, .92, 1.5); g.box(-.38, .38, .12, .33, 1.48, 1.5)     # the backguard and its shelf
+    else: g.merge(O.rounded_box(.76, .66, .012, .01, 2), T((0, 0, .9)))
+    if back and not pro: g.box(-.38, .38, .29, .33, .912, 1.05); g.box(-.38, .38, .27, .33, 1.05, 1.06)
+    if form == 'glass':
         d.box(-.36, .36, -.3, .27, .912, .918)
         for sx in (-1, 1):
             for sy in (-1, 1): k.merge(SF.ring([(sx * .17 + .09 * math.cos(a * math.tau / 32), sy * .13 + .09 * math.sin(a * math.tau / 32), .919) for a in range(32)], .002, 4))
     else:
+        en.box(-.37, .37, -.31, .25 if pro else .27, .912, .916)          # the black enamel cooktop
+        zt = .922 if pro else .912
         for sx in (-1, 1):
             for sy in (-1, 1):
-                cx, cy = sx * .18, sy * .14; gr.merge(O.cyl(.045, .02, 20), T((cx, cy, .912))); gr.merge(O.cyl(.03, .008, 20), T((cx, cy, .932)))
-                for a in range(4): gr.merge(K.Geo().box(.02, .12, -.006, .006, .945, .957), T((cx, cy, 0)) @ RZ(a * math.pi / 2 + math.pi / 4))
-                gr.merge(SF.ring(SF.rrect(.32, .26, .02, .945, 3), .006, 6), T((cx, cy, 0)) @ T((0, 0, 0)))
-    for i in range(5): k.merge(SF.knob(.018, .025), T((-.28 + i * .14, -.33, .8)))
+                cx, cy = sx * .18, sy * .14; gr.merge(O.cyl(.05 if pro else .045, .02, 20), T((cx, cy, zt))); gr.merge(O.cyl(.032, .008, 20), T((cx, cy, zt + .02)))
+                if not pro:
+                    for a in range(4): gr.merge(K.Geo().box(.02, .12, -.006, .006, .945, .957), T((cx, cy, 0)) @ RZ(a * math.pi / 2 + math.pi / 4))
+                    gr.merge(SF.ring(SF.rrect(.32, .26, .02, .945, 3), .006, 6), T((cx, cy, 0)))
+        if pro:                                         # continuous heavy grates: two of them, each a frame with bars across
+            for sx in (-1, 1):
+                gr.merge(SF.ring(SF.rrect(.34, .5, .015, .955, 2), .01, 6), T((sx * .18, -.03, 0)))
+                for j in range(5): gr.box(sx * .18 - .17, sx * .18 + .17, -.03 - .22 + j * .11 - .008, -.03 - .22 + j * .11 + .008, .945, .965)
+                gr.box(sx * .18 - .008, sx * .18 + .008, -.28, .22, .945, .965)
+    red = pro and K.chance(.5)
+    kn = K.Geo()
+    for i in range(5 if not pro else 6): kn.merge(SF.knob(.026 if pro else .018, .03 if pro else .025), T((-.3 + i * (.6 / (5 if pro else 4)), -.33, .82 if pro else .8)))
     d.box(-.33, .33, -.326, -.32, .2, .66); g.box(-.36, .36, -.33, -.32, .17, .2); g.box(-.36, .36, -.33, -.32, .66, .7)
-    k.merge(SF.bar_pull(.56, .009, .04), T((0, -.33, .64))); g.box(-.36, .36, -.326, -.32, .06, .16); k.merge(SF.bar_pull(.3, .007, .025), T((0, -.33, .13)))
+    if pro: k.merge(O.tube([(-.3, -.33, .66), (-.3, -.375, .66), (.3, -.375, .66), (.3, -.33, .66)], [.012] * 4, 12))
+    else: k.merge(SF.bar_pull(.56, .009, .04), T((0, -.33, .64)))
+    g.box(-.36, .36, -.326, -.32, .06, .16); k.merge(SF.bar_pull(.3, .007, .025), T((0, -.33, .13)))
     g.box(-.36, .36, -.33, -.32, .72, .87)
-    return [(g, M[mat]), (d, M['dark_glass']), (k, M['chrome']), (gr, M['phone_dark'])]
+    out = [(g, M[mat]), (d, M['dark_glass']), (k, M['chrome']), (gr, M['phone_dark']), (kn, M['plastic_red'] if red else M['chrome'])]
+    if en.v: out.append((en, M['lacquer_black']))
+    return out
 
 
 @O.variable(3)

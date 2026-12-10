@@ -150,3 +150,24 @@ def chandelier(M):
     if kind == 'cobalt': out = [(metal, M['iron_black']), (sleeve, M['card']), (flame, M['candle_bulb']), (glass, M['glass_cobalt'])]
     elif glass.v: out.append((glass, M['crystal']))
     return out
+
+
+@O.variable(2)
+def dining_chair(M, mat='leopard'):
+    """An upholstered dining chair, as round the table of EFTA00000068 and 786 ('eight chairs with leopard-print
+    upholstery'): a padded seat and a raked padded back covered in the print, on square tapered legs of dark wood with a
+    back rail; a little piping where the cover meets the frame."""
+    SC.mats(M)
+    w, up, pp = K.Geo(), K.Geo(), K.Geo(); W, D, zs = .48, .52, .47; back = K.pick('square', 'arched')
+    for sx in (-1, 1):
+        w.merge(SF.tapered_leg(zs - .05, .042, .03, 0, -.01), T((sx * (W / 2 - .03), -D / 2 + .035, 0)))
+        w.merge(O.tube([(sx * (W / 2 - .03), D / 2 - .03, 0), (sx * (W / 2 - .028), D / 2 - .022, zs - .05), (sx * (W / 2 - .03), D / 2 + .055, .97)], [.017, .019, .017], 8))   # back legs run up into the stiles
+    w.box(-W / 2 + .02, W / 2 - .02, -D / 2 + .02, D / 2 - .02, zs - .1, zs - .05)                                                     # seat rail
+    for sy in (-1, 1): w.box(-W / 2 + .03, W / 2 - .03, sy * (D / 2 - .035) - .008, sy * (D / 2 - .035) + .008, .14, .16)          # stretchers
+    up.merge(SF.cushion(W - .02, D - .02, .085, r=.03, crown=.12, n_in=3, n_arc=2, belly=.004), T((0, 0, zs - .055)))
+    pp.merge(SF.piped(W - .02, D - .02, .085, .03, (.0,), .005), T((0, 0, zs - .055)))
+    bk = SF.cushion(W - .085, .06, .44 if back == 'square' else .46, r=.025, crown=0, n_in=3, n_arc=2, belly=.006)
+    if back == 'arched':
+        for i, (x, y, z) in enumerate(bk.v): bk.v[i] = (x, y, z * (1 - .12 * (2 * x / W) ** 2) if z > .2 else z)
+    up.merge(bk, T((0, D / 2 - .012, .5)) @ RX(math.radians(-6)))
+    return [(w, M['wood_espresso']), (up, M[mat]), (pp, M[mat])]

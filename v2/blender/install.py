@@ -618,8 +618,10 @@ def cabinet_chairs():
     def put(src, M, kind):
         nonlocal n
         if n < nch: field(c, src, M, 'chair', kind, f); n += 1
+    import works_c as WC
+    leo = source(c, 'dining_chair_leopard', WC.dining_chair(MM))       # eight leopard-print dining chairs round the middle of the table (EFTA00000068, 786)
     for i in range(9):
-        for sy in (-1, 1): put(white, T((cx - 2.6 + i * .65, cy + sy * 1.2, ZG)) @ RZ(0 if sy > 0 else math.pi), 'chair')
+        for sy in (-1, 1): put(leo if 2 <= i <= 5 else white, T((cx - 2.6 + i * .65, cy + sy * 1.2, ZG)) @ RZ(0 if sy > 0 else math.pi), 'leopard-print dining chair' if 2 <= i <= 5 else 'chair')
     for sx in (-1, 1): put(white, T((cx + sx * 3.45, cy, ZG)) @ RZ(-sx * math.pi / 2), 'chair')
     ns = round(nch * .095)
     for i in range(ns): r_, k = divmod(i, 18); put(stool, T(((-60.1 + k * .46) if k < 9 else (-53.9 + (k - 9) * .46), -2.3 - r_ * .5, ZG)) @ RZ(math.pi + own.uniform(-.5, .5)), 'bar stool')

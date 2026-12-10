@@ -126,37 +126,142 @@ def bar_stool(M):
 
 
 def wicker_armchair(M, pillow='cloth_orange'):
-    """Square rattan armchair, cream box cushions, one bright pillow."""
-    w, c, p = K.Geo(), K.Geo(), K.Geo(); w.merge(O.rounded_box(.84, .82, .3, .04, 3), T((0, 0, .04)))
-    for sx in (-1, 1): w.merge(O.rounded_box(.14, .81, .3, .04, 3), T((sx * .345, 0, .335)))
-    w.merge(O.rounded_box(.82, .14, .44, .04, 3), T((0, .332, .337)))
-    c.merge(O.rounded_box(.54, .62, .15, .05, 3), T((0, -.06, .34))); c.merge(O.rounded_box(.54, .15, .4, .05, 3), T((0, .2, .46)) @ RX(math.radians(-10)))
-    p.merge(O.rounded_box(.36, .12, .36, .05, 3), T((.04, .06, .5)) @ RX(math.radians(-18)) @ RZ(.2))
-    return [(w, M['wicker']), (c, M['cloth_cream']), (p, M[pillow])]
+    """Square rattan armchair (REFERENCES EFTA00002086, 2143; EFTA00002078, 2088, 2843): a woven cane body, honey with
+    darker gaps, its arms and back capped with round rattan rolls that run down the front corners to wrapped feet;
+    cream box cushions and one bright pillow."""
+    import soft_c as SC
+    SC.mats(M)
+    w, c, p, rl = K.Geo(), K.Geo(), K.Geo(), K.Geo(); W, D = .84, .82; zs, za, zb = .34, .6, .78     # seat deck, arm top, back top
+    w.merge(O.rounded_box(W - .04, D - .04, zs - .07, .06, 4), T((0, 0, .07)))                       # the woven skirt
+    for sx in (-1, 1): w.merge(O.rounded_box(.11, D - .06, za - zs, .04, 3), T((sx * (W / 2 - .075), -.005, zs)))
+    w.merge(O.rounded_box(W - .06, .11, zb - zs, .04, 3), T((0, D / 2 - .075, zs)))
+    r = .028                                                                                          # rolls: arm tops, down the front posts, round the back
+    for sx in (-1, 1):
+        x = sx * (W / 2 - .045)
+        rl.merge(SC.tube([(x, -D / 2 + .03, .04), (x, -D / 2 + .03, za - .03), (x, -D / 2 + .05, za + .005), (x, -D / 2 + .1, za + .015), (x, D / 2 - .08, za + .015), (x, D / 2 - .04, za + .04), (x, D / 2 - .035, zb - .03)], r, 12))
+        rl.merge(SC.tube([(x, D / 2 - .035, .04), (x, D / 2 - .035, zb - .03)], r, 12))
+        for y in (-D / 2 + .03, D / 2 - .035): rl.merge(O.cyl(r * 1.15, .07, 14), T((x, y, 0)))       # wrapped feet
+        rl.merge(SC.tube([(x * .985, -D / 2 + .07, za + .012 - .045), (x * .985, D / 2 - .07, za + .012 - .045)], .009, 8, caps=False))   # a binding band under the roll
+    rl.merge(SC.tube([(-W / 2 + .045, D / 2 - .035, zb), (-W / 2 + .1, D / 2 - .035, zb + .012), (W / 2 - .1, D / 2 - .035, zb + .012), (W / 2 - .045, D / 2 - .035, zb)], r, 12))
+    rl.merge(SC.tube([(-W / 2 + .07, -D / 2 + .025, zs - .02), (W / 2 - .07, -D / 2 + .025, zs - .02)], r * .9, 12))    # the seat's front rail
+    rl.merge(SC.tube([(-W / 2 + .07, -D / 2 + .025, .09), (W / 2 - .07, -D / 2 + .025, .09)], r * .8, 12))
+    c.merge(SF_cushion(.6, .64, .14, .045), T((0, -.065, zs))); c.merge(SF_cushion(.6, .15, .36, .05), T((0, .23, zs + .12)) @ RX(math.radians(-10)))
+    p.merge(SF_cushion(.36, .12, .36, .06, crown=.0), T((.05, .1, zs + .16)) @ RX(math.radians(-18)) @ RZ(.2))
+    return [(w, M['rattan']), (rl, M['rattan']), (c, M['cloth_cream']), (p, M[pillow])]
 
 
-@O.variable(3)
+def SF_cushion(w, d, h, r, crown=.08):
+    import soft as SF
+    return SF.cushion(w, d, h, r=r, crown=crown, n_in=3, n_arc=2, belly=.004)
+
+
+@O.variable(6)
 def club_chair(M, mat='cloth_cream', rolled=True):
     """Deep upholstered armchair: rolled arms in cream, square in orange. A crowned, piped seat cushion, a loose back
-    cushion, turned or block feet."""
-    import soft as SF
-    g, f, p = K.Geo(), K.Geo(), K.Geo(); lz = K.pick(.07, .09, .06)
+    cushion, turned or block feet. Its versions are the other armchairs the photographs show: a round swivel tub chair
+    with a barrel back (cream, EFTA00000212; coral, EFTA00000151), a bergere with a carved gilt frame and pink or cream
+    upholstery (EFTA00000151, 690), a dark brown button-tufted leather club chair on turned feet (EFTA00001067), a white
+    leather cube chair (EFTA00000053), and a leopard-print armchair with gilt trim (EFTA00001037). Every form keeps its
+    arms at 0.62 m and its back under 0.92 m so they stack in threes as the store room has them."""
+    import soft as SF, soft_c as SC
+    SC.mats(M)
+    form = K.pick('club', 'tub', 'bergere', 'leather', 'cube', 'club') if rolled else K.pick('club', 'tub', 'leopard', 'club', 'leather', 'bergere')
+    if form == 'tub': return _tub_chair(M, 'cloth_coral' if mat == 'cloth_orange' else mat)
+    if form == 'bergere': return _bergere(M, 'cloth_peach' if mat != 'cloth_cream' else K.pick('cloth_peach', 'cloth_cream'))
+    if form == 'cube': return _cube_chair(M)
+    leather = form == 'leather'; mat = 'leather_brown' if leather else 'leopard' if form == 'leopard' else mat; rolled = rolled and not leather and form != 'leopard'
+    g, f, p = K.Geo(), K.Geo(), K.Geo(); lz = K.pick(.07, .09, .06) if form == 'club' else .08
     g.merge(SF.cushion(.92, .9, .3, r=.05, n_in=3, n_arc=2, belly=.006), T((0, 0, lz)))
     g.merge(SF.cushion(.9, .46, .24, r=.08, crown=0, n_in=3, n_arc=2, bottom=False), T((0, .45, lz + .29)) @ RX(math.pi / 2 - math.radians(6)))
     for sx in (-1, 1):
-        if rolled:
+        if rolled or leather:
             g.merge(SF.cushion(.24, .88, .26, r=.11, belly=.012, n_in=2, n_arc=3, bottom=False), T((sx * .34, 0, lz + .28)))
         else: g.merge(SF.cushion(.2, .89, .26, r=.03, n_in=2, n_arc=2, bottom=False), T((sx * .355, 0, lz + .28)))
-    iw = .92 - 2 * (.22 if rolled else .2)
+    iw = .92 - 2 * (.22 if (rolled or leather) else .2)
     g.merge(SF.cushion(iw, .64, .15, r=.05, crown=.07, belly=.005, n_in=3, n_arc=2, bottom=False), T((0, -.12, lz + .29)))
     p.merge(SF.piped(iw, .64, .15, .05, (.05, .1), .006), T((0, -.12, lz + .29)))
-    g.merge(SF.cushion(iw - .02, .5, .17, r=.07, crown=.1, belly=.01, n_in=3, n_arc=2, bottom=False), T((0, .2, lz + .58)) @ RX(math.radians(80)))
-    leg = K.pick('turned', 'block', 'bun')
+    if leather: g.merge(SF.cushion(iw - .02, .5, .15, r=.06, crown=.06, tufts=(3, 3), tuft=.02, belly=.008, n_in=3, n_arc=2, bottom=False), T((0, .2, lz + .58)) @ RX(math.radians(80)))   # button-tufted
+    else: g.merge(SF.cushion(iw - .02, .5, .17, r=.07, crown=.1, belly=.01, n_in=3, n_arc=2, bottom=False), T((0, .2, lz + .58)) @ RX(math.radians(80)))
+    leg = 'turned' if leather else 'block' if form == 'leopard' else K.pick('turned', 'block', 'bun')
     for sx in (-1, 1):
         for sy in (-1, 1):
             if leg == 'block': f.box(sx * .38 - .025, sx * .38 + .025, sy * .36 - .025, sy * .36 + .025, 0, lz)
-            else: f.merge(SF.turned_leg(lz, .028, 2 if leg == 'bun' else 0), T((sx * .38, sy * .36, 0)))
-    return [(g, M[mat]), (f, M['phone_dark'] if leg == 'block' else M['dark_wood']), (p, M[mat])]
+            else: f.merge(SF.turned_leg(lz, .028, 2 if leg == 'bun' else 1 if leather else 0), T((sx * .38, sy * .36, 0)))
+    nails = K.Geo()
+    if leather:                                    # brass nailheads round the rolled arm fronts
+        for sx in (-1, 1):
+            for k in range(9): a = k / 8 * math.pi; nails.merge(O.cyl(.0065, .005, 8), T((sx * .34 + math.cos(a) * .095, -.44, lz + .41 + math.sin(a) * .095)) @ RX(math.pi / 2))
+    if form == 'leopard':                          # gilt trim: a cord round the base and the arm fronts, gilt feet
+        p2 = K.Geo(); p2.merge(SF.piped(.92, .9, .3, .05, (.012,), .008), T((0, 0, lz)))
+        for sx in (-1, 1): p2.merge(SC.tube([(sx * .355 - .1 * sx, -.448, lz + .29), (sx * .355 - .1 * sx, -.448, lz + .52), (sx * .355, -.448, lz + .54), (sx * .355 + .09 * sx, -.448, lz + .52), (sx * .355 + .09 * sx, -.448, lz + .29)], .007, 8))
+        return [(g, M[mat]), (f, M['gilt_frame']), (p, M[mat]), (p2, M['gilt_frame'])]
+    return [(g, M[mat]), (f, M['phone_dark'] if leg == 'block' else M['dark_wood']), (p, M[mat]), (K.Geo(), M[mat])] if not leather else [(g, M[mat]), (f, M['dark_wood']), (p, M[mat]), (nails, M['brass'])]
+
+
+def _tub_chair(M, mat):
+    """A round swivel tub chair: a barrel back wrapping a deep round seat, higher at the back, a skirted base on a disc."""
+    import soft as SF, soft_c as SC
+    g, b = K.Geo(), K.Geo(); R0, R1 = .3, .44; rings = []; n = 30; a0, a1 = math.radians(-128), math.radians(128)
+    for i in range(n + 1):
+        a = a0 + (a1 - a0) * i / n; ang = math.pi / 2 + a; c, s = math.cos(ang), math.sin(ang)
+        top = .6 + .2 * max(0.0, math.cos(a)) ** 2; end = min(1.0, min(i, n - i) / 3); top = .4 + (top - .4) * (.55 + .45 * math.sin(end * math.pi / 2))
+        sec = []
+        for k in range(13):                         # cross-section: inner face up, a rounded roll over the top, outer face down
+            q = k / 12 * math.pi; rr = (R0 + R1) / 2 - math.cos(q) * (R1 - R0) / 2; zz = top - (R1 - R0) / 2 + math.sin(q) * (R1 - R0) / 2
+            sec.append((rr, zz))
+        sec = [(R0, .3)] + sec + [(R1 - .006, .12)]
+        rings.append([(c * rr, s * rr, zz) for rr, zz in sec] + [(c * (R0 + R1) / 2, s * (R0 + R1) / 2, .12)])
+    g.merge(SC.skin(rings))
+    g.merge(SC.lathe([(0, .3), (.4, .3), (.43, .29), (.44, .26), (.44, .08), (.43, .065), (.4, .06), (0, .06)], 36))      # the round skirted body
+    g.merge(SF.cushion(.6, .6, .15, r=.27, crown=.08, n_in=2, n_arc=4, belly=.005), T((0, -.06, .3)))
+    b.merge(SC.lathe([(0, 0), (.3, 0), (.3, .02), (.06, .03), (.06, .06), (0, .06)], 28))
+    return [(g, M[mat]), (b, M['chrome'] if K.chance(.5) else M['phone_dark'])]
+
+
+def _bergere(M, mat):
+    """A bergere: a carved gilt frame showing on the seat rail, the arm supports and the cabriole legs; an upholstered
+    seat, padded arm rests and a back panel in a gilt surround."""
+    import soft as SF, soft_c as SC
+    fr, up = K.Geo(), K.Geo(); W, D, zs = .74, .72, .4
+    for sx in (-1, 1):
+        for sy in (-1, 1):                         # cabriole legs: out at the knee, in at the ankle, a scroll foot
+            x, y = sx * (W / 2 - .05), sy * (D / 2 - .05)
+            fr.merge(SC.tube([(x + sx * .02, y + sy * .02, 0), (x + sx * .005, y + sy * .005, .06), (x - sx * .005, y - sy * .005, .16), (x + sx * .012, y + sy * .012, .28), (x + sx * .01, y + sy * .01, zs - .06)], [.016, .014, .016, .024, .026], 10))
+    fr.merge(SC.tube(SC_rrect_loop(W - .06, D - .06, .08, zs - .05), .028, 10, closed=True, caps=False))     # the seat rail, moulded
+    fr.merge(SC.tube(SC_rrect_loop(W - .07, D - .07, .08, zs - .09), .012, 8, closed=True, caps=False))
+    up.merge(SF.cushion(W - .1, D - .12, .13, r=.04, crown=.12, n_in=3, n_arc=2, belly=.006), T((0, -.02, zs - .06)))
+    for sx in (-1, 1):                              # arms: a gilt support curving up from the front leg, a padded rest, back to the stile
+        x = sx * (W / 2 - .04)
+        fr.merge(SC.tube([(x, -D / 2 + .06, zs - .04), (x + sx * .005, -D / 2 + .05, zs + .08), (x + sx * .02, -D / 2 + .07, .58), (x + sx * .01, -D / 2 + .12, .61), (x, -.05, .6), (x, D / 2 - .1, .6), (x * .97, D / 2 - .05, .64)], .018, 10))
+        up.merge(SF.cushion(.07, .38, .04, r=.017, crown=.2, n_in=2, n_arc=2), T((x, -.02, .605)))
+        up.merge(SF.cushion(.03, .46, .2, r=.012, n_in=2, n_arc=2), T((x * .96, .02, zs + .02)))
+    back = [(math.sin(t) * (W / 2 - .06), D / 2 - .05 - .03 * math.cos(t), .45 + .4 * (.5 + .5 * math.cos(t)) ** .5 if False else 0) for t in []]
+    pts = []; n = 26
+    for i in range(n):                              # the back frame: a squared arch, gilt, carved top rail with a crest
+        t = i / n * math.tau; x = math.cos(t) * (W / 2 - .07); z = .63 + math.sin(t) * .25; z = max(z, .45)
+        if math.sin(t) > 0: z = .63 + .2 * math.sin(t) ** .6 + .03 * math.cos(t * 1) ** 8
+        pts.append((x, D / 2 - .05, min(z, .9)))
+    fr.merge(SC.tube(pts, .02, 10, closed=True, caps=False)); fr.merge(SC.lathe([(0, 0), (.025, .01), (.02, .04), (0, .055)], 12), T((0, D / 2 - .05, .85)))
+    for sx in (-1, 1): fr.merge(SC.tube([(sx * (W / 2 - .07), D / 2 - .05, zs - .05), (sx * (W / 2 - .07), D / 2 - .05, .63)], .02, 10))
+    bp = SF.cushion(W - .2, .32, .07, r=.03, crown=.15, n_in=3, n_arc=2); up.merge(bp, T((0, D / 2 - .03, .63)) @ RX(math.pi / 2 - math.radians(8)) @ T((0, 0, -.035)))
+    return [(fr, M['gilt_frame']), (up, M[mat])]
+
+
+def SC_rrect_loop(w, d, r, z):
+    import soft as SF
+    return SF.rrect(w, d, r, z, 3)
+
+
+def _cube_chair(M):
+    """A white leather cube chair: arms and back one height, a deep cushion, on a recessed plinth."""
+    import soft as SF
+    g, b = K.Geo(), K.Geo(); W, D = .8, .8
+    g.merge(SF.cushion(W, D, .3, r=.04, n_in=3, n_arc=2, belly=.004), T((0, 0, .04)))
+    for sx in (-1, 1): g.merge(SF.cushion(.15, D - .15, .3, r=.04, n_in=2, n_arc=2, bottom=False), T((sx * (W / 2 - .075), -.075, .32)))
+    g.merge(SF.cushion(W, .15, .3, r=.04, n_in=2, n_arc=2, bottom=False), T((0, D / 2 - .075, .32)))
+    g.merge(SF.cushion(W - .3, D - .17, .14, r=.04, crown=.08, n_in=3, n_arc=2, bottom=False), T((0, -.08, .32)))
+    b.box(-W / 2 + .04, W / 2 - .04, -D / 2 + .04, D / 2 - .04, 0, .045)
+    return [(g, M['leather_white']), (b, M['phone_dark'])]
 
 
 def pod_chair(M, seed=1):

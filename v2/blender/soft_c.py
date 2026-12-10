@@ -64,6 +64,8 @@ def mats(M):
         candle_bulb=K.material('candle_bulb', (1, .9, .7), .3, emit=(1, .78, .45), emit_strength=6), alabaster=K.material('alabaster', (.9, .86, .78), .5, emit=(1, .85, .6), emit_strength=1.2),
         phone_grey=K.material('phone_grey', (.42, .43, .44), .45), phone_white=K.material('phone_white', (.88, .88, .85), .35),
         plastic_white=K.material('plastic_white', (.9, .9, .88), .3), lid_blue=K.material('lid_blue', (.12, .3, .65), .35),
+        wood_espresso=K.material('wood_espresso', tex='fine_grained_wood', tex_scale=1.0, tint=(.32, .2, .13), rough=.35, bump=.25),
+        wood_walnut=K.material('wood_walnut_brown', tex='walnut_veneer_02', tex_scale=.9, tint=(.55, .38, .26), rough=.35, bump=.25),
         glass_green=K.material('glass_desk', (.75, .9, .86), .02, alpha=.3, spec=.8),
     )
     return M

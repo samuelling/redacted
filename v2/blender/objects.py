@@ -680,9 +680,19 @@ def star_base(r=.28, n=5, z=.05):
 
 
 def skirted_massage_table(M):
-    """The massage table of the search photographs: white sheet, a dark blue skirt under it, a blue towel folded at the head."""
-    skirt = K.Geo().box(-.345, .345, -.9, .9, .1, .7); towel = K.Geo(); towel.merge(rounded_box(.34, .26, .05, .016, 4), T((0, .62, .765)))
-    return massage_table(M) + [(skirt, M['cloth_navy']), (towel, M['towel_blue'])]
+    """The massage table of the search photographs: a light blue table with a blue face cradle at its head
+    (EFTA00001949), a white cotton sheet over the top falling in soft folds over the edges (EFTA00000483), a pale blue
+    skirt under it, a blue towel folded at the head."""
+    import soft as SF, soft_c as SC
+    SC.mats(M)
+    if 'vinyl_blue' not in M: M['vinyl_blue'] = K.material('vinyl_powder_blue', (.55, .68, .82), .4, tex='fabric_leather_02', tex_scale=0.6, neutral=True, bump=0.12)
+    if 'cloth_powder' not in M: M['cloth_powder'] = K.material('cloth_powder_blue', (.6, .72, .85), .85, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5)
+    skirt = K.Geo().box(-.345, .345, -.9, .9, .1, .7); towel = K.Geo(); towel.merge(rounded_box(.34, .26, .05, .016, 4), T((0, .62, .78)))
+    parts = [(g, M['vinyl_blue'] if m == M['vinyl'] else m) for g, m in massage_table(M) if m != M['linen']]
+    sheet = SF.cushion(.78, 1.6, .1, r=.03, n_in=4, n_arc=2, bottom=False)
+    for i, (x, y, z) in enumerate(sheet.v):                 # the sheet's sides hang in soft folds over the edge
+        if z < .09: sheet.v[i] = (x * (1 + .012 * math.sin(y * 40)), y, z + .006 * math.sin(x * 30 + y * 17))
+    return parts + [(K.Geo().merge(sheet, T((0, -.12, .668))), M['linen']), (skirt, M['cloth_powder']), (towel, M['towel_blue'])]
 
 
 def exam_lamp(M):

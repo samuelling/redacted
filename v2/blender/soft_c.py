@@ -71,6 +71,7 @@ def mats(M):
         bronze_dark=K.material('bronze_dark', (.07, .055, .045), .4, .6),
         plywood_weathered=K.material('plywood_weathered', tex='plywood', tex_scale=1.2, tint=(.66, .6, .52), rough=.8, bump=.4),
         reflective=K.material('reflective_band', (.78, .8, .74), .3, .4),
+        olive_steel=K.material('olive_steel', (.24, .27, .14), .5, .2), olive_dark=K.material('bench_green_top', (.06, .16, .08), .6),
         glass_green=K.material('glass_desk', (.75, .9, .86), .02, alpha=.3, spec=.8),
     )
     return M

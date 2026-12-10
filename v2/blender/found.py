@@ -736,12 +736,34 @@ def mop(M, kind='mop'):
     g.box(-.16, .16, -.31, -.23, 0, .1); g.box(-.15, .15, -.3, -.24, .1, .13); return [(h, M['pine' if kind == 'broom' else 'red']), (g, M['cloth_beige' if kind == 'broom' else 'phone_dark'])]
 
 
+@O.variable(3)
 def workbench(M):
-    """The yellow timber bench with a blue vise."""
-    g, v, s = K.Geo(), K.Geo(), K.Geo(); g.box(-.75, .75, -.35, .35, .84, .9); g.box(-.7, .7, -.3, .3, .2, .23)
+    """The yellow timber bench with a blue vise; or a bench on olive-green steel drawer cabinets with a worn off-white
+    top and the vise on its corner (EFTA00002292, 2301); or a yellow bench with a dark green top and white stencilled
+    lettering (EFTA00002622, 2624)."""
+    import soft as SF, soft_c as SC
+    SC.mats(M)
+    form = K.pick('timber', 'olive', 'green_top')
+    if form == 'olive':
+        g, v, s, c, h = K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo()
+        g.merge(O.rounded_box(1.5, .7, .045, .01, 2), T((0, 0, .855)))
+        for x0 in (-.72, .14):                              # two steel cabinets of drawers under the top
+            c.box(x0, x0 + .58, -.32, .32, .06, .855)
+            for i in range(4): z = .08 + i * .19; c.merge(SF.drawer_front(.56, .19, .012), T((x0 + .29, -.32, z))); h.merge(SF.bar_pull(.2, .006, .02), T((x0 + .29, -.335, z + .15)))
+            for sx in (x0 + .05, x0 + .53):
+                for sy in (-.27, .27): h.merge(O.cyl(.03, .06, 12), T((sx, sy, 0)))
+        v.box(.38, .58, -.34, -.14, .9, .96); v.box(.42, .54, -.36, -.3, .96, 1.08); v.box(.42, .54, -.2, -.14, .96, 1.08); s.merge(O.tube([(.48, -.46, 1.0), (.48, -.3, 1.0)], [.01, .01], 5))
+        return [(g, M['white_enamel']), (c, M['olive_steel']), (h, M['steel']), (v, M['vise_blue']), (s, M['steel'])]
+    g, v, s = K.Geo(), K.Geo(), K.Geo(); g.box(-.75, .75, -.35, .35, .84, .9) if form == 'timber' else None; g.box(-.7, .7, -.3, .3, .2, .23)
+    tp = K.Geo()
+    if form == 'green_top':
+        tp.box(-.75, .75, -.35, .35, .84, .9); lt = K.Geo()
+        for i in range(7): lt.box(-.45 + i * .1, -.45 + i * .1 + .06, -.352, -.35, .855, .885)     # stencilled lettering on the top's edge
+        g.merge(K.Geo())
     for sx in (-1, 1):
         for sy in (-1, 1): g.box(sx * .68 - .04, sx * .68 + .04, sy * .28 - .04, sy * .28 + .04, 0, .84)
     v.box(.38, .58, -.34, -.14, .9, .96); v.box(.42, .54, -.36, -.3, .96, 1.08); v.box(.42, .54, -.2, -.14, .96, 1.08); s.merge(O.tube([(.48, -.46, 1.0), (.48, -.3, 1.0)], [.01, .01], 5)); s.merge(O.tube([(.4, -.46, 1.0), (.56, -.46, 1.0)], [.006, .006], 4))
+    if form == 'green_top': return [(g, M['bench_yellow']), (v, M['vise_blue']), (s, M['steel']), (tp, M['olive_dark']), (lt, M['sign_white'])]
     return [(g, M['bench_yellow']), (v, M['vise_blue']), (s, M['steel'])]
 
 

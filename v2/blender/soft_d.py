@@ -166,3 +166,31 @@ def rod(pts, r, up=(1, 0, 0), n=10):
     pr = P(r, 0)
     for i in range(1, n + 1): a = i / n * math.tau; pr.to(r * math.cos(a), r * math.sin(a))
     return K.sweep(pr, pts, up=up)
+
+
+def smooth(pts, n=5):
+    """A Profile through control points (r, z) by Catmull-Rom: a vase's or a jar's smooth curve, no hard shoulder."""
+    pr = P(*pts[0]); m = len(pts)
+    for i in range(m - 1):
+        p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, m - 1)]
+        for k in range(1, n + 1):
+            t = k / n; t2, t3 = t * t, t * t * t
+            pr.to(*(.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3) for j in (0, 1)))
+    return pr
+
+
+def vessel(outer, wall=.006, depth=.12, n=5):
+    """A hollow turned vessel: the smooth outer curve from the foot (outer[0], on the axis side at z=0) to the lip
+    (outer[-1]), over the lip and down the inside `depth`, closed there; so its mouth is open and dark inside."""
+    pr = smooth(outer, n); r1, z1 = outer[-1]
+    pr.to(r1 - wall, z1).to(r1 - wall * 1.4, z1 - .01)
+    inner = [(r - wall * 1.4, z) for r, z in reversed(outer) if z > z1 - depth][1:]
+    for r, z in inner: pr.to(max(r, .004), z)
+    zb = max(z1 - depth, outer[0][1] + .01); pr.to(max(.004, inner[-1][0] if inner else r1 - wall), zb).to(0, zb)
+    return P(0, 0).to(outer[0][0], 0) if False else _prepend_base(pr, outer[0])
+
+
+def _prepend_base(pr, foot):
+    out = P(0, 0); out.to(*foot)
+    for p in pr.pts[1:]: out.to(*p)
+    return out

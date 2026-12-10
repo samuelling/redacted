@@ -592,12 +592,52 @@ def ottoman(M, mat='sofa_dark'):
 
 @O.variable(3)
 def vase(M, kind='dark'):
-    """A vase: a dark one, a blue one, a red one, a white urn, a glass cylinder. Its profile differs a little from vase to vase."""
-    g = K.Geo(); a, b = K.vary(1.0, .12), K.vary(1.0, .12)
-    if kind == 'urn': g.merge(K.lathe(P().to(.07, 0).to(.06, .04).to(.16 * a, .22).to(.17 * a, .34 * b).to(.09, .46 * b).to(.11, .52 * b).to(.1, .525 * b).to(.075, .46 * b).to(0, .46 * b), 36)); return [(g, M['ceramic'])]
-    if kind == 'glass': g.merge(K.lathe(P().to(.05 * a, 0).to(.06 * a, .02).to(.055 * a, .28 * b).to(.06 * a, .32 * b).to(.054 * a, .32 * b).to(.048 * a, .28 * b).to(.052 * a, .03).to(0, .03), 32)); return [(g, M['plastic_clear'])]
-    g.merge(K.lathe(P().to(.06, 0).to(.07, .02).to(.13 * a, .18 * b).to(.115 * a, .32 * b).to(.05, .4 * b).to(.068, .44 * b).to(.064, .445 * b).to(.045, .4 * b).to(0, .4 * b), 36))
-    return [(g, M[dict(dark='vase_dark', blue='vase_blue', red='vase_red')[kind]])]
+    """A vase, each kind its own smooth turned form as the files name them: dark (a tall slim bottle vase, a baluster, an
+    ovoid; EFTA00001082); blue-and-white porcelain (a ginger jar with its lid, a baluster, a gourd; EFTA00000122); red (a
+    small round vase with a white rim, a dark red glass vase, an orange gourd; EFTA00000183, 1107, 1646); glass (a clear
+    cylinder and a flared one; EFTA00000068); urn (a silver urn with handles, a golden egg, a white urn; EFTA00001054,
+    688). Their mouths are open and dark inside."""
+    import soft_d as SD
+    g, x = K.Geo(), K.Geo(); a, b = K.vary(1.0, .06), K.vary(1.0, .06)
+    def turn(outer, depth=.1, wall=.006): g.merge(K.lathe(SD.vessel([(r * a, z * b) for r, z in outer], wall, depth, n=3), 36))
+    if kind == 'dark':
+        form = K.pick('bottle', 'baluster', 'ovoid')
+        if form == 'bottle': turn([(.06, 0), (.075, .03), (.09, .12), (.085, .22), (.05, .3), (.022, .36), (.02, .42), (.028, .45)], .08, .005)
+        elif form == 'baluster': turn([(.07, 0), (.075, .02), (.12, .12), (.13, .2), (.1, .3), (.055, .36), (.05, .4), (.075, .44)])
+        else: turn([(.07, 0), (.1, .04), (.14, .15), (.135, .26), (.09, .35), (.06, .38), (.065, .4)])
+        return [(g, M['vase_dark'])]
+    if kind == 'blue':                         # blue-and-white porcelain
+        form = K.pick('ginger', 'baluster', 'gourd')
+        if form == 'ginger':
+            turn([(.085, 0), (.1, .02), (.14, .1), (.145, .18), (.12, .26), (.07, .3), (.068, .32)], .06)
+            x.merge(K.lathe(SD.smooth([(0, .315), (.085, .315), (.09, .33), (.075, .36), (.03, .385), (.022, .395), (.028, .41), (0, .415)], 4), 40))
+            return [(g, SD.mat('porcelain')), (x, SD.mat('porcelain'))]
+        if form == 'baluster': turn([(.08, 0), (.09, .03), (.15, .14), (.155, .21), (.1, .32), (.055, .38), (.06, .42), (.085, .45)])
+        else: turn([(.06, 0), (.08, .02), (.125, .09), (.1, .18), (.065, .22), (.085, .27), (.07, .33), (.03, .37), (.03, .41), (.04, .43)], .06, .005)
+        return [(g, SD.mat('porcelain'))]
+    if kind == 'red':
+        form = K.pick('round', 'glass', 'gourd')
+        if form == 'round':
+            turn([(.05, 0), (.08, .03), (.1, .09), (.085, .15), (.045, .19), (.04, .21)], .05)
+            x.merge(K.lathe(P(.036, .205).to(.046, .207).to(.048, .218).to(.042, .222).to(.034, .216).to(.036, .205), 32))
+            return [(g, M['vase_red']), (x, M['ceramic'])]
+        if form == 'glass': turn([(.06, 0), (.08, .05), (.11, .16), (.1, .26), (.06, .33), (.07, .37)], .12, .004); return [(g, K.material('d_glass_red', (.35, .02, .03), .04, alpha=.75, spec=.9))]
+        turn([(.05, 0), (.09, .04), (.12, .1), (.1, .17), (.06, .2), (.075, .25), (.06, .3), (.025, .33), (.02, .37)], .05, .005)
+        return [(g, SD.mat('plastic_orange') if False else K.material('d_glaze_orange', (.85, .38, .06), .2))]
+    if kind == 'glass':
+        form = K.pick('cylinder', 'flared')
+        if form == 'cylinder': turn([(.055, 0), (.06, .01), (.06, .3), (.062, .32)], .3, .004)
+        else: turn([(.045, 0), (.05, .02), (.045, .12), (.06, .24), (.09, .32)], .3, .004)
+        return [(g, SD.mat('glass_edge') if False else K.material('d_glass_vase', (.8, .93, .9), .03, alpha=.2, spec=.9))]
+    form = K.pick('urn', 'egg', 'white')                                   # urn
+    if form == 'egg':
+        turn([(.05, 0), (.06, .02), (.11, .1), (.13, .2), (.12, .3), (.08, .38), (.04, .41)], .04, .005); x.merge(K.lathe(P().to(.06, 0).to(.06, .02).to(.05, .03).to(0, .03), 32))
+        g2 = K.Geo().merge(g, T((0, 0, .03))); return [(g2, SD.mat('gold')), (x, SD.mat('gold'))]
+    turn([(.07, 0), (.06, .04), (.07, .07), (.15, .2), (.16, .3), (.12, .38), (.08, .42), (.085, .45), (.11, .48)], .08)
+    ear = SD.smooth([(.14, .33), (.185, .35), (.205, .4), (.19, .445), (.15, .46), (.09, .455)], 4).pts
+    for sx in (-1, 1): x.merge(O.tube([(sx * r * a, 0, z * b) for r, z in ear], [.009] * len(ear), 10) if False else SD.rod([(sx * r * a, 0, z * b) for r, z in ear], .009, up=(0, 1, 0), n=8))
+    m = SD.mat('silver') if form == 'urn' else M['ceramic']
+    return [(g, m), (x, m)]
 
 
 def candle(M, kind='candelabra'):

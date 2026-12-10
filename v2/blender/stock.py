@@ -126,8 +126,32 @@ def bookshelf(M, mat='lacquer_white'):
 
 @O.variable(3)
 def printer(M, mat='lacquer_black'):
-    """A desktop printer: its scanner lid, the control strip with a dark screen, the paper tray out in front with a sheet in it."""
-    g, p, d, k = K.Geo(), K.Geo(), K.Geo(), K.Geo(); w, dd, hh = K.vary(.44, .06), K.vary(.38, .05), K.pick(.2, .24, .18)
+    """A desktop printer: its scanner lid, the control strip with a dark screen, the paper tray out in front with a sheet
+    in it. Or a multifunction printer (EFTA00002081, 2091): a flatbed and its lid with a document feeder on top, a tilted
+    control panel with a small screen, an output gap under the scanner, two paper cassettes. Or a mono laser printer
+    (EFTA00000888, 895): a box with its output tray sunk into the top."""
+    form = K.pick('inkjet', 'mfp', 'laser')
+    g, p, d, k = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    if form == 'mfp':
+        w, dd = .45, .42
+        g.merge(O.rounded_box(w, dd, .22, .02, 3)); g.merge(O.rounded_box(w, dd, .07, .02, 3), T((0, 0, .27)))          # body, then the scanner over the output gap
+        for sx in (-1, 1): g.box(sx * w / 2 - .03 * sx - .015, sx * w / 2 - .03 * sx + .015, -dd / 2 + .02, dd / 2 - .02, .22, .27)
+        p.box(-w * .3, w * .3, -dd / 2 + .03, dd / 2 - .08, .222, .225)                                                    # a sheet in the output
+        g.merge(O.rounded_box(w - .01, dd - .01, .02, .015, 3), T((0, 0, .34)))                                            # the lid
+        adf = K.Geo(); adf.merge(O.rounded_box(.36, .12, .06, .02, 3), T((0, .12, .36))); adf.box(-.16, .16, -.12, .08, .372, .382)   # the document feeder: its hump and input tray
+        g.merge(adf); p.box(-.1, .1, -.11, .06, .382, .385)
+        cp = K.Geo(); cp.merge(O.rounded_box(.3, .07, .02, .008, 2)); g.merge(cp, T((0, -dd / 2 - .02, .26)) @ RX(math.radians(30)))
+        d.merge(K.Geo().box(-.05, .05, -.02, .02, .02, .022), T((0, -dd / 2 - .02, .26)) @ RX(math.radians(30)))
+        for z0 in (.02, .11): g.box(-w / 2 + .02, w / 2 - .02, -dd / 2 - .003, -dd / 2, z0, z0 + .08); k.box(-.05, .05, -dd / 2 - .006, -dd / 2 - .003, z0 + .05, z0 + .065)
+        return [(g, M[mat]), (p, M['paper']), (d, M['screen']), (k, M['cab_grey'])]
+    if form == 'laser':
+        w, dd, hh = .38, .37, .26
+        g.merge(O.rounded_box(w, dd, hh, .02, 3)); d.box(-w * .32, w * .32, -.05, dd / 2 - .04, hh - .004, hh + .0005)     # the sunk output tray, dark
+        p.box(-w * .25, w * .25, -.02, dd / 2 - .06, hh + .0005, hh + .003); g.box(-w / 2 + .015, w / 2 - .015, -dd / 2 - .003, -dd / 2, .02, .1)
+        d.box(w / 2 - .1, w / 2 - .03, -dd / 2 - .002, -dd / 2, hh - .06, hh - .03)
+        for i in range(3): k.merge(O.cyl(.006, .004, 12), T((w / 2 - .09 + i * .025, -dd / 2 - .002, hh - .08)) @ RX(math.pi / 2))
+        return [(g, M[mat]), (p, M['paper']), (d, M['screen']), (k, M['cab_grey'])]
+    w, dd, hh = K.vary(.44, .06), K.vary(.38, .05), K.pick(.2, .24, .18)
     g.merge(O.rounded_box(w, dd, hh - .03, .025, 3)); g.merge(O.rounded_box(w - .004, dd - .004, .028, .022, 3), T((0, 0, hh - .028)))
     g.box(-w / 2 + .02, w / 2 - .02, -dd / 2 - .003, -dd / 2, .02, .1)                       # the cassette's face
     g.box(-w * .38, w * .38, -dd / 2 - .11, -dd / 2, .045, .052); g.box(-w * .38, -w * .38 + .006, -dd / 2 - .11, -dd / 2, .052, .07); g.box(w * .38 - .006, w * .38, -dd / 2 - .11, -dd / 2, .052, .07)

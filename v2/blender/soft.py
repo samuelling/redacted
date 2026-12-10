@@ -135,7 +135,8 @@ def drawer_front(w, h, t=.02, shaker=False, gap=.003):
     g = K.Geo(); g.box(-w / 2 + gap, w / 2 - gap, -t, 0, gap, h - gap)
     if shaker:
         b = min(w, h) * .14
-        for x0, x1, z0, z1 in ((-w / 2 + gap, w / 2 - gap, gap, gap + b), (-w / 2 + gap, w / 2 - gap, h - gap - b, h - gap), (-w / 2 + gap, -w / 2 + gap + b, gap, h - gap), (w / 2 - gap - b, w / 2 - gap, gap, h - gap)):
+        for x0, x1, z0, z1 in ((-w / 2 + gap, w / 2 - gap, gap, gap + b), (-w / 2 + gap, w / 2 - gap, h - gap - b, h - gap),     # rails the full width,
+                               (-w / 2 + gap, -w / 2 + gap + b, gap + b, h - gap - b), (w / 2 - gap - b, w / 2 - gap, gap + b, h - gap - b)):   # stiles between them: no overlapping faces
             g.box(x0, x1, -t - .006, -t, z0, z1)
     return g
 
@@ -143,7 +144,7 @@ def drawer_front(w, h, t=.02, shaker=False, gap=.003):
 def label_holder(w=.07, h=.03):
     """A card-holder frame on a filing drawer."""
     g = K.Geo(); g.box(-w / 2, w / 2, -.003, 0, -h / 2, -h / 2 + .004); g.box(-w / 2, w / 2, -.003, 0, h / 2 - .004, h / 2)
-    g.box(-w / 2, -w / 2 + .004, -.003, 0, -h / 2, h / 2); g.box(w / 2 - .004, w / 2, -.003, 0, -h / 2, h / 2); return g
+    g.box(-w / 2, -w / 2 + .004, -.003, 0, -h / 2 + .004, h / 2 - .004); g.box(w / 2 - .004, w / 2, -.003, 0, -h / 2 + .004, h / 2 - .004); return g
 
 
 def grille(w, h, nx, nz, hole=.004, t=.002):

@@ -235,23 +235,68 @@ def ceiling_fan_blades(M, n=5, mat='wood'):
 
 
 # ------------------------------------------------------------------ mirrors: glass in the x-z plane at the origin, facing -y
-MIRROR_BORDER = dict(gilt=.09, black=.035, white=.06, wood=.07, vanity=.02)
+MIRROR_BORDER = dict(gilt=.09, black=.035, white=.06, wood=.07, vanity=.02, frameless=.014, hollywood=.09, round_gilt=.06, magnifier_chrome=.03)
+
+
+def _frame_sweep(profile, w, h, b):
+    """A moulding swept round a mirror's glass with mitred corners: the profile runs s from the outer edge in to the
+    glass (b wide) and t out from the wall (towards -y). Bottom of the frame at z = 0."""
+    pts = [(-w / 2 - b, 0, 0), (w / 2 + b, 0, 0), (w / 2 + b, 0, h + 2 * b), (-w / 2 - b, 0, h + 2 * b)]
+    return K.sweep(profile, pts, closed=True, up=(0, -1, 0), toward=(0, 0, h / 2 + b))
 
 
 def mirror(M, frame, w, h):
-    """A framed mirror to hang: its back on y = 0, its foot at z = 0. The glass is w by h inside a border."""
-    f, g = K.Geo(), K.Geo(); b = MIRROR_BORDER[frame]; d = .045 if frame != 'vanity' else .02
-    f.box(-w / 2 - b, w / 2 + b, -d, 0, 0, b); f.box(-w / 2 - b, w / 2 + b, -d, 0, h + b, h + 2 * b); f.box(-w / 2 - b, -w / 2, -d, 0, b, h + b); f.box(w / 2, w / 2 + b, -d, 0, b, h + b)
-    if frame == 'gilt':
-        f.box(-w / 2 - b * .6, w / 2 + b * .6, -d - .02, -d, b * .4, b * .75); f.box(-w / 2 - b * .6, w / 2 + b * .6, -d - .02, -d, h + b * 1.25, h + b * 1.6)
-        f.box(-w / 2 - b * .6, -w / 2 - b * .25, -d - .02, -d, b * .4, h + b * 1.6); f.box(w / 2 + b * .25, w / 2 + b * .6, -d - .02, -d, b * .4, h + b * 1.6)
-    g.quad((-w / 2, -d * .5, b), (w / 2, -d * .5, b), (w / 2, -d * .5, h + b), (-w / 2, -d * .5, h + b))
-    parts = [(f, M[dict(gilt='gilt_frame', black='phone_dark', white='frame_white', wood='wood', vanity='chrome')[frame]]), (g, M['mirror'])]
-    if frame == 'vanity':         # the bathroom mirror with a bar of light either side
-        l = K.Geo()
-        for sx in (-1, 1): l.box(sx * (w / 2 + .05) - .02, sx * (w / 2 + .05) + .02, -.05, 0, b + h * .1, b + h * .9)
-        parts.append((l, M['lamp_white']))
-    return parts
+    """A mirror to hang, its back on y = 0, its foot at z = 0, the glass w by h inside a border: black (a flat 35 mm
+    moulding with a bead), white (a 60 mm ogee), wood (70 mm walnut), gilt (90 mm with a raised bead and a cove, corner
+    bosses and a crest; EFTA00001414); frameless bevelled glass (EFTA00000625, 1064, 1179, 1595); a vanity mirror with
+    bars of light; a Hollywood mirror ringed with round bulbs (EFTA00000654, 169); a round gilt mirror; a chrome
+    magnifying mirror on its folding arm (EFTA00000605)."""
+    import soft_d as SD
+    f, g, x = K.Geo(), K.Geo(), K.Geo(); b = MIRROR_BORDER[frame]
+    if frame == 'round_gilt':
+        r = min(w, h) / 2; f.merge(K.lathe(P(r, 0).to(r + b * .7, 0).to(r + b, .02).to(r + b * .8, .045).to(r + b * .4, .035).to(r + .006, .05).to(r, .02), 40), T((0, 0, r + b)) @ RX(math.pi / 2) @ Matrix.Diagonal((1, 1, -1, 1)))
+        g.merge(K.lathe(P().to(r, 0).to(0, 0), 40), T((0, -.02, r + b)) @ RX(math.pi / 2))
+        for i in range(12): a = i * math.tau / 12; x.merge(K.lathe(P().to(.012, 0).to(.008, .01).to(0, .012), 10), T(((r + b * .55) * math.cos(a), -.045, r + b + (r + b * .55) * math.sin(a))) @ RX(math.pi / 2))
+        return [(f, M['gilt_frame']), (g, M['mirror']), (x, M['gilt_frame'])]
+    if frame == 'magnifier_chrome':          # a wall plate, a folding arm, and a round double-sided glass in a chrome ring
+        R = .1; f.merge(K.lathe(P().to(.05, 0).to(.05, .012).to(.04, .02).to(0, .02), 24), T((0, 0, .15)) @ RX(math.pi / 2) @ Matrix.Diagonal((1, 1, -1, 1)))
+        f.merge(SD.rod([(0, -.02, .15), (.06, -.1, .15), (0, -.18, .15), (.04, -.24, .15)], .006, up=(0, 0, 1), n=8))
+        f.merge(K.lathe(P(R, -.008).to(R + .012, -.006).to(R + .012, .006).to(R, .008).to(R, -.008), 36), T((.04, -.26, .15)) @ RY(math.pi / 2) @ RZ(0))
+        g.merge(K.lathe(P().to(R, 0).to(0, 0), 36), T((.04, -.26, .15)) @ RY(math.pi / 2)); g.merge(K.lathe(P().to(R, 0).to(0, 0), 36), T((.039, -.26, .15)) @ RY(-math.pi / 2))
+        return [(f, SD.mat('chrome')), (g, M['mirror'])]
+    W, H = w + 2 * b, h + 2 * b; d = .045
+    if frame == 'frameless':                 # 6 mm glass, a 12 mm bevel all round, on hidden clips
+        g.box(-w / 2, w / 2, -.012, -.006, b, h + b)
+        for sx in (-1, 1): f.add([(sx * w / 2, -.012, b), (sx * W / 2, -.008, 0), (sx * W / 2, -.008, H), (sx * w / 2, -.012, h + b)], [(0, 1, 2, 3) if sx < 0 else (3, 2, 1, 0)])
+        for sz, z0, z1 in ((-1, b, 0), (1, h + b, H)): f.add([(-w / 2, -.012, z0), (w / 2, -.012, z0), (W / 2, -.008, z1), (-W / 2, -.008, z1)], [(0, 1, 2, 3) if sz > 0 else (3, 2, 1, 0)])
+        f.box(-W / 2, W / 2, -.008, -.002, 0, H)
+        return [(g, M['mirror']), (f, M['mirror']), (x, M['chrome'])]
+    if frame in ('black', 'white', 'wood', 'gilt'):
+        pr = dict(black=P().up(.028).out(.003).to(b - .009, .03).torus(.0035, 4).to(b, .012).to(b, 0),
+                  white=P().up(.03).ovolo(.008, .012).out(.006).cyma_recta(b - .03, -.02).to(b - .006, .02).to(b, .016).to(b, 0),
+                  wood=P().up(.034).ovolo(.01, .008).out(.02).cove(.02, -.014).out(b - .056).to(b - .004, .02).to(b, .014).to(b, 0),
+                  gilt=P().up(.03).torus(.008, 4).out(.006).cove(.022, .018).out(.004).torus(.007, 4).out(.008).cyma_reversa(b - .065, -.035).to(b, .022).to(b, 0))[frame]
+        f.merge(_frame_sweep(pr, w, h, b)); g.quad((-w / 2, -.011, b), (w / 2, -.011, b), (w / 2, -.011, h + b), (-w / 2, -.011, h + b))
+        f.box(-W / 2 + .01, W / 2 - .01, -.008, -.002, .01, H - .01)
+        if frame == 'gilt':                  # corner bosses of leaves, a crest at the top centre
+            for sx in (-1, 1):
+                for zz in (b / 2, H - b / 2): x.merge(K.lathe(P().to(.03, 0).to(.034, .01).to(.02, .022).to(.008, .03).to(0, .03), 12), T((sx * (W / 2 - b / 2), -.03, zz)) @ RX(math.pi / 2))
+            crest = [(-.16, 0), (-.1, .05), (-.05, .04), (0, .11), (.05, .04), (.1, .05), (.16, 0)]
+            x.merge(SD.extrude_xz([(px, H - .01 + pz) for px, pz in crest], -.04, -.01))
+            x.merge(K.lathe(P().to(.028, 0).to(.03, .012).to(.012, .024).to(0, .026), 14), T((0, -.04, H + .04)) @ RX(math.pi / 2))
+        mm = dict(gilt=M['gilt_frame'], black=M['phone_dark'], white=M['frame_white'], wood=SD.mat('walnut'))[frame]
+        return [(f, mm), (g, M['mirror']), (x, mm)]
+    if frame == 'hollywood':                 # a flat white frame ringed with round bulbs
+        f.box(-W / 2, W / 2, -.03, 0, 0, H); f.box(-w / 2, w / 2, -.031, -.03, b, H - b)
+        g.quad((-w / 2, -.033, b), (w / 2, -.033, b), (w / 2, -.033, h + b), (-w / 2, -.033, h + b))
+        pts = [(sx * (W / 2 - b / 2), z) for sx in (-1, 1) for z in [b / 2 + i * (H - b) / max(1, int(H / .2)) for i in range(int(H / .2) + 1)]] + [(xx, H - b / 2) for xx in [-W / 2 + b + i * (W - 2 * b) / max(1, int(W / .2)) for i in range(1, int(W / .2))]]
+        for px, pz in pts: x.merge(K.lathe(P().to(.008, 0).to(.02, .008).to(.024, .025).to(.016, .042).to(0, .046), 12), T((px, -.03, pz)) @ RX(math.pi / 2))
+        return [(f, M['frame_white']), (g, M['mirror']), (x, M['lamp_white'])]
+    f.box(-w / 2 - b, w / 2 + b, -.02, 0, 0, b); f.box(-w / 2 - b, w / 2 + b, -.02, 0, h + b, h + 2 * b); f.box(-w / 2 - b, -w / 2, -.02, 0, b, h + b); f.box(w / 2, w / 2 + b, -.02, 0, b, h + b)
+    g.quad((-w / 2, -.01, b), (w / 2, -.01, b), (w / 2, -.01, h + b), (-w / 2, -.01, h + b))
+    l = K.Geo()
+    for sx in (-1, 1): l.box(sx * (w / 2 + .05) - .02, sx * (w / 2 + .05) + .02, -.05, 0, b + h * .1, b + h * .9)
+    return [(f, M['chrome']), (g, M['mirror']), (l, M['lamp_white'])]
 
 
 def round_mirror(M, r, frame='gilt_frame'):
@@ -261,7 +306,8 @@ def round_mirror(M, r, frame='gilt_frame'):
 
 
 # sizes as hung in the houses: over a mantel, over a basin, in a hall, by a door
-MIRRORS = [('gilt', 1.1, 1.5), ('gilt', .8, 1.1), ('gilt', .6, .8), ('black', .5, 1.5), ('black', .6, .6), ('white', .7, .9), ('white', .45, 1.2), ('wood', .6, .8), ('wood', .9, .6), ('vanity', .9, .7), ('vanity', .6, .8)]
+MIRRORS = [('gilt', 1.1, 1.5), ('gilt', .8, 1.1), ('gilt', .6, .8), ('black', .5, 1.5), ('black', .6, .6), ('white', .7, .9), ('white', .45, 1.2), ('wood', .6, .8), ('wood', .9, .6), ('vanity', .9, .7),
+           ('frameless', 1.2, .9), ('frameless', .9, 1.1), ('frameless', .7, .9), ('frameless', 1.0, .7), ('hollywood', .7, .8), ('round_gilt', .8, .8), ('magnifier_chrome', .2, .26)]   # frameless bathroom glass is the commonest
 
 
 # ------------------------------------------------------------------ rugs: a centimetre thick, the pattern a texture on the slab

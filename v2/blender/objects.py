@@ -473,11 +473,36 @@ def gnomon(M, r=1.15, h=1.5):
 
 
 def suitcase(M, mat='case_black', w=.5, l=.75, h=.27):
-    """A suitcase lying flat: shell, the seam where it opens, a handle, two wheels."""
-    shell, trim = K.Geo(), K.Geo(); shell.merge(rounded_box(w, l, h, .05, 3)); trim.box(-w / 2 - .003, w / 2 + .003, -l / 2 - .003, l / 2 + .003, h / 2 - .008, h / 2 + .008)
-    trim.merge(K.sweep(K.Profile(-.008, -.008).to(.008, -.008).to(.008, .008).to(-.008, .008), [(-.07, l / 2, h / 2), (-.07, l / 2 + .035, h / 2), (.07, l / 2 + .035, h / 2), (.07, l / 2, h / 2)], up=(0, 0, 1), caps=True))
-    for sx in (-1, 1): trim.merge(K.lathe(K.Profile().to(.025, 0).up(.03).to(0, .03), 8), T((sx * (w / 2 - .07), -l / 2 - .01, .03)) @ RY(math.pi / 2) @ T((0, 0, -.015)))
-    return [(shell, M[mat]), (trim, M['case_alu' if mat != 'case_alu' else 'case_black'])]
+    """A suitcase, modelled lying flat (its length along y, the wheels at -y): the shell in two halves with the seam where
+    it opens, the carry handle and the recessed telescopic handle at the top end, four spinner wheels at the foot. The
+    aluminium case is ribbed across both faces, its corners capped, a yellow paper tag on a string from its handle
+    (EFTA00000817, 26; REFERENCES); the soft cases have a zipped front pocket with piping."""
+    import soft as SF
+    import soft_d as SD
+    shell, trim, x, tag = K.Geo(), K.Geo(), K.Geo(), K.Geo(); alu = mat == 'case_alu'
+    shell.merge(SF.cushion(w, l, h, r=.03 if alu else .05, n_in=3, n_arc=2))
+    trim.box(-w / 2 - .003, w / 2 + .003, -l / 2 - .003, l / 2 + .003, h / 2 - .006, h / 2 + .006)
+    trim.merge(K.sweep(K.Profile(-.008, -.008).to(.008, -.008).to(.008, .008).to(-.008, .008), [(-.07, l / 2, h / 2), (-.07, l / 2 + .03, h / 2), (.07, l / 2 + .03, h / 2), (.07, l / 2, h / 2)], up=(0, 0, 1), caps=True))
+    for sx in (-1, 1): trim.box(sx * .11 - .012, sx * .11 + .012, l / 2 - .004, l / 2 + .006, h * .8 - .012, h * .8 + .012)       # the telescopic handle's tubes, down
+    trim.box(-.13, .13, l / 2 + .006, l / 2 + .03, h * .8 - .016, h * .8 + .016)                                                  # and its grip
+    for sx in (-1, 1):
+        for sz in (.05, h - .05):
+            trim.merge(K.Geo().box(-.016, .016, -.02, 0, -.016, .016), T((sx * (w / 2 - .05), -l / 2, sz)))
+            trim.merge(K.lathe(K.Profile().to(.022, 0).up(.022).to(0, .022), 14), T((sx * (w / 2 - .05), -l / 2 - .045, sz)) @ RY(math.pi / 2) @ T((0, 0, -.011)))
+    if alu:
+        for i in range(10):
+            y = -l / 2 + .08 + i * (l - .16) / 9
+            for z in (-.0035, h - .0015): x.merge(K.Geo().box(-w / 2 + .03, w / 2 - .03, y - .006, y + .006, z, z + .005))
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for z in (0, h): trim.merge(SF.cushion(.045, .045, .045, r=.015, n_in=2, n_arc=2), T((sx * (w / 2 - .018), sy * (l / 2 - .018), z - .0225)))
+        tag.merge(tube([(.05, l / 2 + .03, h / 2), (.07, l / 2 + .07, h / 2 - .02), (.08, l / 2 + .09, h / 2 - .06)], [.0015] * 3, 4))
+        tag.merge(K.Geo().box(.06, .12, l / 2 + .085, l / 2 + .087, h / 2 - .1, h / 2 - .06))
+        return [(shell, M[mat]), (x, M[mat]), (trim, M['case_black']), (tag, K.material('d_tag_yellow', (.92, .78, .12), .7))]
+    pw, pl = w * .76, l * .6                     # a front pocket on the face at z = 0, its zip in piping
+    x.merge(SF.cushion(pw, pl, .03, r=.02, crown=.1, n_in=2, n_arc=2), T((0, -l * .05, -.022)))
+    x.merge(SF.ring(SF.rrect(pw - .02, pl - .02, .02, -.0205, 3), .003, 4))
+    return [(shell, M[mat]), (x, M[mat]), (trim, M['case_alu' if mat != 'case_alu' else 'case_black'])]
 
 
 def crt(M, body='crt_beige', w=.6, d=.5, h=.4):

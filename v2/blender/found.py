@@ -915,11 +915,20 @@ def duffel(M, mat='nylon_black'):
 
 
 def backpack(M, mat='nylon_navy'):
-    """A backpack standing up, pocket to the front."""
-    g, p = K.Geo(), K.Geo(); g.merge(O.rounded_box(.32, .2, .46, .08, 3)); p.merge(O.rounded_box(.24, .06, .22, .025, 2), T((0, -.125, .05)))
-    for sx in (-1, 1): p.merge(O.tube([(sx * .09, .1, .42), (sx * .1, .125, .28), (sx * .11, .105, .06)], [.014] * 3, 4))
-    p.merge(O.tube([(-.04, 0, .46), (0, 0, .5), (.04, 0, .46)], [.008] * 3, 4))
-    return [(g, M[mat]), (p, M['nylon_black' if mat != 'nylon_black' else 'nylon_grey'])]
+    """A backpack standing up: its body, a front pocket with its zip, the zip round the top, two padded shoulder straps
+    down its back (+y) with their buckles, and the grab loop at the top."""
+    import soft as SF
+    import soft_d as SD
+    g, p, z = K.Geo(), K.Geo(), K.Geo(); g.merge(SF.cushion(.32, .2, .46, r=.07, crown=.06, belly=.01, n_in=3, n_arc=3))
+    p.merge(SF.cushion(.24, .07, .22, r=.03, crown=.0, belly=.006, n_in=2, n_arc=2), T((0, -.115, .05)))
+    z.merge(SF.ring([(.12 * math.cos(a * math.tau / 24) * .95, -.152, .16 + .1 * math.sin(a * math.tau / 24)) for a in range(13)][::-1] + [(-.11, -.152, .16)], .003, 4) if False else K.Geo().box(-.1, .1, -.152, -.148, .25, .256))
+    z.merge(K.Geo().box(-.15, .15, -.004, .004, .455, .461)); z.merge(K.Geo().box(.06, .075, -.16, -.15, .235, .265))
+    for sx in (-1, 1):
+        strap = [(sx * .08, .1, .43), (sx * .1, .14, .34), (sx * .11, .145, .2), (sx * .11, .125, .08), (sx * .1, .1, .03)]
+        p.merge(O.loft([((x_, y_, z_), .03, .012) for x_, y_, z_ in reversed(strap)], 10) if False else SD.rod(strap, .016, up=(1, 0, 0), n=8))
+        z.merge(K.Geo().box(sx * .11 - .02, sx * .11 + .02, .13, .15, .12, .15))
+    p.merge(O.tube([(-.04, 0, .45), (-.03, 0, .5), (.03, 0, .5), (.04, 0, .45)], [.009] * 4, 8))
+    return [(g, M[mat]), (p, M['nylon_black' if mat != 'nylon_black' else 'nylon_grey']), (z, M['phone_dark'])]
 
 
 def garment_bag(M, mat='nylon_black'):

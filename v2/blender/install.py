@@ -108,12 +108,15 @@ def entrance_boxes():
     often than white file boxes, so that is the mix: columns of cartons to the ceiling, and a few of the white boxes."""
     c = work('halls', 'The Release', 'banker_box', 'Cardboard boxes, stacked to the ceiling'); f = files('banker_box'); n = OBJ['banker_box']['photos']; own = random.Random(71)
     srcs = [(source(c, f'carton_{i}', F.carton(MM, w, d, h)), h) for i, (w, d, h) in enumerate(F.CARTONS)]; white = (source(c, 'banker_box', O.banker_box(MM)), .2555)
+    opened = {h_: source(c, f'carton_{i}_open', F.carton(MM, w, d, h_, True)) for i, (w, d, h_) in enumerate(F.CARTONS)}      # the top box of some columns stands open, its flaps up (EFTA00000025)
     cols = [(sx * x, y) for y in (3.7, 4.9, 6.1, 7.3, 8.5, 9.7, 10.9) for x in (1.75, 2.95, 4.15, 5.35) for sx in (1, -1)]; own.shuffle(cols); placed = 0
     for x, y in cols:
         if placed >= n: break
         src, h = white if own.random() < .07 else own.choice(srcs); lean = own.uniform(-.004, .004), own.uniform(-.004, .004)
+        top_open = own.random() < .3 and src is not white[0]
         for k in range(int(5.36 / h)):
             if placed >= n: break
+            if top_open and (k == int(5.36 / h) - 1 or placed == n - 1): src = opened[h]
             field(c, src, T((x + lean[0] * k + own.uniform(-.008, .008), y + lean[1] * k + own.uniform(-.008, .008), k * (h + .0005))) @ RZ(own.choice((0, math.pi / 2, math.pi)) + own.uniform(-.05, .05)), 'banker_box', 'cardboard box', f); placed += 1
     c['medium'] = f'{n} cardboard boxes, one for each photograph that shows them, in columns to the ceiling: brown cartons, and a few white file boxes.'
     for x in (-3.55, 3.55):

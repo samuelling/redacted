@@ -888,20 +888,34 @@ def floor_sign(M, text):
 
 
 @O.variable(3)
-def carton(M, w=.46, d=.46, h=.4):
-    """A brown cardboard carton, taped shut: its sides bellied a little by what is in it, the flaps' seam under the tape,
-    sometimes a white shipping label, sometimes hand holes."""
+def carton(M, w=.46, d=.46, h=.4, open_=False):
+    """A brown kraft cardboard carton, taped shut with tan packing tape 48 mm wide over the seam between its two top
+    flaps: its sides bellied a little by what is in it, sometimes a white shipping label with a barcode. Or open, its
+    four flaps standing up and out (EFTA00000025)."""
     import soft as SF
+    import soft_d as SD
     g, t, s, l = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    kraft = K.material('d_kraft_carton', (.4, .25, .1), .85, tex='kraft', tex_scale=.5, neutral=True, bump=.35)
+    tapem = K.material('d_tape_tan', (.5, .36, .17), .3, alpha=.88)
+    if open_:
+        g.merge(SF.rloft([(w - .008, d - .008, .006, 0), (w, d, .008, h - .004), (w - .008, d - .008, .006, h), (w - .016, d - .016, .005, h), (w - .016, d - .016, .005, .01)], n=2))
+        for ax, L_, a_ in (('x', w, 1), ('x', w, -1), ('y', d, 1), ('y', d, -1)):
+            fl = K.Geo(); fw = (d if ax == 'x' else w) - .01; fh = (L_ / 2 if ax == 'y' else d / 2) * .95; fl.box(-fw / 2, fw / 2, -.002, .002, 0, fh)
+            ang = math.radians(K.between(100, 120) if K.VAR else 110) - math.pi / 2
+            if ax == 'x': M_ = T((a_ * (w / 2 - .002), 0, h)) @ RZ(math.pi / 2) @ RX(-a_ * ang)
+            else: M_ = T((0, a_ * (d / 2 - .002), h)) @ RX(a_ * ang)
+            g.merge(fl, M_)
+        return [(g, kraft)]
     g.merge(SF.cushion(w - .008, d - .008, h, r=.006, crown=.008, belly=K.between(.002, .006), n_in=3, n_arc=1))
     s.box(-w / 2 + .004, w / 2 - .004, -.0015, .0015, h - .0005, h + .002)
     tape = K.pick('cross', 'run', 'cross')
-    t.box(-w / 2 + .01, w / 2 - .01, -.025, .025, h + .002, h + .0035)
-    for sx in (-1, 1): t.box(sx * (w / 2 - .002) - .0007, sx * (w / 2 - .002) + .0007, -.025, .025, h * .7, h + .003)
-    if tape == 'cross' and K.chance(.7): t.box(-.025, .025, -d / 2 + .01, d / 2 - .01, h + .0036, h + .0045)
-    if K.chance(.5):
+    t.box(-w / 2 + .01, w / 2 - .01, -.024, .024, h + .002, h + .0035)
+    for sx in (-1, 1): t.box(sx * (w / 2 - .002) - .0007, sx * (w / 2 - .002) + .0007, -.024, .024, h * .7, h + .003)
+    if tape == 'cross' and K.chance(.7): t.box(-.024, .024, -d / 2 + .01, d / 2 - .01, h + .0036, h + .0045)
+    if K.chance(.5) or K.VAR is None:
         lx, lz = K.between(-w * .2, w * .2), K.between(h * .35, h * .65); l.box(lx - .05, lx + .05, -d / 2 - .0015, -d / 2 + .002, lz - .035, lz + .035)
-    return [(g, M['card_brown']), (t, M['tape']), (s, M['ink']), (l, M['paper'])]
+        for i in range(9): bx = lx - .035 + i * .008; s.box(bx, bx + .004 * (1 + i % 2), -d / 2 - .0025, -d / 2 - .0015, lz - .025, lz)      # its barcode
+    return [(g, kraft), (t, tapem), (s, M['ink']), (l, M['paper'])]
 
 
 CARTONS = ((.46, .46, .4), (.6, .4, .4), (.4, .3, .3), (.5, .35, .26))

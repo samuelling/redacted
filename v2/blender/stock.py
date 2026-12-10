@@ -207,12 +207,32 @@ def mattress(M):
 
 @O.variable(4)
 def bedding(M, mat='cloth_white'):
-    """Folded linen: a duvet or a set of sheets, folded square, two to four of them on each other."""
-    g = K.Geo(); z = 0.0; n = K.pick(3, 2, 4, 3)
+    """Folded linen, two to four pieces on each other, folded as linen is: each piece rounded where it folds on one side
+    and showing its hems, a little offset, on the other; soft, a crease or two across its top; a duvet quilted in
+    squares. Or a folded throw: grey-and-black striped faux fur (EFTA00001151, 300; 'fur'), a red plaid ('plaid',
+    EFTA00000289), or a black quilted moving blanket ('moving', EFTA00002051)."""
+    import soft_d as SD
+    g, q, f2, f3 = K.Geo(), K.Geo(), K.Geo(), K.Geo(); z = 0.0
+    special = mat in ('fur', 'plaid', 'moving'); n = K.pick(3, 2, 4, 3) if not special else K.pick(1, 2, 1, 1)
     for i in range(n):
-        h = K.between(.035, .055); w = .52 - i * .01 + K.between(-.02, .02); d = .4 - i * .008 + K.between(-.015, .015)
-        g.merge(SF.cushion(w, d, h, r=h * .48, crown=.05, n_in=2, n_arc=3, bottom=i == 0), T((K.between(-.01, .01), K.between(-.01, .01), z)) @ RZ(K.between(-.04, .04))); z += h - .004
-    return [(g, M[mat])]
+        h = K.between(.035, .055) if not special else (.07 if mat == 'fur' else .045); w = .52 - i * .01 + K.between(-.02, .02); d = .4 - i * .008 + K.between(-.015, .015)
+        M_ = T((K.between(-.01, .01), K.between(-.01, .01), z)) @ RZ(K.between(-.04, .04)); duvet = mat == 'cloth_white' and i == n - 1 and K.chance(.5)
+        lay = K.Geo()
+        if mat == 'moving' or duvet:
+            lay.merge(SF.cushion(w, d, h, r=h * .45, crown=.05, tufts=(4, 3) if duvet else (6, 5), tuft=.008 if duvet else .018, n_in=3, n_arc=3, bottom=i == 0))
+        else:
+            lay.merge(SF.cushion(w - h * .4, d, h * .5, r=h * .24, crown=.0, n_in=2, n_arc=2, bottom=i == 0), T((-h * .2, 0, 0)))                      # the lower leaf
+            lay.merge(SF.cushion(w - h * .4 - .012, d - .004, h * .5, r=h * .24, crown=.04, n_in=3, n_arc=2, bottom=False), T((-h * .2 + .006, .002, h * .5 - .002)))   # the upper, its hem set back
+            lay.merge(K.Geo().merge(K.lathe(P().to(h * .5, 0).to(h * .5, d - .004).to(0, d - .004), 12, -math.pi / 2, math.pi / 2), T((w / 2 - h * .45, -d / 2 + .002, h * .5)) @ RX(-math.pi / 2)))   # the fold: round
+            for c_ in (-.08, .1): lay.box(-w / 2 + .03, w / 2 - h * .5, c_ - .002, c_ + .002, h - .004, h + .0005)                       # creases across
+        if mat == 'fur':                       # three bands of fur across the fold: grey, black, white
+            nb = 4; bw = w / nb
+            for k in range(nb): (g, f2, f3, f2)[k].merge(SF.cushion(bw + .03, d, h * (1 - .08 * (k % 2)), r=h * .45, crown=.1, n_in=2, n_arc=3, bottom=i == 0), M_ @ T((-w / 2 + bw * (k + .5), 0, 0)))
+        else: g.merge(lay, M_)
+        z += h - .004
+    if mat == 'fur': return [(g, SD.mat('fur_grey')), (f2, SD.mat('fur_black')), (f3, SD.mat('fur_white'))]
+    m = SD.mat('plaid') if mat == 'plaid' else K.material('d_moving_black', (.04, .04, .045), .9, tex='rough_linen', tex_scale=.3, neutral=True, bump=.5) if mat == 'moving' else M[mat]
+    return [(g, m)]
 
 
 @O.variable(3)

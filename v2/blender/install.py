@@ -1430,7 +1430,8 @@ def sub_floor():
     rkb = source(c, 'stock_rack_bed', rack5); bb = [T((x, -6.8, Z)) for x in [-23.65 + i * 1.3 for i in range(6)] + [-13.1]]
     c, k, f = W('s_bed', 'bedding', 'Linen', '{n} sets of bedding, one for each photograph that shows linens, a blanket or a duvet, folded on the racks. Nearly all of it is white.')
     for R_ in bb[:math.ceil(k / 20)]: neutral(c, rkb, R_)
-    seq = mix(c, [('bedding_white', 'folded bedding', ST.bedding(MM, 'cloth_white'), 22), ('bedding_dark', 'folded bedding', ST.bedding(MM, 'cloth_navy'), 1)], k)
+    seq = mix(c, [('bedding_white', 'folded bedding', ST.bedding(MM, 'cloth_white'), 22), ('bedding_dark', 'folded bedding', ST.bedding(MM, 'cloth_navy'), 1), ('throw_fur', 'fur throw', ST.bedding(MM, 'fur'), 1),
+                  ('throw_plaid', 'plaid throw', ST.bedding(MM, 'plaid'), .6), ('moving_blanket', 'moving blanket', ST.bedding(MM, 'moving'), .6)], k)
     half = (k + 1) // 2; shelve(c, 'bedding', f, seq[:half], bb, zs5, 2, rot=.05); shelve(c, 'bedding', f, seq[half:], bb, zs5, 2, rot=.05, lift=.142)
     c, k, f = W('s_bed', 'laundry_basket', 'Baskets', '{n} baskets, one for each photograph that shows one: woven baskets with handles, nested; white plastic ones; hampers with their lids on.')
     nw, ns_, nh_ = round(k * .3), round(k * .3), round(k * .2); nq = k - nw - ns_ - nh_; ec = col(-5.5 - .32, -19.6, -4.4, .54)     # square rattan hampers and handled baskets most, then round lidded hampers and white plastic

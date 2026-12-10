@@ -1356,7 +1356,7 @@ def sub_floor():
     # ---------------------------------------------------------------- Office Stock
     R0 = ('s_office', -24.7, 2.8, 6.7, 16.5); ax = (-9.0, .95)                                            # the aisle that runs north from the door
     c, k, f = W('s_office', 'desk', 'Desks', '{n} desks, one for each photograph that shows a desk, stacked in twos, the upper one upside down on the lower: dark wood, white, black.')
-    seq = mix(c, [(f'desk_{m_}', 'desk', ST.desk(MM, m_), w_) for m_, w_ in (('wood_dark', 8), ('wood_mid', 3), ('lacquer_white', 4), ('lacquer_black', 1))], k)
+    seq = mix(c, [(f'desk_{m_}', 'desk', ST.desk(MM, m_), w_) for m_, w_ in (('wood_dark', 6), ('wood_mid', 3), ('lacquer_white', 5), ('lacquer_black', 2))], k)
     cells = [q for y in (4.95, 5.7, 7.5, 8.25, 10.05, 10.8, 12.6, 13.35) for q in line(-23.3, -1.3, y, 1.5, 0.0, [ax])]; grid(c, 'desk', f, seq, cells, 2, 1.52, flip)
     lamps(c, -24.7, 6.7, 2.8, 16.5)
     rk5 = source(c, 'stock_rack_office', rack5); rk4 = source(c, 'stock_rack_office_4', rack4)

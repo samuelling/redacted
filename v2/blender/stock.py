@@ -46,12 +46,19 @@ def _legs(g, w, d, h, t=.04, inset=.03):
 
 
 # ------------------------------------------------------------------ office
-@O.variable(4)
+@O.variable(8)
 def desk(M, mat='wood_dark'):
-    """A desk, 1.4 by 0.7: a pedestal of three drawers under one end, two pedestals, a writing table on tapered legs, or a
-    top on a steel frame. Wooden and dark, white, or black, as the photographs have them."""
-    g, hw, mt = K.Geo(), K.Geo(), K.Geo(); W, D, H = 1.4, .7, .76; kind = K.pick('pedestal', 'double', 'table', 'frame'); pull = K.pick('bar', 'knob', 'bar')
-    top_t = K.pick(.035, .03, .04); g.merge(O.rounded_box(W, D, top_t, .006, 2), T((0, 0, H - top_t)))
+    """A desk, 1.4 by 0.7: a pedestal of three drawers under one end, two pedestals, a smaller writing table on tapered
+    legs (1.1 by 0.55, EFTA00000307, 561), a top on a steel frame (a red top on black steel when the desk is black,
+    EFTA00000033, 1222), a glass top on a chrome frame (EFTA00001171, 1175, 324), or a white steel desk with a slatted
+    top (EFTA00003025). Wooden and dark (a calm walnut brown), mid, white, or black."""
+    import soft_c as SC
+    SC.mats(M)
+    g, hw, mt, gl = K.Geo(), K.Geo(), K.Geo(), K.Geo(); W, D, H = 1.4, .7, .76; kind = K.pick('pedestal', 'glass', 'double', 'table', 'frame', 'pedestal', 'glass', 'slatted'); pull = K.pick('bar', 'knob', 'bar')
+    if mat == 'wood_dark': mat = 'wood_walnut'
+    if kind == 'table': W, D = 1.1, .55
+    top_t = K.pick(.035, .03, .04)
+    if kind not in ('glass', 'slatted'): g.merge(O.rounded_box(W, D, top_t, .006, 2), T((0, 0, H - top_t)))
     def pedestal(x0, x1, n):
         g.box(x0, x1, -D / 2 + .03, D / 2 - .04, .02, H - top_t); g.box(x0 + .01, x1 - .01, -D / 2 + .035, D / 2 - .05, 0, .02)
         hh = (H - top_t - .05) / n
@@ -66,14 +73,29 @@ def desk(M, mat='wood_dark'):
         if kind == 'pedestal': g.merge(SF.drawer_front(W - .5, .1, .018), T((-.02 - .23 + .02, -D / 2 + .03, H - top_t - .11))); hw.merge(SF.bar_pull(.12) if pull == 'bar' else SF.knob(), T((-.23, -D / 2 + .012, H - top_t - .06)))
     elif kind == 'table':
         for sx in (-1, 1):
-            for sy in (-1, 1): g.merge(SF.tapered_leg(H - top_t, .05, .032), T((sx * (W / 2 - .06), sy * (D / 2 - .06), 0)))
-        g.box(-W / 2 + .05, W / 2 - .05, -D / 2 + .05, -D / 2 + .07, H - top_t - .11, H - top_t); g.box(-W / 2 + .05, W / 2 - .05, D / 2 - .07, D / 2 - .05, H - top_t - .11, H - top_t)
-        g.merge(SF.drawer_front(.5, .1, .018), T((0, -D / 2 + .05, H - top_t - .11))); hw.merge(SF.knob(), T((-.08, -D / 2 + .032, H - top_t - .06))); hw.merge(SF.knob(), T((.08, -D / 2 + .032, H - top_t - .06)))
-    else:
+            for sy in (-1, 1): g.merge(SF.tapered_leg(H - top_t, .045, .03), T((sx * (W / 2 - .05), sy * (D / 2 - .05), 0)))
+        g.box(-W / 2 + .05, W / 2 - .05, -D / 2 + .04, -D / 2 + .06, H - top_t - .1, H - top_t); g.box(-W / 2 + .05, W / 2 - .05, D / 2 - .06, D / 2 - .04, H - top_t - .1, H - top_t)
+        g.merge(SF.drawer_front(.44, .09, .018), T((0, -D / 2 + .04, H - top_t - .1))); hw.merge(SF.knob(), T((-.07, -D / 2 + .022, H - top_t - .055))); hw.merge(SF.knob(), T((.07, -D / 2 + .022, H - top_t - .055)))
+    elif kind == 'frame':
         for sx in (-1, 1):
             mt.box(sx * (W / 2 - .06) - .02, sx * (W / 2 - .06) + .02, -D / 2 + .05, D / 2 - .05, 0, .03); mt.box(sx * (W / 2 - .06) - .02, sx * (W / 2 - .06) + .02, -.02, .02, .03, H - top_t - .03)
             mt.box(sx * (W / 2 - .06) - .02, sx * (W / 2 - .06) + .02, -D / 2 + .08, D / 2 - .08, H - top_t - .03, H - top_t)
         mt.box(-W / 2 + .08, W / 2 - .08, D / 2 - .12, D / 2 - .09, H - top_t - .1, H - top_t - .07)
+        if mat == 'lacquer_black': mat = 'plastic_red'                     # the red-topped steel desk
+    elif kind == 'glass':        # 12 mm glass on a chrome tube frame: four legs, a rectangular stretcher under the top
+        gl.merge(O.rounded_box(W, D, .012, .01, 2), T((0, 0, H - .012)))
+        for sx in (-1, 1):
+            for sy in (-1, 1): hw.merge(O.cyl(.015, H - .045, 14), T((sx * (W / 2 - .07), sy * (D / 2 - .07), 0))); hw.merge(O.cyl(.02, .02, 14), T((sx * (W / 2 - .07), sy * (D / 2 - .07), H - .032)))
+        import soft_c as SC_
+        z = H - .045; hw.merge(SC_.tube([(-W / 2 + .07, -D / 2 + .07, z), (W / 2 - .07, -D / 2 + .07, z), (W / 2 - .07, D / 2 - .07, z), (-W / 2 + .07, D / 2 - .07, z)], .012, 12, closed=True, caps=False))
+        return [(gl, M['glass_green']), (hw, M['chrome'])]
+    else:                        # slatted: white steel, a top of 50 mm slats with 8 mm gaps on square tube legs
+        n = int(W / .058)
+        for i in range(n): x = -W / 2 + .004 + i * W / n; g.box(x, x + W / n - .008, -D / 2, D / 2, H - .025, H)
+        for sy in (-1, 1): g.box(-W / 2, W / 2, sy * (D / 2 - .02) - .02, sy * (D / 2 - .02) + .02, H - .065, H - .025)
+        for sx in (-1, 1):
+            for sy in (-1, 1): g.box(sx * (W / 2 - .03) - .02, sx * (W / 2 - .03) + .02, sy * (D / 2 - .03) - .02, sy * (D / 2 - .03) + .02, 0, H - .025)
+        return [(g, M['white_enamel'])]
     return [(g, M[mat]), (hw, M['brass' if pull == 'knob' and mat != 'lacquer_black' else 'chrome']), (mt, M['phone_dark'])]
 
 

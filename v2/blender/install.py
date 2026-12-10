@@ -288,7 +288,8 @@ def family_dining_library():
         if ob.name not in c.objects: c.objects.link(ob)
         ob.matrix_world = M; ob['efta'] = 'EFTA00000691'; ob['ds'] = 1; ob['kind'] = kind; n += 1; return ob
 
-    put('library_carpet', [(K.Geo().box(-3.1, 3.1, -3.3, 3.3, 0, Z), MM['carpet_dark'])], T((cx, cy, 0)), 'floor')
+    import soft_d as SD
+    put('library_carpet', [(K.Geo().box(-3.1, 3.1, -3.3, 3.3, 0, Z), SD.rug_mat('d_persian_carpet', 6.6, 'library'))], T((cx, cy, 0)), 'floor')      # a dark navy Persian, red and ivory (EFTA00000149, 689, 1035)
     for i, x in enumerate((-2.15, 0, 2.15)): put(f'bookcase_{i}', O.bookcase(MM, 2.1, 3.3, seed=i), T((cx + x, cy + 3.1, Z)), 'bookcase')
     for i, y in enumerate((-1.2, 1.2)): put(f'bookcase_w{i}', O.bookcase(MM, 2.3, 3.3, seed=5 + i), T((cx - 2.92, cy + y, Z)) @ RZ(math.pi / 2), 'bookcase')
     put('white_sofa', O.white_sofa(MM), T((cx + .2, cy + .3, Z)), 'sofa')

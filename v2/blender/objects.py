@@ -443,7 +443,8 @@ def bookcase(M, w=3.0, h=3.0, d=.36, seed=0):
             books[r.choice(list(books))].box(x, x + bw, -d / 2 + .03 + r.uniform(0, .03), d / 2 - .03, z, z + bh); x += bw + .002
         z += gap + .03
     case.box(-w / 2, w / 2, -d / 2, d / 2, h - .06, h)
-    return [(case, M['walnut'])] + [(g, M[k]) for k, g in books.items()]
+    dark = K.material('d_library_walnut', tex='walnut_veneer_02', tex_scale=1.0, tint=(.3, .19, .13), rough=.35, bump=.25)    # the library is dark wood (EFTA00000691)
+    return [(case, dark)] + [(g, M[k]) for k, g in books.items()]
 
 
 def white_sofa(M):

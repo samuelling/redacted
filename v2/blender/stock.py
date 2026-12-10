@@ -783,7 +783,11 @@ def storage_bin(M, kind='black'):
 
 @O.variable(3)
 def crate(M, kind='wood'):
-    """A slatted wooden crate, or a plastic one with hand holds."""
+    """A slatted wooden crate; a milk crate with open grid sides and hand holds, red, blue or black (EFTA00001200, 354,
+    1312); or a large plywood shipping crate, 1.2 m long, its panels framed with battens, weathered, stencilled, some
+    with the lid off (EFTA00002395, 2453, 2976, 2249)."""
+    import soft_c as SC
+    SC.mats(M)
     g = K.Geo()
     if kind == 'wood':
         gap = K.pick(.03, .02, .04); sh = (.34 - .02 - 2 * gap) / 3
@@ -792,10 +796,39 @@ def crate(M, kind='wood'):
         for sx in (-1, 1):
             for sy in (-1, 1): g.box(sx * .265 - .02, sx * .265 + .02, sy * .165 - .02, sy * .165 + .02, 0, .34)
         return [(g, M['pine'])]
-    g.merge(SF.rloft([(.34, .34, .02, 0), (.36, .36, .025, .3), (.34, .34, .02, .3), (.32, .32, .015, .012)]))
-    for sx in (-1, 1): g.box(sx * .181 - .004, sx * .181 + .004, -.06, .06, .22, .26)
-    for z in (.06, .14): g.box(-.183, .183, -.183, .183, z, z + .012)
-    return [(g, M['plastic_red' if kind == 'red' else 'plastic_blue'])]
+    if kind == 'plywood':
+        W, L, H, t, b = .72, 1.2, .7, .018, .09; bt, st = K.Geo(), K.Geo(); open_ = K.VAR is not None and K.VIDX == 1      # one version with its lid off
+        g.box(-W / 2, W / 2, -L / 2, L / 2, 0, t)                                                   # floor
+        for sx in (-1, 1): g.box(sx * W / 2 - t / 2, sx * W / 2 + t / 2, -L / 2, L / 2, t, H)
+        for sy in (-1, 1): g.box(-W / 2, W / 2, sy * L / 2 - t / 2, sy * L / 2 + t / 2, t, H)
+        if not open_: g.box(-W / 2 - .005, W / 2 + .005, -L / 2 - .005, L / 2 + .005, H, H + t)
+        o = .012                                                                                   # battens: a frame round each long face and a middle upright
+        for sx in (-1, 1):
+            x = sx * (W / 2 + t / 2 + o / 2)
+            for z0, z1 in ((0, b), (H - b, H)): bt.box(x - o, x + o, -L / 2, L / 2, z0, z1)
+            for y in (-L / 2 + b / 2, 0, L / 2 - b / 2): bt.box(x - o, x + o, y - b / 2, y + b / 2, b, H - b)
+            for i in range(3): st.box(x + sx * (o + .001) - .0005, x + sx * (o + .001) + .0005, -.32 + i * .1, -.32 + i * .1 + .07, H * .55, H * .55 + .09)   # stencilled marks
+            st.box(x + sx * (o + .001) - .0005, x + sx * (o + .001) + .0005, .08, .34, H * .42, H * .42 + .04)
+        for sy in (-1, 1):
+            y = sy * (L / 2 + t / 2 + o / 2)
+            for z0, z1 in ((0, b), (H - b, H)): bt.box(-W / 2 - t / 2, W / 2 + t / 2, y - o, y + o, z0, z1)
+            for x in (-W / 2 + b / 2, W / 2 - b / 2): bt.box(x - b / 2, x + b / 2, y - o, y + o, b, H - b)
+        return [(g, M['plywood_weathered']), (bt, M['plywood_weathered']), (st, M['ink'])]
+    # a milk crate: a lattice of square holes in each side, hand slots, a grid floor
+    S, H, t = .36, .34, .012; n = 6; cell = S / n
+    for sy in (-1, 1):
+        for face in ('x', 'y'):
+            for j in range(n + 1):                                   # posts
+                u = -S / 2 + j * cell
+                if face == 'x': g.box(u - t / 2, u + t / 2, sy * S / 2 - t / 2, sy * S / 2 + t / 2, 0, H)
+                else: g.box(sy * S / 2 - t / 2, sy * S / 2 + t / 2, u - t / 2, u + t / 2, 0, H)
+            for zz in (0, H * .3, H * .55, H - .05):                  # rails, a deep top band with the hand slot in it
+                hz = .05 if zz == H - .05 else t
+                q = t * .65                                            # rails a little proud of the posts: no coincident faces
+                if face == 'x': g.box(-S / 2 - .002, S / 2 + .002, sy * S / 2 - q, sy * S / 2 + q, zz, zz + hz)
+                else: g.box(sy * S / 2 - q, sy * S / 2 + q, -S / 2 - .002, S / 2 + .002, zz, zz + hz)
+    for j in range(1, n): g.box(-S / 2, S / 2, -S / 2 + j * cell - t / 2, -S / 2 + j * cell + t / 2, 0, t * .8); g.box(-S / 2 + j * cell - t / 2, -S / 2 + j * cell + t / 2, -S / 2, S / 2, .0005, t * .8 + .0005)
+    return [(g, M[{'red': 'plastic_red', 'blue': 'plastic_blue', 'black': 'phone_dark'}.get(kind, 'plastic_red')])]
 
 
 @O.variable(2)

@@ -69,6 +69,7 @@ def mats(M):
         wood_walnut=K.material('wood_walnut_brown', tex='walnut_veneer_02', tex_scale=.9, tint=(.38, .25, .17), rough=.35, bump=.25),
         marble_tile=K.material('white_wall_tile', tex='long_white_tiles', tex_scale=1.2, rough=.25, bump=.3),
         bronze_dark=K.material('bronze_dark', (.07, .055, .045), .4, .6),
+        plywood_weathered=K.material('plywood_weathered', tex='plywood', tex_scale=1.2, tint=(.66, .6, .52), rough=.8, bump=.4),
         glass_green=K.material('glass_desk', (.75, .9, .86), .02, alpha=.3, spec=.8),
     )
     return M

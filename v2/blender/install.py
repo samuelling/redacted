@@ -1426,8 +1426,11 @@ def sub_floor():
     c, k, f = W('s_bed', 'bicycle', 'Stationary', '{n} exercise bikes, one for each photograph that calls one a bicycle. Both are the kind that go nowhere.')
     bk = source(c, 'spin_bike', F.exercise_bike(MM)); grid(c, 'bicycle', f, [(bk, 'exercise bike')] * k, line(xb, xb + k * 1.2, -14.6, 1.2, math.pi / 2))
     c, k, f = W('s_bed', 'crate', 'Crates', '{n} crates, one for each photograph that shows one: wooden, and red and blue plastic, stacked.')
-    seq = mix(c, [('crate_wood', 'wooden crate', ST.crate(MM, 'wood'), 12), ('crate_red', 'plastic crate', ST.crate(MM, 'red'), 4), ('crate_blue', 'plastic crate', ST.crate(MM, 'blue'), 3)], k); seq.sort(key=lambda q: q[1])
-    grid(c, 'crate', f, seq, line(-24.2, -24.2 + math.ceil(k / 3) * .75, -13.3, .75), 3, .345, rj=.08); x_ = -24.2 + math.ceil(k / 3) * .75 + .4
+    kp = round(k * .4); ks = k - kp      # large plywood shipping crates (EFTA00002395, 2453, 2976, 2249), stacked three high, their long side across the aisle; then the small crates
+    seqp = mix(c, [('crate_plywood', 'plywood crate', ST.crate(MM, 'plywood'), 1)], kp); xp = -24.2 + math.ceil(kp / 3) * .8
+    grid(c, 'crate', f, seqp, line(-24.2, xp, -13.3, .8), 3, .725, rj=.02)
+    seq = mix(c, [('crate_wood', 'wooden crate', ST.crate(MM, 'wood'), 5), ('crate_red', 'milk crate', ST.crate(MM, 'red'), 4), ('crate_blue', 'milk crate', ST.crate(MM, 'blue'), 3), ('crate_black', 'milk crate', ST.crate(MM, 'black'), 1)], ks); seq.sort(key=lambda q: q[1])
+    grid(c, 'crate', f, seq, line(xp + .1, xp + .1 + math.ceil(ks / 3) * .75, -13.3, .75), 3, .345, rj=.08); x_ = xp + .1 + math.ceil(ks / 3) * .75 + .4
     c, k, f = W('s_bed', 'cooler', 'Coolers', '{n} coolers, one for each photograph that shows one: orange, red, blue, grey.')
     seq = mix(c, [(f'cooler_{m_}', 'cooler', ST.cooler(MM, m_), 1) for m_ in ('plastic_orange', 'plastic_red', 'plastic_blue', 'cab_grey')], k); grid(c, 'cooler', f, seq, line(x_, x_ + math.ceil(k / 2) * .75, -13.3, .75), 2, .375, rj=.08); x_ += math.ceil(k / 2) * .75 + .5
     c, k, f = W('s_bed', 'yoga', 'Mats and Balls', '{n} of them, one for each photograph that shows them: blue exercise balls, and mats rolled and stood on end.')

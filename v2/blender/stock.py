@@ -424,16 +424,35 @@ def sink(M, kind='steel'):
     return [(c, M['lacquer_white']), (g, M['ceramic']), (d, M['chrome']), (k, M['chrome'])]
 
 
-@O.variable(2)
+@O.variable(3)
 def shower_door(M):
-    """A glass shower door in its chrome frame, off its stall: hinges on one side, a towel bar for a handle."""
-    g, f = K.Geo(), K.Geo(); w, h = K.pick(.78, .7), 1.95; framed = K.pick(True, False)
-    g.box(-w / 2 + .02, w / 2 - .02, -.004, .004, .02, h - .02)
-    if framed:
-        for x0, x1, z0, z1 in ((-w / 2, -w / 2 + .022, 0, h), (w / 2 - .022, w / 2, 0, h), (-w / 2, w / 2, 0, .03), (-w / 2, w / 2, h - .022, h)): f.merge(K.Geo().box(x0, x1, -.012, .012, z0, z1))
+    """Glass shower doors off their stalls, the glass clear with a green-blue edge: a hinged door in a 20 mm polished
+    chrome U-channel all round with a towel-bar handle (EFTA00000330, 1807); a frameless door with chrome hinges and a
+    0.3 m pull; or a bath's sliding bypass pair, two overlapping panels in a top and bottom track with a towel bar
+    (EFTA00000311, 562)."""
+    import soft_d as SD
+    g, e_, f = K.Geo(), K.Geo(), K.Geo(); kind = K.pick('framed', 'frameless', 'bypass')
+    def pane(x0, x1, y, z0, z1, t=.008):
+        g.box(x0 + .002, x1 - .002, y - t / 2, y + t / 2, z0 + .002, z1 - .002)
+        for a, b_, c_, d_ in ((x0, x1, z0, z0 + .002), (x0, x1, z1 - .002, z1), (x0, x0 + .002, z0, z1), (x1 - .002, x1, z0, z1)): e_.box(a, b_, y - t / 2, y + t / 2, c_, d_)
+    def channel(x0, x1, z0, z1, y=0.0, c=.02, t=.012):
+        for a, b_, c_, d_ in ((x0, x0 + c, z0, z1), (x1 - c, x1, z0, z1), (x0 + c, x1 - c, z0, z0 + c), (x0 + c, x1 - c, z1 - c, z1)): f.box(a, b_, y - t, y + t, c_, d_)
+    if kind == 'bypass':
+        W, H = 1.5, 1.45
+        for i, (x0, y) in enumerate(((-W / 2, -.006), (-.03, .006))): pane(x0 + .02, x0 + W / 2 + .03 - .02, y, .05, H - .03, .005); channel(x0, x0 + W / 2 + .03, .03, H - .01, y, .014, .006)
+        f.box(-W / 2 - .02, W / 2 + .02, -.013, .013, H - .01, H + .04); f.box(-W / 2 - .02, W / 2 + .02, -.013, .013, 0, .03)          # the tracks
+        f.box(-W / 2 + .1, W / 2 - .1, -.013, .013, .885, .905)                                                                          # the towel bar, along the outer panel
+        return [(g, SD.mat('glass')), (e_, SD.mat('glass_edge')), (f, SD.mat('chrome'))]
+    w, h = K.pick(.78, .7, .78), 1.95
+    pane(-w / 2 + .02, w / 2 - .02, 0, .02, h - .02, .01)
+    if kind == 'framed': channel(-w / 2, w / 2, 0, h)
     for z in (.3, h - .3): f.merge(O.rounded_box(.06, .03, .1, .006, 2), T((-w / 2 + .03, 0, z - .05)))
-    f.merge(O.tube([(w / 2 - .09, -.004, .85), (w / 2 - .09, -.05, .87), (w / 2 - .09, -.05, 1.23), (w / 2 - .09, -.004, 1.25)], [.009] * 4, 10)); f.merge(O.tube([(w / 2 - .09, .004, 1.0), (w / 2 - .09, .03, 1.0)], [.008, .008], 8))
-    return [(g, M['glass']), (f, M['chrome'])]
+    if kind == 'framed':
+        f.merge(O.tube([(w / 2 - .09, -.006, .85), (w / 2 - .09, -.05, .87), (w / 2 - .09, -.05, 1.23), (w / 2 - .09, -.006, 1.25)], [.009] * 4, 10))
+    else:
+        f.merge(O.cyl(.011, .3, 12), T((w / 2 - .09, -.05, .9))); f.merge(O.cyl(.011, .3, 12), T((w / 2 - .09, .05, .9)))
+        for z in (.94, 1.16): f.merge(O.tube([(w / 2 - .09, -.05, z), (w / 2 - .09, .05, z)], [.007, .007], 8))
+    return [(g, SD.mat('glass')), (e_, SD.mat('glass_edge')), (f, SD.mat('chrome'))]
 
 
 def glass_rack(M, L=2.2):

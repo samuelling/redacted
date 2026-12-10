@@ -1253,5 +1253,18 @@ def paper_roll(M):
 
 
 def torso_form(M):
-    """A white headless torso form, the kind a shop stands on a shelf."""
-    return [(O.loft([((0, 0, 0), .15, .1), ((0, 0, .1), .17, .115), ((0, 0, .28), .125, .09), ((0, 0, .46), .16, .11), ((0, 0, .58), .19, .09), ((0, 0, .62), .1, .07), ((0, 0, .66), .055, .055), ((0, 0, .7), .05, .05)], 14), M['white_enamel'])]
+    """A white headless torso form as a shop stands on a shelf (EFTA00000275): a smooth body turned through many
+    sections, hips, waist and a shaped bust, the shoulders sloping to the neck, a wooden neck cap with its knob."""
+    import soft_d as SD
+    # (z, half-width, half-depth, forward offset of the front)
+    tab = [(0, .15, .1, 0), (.06, .165, .11, 0), (.14, .17, .115, 0), (.24, .14, .095, 0), (.3, .125, .088, 0), (.38, .135, .095, -.005), (.44, .15, .11, -.018), (.5, .155, .108, -.016),
+           (.56, .17, .095, -.006), (.6, .18, .085, 0), (.63, .14, .07, 0), (.655, .07, .055, 0), (.68, .052, .05, 0), (.72, .05, .05, 0)]
+    secs = []
+    for i in range(len(tab) - 1):
+        for k in range(3):
+            t = k / 3; a_, b_ = tab[i], tab[i + 1]; s_ = t * t * (3 - 2 * t)
+            z, hw, hd, f = (a_[j] + (b_[j] - a_[j]) * s_ for j in range(4)); secs.append(((0, f, z), hw, hd + abs(f)))
+    secs.append(((0, 0, .72), .05, .05))
+    g = SD.fold_loft(secs, 32)
+    cap = K.lathe(P(0, .72).to(.056, .72).up(.012).to(.03, .74).to(.012, .75).to(.018, .77).to(0, .78), 24)
+    return [(g, M['white_enamel']), (cap, SD.mat('walnut'))]

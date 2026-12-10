@@ -107,12 +107,15 @@ def entrance_boxes():
     often than white file boxes, so that is the mix: columns of cartons to the ceiling, and a few of the white boxes."""
     c = work('halls', 'The Release', 'banker_box', 'Cardboard boxes, stacked to the ceiling'); f = files('banker_box'); n = OBJ['banker_box']['photos']; own = random.Random(71)
     srcs = [(source(c, f'carton_{i}', F.carton(MM, w, d, h)), h) for i, (w, d, h) in enumerate(F.CARTONS)]; white = (source(c, 'banker_box', O.banker_box(MM)), .2555)
+    opened = {h_: source(c, f'carton_{i}_open', F.carton(MM, w, d, h_, True)) for i, (w, d, h_) in enumerate(F.CARTONS)}      # the top box of some columns stands open, its flaps up (EFTA00000025)
     cols = [(sx * x, y) for y in (3.7, 4.9, 6.1, 7.3, 8.5, 9.7, 10.9) for x in (1.75, 2.95, 4.15, 5.35) for sx in (1, -1)]; own.shuffle(cols); placed = 0
     for x, y in cols:
         if placed >= n: break
         src, h = white if own.random() < .07 else own.choice(srcs); lean = own.uniform(-.004, .004), own.uniform(-.004, .004)
+        top_open = own.random() < .3 and src is not white[0]
         for k in range(int(5.36 / h)):
             if placed >= n: break
+            if top_open and (k == int(5.36 / h) - 1 or placed == n - 1): src = opened[h]
             field(c, src, T((x + lean[0] * k + own.uniform(-.008, .008), y + lean[1] * k + own.uniform(-.008, .008), k * (h + .0005))) @ RZ(own.choice((0, math.pi / 2, math.pi)) + own.uniform(-.05, .05)), 'banker_box', 'cardboard box', f); placed += 1
     c['medium'] = f'{n} cardboard boxes, one for each photograph that shows them, in columns to the ceiling: brown cartons, and a few white file boxes.'
     for x in (-3.55, 3.55):
@@ -230,8 +233,8 @@ def green_room_octagon():
     for i, (a, d, face) in enumerate(((2.0, 1.75, 0), (3.5, 1.9, 0), (.9, 2.0, 0))):
         p = Vector((cx + d * math.cos(a), cy + .1 + d * math.sin(a)))
         put(f'horn_chair_{i}', O.horn_chair(MM, i), T((p.x, p.y, Z)) @ RZ(a + math.pi / 2), 'chair')
-    put('round_mask', O.round_mask(MM), on(1, -.45, 1.75), 'mask'); put('white_mask', O.mask(MM, 7, size=(.2, .52), colour='bone', plain=True), on(1, .55, 1.7), 'mask')
-    put('mask_a', O.mask(MM, 31, size=(.3, .44), colour='bone', plain=True), on(0, -.75, 1.8), 'mask'); put('mask_b', O.mask(MM, 32, size=(.2, .28), colour='mask_yellow'), on(0, 0, 1.6), 'mask'); put('mask_c', O.mask(MM, 33, size=(.36, .5), colour='mask_brown', plain=True), on(0, .75, 1.85), 'mask')
+    put('round_mask', O.round_mask(MM), on(1, -.45, 2.15), 'mask'); put('white_mask', O.mask(MM, 7, size=(.2, .52), colour='bone', plain=True), on(1, .55, 1.45), 'mask')      # at different heights (EFTA00001858)
+    put('mask_a', O.mask(MM, 31, size=(.3, .44), colour='bone', plain=True), on(0, -.75, 1.95), 'mask'); put('mask_b', O.mask(MM, 32, size=(.2, .28), colour='mask_yellow'), on(0, 0, 1.45), 'mask'); put('mask_c', O.mask(MM, 33, size=(.36, .5), colour='mask_brown', plain=True), on(0, .75, 2.15), 'mask')
     put('totem', O.totem(MM), on(2, .5, 1.5), 'carving'); put('covered_frame', O.covered_frame(MM), on(2, -.45, .75), 'frame')
     put('mask_d', O.mask(MM, 34, size=(.26, .4), colour='mask_brown', plain=True), on(3, 0, 1.75), 'mask')
     for i, (x, y) in enumerate(((.35, .3), (-.1, -.35))): put(f'basket_shade_{i}', O.basket_stack(MM, 1), T((cx + x, cy + .1 + y, Z + .75)) @ Matrix.Diagonal((.7, .7, .7, 1)), 'basket')
@@ -296,7 +299,8 @@ def family_dining_library():
         if ob.name not in c.objects: c.objects.link(ob)
         ob.matrix_world = M; ob['efta'] = 'EFTA00000691'; ob['ds'] = 1; ob['kind'] = kind; n += 1; return ob
 
-    put('library_carpet', [(K.Geo().box(-3.1, 3.1, -3.3, 3.3, 0, Z), MM['carpet_dark'])], T((cx, cy, 0)), 'floor')
+    import soft_d as SD
+    put('library_carpet', [(K.Geo().box(-3.1, 3.1, -3.3, 3.3, 0, Z), SD.rug_mat('d_persian_carpet', 6.6, 'library'))], T((cx, cy, 0)), 'floor')      # a dark navy Persian, red and ivory (EFTA00000149, 689, 1035)
     for i, x in enumerate((-2.15, 0, 2.15)): put(f'bookcase_{i}', O.bookcase(MM, 2.1, 3.3, seed=i), T((cx + x, cy + 3.1, Z)), 'bookcase')
     for i, y in enumerate((-1.2, 1.2)): put(f'bookcase_w{i}', O.bookcase(MM, 2.3, 3.3, seed=5 + i), T((cx - 2.92, cy + y, Z)) @ RZ(math.pi / 2), 'bookcase')
     put('white_sofa', O.white_sofa(MM), T((cx + .2, cy + .3, Z)), 'sofa')
@@ -439,10 +443,16 @@ def map_room_watching():
     """A wall of television sets, one for each photograph that shows one, all on and showing nothing; four racks of
     servers; the cameras; and one chair they are all pointed at."""
     c = work('map_room', 'Watching', 'tv', 'Television sets, servers, cameras, one chair'); nt, nsv, ncam = OBJ['tv']['photos'], OBJ['server']['photos'], OBJ['security_cam']['photos']; own = random.Random(22)
-    nrk = math.ceil(nsv / 36); c['medium'] = f"{nt} television sets, {nsv} servers in {'a rack' if nrk == 1 else f'{nrk} racks'}, {ncam} dome cameras in the ceiling, and one chair"; n = 0
+    nrk = math.ceil(nsv / 36); c['medium'] = f"{nt} television sets (large ones below, on feet and on the wall; smaller above), {nsv} servers in {'a rack' if nrk == 1 else f'{nrk} racks'}, {ncam} dome cameras in the ceiling, and one chair"; n = 0
     crts = [source(c, 'flat_tv', F.flat_screen(MM, .6, False, 'crt_glow'))]; f = files('tv'); cols = 13      # the sets in the photographs are flat black panels
-    for i in range(nt):
-        row, col = divmod(i, cols); field(c, own.choice(crts), T((-12.4 + .04, -12.1 + .42 + col * .64, ZG + .14 + row * .4)) @ RZ(math.pi / 2), 'tv', 'television', f, url='https://www.justice.gov/epstein'); n += 1
+    big = [source(c, 'flat_tv_55', F.flat_screen(MM, 1.23, False, 'crt_glow', pedestal=True)), source(c, 'flat_tv_49', F.flat_screen(MM, 1.1, False, 'crt_glow', pedestal=True))]
+    bigw = [source(c, 'flat_tv_55w', F.flat_screen(MM, 1.23, False, 'crt_glow'))]       # the large sets of the photographs (55 to 65 inches) on the two lowest rows: on pedestal feet on the floor, and over them on the wall
+    nb_ = min(12, nt); i = 0
+    for i in range(nb_):
+        row, col = divmod(i, 6); y = -12.1 + .68 + col * 1.31
+        field(c, own.choice(big) if row == 0 else bigw[0], T((-12.4 + .04 + (.12 if row == 0 else 0), y, ZG + (0 if row == 0 else .98))) @ RZ(math.pi / 2), 'tv', 'television', f, url='https://www.justice.gov/epstein'); n += 1
+    for j in range(nt - nb_):
+        row, col = divmod(j, cols); field(c, own.choice(crts), T((-12.4 + .04, -12.1 + .42 + col * .64, ZG + 1.72 + row * .38)) @ RZ(math.pi / 2), 'tv', 'television', f, url='https://www.justice.gov/epstein'); n += 1
     unit = source(c, 'server_unit', O.server_unit(MM)); rk = source(c, 'rack', O.rack(MM)); f = files('server')
     for i in range(nsv):
         r_, u = divmod(i, 36); field(c, unit, T((-5.5 - .5, -11.3 + r_ * .7, ZG + .06 + u * .0455)) @ RZ(-math.pi / 2), 'server', 'server', f); n += 1
@@ -510,8 +520,9 @@ def vermeil_wardrobe():
     """One garment for every photograph that shows clothes on hangers, on double rails the length of the room. Nobody is in them."""
     c = work('vermeil', 'Wardrobe', 'clothing', 'Clothes'); ng = OBJ['clothing']['photos']; own = random.Random(27); f = files('clothing')
     c['medium'] = f'{ng:,} garments on hangers, one for each photograph that shows clothes. Nobody is in them.'
-    mats_ = ['cloth_white'] * 5 + ['cloth_black'] * 4 + ['cloth_navy'] * 3 + ['cloth_grey'] * 2 + ['cloth_beige'] * 2 + ['cloth_blue'] * 2 + ['cloth_pink', 'cloth_red']
-    kinds_ = dict(top=['shirt'] * 5 + ['jacket'] * 3 + ['trousers'] * 2, low=['shirt'] * 3 + ['dress'] * 4 + ['robe'] * 2 + ['trousers'] * 2 + ['jacket']); src = {}
+    mats_ = (['cloth_white'] * 5 + ['cloth_black'] * 4 + ['cloth_navy'] * 3 + ['cloth_grey'] * 2 + ['cloth_beige'] * 2 + ['cloth_blue'] * 2 + ['cloth_pink', 'cloth_red']
+             + ['leopard', 'paisley', 'paisley_purple', 'satin_red', 'cloth_orange', 'cloth_mustard', 'cloth_olive', 'robe_navy'])      # the patterned and bright pieces of the closet photographs (EFTA00000232, 279, 793)
+    kinds_ = dict(top=['shirt'] * 5 + ['jacket'] * 3 + ['trousers'] * 2, low=['shirt'] * 3 + ['dress'] * 3 + ['robe'] * 2 + ['trousers'] * 2 + ['jacket', 'coat', 'coat']); src = {}
     def get(kind, mat):
         if (kind, mat) not in src: src[kind, mat] = source(c, f'garment_{kind}_{mat}', O.garment(MM, kind, mat))
         return src[kind, mat]
@@ -713,7 +724,8 @@ def kitchen_cold():
     """One refrigerator for every photograph that shows one, in ranks, doors shut."""
     c = work('kitchen', 'Cold Storage', 'refrigerator', 'Refrigerators'); nf = OBJ['refrigerator']['photos']; f = files('refrigerator'); n = 0
     c['medium'] = f'{nf} refrigerators, one for each photograph that shows one, in ranks, doors shut.'
-    fr = glb_source(c, '64a8489527994fb498af1cca4a6fda9f', 'refrigerator', .74, None, 1.66)
+    import found_d as FD
+    fr = source(c, 'refrigerator', FD.fridge(MM))          # modelled, in ten versions: white top-freezers, stainless French-door, a built-in column, under-counter, a reach-in, dark grey
     rows = [(3.2, 0), (4.95, math.pi), (5.7, 0), (7.45, math.pi), (8.2, 0), (9.95, math.pi), (10.7, 0)]
     xs = [-24.25 + k * .78 for k in range(7)] + [-17.93 + k * .78 for k in range(13)]          # an aisle on the door's axis runs through every rank
     for y, a in rows:
@@ -725,7 +737,7 @@ def kitchen_cold():
     return n
 
 
-FRIDGE_TURN = 0.0; TOILET_TURN = math.pi; WASHER_TURN = 0.0
+FRIDGE_TURN = math.pi; TOILET_TURN = math.pi; WASHER_TURN = math.pi      # the modelled fridges and washers face -y; the downloaded ones faced +y
 
 
 def bath_facilities():
@@ -736,10 +748,16 @@ def bath_facilities():
     to = source(c, 'toilet', WC.toilet(MM))      # clean white china: close-coupled, one-piece with a bidet seat, wall-hung (was a downloaded grimy toilet)
     for i in range(nt): row, k = divmod(i, 16); field(c, to, T((-6.0 + k * .55 + (.6 if k > 7 else 0), 4.4 + row * 1.25, ZG) if row < 6 else (-6.0 + 7.5 * .55 + .3 + (i - 96) * .6, 10.65, ZG)) @ RZ(0.0), 'toilet', 'toilet', f); n += 1      # ranks a body can walk between, and an aisle up the middle
     c2 = work('bath', 'Cycle', 'washer', 'Washers and dryers'); nw = OBJ['washer']['photos']; f = files('washer')
-    c2['medium'] = f'{nw} washers and dryers, one for each photograph that shows them, stacked round the walls.'
-    wa = glb_source(c2, 'a27aa928a6664473a0ebfbe2c7f72b23', 'washer', .72, 1500); hw = wa.dimensions.z
+    c2['medium'] = f'{nw} washers and dryers, one for each photograph that shows them, round the walls: white top-loaders, front-loaders with dryers stacked on some, and commercial stacks.'
+    import found_d as FD          # modelled: white top-loaders, front-loaders with dryers stacked on some, commercial stacks (EFTA00001285, 2130, 1287, 733)
+    wk = {q: source(c2, f'washer_{q}', FD.washer(MM, q)) for q in ('top', 'front', 'dryer', 'commercial')}; own_w = random.Random(27)
     slots = [(T((-7.1 + k * .76, 11.72, ZG)) @ RZ(math.pi + WASHER_TURN)) for k in range(15)] + [(T((-7.17, 4.2 + k * .76, ZG)) @ RZ(-math.pi / 2 + WASHER_TURN)) for k in range(9)] + [(T((3.62, 4.2 + k * .76, ZG)) @ RZ(math.pi / 2 + WASHER_TURN)) for k in range(9)]
-    for i in range(nw): field(c2, wa, slots[i % len(slots)] @ T((0, 0, (i // len(slots)) * hw)), 'washer', 'washer', f); n += 1
+    nc = max(1, round(nw * .1)); nd = min(round(nw * .25), len(slots)); nt = round(nw * .35); nf_ = nw - nc - nd - nt
+    while nc + nt + nf_ > len(slots): nt -= 1; nd += 1                 # what cannot stand on the floor goes up, as a dryer on a front-loader
+    while nd > nf_: nd -= 1; nf_ += 1
+    floor = ['commercial'] * nc + ['top'] * nt + ['front'] * nf_; own_w.shuffle(floor); fronts = [i for i, q in enumerate(floor) if q == 'front']
+    for i, q in enumerate(floor): field(c2, wk[q], slots[i] @ RZ(0), 'washer', {'top': 'washer', 'front': 'washer', 'commercial': 'washer and dryer'}[q], f); n += 1
+    for i in fronts[:nd]: field(c2, wk['dryer'], slots[i] @ T((0, 0, .861)), 'washer', 'dryer', f); n += 1
     for x in (-4.6, -1.8, 1.0): spot(c, (x, 7.2, ZG + 3.75), (x, 7.2, ZG), 420, 150, .95, (.9, .95, 1))
     return n
 
@@ -753,13 +771,16 @@ def east_wing_site():
     c = work('east_wing', 'Ballroom', 'pallet', 'Building materials'); N = {k: OBJ[k]['photos'] for k in ('pallet', 'cinder', 'tarp', 'ladder', 'generator')}; own = random.Random(35); n = 0
     c['medium'] = f"{N['pallet']} pallets and stacks of lumber, {N['cinder']} concrete blocks, {N['tarp']} tarps and sheets of plastic, {N['ladder']} ladders and {N['generator']} generators, one for each photograph that shows them, on the site of the East Wing."
     pl = source(c, 'pallet', O.pallet(MM)); sp = source(c, 'spill_pallet', F.spill_pallet(MM)); lm = [source(c, f'lumber_{i}', F.lumber_stack(MM, i)) for i in range(2)]; f = files('pallet'); np_ = N['pallet']; nsp, nlm = round(np_ * .25), round(np_ * .2)
-    for i in range(np_ - nsp - nlm): st, k = divmod(i, 6); field(c, pl, T((45.5 + (st % 8) * 1.45, 8.0 + (st // 8) * 1.25, ZG + k * .146)) @ RZ(own.uniform(-.04, .04)), 'pallet', 'pallet', f); n += 1
+    ld_ = [source(c, f'pallet_{q}', O.pallet(MM, q)) for q in ('cartons', 'sacks', 'crate')]; npl = np_ - nsp - nlm      # a third of the stacks carry a load on top
+    for i in range(npl):
+        st, k = divmod(i, 6); top = k == 5 or i == npl - 1; src_ = ld_[(st // 3) % 3] if top and st % 3 == 0 else pl
+        field(c, src_, T((45.5 + (st % 8) * 1.45, 8.0 + (st // 8) * 1.25, ZG + k * .146)) @ RZ(own.uniform(-.04, .04)), 'pallet', 'pallet' if src_ is pl else 'loaded pallet', f); n += 1
     for i in range(nsp): st, k = divmod(i, 3); field(c, sp, T((45.6 + st * 1.5, 10.6, ZG + k * .31)) @ RZ(own.uniform(-.03, .03)), 'pallet', 'spill pallet', f); n += 1
     for i in range(nlm): field(c, lm[i % 2], T((51.5 + i * 1.1, 10.9, ZG)) @ RZ(own.uniform(-.05, .05)), 'pallet', 'stack of lumber', f); n += 1
     cb = source(c, 'cinder_block', O.cinder_block(MM)); f = files('cinder')
     for i in range(N['cinder']): course, k = divmod(i, 5); field(c, cb, T((44.2 + k * .4 + (.2 if course % 2 else 0), -13.4, ZG + course * .19)), 'cinder', 'concrete block', f); n += 1
-    tp = [source(c, f'tarp_heap_{i}', O.tarp_heap(MM, i)) for i in range(2)] + [source(c, f'tarp_heap_{m}', [(g, MM[m]) for g, _ in O.tarp_heap(MM, 5 + j)]) for j, m in enumerate(('tarp_red', 'tarp_black', 'tarp_orange'))]
-    sh = [source(c, f'sheeting_heap_{i}', [(g, MM['sheeting']) for g, _ in O.tarp_heap(MM, 10 + i, 1.3, 1.0, .32)]) for i in range(4)]; f = files('tarp')
+    tp = [source(c, f'tarp_heap_{i}', O.tarp_heap(MM, i)) for i in range(2)] + [source(c, f'tarp_heap_{m}', [(g, MM[m] if q_ == 0 else mt_) for q_, (g, mt_) in enumerate(O.tarp_heap(MM, 5 + j))]) for j, m in enumerate(('tarp_red', 'tarp_black', 'tarp_orange'))]
+    sh = [source(c, f'sheeting_heap_{i}', O.tarp_heap(MM, 10 + i, 1.3, 1.0, .32, kind='sheeting')) for i in range(4)]; f = files('tarp')
     for i in range(N['tarp']): r_, k = divmod(i, 15); src, kind = (own.choice(sh), 'plastic sheeting') if own.random() < .6 else (own.choice(tp), 'tarp'); field(c, src, T((44.6 + k * 1.5 + own.uniform(-.1, .1), -11.6 + r_ * 1.16 + own.uniform(-.08, .08), ZG)) @ RZ(own.uniform(-.3, .3) + own.choice((0, math.pi / 2))), 'tarp', kind, f); n += 1
     ld = source(c, 'ladder', O.ladder(MM)); sl = [source(c, f'stepladder_{m}', F.stepladder(MM, m, h)) for m, h in (('cord_orange', 1.8), ('cab_blue', 1.5), ('alu', 2.1))]; f = files('ladder'); nl = N['ladder']
     for i in range(nl // 2): field(c, ld, T((67.43, -15.2 + i * .2, ZG)) @ RZ(-math.pi / 2) @ O.RX(math.radians(-13)) @ T((0, -.6, 0)), 'ladder', 'ladder', f); n += 1
@@ -779,7 +800,7 @@ def second_floor():
     n = {}
     # the hall: waste bins, each with a liner, down the middle
     c = work('hall2', 'Emptied', 'trash_can', 'Waste bins'); k = OBJ['trash_can']['photos']; f = files('trash_can'); own = random.Random(40); c['medium'] = f'{k} waste bins, one for each photograph that shows one, each with its liner, along both walls of the hall.'
-    bins = [source(c, f'bin_{m}', F.trash_can(MM, m, l)) for m, l in (('phone_dark', 'cloth_white'), ('white_enamel', 'cloth_white'), ('steel', 'cloth_black'), ('phone_dark', 'cloth_black'))]
+    bins = [source(c, f'bin_{m}_{l}', F.trash_can(MM, m, l)) for m, l in (('phone_dark', 'cloth_white'), ('white_enamel', 'cloth_white'), ('steel', 'cloth_black'), ('phone_dark', 'cloth_black'), ('wicker', 'cloth_white'), ('plastic_blue', 'cloth_white'), ('cab_grey', 'cloth_black'))]   # stainless step cans, woven baskets and a blue bin among them
     doors = {1: (10.1, 18.75, -3.0, -18.75), -1: (0, 9.0, 18.75, -9.0, -18.75)}; at = [(x, sy) for j in range(80) for sy in (1, -1) for x in [-24.0 + j * .61] if all(abs(x - d) > 1.05 for d in doors[sy])]
     for x, sy in at[:k]: field(c, own.choice(bins), T((x + own.uniform(-.04, .04), (2.3 if sy > 0 else -2.15) + own.uniform(-.03, .03), Z2)) @ RZ(own.uniform(0, math.tau)), 'trash_can', 'waste bin', f)
     for x in (-20, -12, -4, 4, 12, 20): glight(c, (x, .1, Z2 + 3.1), 50, (1, .86, .68), .3)
@@ -1006,9 +1027,9 @@ def third_floor():
             s_ -= d * .9 / 5.3
         if len(pts) >= k: break
         d -= .01
-    table = [q for q in F.LAMPS if q not in ('red_stand', 'pharmacy')]
-    for x, y, s_ in pts[:k]:
-        kind = own.choice(('red_stand', 'pharmacy', 'red_stand')) if s_ > .9 and own.random() < .7 else own.choice(table)
+    table = [q for q in F.LAMPS if q not in ('red_stand', 'pharmacy', 'black_column', 'blue')] + ['candlestick_pleated', 'baluster']     # pleated shades often; the one of blue glass once
+    for i_, (x, y, s_) in enumerate(pts[:k]):
+        kind = 'blue' if i_ == k // 2 else own.choice(('red_stand', 'pharmacy', 'red_stand', 'black_column')) if s_ > .9 and own.random() < .7 else own.choice(table)
         field(c, L[kind], T((x, y, Z3)) @ RZ(math.atan2(cy - y, cx - x) + math.pi / 2 + own.uniform(-.3, .3)), 'lamp', 'lamp', f)
     for dx, dy in ((0, 0), (2.4, 2.6), (-2.4, 2.6), (2.4, -3.2), (-2.4, -3.2)): glight(c, (cx + dx, cy + dy, Z3 + .9), 26, (1, .82, .56), .25)
     c['medium'] = f'{k} lamps, one for each photograph that shows one: brass candlesticks, white urns, red shades on black stands, one of coloured glass. All of them are on.'; n['left_on'] = k
@@ -1102,17 +1123,18 @@ def third_floor():
     # the Linen Room: what was in the bathroom cupboards
     c = work('linen_room', 'Sundries', 'bottle', 'Bottles, toiletries, jars, tissues'); kb, kt, ks, kj = OBJ['bottle']['photos'], OBJ['toiletries']['photos'], OBJ['tissue']['photos'], OBJ['cans_jars']['photos']; m = 0
     rk, zs = F.wire_rack(MM); rack = source(c, 'wire_rack', rk)
-    bs = [source(c, f'bottle_{q}', F.bottle(MM, q)) for q in F.BOTTLES]; ts = [source(c, f'toiletry_{q}', F.toiletry(MM, q)) for q in F.TOILETRIES]; tb = [source(c, f'tissue_box_{q}', F.tissue_box(MM, q)) for q in ('plastic_blue', 'ceramic', 'cloth_pink')] + [source(c, 'paper_roll', F.paper_roll(MM))]; jar = [source(c, 'jar', F.toiletry(MM, 'jar')), source(c, 'jar_glass', [(O.cyl(.04, .09, 12), MM['glass']), (K.Geo().merge(O.cyl(.042, .012, 12), T((0, 0, .0901))), MM['steel'])])]
-    def racks(Ms, srcs, total, per, key, kind):
+    bs = [source(c, f'bottle_{q}', F.bottle(MM, q)) for q in F.BOTTLES]; ts = [source(c, f'toiletry_{q}', F.toiletry(MM, q)) for q in F.TOILETRIES]; tb = [source(c, f'tissue_box_{q}', F.tissue_box(MM, q)) for q in F.TISSUES] + [source(c, 'tissue_box_printed_white_2', F.tissue_box(MM, 'printed_white')), source(c, 'paper_roll', F.paper_roll(MM))]; wj = source(c, 'bottle_water_cooler', F.bottle(MM, F.WATER_COOLER)); jar = [source(c, 'jar', F.toiletry(MM, 'jar')), source(c, 'jar_glass', [(O.cyl(.04, .09, 12), MM['glass']), (K.Geo().merge(O.cyl(.042, .012, 12), T((0, 0, .0901))), MM['steel'])])]
+    def racks(Ms, srcs, total, per, key, kind, low=None):
         f_ = files(key); done = 0
         for R_ in Ms:
             ob = O.place(rack, R_, c, dict(efta='', ds='', kind='rack')); ob.hide_render = False; ob.hide_viewport = False
-            for z in zs:
-                for i in range(per):
+            for zi, z in enumerate(zs):
+                row = low if (low is not None and zi == 0) else None; n_ = 3 if row else per     # the bottom shelf of a bottle rack: a row of 5-gallon water bottles on their sides
+                for i in range(n_):
                     if done >= total: return done
-                    field(c, own.choice(srcs), R_ @ T((-.52 + (i + .5) * 1.04 / per + own.uniform(-.008, .008), own.uniform(-.1, .1), z)) @ RZ(own.uniform(-.5, .5) if kind != 'tissues' else own.uniform(-.12, .12)), key, kind, f_); done += 1
+                    field(c, row or own.choice(srcs), R_ @ T((-.52 + (i + .5) * 1.04 / n_ + own.uniform(-.008, .008), own.uniform(-.1, .1) if not row else 0, z)) @ RZ(own.uniform(-.5, .5) if kind != 'tissues' and not row else own.uniform(-.06, .06)), key, kind, f_); done += 1
         return done
-    m += racks([T((-12.4 + .26, -11.4 + i * 1.25, Z3)) @ RZ(-math.pi / 2) for i in range(7)], bs, kb, 11, 'bottle', 'bottle')
+    m += racks([T((-12.4 + .26, -11.4 + i * 1.25, Z3)) @ RZ(-math.pi / 2) for i in range(7)], bs, kb, 11, 'bottle', 'bottle', wj)
     m += racks([T((-5.5 - .26, -11.4 + i * 1.25, Z3)) @ RZ(math.pi / 2) for i in range(7)], tb, ks, 6, 'tissue', 'tissues')
     m += racks([T((-10.8 + i * 1.25, -12.1 + .26, Z3)) for i in range(3)], ts, kt, 8, 'toiletries', 'toiletry')
     m += racks([T((-10.8 + 3 * 1.25, -12.1 + .26, Z3))], jar, kj, 8, 'cans_jars', 'jar')
@@ -1133,9 +1155,10 @@ def basement():
     n = {}; own = random.Random(909); cool = (.9, .95, 1.0)
     # the corridor: pipe overhead, wall to wall, and hose on the walls
     c = work('b_hall', 'Services', 'pipes', 'Pipe'); k = OBJ['pipes']['photos']; f = files('pipes'); runs = max(2, math.ceil(k / 16)); m = 0
-    ps = [source(c, f'pipe_{mat}_{int(r * 100)}', F.pipe_length(MM, r, mat)) for r, mat in ((.05, 'pipe_blue'), (.08, 'pipe_blue'), (.09, 'pipe_cream'), (.06, 'pipe_cream'), (.05, 'red'), (.07, 'cab_grey'))]; rad = [.05, .08, .09, .06, .05, .07]
+    kinds_ = ((.05, 'pipe_blue'), (.1, 'pipe_blue'), (.11, 'insulated'), (.07, 'pipe_cream'), (.05, 'red'), (.06, 'phone_dark'), (.03, 'conduit'), (.13, 'insulated'), (.06, 'cab_grey'))   # painted, lagged, black steel, conduit; red (sprinkler) one run in ten
+    ps = [source(c, f'pipe_{mat}_{int(r * 100)}', F.pipe_length(MM, r, mat)) for r, mat in kinds_]; rad = [r if mat != 'conduit' else .06 for r, mat in kinds_]; red_ = 4
     for j in range(runs):
-        q = own.randrange(len(ps)) if j % 7 else 4; y = -2.95 + j * 5.1 / (runs - 1)
+        q = own.choice([i for i in range(len(ps)) if i != red_]) if j % 10 else red_; y = -2.95 + j * 5.1 / (runs - 1)
         for i in range(16):
             if m >= k: break
             field(c, ps[q], T((-24.5 + i * 3.05, y, ZB + 3.0 - rad[q])), 'pipes', 'length of pipe', f); m += 1
@@ -1160,9 +1183,9 @@ def basement():
     glight(c, (10.1, 7.4, ZB + 2.9), 80, cool, .4); c['medium'] = f'{kb} buckets, most of them white plastic pails, and {k} mops and brooms: one for each photograph that shows them, where the lift comes down.'; n['housekeeping'] = m
     # the plant room: pumps on their plinths, filters, dehumidifiers, duct under the ceiling, air-conditioner heads on the walls
     c = work('plant', 'Duty, Standby', 'pump', 'Pumps and filters'); k = OBJ['pump']['photos']; kf = OBJ['filter']['photos']; f = files('pump'); ff = files('filter'); m = 0
-    pm = [source(c, f'pump_{q}', F.pump_set(MM, q)) for q in ('motor_orange', 'cab_grey', 'cab_blue')]; fl = source(c, 'filter_vessel', [(g, MM['cab_blue'] if i == 0 else mt) for i, (g, mt) in enumerate(F.tank(MM, 'filter'))])
+    pm = [source(c, f'pump_{q}', F.pump_set(MM, q)) for q in ('cab_blue', 'motor_orange', 'cab_grey', 'red')]; fl = source(c, 'filter_vessel', F.tank(MM, 'cartridge'))      # blue motors most, then orange, grey, red
     xs = [x for x in [-23.7 + i * 1.45 for i in range(21)] if abs(x + 9.0) >= .8]
-    for i in range(k): j, q = divmod(i, len(xs)); field(c, pm[(i + j) % 3 if own.random() < .8 else 0], T((xs[q], 4.6 + j * 1.5, ZB)) @ RZ(math.pi if j % 2 else 0), 'pump', 'pump', f); m += 1
+    for i in range(k): j, q = divmod(i, len(xs)); field(c, pm[(i + j) % 4 if own.random() < .8 else 0], T((xs[q], 4.6 + j * 1.5, ZB)) @ RZ(math.pi if j % 2 else 0), 'pump', 'pump', f); m += 1
     for i in range(kf): j, q = divmod(i, len(xs)); field(c, fl, T((xs[q], 7.3 + j * 1.3, ZB)), 'filter', 'filter', ff); m += 1
     for x in (-20, -12, -4, 3): glight(c, (x, 7.4, ZB + 2.9), 90, cool, .4)
     c['medium'] = f'{k} pumps, each with its motor on a concrete plinth, and {kf} blue filter housings: one for each photograph that shows a pump, and one for each that shows a filter.'; n['duty'] = m
@@ -1212,19 +1235,22 @@ def basement():
         pts = [(cx + (ix + (iy % 2) * .5) * pitch, cy + iy * pitch * .866) for ix in range(-8, 9) for iy in range(-8, 9)]; pts = sorted((p_ for p_ in pts if ((p_[0] - cx) / ia) ** 2 + ((p_[1] - cy) / ib) ** 2 <= 1), key=lambda p_: ((p_[0] - cx) / ia) ** 2 + ((p_[1] - cy) / ib) ** 2)
         if len(pts) >= k - m or pitch < .6: break
         pitch -= .01
-    for x, y in pts[:k - m]: field(c, tk['heater' if own.random() < .25 else 'pressure'], T((x, y, ZB)) @ RZ(own.uniform(0, math.tau)), 'tank', 'tank', f); m += 1
+    mid = ['pressure'] * 4 + ['pressure_grey'] * 3 + ['vertical_grey'] * 3 + ['heater'] * 3 + ['red_legs', 'yellow']     # grey vessels as often as blue; one red on its legs, a yellow
+    for x, y in pts[:k - m]: field(c, tk[own.choice(mid)], T((x, y, ZB)) @ RZ(own.uniform(0, math.tau)), 'tank', 'tank', f); m += 1
     glight(c, (0, -9.7, ZB + 2.9), 110, cool, .4); glight(c, (0, -5.5, ZB + 2.9), 50, cool, .4)
     c['medium'] = f'{m} tanks, one for each photograph that shows one: white and black storage tanks round the wall, a gas cylinder between each pair, and blue pressure vessels and white water heaters in the middle.'; n['reserve'] = m; assert m == k, (m, k)
     # the stores: racking, and what is on it; drums by the door
     c = work('stores', 'Stock', 'shelving', 'Shelves'); k = OBJ['shelving']['photos']; f = files('shelving'); bays = math.ceil(k / 5); m = 0
-    rp, zs = F.rack_bay(MM, 1.0); rb, _ = F.rack_bay(MM, 1.0, kind='steel'); rk = [source(c, 'rack_bay', rp), source(c, 'rack_bay_blue', rb)]
+    BAYK = ('white', 'wire', 'white', 'wire', 'pallet', 'white', 'wire', 'steel', 'white', 'pallet_yellow', 'wire', 'white', 'wire', 'pallet', 'white', 'wire', 'white', 'steel', 'wire', 'white')   # white most, chrome wire next, then black racking (orange or yellow), blue
+    rk, zs = {}, None
+    for q_ in sorted(set(BAYK)): parts_, zs = F.rack_bay(MM, 1.0, kind=q_); rk[q_] = source(c, f'rack_bay_{q_}' if q_ != 'pallet' else 'rack_bay', parts_)
     xs = [-24.1 + i * 1.05 for i in range(8)] + [-13.5 + i * 1.05 for i in range(7)]; slots = []
     def short(n_):       # the last bay has only as many shelves as there are photographs left
-        parts, zz = F.rack_bay(MM, 1.0, n=max(2, n_)); return source(c, f'rack_bay_{n_}', parts), zz[:n_]
+        parts, zz = F.rack_bay(MM, 1.0, n=max(2, n_), kind='white'); return source(c, f'rack_bay_white_{n_}', parts), zz[:n_]
     for y, a_, q in [(-11.83, 0.0, 1)] + [(yc + dy, a_, 0) for yc in (-10.2, -8.1, -6.0) for dy, a_ in ((-.27, math.pi), (.27, 0.0))]:
         for x in xs:
             if m >= bays: break
-            R_ = T((x, y, ZB)) @ RZ(a_); e, ds = next(f); left = k - len(slots); src, zz = (rk[q], zs) if left >= 5 else short(left); twin(c, src, R_, 'shelving', e, ds, 'shelving'); m += 1
+            R_ = T((x, y, ZB)) @ RZ(a_); e, ds = next(f); left = k - len(slots); src, zz = (rk[BAYK[m % len(BAYK)]], zs) if left >= 5 else short(left); twin(c, src, R_, 'shelving', e, ds, 'shelving'); m += 1
             for z in zz: slots.append((R_, z))
     n['stock'] = len(slots); c['medium'] = f'{len(slots)} shelves in {m} bays of racking, one shelf for each photograph that shows shelving.'
     for x in (-20, -10): glight(c, (x, -7.8, ZB + 2.95), 110, cool, .4)
@@ -1402,9 +1428,9 @@ def sub_floor():
     seq = mix(c, [('pen_cup', 'cup of pens', ST.pen_cup(MM, 'pens'), 21), ('calculator', 'calculator', ST.pen_cup(MM, 'calculator'), 4)], k); shelve(c, 'calculator', f, seq, bays(c, math.ceil(k / 40)), zs5, 8, rot=1.0)
     c['medium'] = c['medium'].replace(f'{k} of them', f'{k} cups of pens and calculators')
     c, k, f = W('s_office', 'folder', 'Folders', '{n} folders, one for each photograph that shows them: blue, red, manila. Shut.')
-    seq = mix(c, [('folder_blue', 'folder', ST.folder(MM, 'cloth_blue'), 2), ('folder_red', 'folder', ST.folder(MM, 'cloth_red'), 2), ('folder_manila', 'folder', ST.folder(MM, 'card'), 3)], k); shelve(c, 'folder', f, seq, bays(c, math.ceil(k / 15)), zs5, 3, rot=.2)
+    seq = mix(c, [('folder_blue', 'folder', ST.folder(MM, 'cloth_blue'), 2), ('folder_red', 'folder', ST.folder(MM, 'cloth_red'), 1), ('folder_manila', 'folder', ST.folder(MM, 'card'), 3), ('folder_green', 'folder', ST.folder(MM, 'pressboard'), 2), ('folder_kraft', 'folder', ST.folder(MM, 'kraft'), 1), ('envelope_manila', 'envelope', ST.folder(MM, 'envelope'), 1)], k); shelve(c, 'folder', f, seq, bays(c, math.ceil(k / 15)), zs5, 3, rot=.2)
     c, k, f = W('s_office', 'filing', 'Filing', '{n} filing cabinets, one for each photograph that shows one, black and grey steel, along the west wall. The drawers are shut.')
-    seq = mix(c, [('filing_black', 'filing cabinet', ST.filing_cabinet(MM, 'lacquer_black'), 9), ('filing_grey', 'filing cabinet', ST.filing_cabinet(MM, 'cab_grey'), 5)], k)
+    seq = mix(c, [('filing_black', 'filing cabinet', ST.filing_cabinet(MM, 'lacquer_black'), 8), ('filing_grey', 'filing cabinet', ST.filing_cabinet(MM, 'cab_grey'), 3), ('filing_beige', 'filing cabinet', ST.filing_cabinet(MM, 'beige'), 2), ('filing_silver', 'filing cabinet', ST.filing_cabinet(MM, 'silver'), 1)], k)
     cells = col(-24.7 + .33, 4.6, 16.2, .5, math.pi / 2); cells += line(-24.0, -1.0, 16.5 - .33, .5)[:max(0, k - len(cells))]; grid(c, 'filing', f, seq, cells, rj=0)
     c, k, f = W('s_office', 'bookshelf', 'Shelving', '{n} bookshelves, one for each photograph that shows one, white and wooden, in rows. They are empty: the books are on the Ground Floor, with their spines to the wall.')
     seq = mix(c, [('bookshelf_white', 'bookshelf', ST.bookshelf(MM, 'lacquer_white'), 8), ('bookshelf_wood', 'bookshelf', ST.bookshelf(MM, 'wood_mid'), 5)], k); cells = []
@@ -1419,7 +1445,7 @@ def sub_floor():
     mt = source(c, 'mattress', ST.mattress(MM)); cells = line(-24.6, -7.0, -18.95, 1.6) + line(-24.6, -13.4, -16.85, 1.6); grid(c, 'bed', f, [(mt, 'mattress')] * k, cells, 8, .245, rj=.02)
     lamps(c, -24.7, -5.5, -20.0, -3.6)
     c, k, f = W('s_bed', 'vacuum', 'Vacuums', '{n} vacuum cleaners, one for each photograph that shows one: black canisters, orange shop vacuums, red uprights.')
-    seq = mix(c, [('vacuum_canister', 'vacuum cleaner', ST.vacuum(MM, 'canister'), 7), ('vacuum_shop', 'shop vacuum', ST.vacuum(MM, 'shop'), 5), ('vacuum_upright', 'vacuum cleaner', ST.vacuum(MM, 'upright'), 4)], k)
+    seq = mix(c, [('vacuum_canister', 'vacuum cleaner', ST.vacuum(MM, 'canister'), 7), ('vacuum_shop', 'shop vacuum', ST.vacuum(MM, 'shop'), 5), ('vacuum_upright', 'vacuum cleaner', ST.vacuum(MM, 'upright'), 2), ('vacuum_stick', 'stick vacuum', ST.vacuum(MM, 'stick'), 3)], k)
     grid(c, 'vacuum', f, seq, [q for y in (-17.4, -16.7, -16.0) for q in line(-12.8, -7.2, y, .56)], rj=.5)
     c, k, f = W('s_bed', 'weights', 'Weights', '{n} of them, one for each photograph that shows weights: racks of dumbbells, and stacks of plates.')
     seq = mix(c, [('dumbbell_rack', 'rack of dumbbells', ST.weights(MM, 'rack'), 7), ('weight_plates', 'stack of weight plates', ST.weights(MM, 'plates'), 6)], k); grid(c, 'weights', f, seq, line(-24.2, -24.2 + k * 1.02, -14.6, 1.02), rj=.04)
@@ -1447,19 +1473,21 @@ def sub_floor():
     rkb = source(c, 'stock_rack_bed', rack5); bb = [T((x, -6.8, Z)) for x in [-23.65 + i * 1.3 for i in range(6)] + [-13.1]]
     c, k, f = W('s_bed', 'bedding', 'Linen', '{n} sets of bedding, one for each photograph that shows linens, a blanket or a duvet, folded on the racks. Nearly all of it is white.')
     for R_ in bb[:math.ceil(k / 20)]: neutral(c, rkb, R_)
-    seq = mix(c, [('bedding_white', 'folded bedding', ST.bedding(MM, 'cloth_white'), 22), ('bedding_dark', 'folded bedding', ST.bedding(MM, 'cloth_navy'), 1)], k)
+    seq = mix(c, [('bedding_white', 'folded bedding', ST.bedding(MM, 'cloth_white'), 22), ('bedding_dark', 'folded bedding', ST.bedding(MM, 'cloth_navy'), 1), ('throw_fur', 'fur throw', ST.bedding(MM, 'fur'), 1),
+                  ('throw_plaid', 'plaid throw', ST.bedding(MM, 'plaid'), .6), ('moving_blanket', 'moving blanket', ST.bedding(MM, 'moving'), .6)], k)
     half = (k + 1) // 2; shelve(c, 'bedding', f, seq[:half], bb, zs5, 2, rot=.05); shelve(c, 'bedding', f, seq[half:], bb, zs5, 2, rot=.05, lift=.142)
     c, k, f = W('s_bed', 'laundry_basket', 'Baskets', '{n} baskets, one for each photograph that shows one: woven baskets with handles, nested; white plastic ones; hampers with their lids on.')
-    nw, nh_ = round(k * 18 / 25), round(k * 2 / 25); nq = k - nw - nh_; ec = col(-5.5 - .32, -19.6, -4.4, .54)
-    bw, bp, bh = source(c, 'basket_woven', ST.basket(MM, 'woven')), source(c, 'basket_plastic', ST.basket(MM, 'plastic')), source(c, 'hamper', ST.basket(MM, 'hamper'))
-    a_ = math.ceil(nw / 5); b_ = math.ceil(nq / 8); grid(c, 'laundry_basket', f, [(bw, 'woven basket')] * nw, ec[:a_], 5, .1, rj=.5); grid(c, 'laundry_basket', f, [(bp, 'laundry basket')] * nq, ec[a_:a_ + b_], 8, .06, rj=.5); grid(c, 'laundry_basket', f, [(bh, 'hamper')] * nh_, ec[a_ + b_:])
+    nw, ns_, nh_ = round(k * .3), round(k * .3), round(k * .2); nq = k - nw - ns_ - nh_; ec = col(-5.5 - .32, -19.6, -4.4, .54)     # square rattan hampers and handled baskets most, then round lidded hampers and white plastic
+    bw, bp, bh, bs = source(c, 'basket_woven', ST.basket(MM, 'woven')), source(c, 'basket_plastic', ST.basket(MM, 'plastic')), source(c, 'hamper', ST.basket(MM, 'hamper')), source(c, 'hamper_square', ST.basket(MM, 'square'))
+    a_ = math.ceil(nw / 5); b_ = math.ceil(nq / 8); s_ = math.ceil(ns_ / 3); grid(c, 'laundry_basket', f, [(bw, 'woven basket')] * nw, ec[:a_], 5, .1, rj=.5); grid(c, 'laundry_basket', f, [(bp, 'laundry basket')] * nq, ec[a_:a_ + b_], 8, .06, rj=.5)
+    grid(c, 'laundry_basket', f, [(bs, 'square hamper')] * ns_, ec[a_ + b_:a_ + b_ + s_], 3, .401, rj=.04); grid(c, 'laundry_basket', f, [(bh, 'hamper')] * nh_, ec[a_ + b_ + s_:], 2, .735, rj=.3)
     c, k, f = W('s_bed', 'iron', 'Pressing', '{n} of them, one for each photograph that shows an ironing board or a steamer: boards folded against the wall, and garment steamers.')
     fb = wall_frames(-24.7, -20.0, -5.5, -3.6); nst = round(k * 2 / 18); ib = source(c, 'ironing_board', ST.ironing_board(MM)); ig = source(c, 'ironing_board_grey', ST.ironing_board(MM, 'cloth_grey')); stm = source(c, 'steamer', ST.steamer(MM))
     for i in range(k - nst): put(c, 'iron', f, ((ib, 'ironing board') if i % 3 == 0 else (ig, 'ironing board')), on_wall(fb[0], .6 + i * .5, Z))
     for i in range(nst): put(c, 'iron', f, (stm, 'garment steamer'), T((-24.2, -5.0 - i * .6, Z)) @ RZ(math.pi / 2))
     c['medium'] = c['medium'].replace(f'{k} of them', f'{k} boards and steamers')
     c, k, f = W('s_bed', 'robe', 'Robes', '{n} bathrobes, one for each photograph that shows one, on a rail: white, a few dark, a few blue. Nobody is in them.')
-    seq = mix(c, [(f'robe_{m_}', 'bathrobe', O.garment(MM, 'robe', m_), w_) for m_, w_ in (('cloth_white', 19), ('cloth_navy', 3), ('cloth_blue', 3))], k); L_ = k * .25 + .4
+    seq = mix(c, [(f'robe_{m_}', 'bathrobe', O.garment(MM, 'robe', m_), w_) for m_, w_ in (('cloth_white', 19), ('robe_navy', 3), ('cloth_navy', 1), ('cloth_blue', 2))], k); L_ = k * .25 + .4
     neutral(c, source(c, 'robe_rail', O.garment_rail(MM, L_, (1.78,), 1.92)), T((-13.3 + L_ / 2, -4.3, Z)) @ RZ(math.pi / 2), 'rail')
     for i in range(k): put(c, 'robe', f, seq[i], T((-13.1 + (i + .5) * .25, -4.3, Z + 1.78 - .012)) @ RZ(math.pi / 2 + own.uniform(-.12, .12)))
 
@@ -1476,7 +1504,8 @@ def sub_floor():
     c, k, f = W('s_kitchen', 'hairdryer', 'Left Out', 'A hairdryer on a vanity, as one photograph shows it.')
     put(c, 'hairdryer', f, (source(c, 'hairdryer', ST.hairdryer(MM)), 'hairdryer'), T((vcells[17][0] - .2, vcells[17][1] + .1, Z + .84)) @ RZ(2.0))
     c, k, f = W('s_kitchen', 'dining_table', 'Tables', '{n} dining tables, one for each photograph that shows one, stacked in twos, the upper one upside down.')
-    seq = mix(c, [('dining_dark', 'dining table', ST.dining_table(MM, 'wood_dark'), 4), ('dining_wood', 'dining table', ST.dining_table(MM, 'wood_mid'), 2), ('dining_white', 'dining table', ST.dining_table(MM, 'lacquer_white'), 1)], k)
+    seq = mix(c, [('dining_glass', 'dining table', ST.dining_table(MM, 'glass'), 15), ('dining_dark', 'dining table', ST.dining_table(MM, 'wood_dark'), 4), ('dining_teak', 'dining table', ST.dining_table(MM, 'teak'), 2),
+                  ('dining_wicker', 'dining table', ST.dining_table(MM, 'wicker'), 2), ('dining_white', 'dining table', ST.dining_table(MM, 'lacquer_white'), 2)], k)      # glass on chrome most of all, as the descriptions have it
     grid(c, 'dining_table', f, seq, line(6.5, 18.0, -17.9, 2.3) + line(6.5, 18.0, -16.9, 2.3), 2, 1.52, flip, rj=.01)
     rkk = source(c, 'stock_rack_kitchen', rack5); kb = [T((17.85 + i * 1.3, -20.0 + .27, Z)) for i in range(5)] + [T((20.9 + i * 1.3, -3.6 - .27, Z)) for i in range(3)]
     for R_ in kb: neutral(c, rkk, R_)
@@ -1519,14 +1548,16 @@ def sub_floor():
     c, k, f = W('s_sitting', 'vase', 'Vases', '{n} vases, one for each photograph that shows one: dark, blue, red, glass, white urns. Empty.')
     seq = mix(c, [(f'vase_{q_}', 'vase', ST.vase(MM, q_), w_) for q_, w_ in (('dark', 6), ('blue', 4), ('red', 3), ('glass', 3), ('urn', 4))], k); shelve(c, 'vase', f, seq, sbays[:3], zs5, 5, rot=1.0)
     c, k, f = W('s_sitting', 'candle', 'Candles', '{n} of them, one for each photograph that shows candles: brass candelabra, white candles in glass, black lanterns. None is lit.')
-    seq = mix(c, [('candelabra', 'candelabra', ST.candle(MM, 'candelabra'), 5), ('candle_jar', 'candle', ST.candle(MM, 'jar'), 9), ('lantern', 'lantern', ST.candle(MM, 'lantern'), 2)], k); shelve(c, 'candle', f, seq, sbays[3:5], zs5, 5, rot=.6)
+    seq = mix(c, [('candelabra', 'candelabra', ST.candle(MM, 'candelabra'), 4), ('candle_jar', 'candle', ST.candle(MM, 'jar'), 7), ('candle_pillar', 'candle', ST.candle(MM, 'pillar'), 3), ('candle_sconce', 'wall sconce', ST.candle(MM, 'sconce'), 4), ('lantern', 'lantern', ST.candle(MM, 'lantern'), 2)], k); shelve(c, 'candle', f, seq, sbays[3:5], zs5, 5, rot=.6)
     c['medium'] = c['medium'].replace(f'{k} of them', f'{k} candelabra, candles and lanterns')
     c, k, f = W('s_sitting', 'coffee_table', 'Low Tables', '{n} coffee tables, one for each photograph that shows one, stacked in threes: wood, dark wood, glass on chrome, wicker.')
-    seq = mix(c, [(f'coffee_table_{q_}', 'coffee table', ST.coffee_table(MM, q_), w_) for q_, w_ in (('wood', 3), ('dark', 2), ('glass', 3), ('wicker', 1))], k)
+    seq = mix(c, [(f'coffee_table_{q_}', 'coffee table', ST.coffee_table(MM, q_), w_) for q_, w_ in (('wood', 2), ('dark', 1), ('glass', 3), ('slab', 2), ('octagon', 1), ('gold', 1), ('wicker', 2))], k)
     grid(c, 'coffee_table', f, seq, [(x, 4.75 + r * .7, 0.0) for r in range(11) for x in (15.75, 17.05)], 3, .425, rj=.04)
-    c, k, f = W('s_sitting', 'ottoman', 'Footstools', '{n} ottomans, one for each photograph that shows one, stacked in threes: dark, blue, white, wicker.')
-    seq = mix(c, [(f'ottoman_{m_}', 'ottoman', ST.ottoman(MM, m_), w_) for m_, w_ in (('sofa_dark', 10), ('sofa_blue', 4), ('sofa_white', 2), ('wicker', 2))], k)
-    grid(c, 'ottoman', f, seq, [(15.4 + i * .58, 12.7 + r * .62, 0.0) for r in range(4) for i in range(5)], 3, .405, rj=.06)
+    c, k, f = W('s_sitting', 'ottoman', 'Footstools', '{n} ottomans, one for each photograph that shows one, stacked: long deep-red buttoned leather and blue striped with a fringe, five high; dark leather, carved footstools in green, blue, white, wicker, in threes.')
+    nl_ = max(k - 36, min(20, round(k * .32))); long_ = mix(c, [('ottoman_red_tufted', 'ottoman', ST.ottoman(MM, 'red_tufted'), 9), ('ottoman_blue_stripe', 'ottoman', ST.ottoman(MM, 'blue_stripe'), 7)], nl_)      # the long ones take two cells, up to five high
+    seq = mix(c, [(f'ottoman_{m_}', 'ottoman', ST.ottoman(MM, m_), w_) for m_, w_ in (('sofa_dark', 10), ('footstool', 6), ('sofa_blue', 4), ('sofa_white', 3), ('wicker', 3))], k - nl_)
+    grid(c, 'ottoman', f, long_, [(15.4 + .29 + i * 1.16, 12.7 + r * .62, 0.0) for r in range(2) for i in range(2)], 5, .405, rj=.02)
+    grid(c, 'ottoman', f, seq, [(15.4 + 4 * .58, 12.7 + r * .62, 0.0) for r in range(2)] + [(15.4 + i * .58, 12.7 + r * .62, 0.0) for r in range(2, 4) for i in range(5)], 3, .405, rj=.06)
     c, k, f = W('s_sitting', 'side_table', 'Side Tables', '{n} side tables, one for each photograph that shows one, stacked in threes: white, wooden, dark.')
     seq = mix(c, [(f'side_table_{m_}', 'side table', ST.side_table(MM, m_), w_) for m_, w_ in (('lacquer_white', 6), ('wood_mid', 6), ('wood_dark', 3))], k)
     grid(c, 'side_table', f, seq, [(19.7 + i * .58, 4.75 + r * .6, 0.0) for r in range(5) for i in range(6)], 3, .556, rj=.3)
@@ -1535,7 +1566,8 @@ def sub_floor():
     c, k, f = W('s_sitting', 'gong', 'Gongs', '{n} gongs, one for each photograph that shows one, each hung by a rope in its wooden stand.')
     gg = source(c, 'gong', ST.gong(MM)); grid(c, 'gong', f, [(gg, 'gong')] * k, [(19.95 + i * 1.3, 10.7 + r * .75, 0.0) for r in range(3) for i in range(3)], rj=.03)
     c, k, f = W('s_sitting', 'speaker', 'Speakers', '{n} speakers, one for each photograph that shows them: black cabinets stacked in threes, one with an orange cone, and soundbars in a pile.')
-    nbar = round(k * 3 / 25); seq = mix(c, [('speaker_cabinet', 'speaker', ST.speaker(MM, 'cabinet'), 20), ('speaker_orange', 'speaker', ST.speaker(MM, 'orange'), 1)], k - nbar)
+    nbar = round(k * 3 / 25); ntw = round(k * 2 / 25); seq = mix(c, [('speaker_cabinet', 'speaker', ST.speaker(MM, 'cabinet'), 20), ('speaker_orange', 'subwoofer', ST.speaker(MM, 'orange'), 1)], k - nbar - ntw)
+    stw = source(c, 'speaker_tower', ST.speaker(MM, 'tower')); grid(c, 'speaker', f, [(stw, 'floor-standing speaker')] * ntw, [(19.6 + i * .42, 14.5, 0.0) for i in range(9) if abs(19.6 + i * .42 - 21.2) > .6], rj=.05)
     grid(c, 'speaker', f, seq, [(19.6 + i * .42, 13.2 + r * .5, 0.0) for r in range(2) for i in range(9)], 3, .505, rj=.05); sbar = source(c, 'soundbar', ST.speaker(MM, 'bar'))
     grid(c, 'speaker', f, [(sbar, 'soundbar')] * nbar, [(21.2, 14.5, 0.0)], nbar, .08, rj=.2)
 
@@ -1553,7 +1585,7 @@ def sub_floor():
     for i, u in enumerate([math.pi / 2 - .42, math.pi / 2 + .42][:k]):
         x, y = cx + (a - .02) * math.cos(u), cy + (b - .02) * math.sin(u); d_ = math.hypot(cx - x, cy - y); put(c, 'intercom', f, (kp, 'keypad'), T((x, y, Z + 1.35)) @ RZ(math.atan2((cx - x) / d_, -(cy - y) / d_)))
     c, k, f = W('s_sundry', 'dental_chair', 'Recline', '{n} dental chairs, one for each photograph that shows one, in two rows, their feet to the aisle and their lamps on: white, grey, orange, tan.')
-    seq = mix(c, [(f'stock_dental_chair_{m_}', 'dental chair', O.dental_chair(MM, m_, 'grey_enamel' if m_ == 'orange_vinyl' else 'white_enamel'), w_) for m_, w_ in (('leather_white', 4), ('cloth_grey', 2), ('orange_vinyl', 2), ('leather_tan', 2))], k)
+    seq = mix(c, [(f'stock_dental_chair_{m_}', 'dental chair', O.dental_chair(MM, m_, 'grey_enamel', wheels=True), w_) for m_, w_ in (('vinyl_orange', 5), ('vinyl_yellow', 3), ('vinyl_white', 2))], k)      # orange, yellow, white, as the descriptions count them; grey bases
     for i in range(k): side = -1 if i % 2 else 1; put(c, 'dental_chair', f, seq[i], T((side * 1.8, cy + 2.3 - (i // 2) * 1.25, Z)) @ RZ(-side * math.pi / 2))
     rko = source(c, 'stock_rack_sundry', rack5); Rr = T((cx, cy - 4.3, Z)); neutral(c, rko, Rr)
     c, k, f = W('s_sundry', 'binoculars', 'Lookout', '{n} of them, one for each photograph that shows binoculars or a telescope: black binoculars on the rack, brass telescopes on tripods beside it.')

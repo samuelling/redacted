@@ -222,7 +222,8 @@ def dental_chair(M, upholstery='leather_tan', base_mat='white_enamel', wheels=Fa
     seg = K.sweep(K.Profile(-.018, -.018).to(.018, -.018).to(.018, .018).to(-.018, .018), [(-.42, .5, 1.85), (-.1, .25, 2.05), (.25, .05, 1.85)], up=(0, 0, 1)); arm.merge(seg)
     lamp.merge(rounded_box(.26, .18, .08, .05, 4), T((.25, .05, 1.72)) @ RX(math.radians(-25))); arm.merge(K.Geo().box(-.42 - .22, -.42 + .22, .5 - .15, .5 + .15, .98, 1.01))
     glow = K.Geo().box(-.1, .1, -.06, .06, -.004, 0)
-    return [(up, M[upholstery]), (base, M[base_mat]), (arm, M['white_enamel']), (lamp, M['white_enamel']), (K.Geo().merge(glow, T((.25, .05, 1.72)) @ RX(math.radians(-25))), K.material('exam_light', (1, 1, 1), .3, emit=(1, .97, .9), emit_strength=30))]
+    import soft_d as SD
+    return [(up, M[upholstery] if upholstery in M else SD.mat(upholstery)), (base, M[base_mat]), (arm, M['white_enamel']), (lamp, M['white_enamel']), (K.Geo().merge(glow, T((.25, .05, 1.72)) @ RX(math.radians(-25))), K.material('exam_light', (1, 1, 1), .3, emit=(1, .97, .9), emit_strength=30))]
 
 
 def mask(M, seed=0, size=None, colour=None, plain=False):
@@ -434,18 +435,32 @@ def covered_frame(M, w=1.1, h=1.5):
 
 
 def stone_wall(M, w=2.4, h=2.7, t=.34, seed=0):
-    """A length of rubble stone wall, grey, brown and tan (EFTA00002926), standing free like a piece of scenery."""
+    """A length of random rubble wall as the octagon's is (EFTA00002925, 2922, 2923): irregular rounded stones of four to
+    seven sides, 0.15 to 0.35 m, their faces domed, charcoal, blue-grey, brown and rust, set in no courses in a deep
+    grey mortar recessed between them; on both faces. Standing free like a piece of scenery."""
     import random
-    r = random.Random(seed); gs = [K.Geo(), K.Geo(), K.Geo()]; z = 0
-    while z < h - .05:
-        ch = min(r.uniform(.16, .3), h - z); x = -w / 2
-        while x < w / 2 - .02:
-            cw = min(r.uniform(.22, .55), w / 2 - x)
-            if w / 2 - x - cw < .15: cw = w / 2 - x
-            g = rounded_box(cw - .012, t + r.uniform(-.05, .03), ch - .012, .035, 2); gs[r.choice((0, 0, 1, 2))].merge(g, T((x + cw / 2, 0, z + .006)) @ RZ(r.uniform(-.03, .03))); x += cw
-        z += ch
-    core = K.Geo().box(-w / 2 + .03, w / 2 - .03, -t / 2 + .06, t / 2 - .06, 0, h - .02)
-    return [(gs[0], M['stone_grey']), (gs[1], M['stone_brown']), (gs[2], M['stone_tan']), (core, M['mortar'])]
+    import soft_d as SD
+    r = random.Random(seed); gs = [K.Geo() for _ in range(4)]; sp = .24
+    for side in (1, -1):
+        rows = int(h / (sp * .87)) + 1
+        for j in range(rows):
+            z = (j + .5) * h / rows; cols = int(w / sp) + 1
+            for i in range(cols):
+                x = -w / 2 + (i + .5 * (j % 2) + .25) * w / cols + r.uniform(-.04, .04); zz = z + r.uniform(-.035, .035)
+                R = r.uniform(.105, .15) * (1.15 if r.random() < .15 else 1); n = r.randint(5, 7); ph = r.uniform(0, math.tau); ex = r.uniform(.8, 1.25)
+                pts = []
+                for k in range(n):
+                    a = ph + k * math.tau / n + r.uniform(-.25, .25); rr = R * r.uniform(.8, 1.1)
+                    px, pz = x + rr * math.cos(a) * ex, zz + rr * math.sin(a) / ex
+                    pts.append((max(-w / 2 + .01, min(w / 2 - .01, px)), max(.01, min(h - .01, pz))))
+                y0 = side * (t / 2 - .07); y1 = side * (t / 2 - r.uniform(.02, .035)); yc = side * (t / 2 + r.uniform(.0, .02))      # domes stand no further out than t/2 + 2 cm
+                cx = sum(p_[0] for p_ in pts) / n; cz = sum(p_[1] for p_ in pts) / n; m = len(pts); g = K.Geo()
+                vs = [(px, y0, pz) for px, pz in pts] + [(px, y1, pz) for px, pz in pts] + [(cx + (px - cx) * .6, (y1 + yc) / 2, cz + (pz - cz) * .6) for px, pz in pts] + [(cx, yc, cz)]
+                fs = [(k, (k + 1) % m, m + (k + 1) % m, m + k) for k in range(m)] + [(m + k, m + (k + 1) % m, 2 * m + (k + 1) % m, 2 * m + k) for k in range(m)] + [(2 * m + k, 2 * m + (k + 1) % m, 3 * m) for k in range(m)]
+                g.add(vs, fs if side > 0 else [tuple(reversed(f_)) for f_ in fs])
+                gs[r.choice((0, 0, 1, 1, 2, 3))].merge(g)
+    core = K.Geo().box(-w / 2 + .005, w / 2 - .005, -t / 2 + .045, t / 2 - .045, 0, h)
+    return [(gs[0], SD.mat('stone_charcoal')), (gs[1], SD.mat('stone_bluegrey')), (gs[2], SD.mat('stone_brown')), (gs[3], SD.mat('stone_rust')), (core, SD.mat('mortar'))]
 
 
 def four_poster(M):
@@ -455,8 +470,20 @@ def four_poster(M):
         for sy in (-1, 1): fr.box(sx * w / 2 - .035, sx * w / 2 + .035, sy * l / 2 - .035, sy * l / 2 + .035, 0, h)
         fr.box(sx * w / 2 - .025, sx * w / 2 + .025, -l / 2, l / 2, h - .06, h); fr.box(sx * w / 2 - .02, sx * w / 2 + .02, -l / 2, l / 2, .3, .42)
     for sy in (-1, 1): fr.box(-w / 2, w / 2, sy * l / 2 - .025, sy * l / 2 + .025, h - .06, h); fr.box(-w / 2, w / 2, sy * l / 2 - .02, sy * l / 2 + .02, .3, .42 if sy < 0 else 1.05)
-    bed.merge(rounded_box(w - .06, l - .06, .24, .06, 3), T((0, 0, .4))); bed.merge(rounded_box(w - .02, l * .72, .07, .08, 3), T((0, -l * .12, .62))); bed.merge(rounded_box(.62, .36, .13, .1, 4), T((0, l / 2 - .28, .64)))
-    return [(fr, M['white_enamel']), (bed, M['linen'])]
+    import soft as SF
+    bed.merge(SF.cushion(w - .06, l - .06, .22, r=.05, crown=.02, n_in=3, n_arc=2), T((0, 0, .42)))                                  # mattress, its top at 0.64
+    L_ = l - .06 - .3; y0 = -(l - .06) / 2                                                                                   # the duvet, from the foot to 0.3 m short of the head
+    bed.merge(SF.cushion(w - .02, L_, .07, r=.03, crown=.05, n_in=10, n_arc=3, bottom=False), T((0, y0 + L_ / 2 - .01, .62)))
+    for sx in (-1, 1): bed.add([(sx * (w / 2 - .005), y0 - .01, .46), (sx * (w / 2 - .005), y0 + L_ - .01, .46), (sx * (w / 2 - .005), y0 + L_ - .01, .66), (sx * (w / 2 - .005), y0 - .01, .66)], [(0, 1, 2, 3) if sx > 0 else (3, 2, 1, 0)])
+    bed.add([(-w / 2 + .005, y0 - .012, .46), (w / 2 - .005, y0 - .012, .46), (w / 2 - .005, y0 - .012, .66), (-w / 2 + .005, y0 - .012, .66)], [(0, 1, 2, 3)])
+    bed.merge(SF.cushion(w - .01, .3, .025, r=.012, crown=.1, n_in=3, n_arc=2), T((0, y0 + L_ - .15, .67)))                           # the sheet turned down over its head, a straight band
+    for sx in (-1, 1):                                                                                                       # two euro squares standing at the head, two pillows lying before them
+        bed.merge(K.Geo().merge(SF.cushion(.54, .17, .54, r=.08, crown=0, belly=.05, n_in=3, n_arc=3), RX(math.radians(-10))), T((sx * .28, l / 2 - .2, .62)))
+        bed.merge(SF.cushion(.5, .36, .13, r=.06, crown=.25, belly=.02, n_in=3, n_arc=3), T((sx * .27, l / 2 - .48, .63)))
+    sk = K.Geo()                                                                                                             # the bed skirt
+    for sx in (-1, 1): sk.box(sx * (w / 2 - .03) - .004, sx * (w / 2 - .03) + .004, -l / 2 + .04, l / 2 - .04, .06, .42)
+    sk.box(-w / 2 + .04, w / 2 - .04, -l / 2 + .03 - .004, -l / 2 + .03 + .004, .06, .42)
+    return [(fr, M['white_enamel']), (bed, M['linen']), (sk, M['linen'])]
 
 
 def bookcase(M, w=3.0, h=3.0, d=.36, seed=0):
@@ -472,7 +499,8 @@ def bookcase(M, w=3.0, h=3.0, d=.36, seed=0):
             books[r.choice(list(books))].box(x, x + bw, -d / 2 + .03 + r.uniform(0, .03), d / 2 - .03, z, z + bh); x += bw + .002
         z += gap + .03
     case.box(-w / 2, w / 2, -d / 2, d / 2, h - .06, h)
-    return [(case, M['walnut'])] + [(g, M[k]) for k, g in books.items()]
+    dark = K.material('d_library_walnut', tex='walnut_veneer_02', tex_scale=1.0, tint=(.3, .19, .13), rough=.35, bump=.25)    # the library is dark wood (EFTA00000691)
+    return [(case, dark)] + [(g, M[k]) for k, g in books.items()]
 
 
 def white_sofa(M):
@@ -517,11 +545,36 @@ def gnomon(M, r=1.15, h=1.5):
 
 
 def suitcase(M, mat='case_black', w=.5, l=.75, h=.27):
-    """A suitcase lying flat: shell, the seam where it opens, a handle, two wheels."""
-    shell, trim = K.Geo(), K.Geo(); shell.merge(rounded_box(w, l, h, .05, 3)); trim.box(-w / 2 - .003, w / 2 + .003, -l / 2 - .003, l / 2 + .003, h / 2 - .008, h / 2 + .008)
-    trim.merge(K.sweep(K.Profile(-.008, -.008).to(.008, -.008).to(.008, .008).to(-.008, .008), [(-.07, l / 2, h / 2), (-.07, l / 2 + .035, h / 2), (.07, l / 2 + .035, h / 2), (.07, l / 2, h / 2)], up=(0, 0, 1), caps=True))
-    for sx in (-1, 1): trim.merge(K.lathe(K.Profile().to(.025, 0).up(.03).to(0, .03), 8), T((sx * (w / 2 - .07), -l / 2 - .01, .03)) @ RY(math.pi / 2) @ T((0, 0, -.015)))
-    return [(shell, M[mat]), (trim, M['case_alu' if mat != 'case_alu' else 'case_black'])]
+    """A suitcase, modelled lying flat (its length along y, the wheels at -y): the shell in two halves with the seam where
+    it opens, the carry handle and the recessed telescopic handle at the top end, four spinner wheels at the foot. The
+    aluminium case is ribbed across both faces, its corners capped, a yellow paper tag on a string from its handle
+    (EFTA00000817, 26; REFERENCES); the soft cases have a zipped front pocket with piping."""
+    import soft as SF
+    import soft_d as SD
+    shell, trim, x, tag = K.Geo(), K.Geo(), K.Geo(), K.Geo(); alu = mat == 'case_alu'
+    shell.merge(SF.cushion(w, l, h, r=.03 if alu else .05, n_in=3, n_arc=2))
+    trim.box(-w / 2 - .003, w / 2 + .003, -l / 2 - .003, l / 2 + .003, h / 2 - .006, h / 2 + .006)
+    trim.merge(K.sweep(K.Profile(-.008, -.008).to(.008, -.008).to(.008, .008).to(-.008, .008), [(-.07, l / 2, h / 2), (-.07, l / 2 + .03, h / 2), (.07, l / 2 + .03, h / 2), (.07, l / 2, h / 2)], up=(0, 0, 1), caps=True))
+    for sx in (-1, 1): trim.box(sx * .11 - .012, sx * .11 + .012, l / 2 - .004, l / 2 + .006, h * .8 - .012, h * .8 + .012)       # the telescopic handle's tubes, down
+    trim.box(-.13, .13, l / 2 + .006, l / 2 + .03, h * .8 - .016, h * .8 + .016)                                                  # and its grip
+    for sx in (-1, 1):
+        for sz in (.05, h - .05):
+            trim.merge(K.Geo().box(-.016, .016, -.02, 0, -.016, .016), T((sx * (w / 2 - .05), -l / 2, sz)))
+            trim.merge(K.lathe(K.Profile().to(.022, 0).up(.022).to(0, .022), 14), T((sx * (w / 2 - .05), -l / 2 - .045, sz)) @ RY(math.pi / 2) @ T((0, 0, -.011)))
+    if alu:
+        for i in range(10):
+            y = -l / 2 + .08 + i * (l - .16) / 9
+            for z in (-.0035, h - .0015): x.merge(K.Geo().box(-w / 2 + .03, w / 2 - .03, y - .006, y + .006, z, z + .005))
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for z in (0, h): trim.merge(SF.cushion(.045, .045, .045, r=.015, n_in=2, n_arc=2), T((sx * (w / 2 - .018), sy * (l / 2 - .018), z - .0225)))
+        tag.merge(tube([(.05, l / 2 + .03, h / 2), (.07, l / 2 + .07, h / 2 - .02), (.08, l / 2 + .09, h / 2 - .06)], [.0015] * 3, 4))
+        tag.merge(K.Geo().box(.06, .12, l / 2 + .085, l / 2 + .087, h / 2 - .1, h / 2 - .06))
+        return [(shell, M[mat]), (x, M[mat]), (trim, M['case_black']), (tag, K.material('d_tag_yellow', (.92, .78, .12), .7))]
+    pw, pl = w * .76, l * .6                     # a front pocket on the face at z = 0, its zip in piping
+    x.merge(SF.cushion(pw, pl, .03, r=.02, crown=.1, n_in=2, n_arc=2), T((0, -l * .05, -.022)))
+    x.merge(SF.ring(SF.rrect(pw - .02, pl - .02, .02, -.0205, 3), .003, 4))
+    return [(shell, M[mat]), (x, M[mat]), (trim, M['case_alu' if mat != 'case_alu' else 'case_black'])]
 
 
 def crt(M, body='crt_beige', w=.6, d=.5, h=.4):
@@ -624,40 +677,64 @@ def loft(sections, seg=6):
 
 @variable(3)
 def garment(M, kind='shirt', mat='cloth_white'):
-    """A garment on a hanger, flat towards -y, the hanger's hook at the origin: nobody is in it. Its collar, placket and
-    buttons, a jacket's lapels and pocket flaps, a robe's belt, trousers' waistband and crease; each hangs a little
-    differently from the next."""
-    cloth, wire, trim = K.Geo(), K.Geo(), K.Geo(); lean = K.between(-.015, .015); flare = K.vary(1.0, .06)
+    """A garment on a hanger, its front towards -y, the hanger's hook at the origin: nobody is in it. It hangs as cloth
+    hangs: sleeves falling nearly straight down beside the body, a body with some depth and soft folds below the chest.
+    A shirt's collar points, placket and buttons; a jacket's lapels and pocket flaps; a coat to the knee, a puffer's
+    quilted channels; a robe's shawl collar and tied belt; trousers' waistband and crease. Most hang on wooden hangers
+    (EFTA00000232), some on wire; a robe may hang by its loop. `mat` may be a pattern (leopard, paisley, robe_navy...)."""
+    import soft_d as SD
+    cloth, wire, trim, wood = K.Geo(), K.Geo(), K.Geo(), K.Geo(); lean = K.between(-.012, .012); flare = K.vary(1.0, .05)
+    cm = M[mat] if mat in M else SD.mat(mat)
+    hanger = 'wire' if (K.VAR is not None and K.VIDX == 2) else 'loop' if (kind == 'robe' and K.VAR is not None and K.VIDX == 1) else 'wood'
+    if hanger == 'wire':
+        wire.merge(tube([(0, 0, -.1), (0, 0, -.03), (.018, 0, -.005), (.03, 0, .02), (.018, 0, .045), (-.012, 0, .04)], [.004] * 6, 4))
+        wire.merge(tube([(-.2, 0, -.118), (-.1, 0, -.1), (0, 0, -.098), (.1, 0, -.1), (.2, 0, -.118)], [.006] * 5, 8))
+    elif hanger == 'wood':
+        hp = SD.wood_hanger(None, None); wood.merge(hp[0][0]); wire.merge(hp[1][0])
+    else:                                      # by its loop, from a door hook: the shoulders slump
+        trim.merge(tube([(0, .01, -.1), (0, .0, -.03), (0, .01, .0)], [.006] * 3, 6)); wire.merge(tube([(0, .03, .01), (0, .0, .03), (0, -.02, .0)], [.005] * 3, 6))
+    sh = .185 if hanger != 'loop' else .15
     B = lambda z, a, b: ((lean * z, 0, z), a * (flare if z < -.5 else 1), b)
-    wire.merge(tube([(0, 0, -.1), (0, 0, -.03), (.018, 0, -.005), (.03, 0, .02), (.018, 0, .045), (-.012, 0, .04)], [.004] * 6, 4))
-    wire.merge(tube([(-.2, 0, -.118), (-.1, 0, -.1), (0, 0, -.098), (.1, 0, -.1), (.2, 0, -.118)], [.006] * 5, 8))
-    def sleeves(z0, length, r=.055, splay=.07, cuff=False):
+    def body(secs, folds=3, amp=.012): cloth.merge(SD.fold_loft([B(*s_) for s_ in secs], 24, folds, amp, 2))
+    def sleeves(z0, length, r=.052, cuff=False):
         for sx in (-1, 1):
-            sp = splay * K.vary(1.0, .2)
-            cloth.merge(loft([((sx * .185, 0, z0), r, r * .55), ((sx * (.2 + sp * .6), 0, z0 - length * .5), r * .9, r * .5), ((sx * (.2 + sp), 0, z0 - length), r * .8, r * .45)]))
-            if cuff: cloth.merge(loft([((sx * (.2 + sp), 0, z0 - length + .002), r * .82, r * .47), ((sx * (.2 + sp * 1.02), 0, z0 - length - .06), r * .8, r * .45)]))
-    def buttons(z0, z1, n, y=-.047):
+            sp = .02 * K.vary(1.0, .4)                                     # within about eight degrees of hanging plumb
+            path = [(sx * sh, -.012, z0), (sx * (sh + .025), -.02, z0 - .06), (sx * (sh + .03 + sp * .5), -.026, z0 - length * .5), (sx * (sh + .03 + sp), -.03, z0 - length)]
+            cloth.merge(SD.fold_loft([(p_, r * (1 - .12 * i / 3), r * .55 * (1 - .1 * i / 3)) for i, p_ in enumerate(path)], 14))
+            if cuff: cloth.merge(loft([((path[-1][0], path[-1][1], z0 - length + .002), r * .9, r * .5), ((path[-1][0], path[-1][1], z0 - length - .055), r * .86, r * .48)]))
+    def buttons(z0, z1, n, y=-.05):
         for i in range(n):
             z = z0 + (z1 - z0) * i / max(1, n - 1); trim.merge(cyl(.006, .004, 10), T((lean * z, y, z)) @ RX(math.pi / 2))
     if kind == 'shirt':
-        cloth.merge(loft([B(-.1, .05, .02), B(-.125, .2, .03), B(-.3, .205, .045), B(-.78, .2, .045)])); sleeves(-.14, K.pick(.22, .55, .22), cuff=True)
-        cloth.merge(loft([((0, -.01, -.085), .06, .028), ((0, -.012, -.12), .075, .035)])); buttons(-.16, -.72, 7)
-        cloth.box(-.012, .012, -.048, -.044, -.76, -.13)
-    elif kind == 'jacket':
-        cloth.merge(loft([B(-.09, .06, .03), B(-.12, .225, .045), B(-.4, .22, .07), B(-.86, .225, .07)])); sleeves(-.14, .6, .065, .05)
-        for sx in (-1, 1):
-            cloth.merge(K.Geo().add([(sx * .02, -.072, -.12), (sx * .1, -.074, -.14), (sx * .07, -.076, -.42), (sx * .01, -.073, -.46)], [(0, 1, 2, 3) if sx > 0 else (3, 2, 1, 0)]))
-            cloth.box(sx * .1 - .065, sx * .1 + .065, -.077, -.07, -.62, -.6)
-        buttons(-.5, -.62, K.pick(2, 3, 1), -.074)
-    elif kind == 'dress': cloth.merge(loft([B(-.1, .04, .02), B(-.125, .17, .03), B(-.38, .135, .045), B(-.7, .2, .07), B(-1.02, .26 * K.vary(1, .1), .085)]))
+        body([(-.1, .05, .02), (-.125, .2, .035), (-.3, .205, .045), (-.55, .2, .045), (-.78, .2, .045)], 3, .01); sleeves(-.135, K.pick(.22, .58, .22), cuff=True)
+        cloth.merge(loft([((0, -.01, -.085), .06, .028), ((0, -.012, -.12), .075, .036)]))
+        for sx in (-1, 1): cloth.add([(sx * .01, -.05, -.105), (sx * .075, -.047, -.115), (sx * .055, -.05, -.165)], [(0, 1, 2) if sx > 0 else (2, 1, 0)])   # collar points
+        cloth.box(-.014, .014, -.051, -.046, -.76, -.13); buttons(-.16, -.72, 7, -.053)
+    elif kind in ('jacket', 'coat'):
+        L = -.88 if kind == 'jacket' else -1.12; d = .07 if kind == 'jacket' else .1; puffer = kind == 'coat' and K.pick('wool', 'puffer', 'wool') == 'puffer'
+        if puffer: d = .12
+        body([(-.09, .06, .03), (-.12, .225, .05), (-.4, .225, d), (-.7, .225, d), (L, .235, d * .95)], 2, .014); sleeves(-.135, .6, .068 if not puffer else .085)
+        if puffer:
+            for z in [-.17 - i * .1 for i in range(int((-.17 - L) / .1))]: cloth.merge(loft([((lean * z, 0, z + .01), .229, d + .001), ((lean * z, 0, z), .232, d + .005), ((lean * z, 0, z - .012), .232, d + .005), ((lean * z, 0, z - .022), .229, d + .001)], 16))
+        else:
+            for sx in (-1, 1):
+                cloth.add([(sx * .02, -d - .002, -.12), (sx * .11, -d - .004, -.14), (sx * .075, -d - .006, -.42), (sx * .01, -d - .003, -.46)], [(0, 1, 2, 3) if sx > 0 else (3, 2, 1, 0)])
+                cloth.box(sx * .1 - .065, sx * .1 + .065, -d - .007, -d + .001, -.62, -.6)
+            buttons(-.5, -.62 if kind == 'jacket' else -.85, K.pick(2, 3, 1) if kind == 'jacket' else 4, -d - .004)
+    elif kind == 'dress': body([(-.1, .04, .02), (-.125, .17, .03), (-.38, .135, .045), (-.7, .2, .07), (-1.02, .26 * K.vary(1, .1), .085)], 4, .016)
     elif kind == 'trousers':
-        cloth.merge(loft([B(-.1, .2, .022), B(-.14, .2, .03), B(-.68, .185, .03)])); cloth.box(-.2, .2, -.033, .033, -.14, -.1)
+        body([(-.1, .2, .022), (-.14, .2, .03), (-.4, .19, .03), (-.68, .185, .03)], 2, .006); cloth.box(-.2, .2, -.033, .033, -.14, -.1)
         for sx in (-1, 1): cloth.box(sx * .095 - .003, sx * .095 + .003, -.034, -.03, -.66, -.15)
     elif kind == 'robe':
-        cloth.merge(loft([B(-.09, .06, .03), B(-.12, .22, .05), B(-.5, .21, .075), B(-.98, .24, .085)])); sleeves(-.14, .55, .075, .06, cuff=True)
-        cloth.merge(loft([((0, 0, -.5), .225, .082), ((0, 0, -.54), .225, .082)])); cloth.merge(loft([((.07, -.08, -.53), .02, .008), ((.1, -.1, -.75), .02, .008)]))
-        cloth.merge(K.Geo().add([(-.06, -.08, -.1), (.08, -.08, -.1), (.04, -.086, -.5), (-.04, -.086, -.5)], [(0, 1, 2, 3)]))
-    return [(cloth, M[mat]), (wire, M['chrome']), (trim, M['ceramic'] if mat != 'cloth_white' else M['cab_grey'])]
+        z0 = -.09 if hanger != 'loop' else -.05
+        body([(z0, .06, .03), (z0 - .03, sh + .035, .055), (-.5, .21, .08), (-.75, .22, .085), (-.98, .24, .085)], 4, .016); sleeves(z0 - .045, .55, .075, cuff=True)
+        cloth.merge(loft([((0, 0, -.5), .228, .088), ((0, 0, -.54), .228, .088)], 16)); cloth.merge(loft([((.07, -.086, -.53), .02, .008), ((.1, -.1, -.75), .02, .008)])); cloth.merge(loft([((.04, -.088, -.53), .018, .008), ((.02, -.1, -.72), .018, .008)]))
+        for sx in (-1, 1): cloth.add([(sx * .02, -.08, z0 - .01), (sx * .1, -.078, z0 - .03), (sx * .03, -.092, -.5), (sx * -.0, -.09, -.5)], [(0, 1, 2, 3) if sx > 0 else (3, 2, 1, 0)])   # shawl collar
+        if mat == 'cloth_white' and K.VAR is not None and K.VIDX == 2:      # white robes with blue stripes (EFTA00000232)
+            for z in (-.93, -.96): trim.merge(loft([((0, 0, z), .243, .088), ((0, 0, z - .012), .243, .088)], 16))
+    tm = M['ceramic'] if mat != 'cloth_white' else M['cab_grey']
+    if kind == 'robe': tm = M['cloth_blue'] if mat == 'cloth_white' else cm
+    return [(cloth, cm), (wire, M['chrome']), (trim, tm), (wood, K.material('d_hanger_wood', (.62, .42, .22), .35))]
 
 
 def garment_rail(M, length=6.5, heights=(1.12, 2.1), top=2.25):
@@ -753,12 +830,19 @@ def wheeled_stool(M, mat='towel_blue'):
 
 
 def treatment_table(M):
-    """The blue padded table with a red frame."""
-    f, p = K.Geo(), K.Geo(); f.box(-.33, .33, -.9, .9, .5, .56); f.box(-.2, .2, .55, .92, .68, .72)
+    """The treatment table of the closet (EFTA00001949, 643): a light-blue vinyl pad, its head section raised a little,
+    on a white steel frame with four legs, a stretcher between them, rubber feet."""
+    import soft as SF
+    import soft_d as SD
+    f, p, k = K.Geo(), K.Geo(), K.Geo()
+    f.box(-.32, .32, -.88, .88, .5, .53)
     for sx in (-1, 1):
-        for sy in (-1, 1): f.box(sx * .3 - .02, sx * .3 + .02, sy * .84 - .02, sy * .84 + .02, 0, .5)
-    p.merge(rounded_box(.7, 1.86, .1, .06, 4), T((0, 0, .56)))
-    return [(f, M['red']), (p, M['towel_blue'])]
+        for sy in (-1, 1): f.merge(cyl(.022, .5, 14), T((sx * .29, sy * .82, 0))); k.merge(cyl(.028, .02, 14), T((sx * .29, sy * .82, 0)))
+        f.merge(tube([(sx * .29, -.82, .16), (sx * .29, .82, .16)], [.013, .013], 10))
+    for sy in (-1, 1): f.merge(tube([(-.29, sy * .82, .16), (.29, sy * .82, .16)], [.013, .013], 10))
+    p.merge(SF.cushion(.7, 1.3, .1, r=.04, crown=.03, n_in=3, n_arc=3), T((0, -.27, .53)))
+    p.merge(K.Geo().merge(SF.cushion(.7, .5, .1, r=.04, crown=.03, n_in=3, n_arc=3), T((0, .25, 0))), T((0, .385, .54)) @ RX(math.radians(10)))
+    return [(f, SD.mat('enamel_white')), (p, SD.mat('vinyl_lightblue')), (k, SD.mat('rubber'))]
 
 
 def oxygen_tank(M):
@@ -845,12 +929,43 @@ def page(M, seed=0):
     return [(sh, M['paper']), (bars, M['black'])]
 
 
-def pallet(M):
+def pallet(M, load=None):
+    """A wooden pallet; loaded, as the descriptions have some: a block of brown cartons (EFTA00003125, 2391), a pile of
+    white woven sacks (EFTA00002307, 2308), or a crate in clear stretch-wrap (EFTA00002249)."""
+    import random
+    import soft as SF
+    import soft_d as SD
     g = K.Geo(); w, d = 1.2, 1.0
     for y in (-d / 2 + .05, 0, d / 2 - .05): g.box(-w / 2, w / 2, y - .045, y + .045, .022, .122)
     for i in range(7): x = -w / 2 + .05 + i * (w - .1) / 6; g.box(x - .05, x + .05, -d / 2, d / 2, .122, .144)
     for x in (-w / 2 + .05, 0, w / 2 - .05): g.box(x - .05, x + .05, -d / 2, d / 2, 0, .022)
-    return [(g, M['pine'])]
+    parts = [(g, M['pine'])]; z0 = .144; r = random.Random(hash(load) & 255)
+    if load == 'cartons':
+        c, t = K.Geo(), K.Geo(); bw, bd, bh = w / 4 - .004, d / 3 - .004, .25
+        for k in range(3):
+            for i in range(4):
+                for j in range(3):
+                    x = -w / 2 + (i + .5) * w / 4 + r.uniform(-.006, .006); y = -d / 2 + (j + .5) * d / 3 + r.uniform(-.006, .006); z = z0 + k * (bh + .002)
+                    c.box(x - bw / 2, x + bw / 2, y - bd / 2, y + bd / 2, z, z + bh); t.box(x - .024, x + .024, y - bd / 2 - .0008, y + bd / 2 + .0008, z + bh - .0002, z + bh + .0008)
+        parts += [(c, M['card_brown']), (t, SD.mat('tape'))]
+    elif load == 'sacks':
+        s = K.Geo()
+        for k in range(4):
+            for i in range(2):
+                for j in range(2 if k % 2 == 0 else 1):
+                    if k % 2 == 0: x, y, sw, sd = -w / 4 + i * w / 2, 0, w / 2 - .03, d - .05
+                    else: x, y, sw, sd = 0, -d / 4 + i * d / 2, w - .05, d / 2 - .03
+                    if j: continue
+                    s.merge(SF.cushion(sw, sd, .13, r=.06, crown=.15, belly=.012, n_in=3, n_arc=3), T((x + r.uniform(-.015, .015), y + r.uniform(-.015, .015), z0 + k * .125)) @ RZ(r.uniform(-.04, .04)))
+        parts += [(s, K.material('d_sack_white', (.88, .87, .84), .7, tex='hessian_380', tex_scale=.06, neutral=True, bump=.4))]
+    elif load == 'crate':
+        c, wr = K.Geo(), K.Geo(); ch = .7
+        c.box(-w / 2 + .03, w / 2 - .03, -d / 2 + .03, d / 2 - .03, z0, z0 + ch)
+        for zz in (z0 + .02, z0 + ch / 2, z0 + ch - .06):
+            for sy in (-1, 1): c.box(-w / 2 + .02, w / 2 - .02, sy * (d / 2 - .02) - .01, sy * (d / 2 - .02) + .01, zz, zz + .06)
+        wr.merge(SF.cushion(w - .02, d - .02, ch + .03, r=.03, n_in=3, n_arc=2), T((0, 0, z0 - .01)))
+        parts += [(c, M['pine']), (wr, K.material('d_stretch_wrap', (.86, .9, .92), .12, alpha=.3, spec=.9))]
+    return parts
 
 
 def cinder_block(M):
@@ -859,23 +974,51 @@ def cinder_block(M):
     return [(g, M['stone_grey']), (k, M['black'])]
 
 
-def tarp_heap(M, seed=0, w=1.25, d=.95, h=.5):
-    """Something on the ground under a blue tarpaulin."""
+def tarp_heap(M, seed=0, w=1.25, d=.95, h=.5, kind='tarp'):
+    """A blue tarpaulin thrown over something on the ground (a pallet, a pile of lumber), its sides hanging and creased,
+    white grommets along its hem (EFTA00002212, 2345); or, kind 'sheeting', clear plastic sheeting lying in folded
+    layers with sharp creases and a loose corner lifting, glossy and see-through."""
     import random
-    r = random.Random(seed); n = 8; g = K.Geo(); P = {}; ph = [r.uniform(0, 6) for _ in range(4)]
+    import soft_d as SD
+    r = random.Random(seed); g, gr = K.Geo(), K.Geo()
+    if kind == 'sheeting':
+        z = 0.0
+        for k in range(r.randint(3, 6)):
+            lw, ld = w * r.uniform(.82, 1.0), d * r.uniform(.8, 1.0); a = r.uniform(-.15, .15); n = 6; P_ = []
+            for i in range(n + 1):
+                for j in range(n + 1):
+                    u, v = i / n - .5, j / n - .5; crease = .006 * (abs(math.sin((u * 3 + r.random()) * math.pi)) + abs(math.sin((v * 2.3) * math.pi)))
+                    lift = .12 * max(0, (u + v) - .55) ** 1.5 * (k == 0)                     # a loose corner on the top layer
+                    P_.append((u * lw * math.cos(a) - v * ld * math.sin(a), u * lw * math.sin(a) + v * ld * math.cos(a), z + .004 + crease + lift))
+            g.add(P_, [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)]); z += .012
+        g.add([(p[0], p[1], p[2] - .003) for p in g.v], [tuple(reversed(f)) for f in g.f])
+        return [(g, K.material('d_sheeting', (.82, .88, .92), .12, alpha=.45, spec=.9))]
+    n = 14; P_ = {}; bw, bd = w * r.uniform(.62, .72), d * r.uniform(.6, .7); ph = [r.uniform(0, 6) for _ in range(4)]
     for i in range(n + 1):
         for j in range(n + 1):
-            u, v = i / n, j / n; e = (math.sin(u * math.pi) * math.sin(v * math.pi)) ** .45
-            P[i, j] = ((u - .5) * w, (v - .5) * d, .01 + h * e * (.75 + .25 * math.sin(u * 5 + ph[0]) * math.sin(v * 4 + ph[1])) + .02 * math.sin(u * 17 + ph[2]) * math.sin(v * 13 + ph[3]) * e)
-    g.add([P[i, j] for i in range(n + 1) for j in range(n + 1)], [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)])
-    return [(g, M['tarp'])]
+            u, v = i / n - .5, j / n - .5
+            ex, ey = max(0, abs(u * w) - bw / 2), max(0, abs(v * d) - bd / 2); e = math.hypot(ex, ey)            # distance outside the load's top
+            hh = h * max(0, 1 - e / .2) ** 1.3 if e < .2 else 0.0
+            wr = .025 * math.sin(u * 19 + ph[0] + v * 5) * math.sin(v * 15 + ph[1]) * (1 if e > .01 else .4) + .012 * math.sin(u * 7 + ph[2])
+            P_[i, j] = (u * w, v * d, max(.006, hh + wr + .01))
+    g.add([P_[i, j] for i in range(n + 1) for j in range(n + 1)], [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)])
+    g.add([(x, y, z - .004) for x, y, z in list(g.v)], [tuple(reversed(f)) for f in list(g.f)])     # its underside, where a corner lifts
+    for (i, j) in [(i, 0) for i in range(1, n, 3)] + [(i, n) for i in range(1, n, 3)] + [(0, j) for j in range(1, n, 3)] + [(n, j) for j in range(1, n, 3)]:
+        x, y, z = P_[i, j]; gr.merge(K.lathe(K.Profile(.006, 0).to(.011, 0).to(.011, .004).to(.006, .004).to(.006, 0), 10), T((x * .985, y * .985, z)))
+    return [(g, M['tarp'] if 'tarp' in M else SD.mat('plastic_blue')), (gr, SD.mat('enamel_white'))]
 
 
 def ladder(M, h=2.6):
-    g = K.Geo()
-    for sx in (-1, 1): g.box(sx * .2 - .012, sx * .2 + .012, -.03, .03, 0, h)
-    for i in range(int(h / .28)): g.box(-.2, .2, -.012, .012, .25 + i * .28, .275 + i * .28)
-    return [(g, M['alu'])]
+    """An aluminium extension ladder: D-section rails 70 mm deep, flat ribbed rungs every 0.3 m, rubber feet."""
+    import soft_d as SD
+    g, f = K.Geo(), K.Geo(); W = .42
+    for sx in (-1, 1):
+        x = sx * W / 2; g.box(x - .0125, x + .0125, -.035, .035, 0, h); g.box(x - sx * .0125 - .002, x - sx * .0125 + .002, -.038, .038, 0, h)    # the rail and its flanges
+        f.box(x - .02, x + .02, -.045, .045, 0, .05)
+    for i in range(int((h - .3) / .3) + 1):
+        z = .3 + i * .3; g.box(-W / 2 + .0125, W / 2 - .0125, -.016, .016, z - .016, z + .016)
+        for k in range(3): g.box(-W / 2 + .0125, W / 2 - .0125, -.012 + k * .012 - .002, -.012 + k * .012 + .002, z + .016, z + .019)
+    return [(g, M['alu']), (f, SD.mat('rubber'))]
 
 
 def tower_crane(h=40.0, jib=38.0):
@@ -944,9 +1087,17 @@ def cash_bundle(M):
     return [(g, M['cash_green']), (b, M['paper'])]
 
 
+@variable(8)
 def plate(M, r=.135):
-    """A dinner plate."""
-    return [(K.lathe(K.Profile().to(r * .55, 0).to(r * .62, .004).to(r, .016).to(r, .02).to(r * .6, .009).to(0, .008), 16), M['linen'])]
+    """A dinner plate, glazed white: a foot ring, a flat well, a rim rising at 25 degrees to a rolled lip. One version in
+    eight is the majolica plate of EFTA00001447: a crest in the well, rings of cobalt, orange and gold."""
+    import soft_d as SD
+    form = K.pick('white', 'white', 'white', 'white', 'white', 'white', 'white', 'majolica'); rw = r * K.pick(.63, .6, .66, .62, .64, .6, .63, .62)
+    pr = (K.Profile().to(r * .36, 0).to(r * .37, .004).to(r * .34, .005).to(rw, .006).to(r * .95, .006 + (r * .95 - rw) * .466).to(r, .025)
+          .to(r - .003, .028).to(r * .94, .0235).to(rw, .0035 + .0008).to(0, .0035 + .0008))
+    g = K.lathe(pr, 40)
+    m = M['ceramic'] if form == 'white' else K.material(f'd_majolica_{int(r * 2000)}', tex='d_majolica', tex_scale=2 * r, rough=.2)
+    return [(g, m)]
 
 
 _FS = None

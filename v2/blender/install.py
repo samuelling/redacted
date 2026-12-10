@@ -1530,7 +1530,8 @@ def sub_floor():
     c, k, f = W('s_sitting', 'gong', 'Gongs', '{n} gongs, one for each photograph that shows one, each hung by a rope in its wooden stand.')
     gg = source(c, 'gong', ST.gong(MM)); grid(c, 'gong', f, [(gg, 'gong')] * k, [(19.95 + i * 1.3, 10.7 + r * .75, 0.0) for r in range(3) for i in range(3)], rj=.03)
     c, k, f = W('s_sitting', 'speaker', 'Speakers', '{n} speakers, one for each photograph that shows them: black cabinets stacked in threes, one with an orange cone, and soundbars in a pile.')
-    nbar = round(k * 3 / 25); seq = mix(c, [('speaker_cabinet', 'speaker', ST.speaker(MM, 'cabinet'), 20), ('speaker_orange', 'speaker', ST.speaker(MM, 'orange'), 1)], k - nbar)
+    nbar = round(k * 3 / 25); ntw = round(k * 2 / 25); seq = mix(c, [('speaker_cabinet', 'speaker', ST.speaker(MM, 'cabinet'), 20), ('speaker_orange', 'subwoofer', ST.speaker(MM, 'orange'), 1)], k - nbar - ntw)
+    stw = source(c, 'speaker_tower', ST.speaker(MM, 'tower')); grid(c, 'speaker', f, [(stw, 'floor-standing speaker')] * ntw, [(19.6 + i * .42, 14.5, 0.0) for i in range(9) if abs(19.6 + i * .42 - 21.2) > .6], rj=.05)
     grid(c, 'speaker', f, seq, [(19.6 + i * .42, 13.2 + r * .5, 0.0) for r in range(2) for i in range(9)], 3, .505, rj=.05); sbar = source(c, 'soundbar', ST.speaker(MM, 'bar'))
     grid(c, 'speaker', f, [(sbar, 'soundbar')] * nbar, [(21.2, 14.5, 0.0)], nbar, .08, rj=.2)
 

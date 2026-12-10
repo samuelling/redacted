@@ -894,17 +894,36 @@ def mantel(M, mat='marble_white'):
     return [(g, stone), (gl, SD.mat('gilt')), (fb, SD.mat('firebrick')), (gr, SD.mat('black_iron'))]
 
 
+@O.variable(3)
 def speaker(M, kind='cabinet'):
-    """A speaker: a cabinet with its woofer, tweeter and port, its grille off; or a soundbar."""
-    g, c, d = K.Geo(), K.Geo(), K.Geo()
-    if kind == 'bar': g.merge(SF.cushion(.9, .09, .075, r=.03, n_in=4, n_arc=3)); c.merge(O.rounded_box(.84, .006, .05, .004, 2), T((0, -.044, .0125))); return [(g, M['lacquer_black']), (c, M['felt_dark'])]
-    w, h = K.vary(.3, .08), K.vary(.5, .1); g.merge(O.rounded_box(w, .28, h, .012, 2))
-    def cone(r, z):
-        c.merge(K.lathe(P().to(r, 0).to(r * .92, .004).to(r * .85, 0).to(r * .35, -.008).to(r * .3, -.0075).to(0, -.006), 36), T((0, -.1485, z)) @ RX(math.pi / 2))
-        d.merge(SF.ring([(r * 1.04 * math.cos(a * math.tau / 36), -.141, z + r * 1.04 * math.sin(a * math.tau / 36)) for a in range(36)], .006, 6))
-    cone(w * .34, h * .36); cone(w * .13, h * .78)
-    if K.chance(.6): d.merge(SF.ring([(.025 * math.cos(a * math.tau / 24), -.141, h * .1 + .025 * math.sin(a * math.tau / 24)) for a in range(24)], .005, 6))
-    return [(g, M['lacquer_black']), (c, M['plastic_orange' if kind == 'orange' else 'felt_dark']), (d, M['phone_dark'])]
+    """A speaker: a black cabinet, its grille off, showing a woofer and a tweeter turned as cones are (a concave cone in
+    its rubber surround, a domed dust cap), a port, some on a wall bracket; a subwoofer cube with a single spun-copper
+    cone (EFTA00001569, 1554; 'orange'); a tall slim floor-standing tower with three drivers on a plinth (EFTA00000587,
+    1576; 'tower'); or a soundbar, a rounded bar with its black fabric grille ('bar')."""
+    import soft_d as SD
+    g, c, d, cap, x = K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    if kind == 'bar':
+        g.merge(SF.cushion(.9, .09, .07, r=.03, n_in=4, n_arc=3)); c.merge(SF.cushion(.86, .01, .05, r=.008, n_in=3, n_arc=2), T((0, -.044, .01)))
+        return [(g, M['lacquer_black']), (c, M['felt_dark'])]
+    def driver(r, x0, z, y):
+        c.merge(K.lathe(P().to(r * .3, -r * .32).to(r * .55, -r * .22).to(r * .82, -r * .07).to(r * .86, 0).to(r * .86, .0001), 32), T((x0, y, z)) @ RX(math.pi / 2) @ Matrix.Diagonal((1, 1, -1, 1)))
+        d.merge(K.lathe(P(r * .84, 0).to(r * .92, -r * .06).to(r, 0).to(r * 1.06, .002).to(r * 1.06, .0001), 32), T((x0, y, z)) @ RX(math.pi / 2) @ Matrix.Diagonal((1, 1, -1, 1)))
+        cap.merge(K.lathe(P().to(r * .3, 0).to(r * .22, -r * .1).to(0, -r * .14), 24), T((x0, y - r * .3, z)) @ RX(math.pi / 2) @ Matrix.Diagonal((1, 1, -1, 1)) if False else T((x0, y + r * .3, z)) @ RX(math.pi / 2))
+    if kind == 'orange':                       # the subwoofer: a cube, one copper cone
+        s = .4; g.merge(O.rounded_box(s, s, s, .015, 2)); driver(s * .4, 0, s * .5, -s / 2 - .001)
+        for sx in (-1, 1):
+            for sy in (-1, 1): x.merge(O.cyl(.02, .015, 12), T((sx * (s / 2 - .04), sy * (s / 2 - .04), -.015)))
+        return [(K.Geo().merge(g, T((0, 0, .015))), M['lacquer_black']), (K.Geo().merge(c, T((0, 0, .015))), SD.mat('copper')), (K.Geo().merge(d, T((0, 0, .015))), M['phone_dark']), (K.Geo().merge(cap, T((0, 0, .015))), SD.mat('copper')), (x, M['phone_dark'])]
+    if kind == 'tower':
+        w, dd, h = .2, .25, 1.1; g.merge(O.rounded_box(w, dd, h - .03, .01, 2), T((0, 0, .03))); x.merge(O.rounded_box(w + .06, dd + .06, .03, .01, 2))
+        for z, r in ((h - .12, .028), (h - .3, .075), (h - .5, .075)): driver(r, 0, z, -dd / 2 - .001)
+        d.merge(SF.ring([(.02 * math.cos(a * math.tau / 20), -dd / 2 - .001, .2 + .02 * math.sin(a * math.tau / 20)) for a in range(20)], .004, 6))
+        return [(g, M['lacquer_black']), (c, M['felt_dark']), (d, M['phone_dark']), (cap, M['phone_dark']), (x, M['phone_dark'])]
+    w, h = K.vary(.3, .08), K.vary(.5, .1); g.merge(O.rounded_box(w, .28, h, .012, 2)); bracket = K.pick(False, False, True)
+    driver(w * .34, 0, h * .36, -.1405); driver(w * .13, 0, h * .78, -.1405)
+    if K.chance(.6) or K.VAR is None: d.merge(SF.ring([(.025 * math.cos(a * math.tau / 24), -.141, h * .1 + .025 * math.sin(a * math.tau / 24)) for a in range(24)], .005, 6))
+    if bracket: x.merge(K.Geo().box(-.04, .04, .14, .16, h * .3, h * .7)); x.merge(K.Geo().box(-.015, .015, .16, .24, h * .45, h * .55)); x.merge(K.Geo().box(-.06, .06, .24, .25, h * .35, h * .65))
+    return [(g, M['lacquer_black']), (c, M['felt_dark']), (d, M['phone_dark']), (cap, M['phone_dark']), (x, M['phone_dark'])]
 
 
 @O.variable(2)

@@ -499,8 +499,47 @@ def cooler(M, mat='plastic_orange'):
 
 @O.variable(4)
 def dining_table(M, mat='wood_dark'):
-    """A dining table, 2 by 1: on four tapered legs with an apron, on turned legs, or on two trestles."""
-    g = K.Geo(); kind = K.pick('taper', 'turned', 'trestle', 'taper'); g.merge(O.rounded_box(2.0, 1.0, .04, .02, 3), T((0, 0, .72)))
+    """A dining table, top at 0.76 m. Most often, as nine of fourteen descriptions and the kitchen photographs have it
+    (EFTA00000391, 1249, 1463), a 12 mm clear glass top with a green edge on a chrome frame: four square or round legs
+    and a perimeter rail, or two sled legs ('glass'). Or a light slatted teak table (EFTA00001698, 'teak'); a white
+    wicker table (EFTA00002157, 'wicker'); or wooden, 2 by 1: tapered legs with an apron, turned legs, or trestles."""
+    import soft_d as SD
+    g = K.Geo()
+    if mat == 'glass':
+        gl, ed, fr = K.Geo(), K.Geo(), K.Geo(); W, D, H = 1.6, .9, .76; kind = K.pick('square', 'round', 'sled', 'square')
+        gl.box(-W / 2 + .002, W / 2 - .002, -D / 2 + .002, D / 2 - .002, H - .012, H)
+        for x0, x1, y0, y1 in ((-W / 2, W / 2, -D / 2, -D / 2 + .002), (-W / 2, W / 2, D / 2 - .002, D / 2), (-W / 2, -W / 2 + .002, -D / 2 + .002, D / 2 - .002), (W / 2 - .002, W / 2, -D / 2 + .002, D / 2 - .002)): ed.box(x0, x1, y0, y1, H - .012, H)
+        ix, iy = W / 2 - .12, D / 2 - .1
+        if kind == 'sled':
+            for sx in (-1, 1):
+                fr.merge(SD.rod([(sx * ix, -iy, .01), (sx * ix, -iy, H - .035), (sx * ix, iy, H - .035), (sx * ix, iy, .01), (sx * ix, -iy, .01)], .016, up=(1, 0, 0), n=10))
+            fr.merge(O.cyl(.014, 2 * ix, 12), T((-ix, 0, H - .035)) @ RY(math.pi / 2))
+        else:
+            for sx in (-1, 1):
+                for sy in (-1, 1):
+                    if kind == 'square': fr.box(sx * ix - .02, sx * ix + .02, sy * iy - .02, sy * iy + .02, 0, H - .012)
+                    else: fr.merge(O.cyl(.022, H - .012, 14), T((sx * ix, sy * iy, 0)))
+            for sy in (-1, 1): fr.box(-ix, ix, sy * iy - .012, sy * iy + .012, H - .062, H - .012)
+            for sx in (-1, 1): fr.box(sx * ix - .012, sx * ix + .012, -iy, iy, H - .062, H - .012)
+        for sx in (-1, 1):
+            for sy in (-1, 1): fr.merge(O.cyl(.018, .004, 12), T((sx * ix, sy * iy, H - .016)))      # the glass sits on clear pads
+        return [(gl, SD.mat('glass')), (ed, SD.mat('glass_edge')), (fr, SD.mat('chrome'))]
+    if mat == 'teak':                          # light slatted teak: slats with gaps, an apron, square legs
+        W, D, H = 1.8, .95, .76; n = 11
+        for i in range(n): y = -D / 2 + (i + .5) * D / n; g.box(-W / 2, W / 2, y - D / n / 2 + .006, y + D / n / 2 - .006, H - .025, H)
+        for sy in (-1, 1): g.box(-W / 2 + .06, W / 2 - .06, sy * (D / 2 - .06) - .012, sy * (D / 2 - .06) + .012, H - .11, H - .025)
+        for sx in (-1, 1): g.box(sx * (W / 2 - .06) - .012, sx * (W / 2 - .06) + .012, -D / 2 + .06, D / 2 - .06, H - .11, H - .025)
+        for sx in (-1, 1):
+            for sy in (-1, 1): g.box(sx * (W / 2 - .07) - .03, sx * (W / 2 - .07) + .03, sy * (D / 2 - .07) - .03, sy * (D / 2 - .07) + .03, 0, H - .025)
+        return [(g, SD.mat('teak'))]
+    if mat == 'wicker':                        # white wicker: woven apron and legs under a white top
+        w_ = K.Geo(); W, D, H = 1.6, .9, .76
+        g.merge(O.rounded_box(W, D, .03, .03, 3), T((0, 0, H - .03)))
+        w_.merge(SF.rloft([(W - .08, D - .08, .04, H - .16), (W - .06, D - .06, .04, H - .03)], cap_first=False, cap_last=False))
+        for sx in (-1, 1):
+            for sy in (-1, 1): w_.merge(O.cyl(.032, H - .1, 14), T((sx * (W / 2 - .1), sy * (D / 2 - .1), 0)))
+        return [(g, SD.mat('enamel_white')), (w_, SD.mat('wicker_white'))]
+    kind = K.pick('taper', 'turned', 'trestle', 'taper'); g.merge(O.rounded_box(2.0, 1.0, .04, .02, 3), T((0, 0, .72)))
     if kind == 'trestle':
         for sx in (-1, 1): g.box(sx * .75 - .04, sx * .75 + .04, -.38, .38, 0, .06); g.box(sx * .75 - .035, sx * .75 + .035, -.08, .08, .06, .66); g.box(sx * .75 - .04, sx * .75 + .04, -.4, .4, .66, .72)
         g.box(-.75, .75, -.03, .03, .2, .28)

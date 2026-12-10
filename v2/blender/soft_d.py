@@ -53,7 +53,7 @@ def mat(name):
         gold=lambda: K.material('d_gold', (.95, .74, .32), .22, 1.0),
         gilt=lambda: K.material('d_gilt', (.86, .64, .27), .3, 1.0),
         silver=lambda: K.material('d_silver', (.85, .86, .87), .18, 1.0),
-        chrome=lambda: K.material('d_chrome', (.9, .9, .92), .05, 1.0),
+        chrome=lambda: K.material('d_chrome', (.8, .81, .83), .1, 1.0),
         brushed=lambda: K.material('d_brushed_steel', (.7, .71, .72), .3, 1.0),
         copper=lambda: K.material('d_copper', (.85, .45, .25), .25, 1.0),
         enamel_white=lambda: K.material('d_enamel_white', (.9, .9, .88), .18),

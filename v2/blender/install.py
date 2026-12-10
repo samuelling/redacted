@@ -1459,7 +1459,8 @@ def sub_floor():
     c, k, f = W('s_kitchen', 'hairdryer', 'Left Out', 'A hairdryer on a vanity, as one photograph shows it.')
     put(c, 'hairdryer', f, (source(c, 'hairdryer', ST.hairdryer(MM)), 'hairdryer'), T((vcells[17][0] - .2, vcells[17][1] + .1, Z + .84)) @ RZ(2.0))
     c, k, f = W('s_kitchen', 'dining_table', 'Tables', '{n} dining tables, one for each photograph that shows one, stacked in twos, the upper one upside down.')
-    seq = mix(c, [('dining_dark', 'dining table', ST.dining_table(MM, 'wood_dark'), 4), ('dining_wood', 'dining table', ST.dining_table(MM, 'wood_mid'), 2), ('dining_white', 'dining table', ST.dining_table(MM, 'lacquer_white'), 1)], k)
+    seq = mix(c, [('dining_glass', 'dining table', ST.dining_table(MM, 'glass'), 15), ('dining_dark', 'dining table', ST.dining_table(MM, 'wood_dark'), 4), ('dining_teak', 'dining table', ST.dining_table(MM, 'teak'), 2),
+                  ('dining_wicker', 'dining table', ST.dining_table(MM, 'wicker'), 2), ('dining_white', 'dining table', ST.dining_table(MM, 'lacquer_white'), 2)], k)      # glass on chrome most of all, as the descriptions have it
     grid(c, 'dining_table', f, seq, line(6.5, 18.0, -17.9, 2.3) + line(6.5, 18.0, -16.9, 2.3), 2, 1.52, flip, rj=.01)
     rkk = source(c, 'stock_rack_kitchen', rack5); kb = [T((17.85 + i * 1.3, -20.0 + .27, Z)) for i in range(5)] + [T((20.9 + i * 1.3, -3.6 - .27, Z)) for i in range(3)]
     for R_ in kb: neutral(c, rkk, R_)

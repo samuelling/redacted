@@ -503,16 +503,49 @@ def wire_rack(M, w=1.2, d=.45, h=2.0, n=5):
 
 # ------------------------------------------------------------------ the plant: what kept the houses running
 def hose_coil(M, mat='hose_green', r=.2, turns=4):
-    """A hose or a cord coiled on a wall hook: back to the wall (y = 0), hanging below the origin."""
-    g, h = K.Geo(), K.Geo()
-    for k in range(turns):
-        rr = r + (k % 2) * .012; y = -.03 - k * .034
-        g.merge(O.tube([(rr * math.cos(i * math.tau / 16), y, -r - .02 + rr * math.sin(i * math.tau / 16)) for i in range(17)], [.016] * 17, 5))
-    h.merge(O.tube([(0, 0, 0), (0, -.16, 0), (0, -.18, .05)], [.008] * 3, 4)); h.box(-.03, .03, -.006, 0, -.05, .05)
-    return [(g, M[mat]), (h, M['steel'])]
+    """A hose or a cord coiled on a wall hook: back to the wall (y = 0), hanging below the origin. The gauge and the
+    ends say what it is: a 19 mm green garden hose with brass couplings (EFTA00002718), a 9 mm orange extension cord
+    with a moulded plug and socket, black and white cables of 6-7 mm with a plug or a power brick (EFTA00001996,
+    2900), a red cord. The turns hang over the hook as loose teardrops, each a little different, the ends trailing."""
+    import random, soft_c as SC
+    rr = random.Random(__import__('zlib').crc32(mat.encode()))
+    kind = {'hose_green': 'hose', 'cord_orange': 'cord', 'black': 'cable', 'ceramic': 'usb', 'plastic_red': 'cord', 'plastic_blue': 'cable'}.get(mat, 'cable')
+    gauge = dict(hose=.0095, cord=.0045, cable=.0036, usb=.003)[kind]; n = dict(hose=4, cord=5, cable=6, usb=7)[kind]
+    R0 = dict(hose=r, cord=r * .92, cable=r * .85, usb=r * .7)[kind]
+    g, h, e = K.Geo(), K.Geo(), K.Geo(); per = 48 if kind == 'hose' else 40; pts = []; y0 = -.035; dy = gauge * 2.3
+    turn_R = [R0 * rr.uniform(.9, 1.08) for _ in range(n + 1)]; turn_x = [rr.uniform(-.02, .02) for _ in range(n + 1)]; turn_s = [rr.uniform(-.02, .03) for _ in range(n + 1)]
+    for i in range(n * per + 1):
+        s_ = i / per; k = min(int(s_), n - 1); f = s_ - int(s_) if s_ < n else 1.0; phi = f * math.tau
+        R = turn_R[k] + (turn_R[k + 1] - turn_R[k]) * f; ox = turn_x[k] + (turn_x[k + 1] - turn_x[k]) * f; sw = turn_s[k] + (turn_s[k + 1] - turn_s[k]) * f
+        wid = .5 + .5 * (1 - math.cos(phi)) / 2                       # a teardrop: pinched where it hangs over the hook, full at the bottom
+        x = R * math.sin(phi) * wid + ox * (1 - math.cos(phi)) / 2; z = -R * (1 - math.cos(phi)) - .012
+        y = y0 - dy * s_ - sw * (1 - math.cos(phi)) / 2                   # the turns lie along the hook; their bottoms swing a little
+        pts.append((x, y, z))
+    g.merge(SC.tube(pts, gauge, 10 if kind == 'hose' else 8, caps=False))
+    ends = []
+    for side, base in ((-1, pts[0]), (1, pts[-1])):                    # both ends trail down from the top of the coil
+        a = Vector(base); drop = rr.uniform(.18, .34) if side > 0 else rr.uniform(.1, .2); tail = []
+        for j in range(16):
+            t = j / 15; tail.append(tuple(a + Vector((side * (.03 + .05 * t), -.005 * t, -drop * t ** 1.2 - .004 * math.sin(t * math.pi)))))
+        g.merge(SC.tube(tail, gauge, 10 if kind == 'hose' else 8, caps=False)); ends.append((Vector(tail[-1]), (Vector(tail[-1]) - Vector(tail[-3])).normalized()))
+    for (p_, d), which in zip(ends, ('a', 'b')):
+        M_ = T(p_) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+        if kind == 'hose':                                              # brass couplings: a knurled female nut, a male thread
+            e.merge(SC.lathe([(0, 0), (gauge * 1.15, 0), (gauge * 1.15, .012), (.017, .014), (.017, .04), (.012, .044), (0, .044)], 12), M_ @ T((0, 0, -.004)))
+        elif kind == 'usb':                                             # a white power brick, and a small plug
+            if which == 'b': h.merge(O.rounded_box(.046, .03, .05, .008, 3), M_ @ T((0, 0, .004)))
+            else: h.merge(O.rounded_box(.012, .008, .028, .003, 2), M_)
+        else:                                                           # a moulded plug with its prongs; the cord's far end a socket
+            h.merge(O.rounded_box(.034 if kind == 'cord' else .026, .022 if kind == 'cord' else .016, .045, .008, 3), M_)
+            if which == 'b' or kind != 'cord':
+                for sx in (-1, 1): e.merge(K.Geo().box(sx * .0063 - .001, sx * .0063 + .001, -.0035, .0035, .044, .062), M_)
+    endm = M['brass'] if kind == 'hose' else M['steel']
+    plug = M[mat] if kind in ('cord', 'usb') else M['black']
+    hook = K.Geo().merge(O.tube([(0, 0, 0), (0, -.18, 0), (0, -.2, .045)], [.008] * 3, 8)); hook.box(-.03, .03, -.006, 0, -.05, .05)     # the hook and its plate
+    return [(g, M[mat]), (h, plug), (e, endm), (hook, M['steel'])]
 
 
-HOSES = ('hose_green', 'cord_orange', 'black', 'plastic_blue', 'ceramic')
+HOSES = ('black', 'ceramic', 'cord_orange', 'black', 'ceramic', 'hose_green', 'black', 'cord_orange', 'plastic_red', 'ceramic')   # black and white cables most, orange cords, a green hose, a red cord
 
 
 def pipe_length(M, r=.08, mat='pipe_blue', L=3.05):

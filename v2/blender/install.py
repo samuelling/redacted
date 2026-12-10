@@ -1115,7 +1115,7 @@ def basement():
     for x in (-21, -14, -7, 0, 7, 14, 21): glight(c, (x, -.4, ZB + 2.5), 55, cool, .4)
     c['medium'] = f'{k} lengths of pipe, one for each photograph that shows pipes, valves or conduit, hung under the ceiling from wall to wall, the length of the corridor.'; n['services'] = m
     c = work('b_hall', 'Slack', 'hose', 'Hoses and cords'); k = OBJ['hose']['photos']; f = files('hose'); frames = wall_frames(-24.7, -3.15, 24.7, 2.35); m = 0
-    hs = [source(c, f'coil_{mat}', F.hose_coil(MM, mat)) for mat in F.HOSES]
+    hs_ = {mat: source(c, f'coil_{mat}', F.hose_coil(MM, mat)) for mat in dict.fromkeys(F.HOSES)}; hs = [hs_[mat] for mat in F.HOSES]      # weighted: black and white cables most
     for wi, spans in ((0, ((34.8, 1.1), (15.7, 1.3), (43.45, 1.05))), (2, ((39.7, 1.3), (9.7, 1.3), (24.7, 1.2)))):
         fr = frames[wi]; t = .4
         while t < fr[2] - .3:

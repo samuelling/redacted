@@ -541,15 +541,36 @@ def pipe_length(M, r=.08, mat='pipe_blue', L=3.05):
     return [(g, body), (fl, fmat), (vb, fmat), (wheel, M['red']), (band, M['steel']), (lab, K.material('d_flow_green', (.05, .45, .2), .5)), (arrow, SD.mat('enamel_white')), (hg, M['steel'])]
 
 
+@O.variable(2)
 def pump_set(M, motor='motor_orange'):
-    """An end-suction pump and its motor on a concrete plinth, with its pipe stubs."""
-    c, p, m, b = K.Geo(), K.Geo(), K.Geo(), K.Geo(); X = RY(math.pi / 2)
-    c.box(-.5, .5, -.22, .22, 0, .12)
-    m.merge(O.cyl(.13, .42, 12), T((-.02, 0, .3)) @ X); m.merge(O.cyl(.1, .06, 10), T((.4, 0, .3)) @ X)
-    for i in range(7): m.box(-.0 + i * .055, .012 + i * .055, -.14, .14, .2, .44)
-    b.merge(O.cyl(.16, .1, 14), T((-.2, 0, .3)) @ X); b.merge(O.cyl(.05, .12, 8), T((-.07, 0, .3)) @ X); b.box(-.26, -.04, -.12, .12, .12, .16)
-    p.merge(O.cyl(.055, .7, 10), T((-.15, 0, .44))); p.merge(O.cyl(.085, .03, 10), T((-.15, 0, .7))); p.merge(O.cyl(.055, .22, 10), T((-.48, 0, .3)) @ X); p.merge(O.cyl(.085, .03, 10), T((-.48, 0, .3)) @ X)
-    return [(c, M['concrete']), (m, M[motor]), (b, M['cab_grey']), (p, M['pipe_blue'])]
+    """An end-suction pump and its motor on a concrete plinth (REFERENCES: Plant; EFTA00001316, 1481, 2305): a TEFC
+    motor with shallow ribs along its barrel, a fan cowl with its grille at the far end, the terminal box on top, its
+    feet on a base rail; a guard over the coupling; the pump's volute casing with a horizontal suction flange and a
+    vertical discharge flange, and the pipe stubs. The casing is grey cast iron or beige (EFTA00001482)."""
+    import soft as SF
+    import soft_d as SD
+    c, m, b, p, gd, k = (K.Geo() for _ in range(6)); X = RY(math.pi / 2)
+    c.box(-.55, .55, -.24, .24, 0, .12)
+    b.box(-.5, .5, -.16, .16, .12, .15)                                     # the base rail both stand on
+    zc = .33; R = .13
+    m.merge(O.cyl(R, .4, 36), T((.0, 0, zc)) @ X)
+    for i in range(28): a = i * math.tau / 28; m.merge(K.Geo().box(.02, .38, -.0035, .0035, 0, .012), T((0, 0, zc)) @ Matrix.Rotation(a, 4, 'X') @ T((0, 0, R)))
+    m.merge(K.lathe(P().to(R + .008, 0).up(.03).to(R * .9, .09).to(R * .55, .12).to(0, .125), 28), T((.4, 0, zc)) @ X)       # the fan cowl
+    for rr in (.03, .06, .09): k.merge(SF.ring([(.4 + .126 - rr * .05, rr * math.cos(t * math.tau / 20), zc + rr * math.sin(t * math.tau / 20)) for t in range(20)], .003, 4))
+    m.merge(SF_cushion(.14, .14, .1, .01), T((.2, 0, zc + R)))                                   # terminal box
+    for sx in (.05, .33):
+        for sy in (-1, 1): m.box(sx - .03, sx + .03, sy * .1 - .03, sy * .1 + .03, .15, zc - .05)
+    m.merge(O.cyl(R * .55, .03, 20), T((-.03, 0, zc)) @ X)
+    gd.merge(SF_cushion(.18, .16, .16, .02), T((-.12, 0, zc - .08)))                             # coupling guard
+    vx = -.32; cas = M['cab_grey'] if K.pick('grey', 'beige') == 'grey' else SD.mat('beige')
+    p.merge(K.lathe(P().to(.06, -.06).to(.17, -.055).to(.18, -.02).to(.18, .02).to(.17, .055).to(.06, .06).to(0, .06).to(0, -.06), 28), T((vx, 0, zc)) @ X)   # volute
+    p.merge(O.cyl(.075, .1, 20), T((vx + .05, 0, zc)) @ X)                                    # bearing frame to the coupling
+    p.merge(O.cyl(.05, .19, 18), T((vx, .09, zc + .1)))                                        # discharge, rising off the scroll
+    p.merge(O.cyl(.085, .025, 20), T((vx, .09, zc + .29)))
+    p.merge(O.cyl(.055, .14, 18), T((vx - .2, 0, zc)) @ X); p.merge(O.cyl(.085, .025, 20), T((vx - .22, 0, zc)) @ X)   # suction
+    b.box(vx - .06, vx + .06, -.1, .1, .15, zc - .1)
+    pp = K.Geo(); pp.merge(O.cyl(.055, .45, 18), T((vx, .09, zc + .315))); pp.merge(O.cyl(.055, .16, 18), T((vx - .38, 0, zc)) @ X)
+    return [(c, M['concrete']), (m, M[motor]), (k, M[motor]), (b, M['phone_dark']), (gd, M['cat_yellow']), (p, cas), (pp, M['pipe_blue'])]
 
 
 @O.variable(2)
@@ -591,6 +612,12 @@ def tank(M, kind):
         g.merge(K.lathe(P().to(.1, .12).to(.26, .2).to(.3, .34).up(.95).to(.26, 1.43).to(.1, 1.52).to(0, 1.53), 16))
         for i in range(3): s.merge(O.cyl(.02, .24, 6), T((.22 * math.cos(i * math.tau / 3), .22 * math.sin(i * math.tau / 3), 0)))
         s.merge(O.cyl(.04, .08, 8), T((0, 0, 1.52))); return [(g, M['cab_blue']), (s, M['steel'])]
+    if kind == 'cartridge':  # the blue cartridge filter housing: a tall slim column, domed, flanged, on a black stand (EFTA00002320)
+        g.merge(K.lathe(P(0, .3).to(.15, .3).to(.17, .3).up(.03).to(.15, .33).up(.96).to(.17, 1.29).up(.03).to(.15, 1.32).to(.12, 1.38).to(.05, 1.41).to(0, 1.41), 28))
+        for i in range(4): a = i * math.tau / 4 + math.pi / 4; s.merge(O.cyl(.015, .32, 8), T((.13 * math.cos(a), .13 * math.sin(a), 0))); s.merge(O.cyl(.03, .01, 10), T((.13 * math.cos(a), .13 * math.sin(a), 0)))
+        s.merge(K.lathe(P(0, .28).to(.165, .28).up(.02).to(0, .3), 24)); s.merge(O.cyl(.03, .2, 12), T((.14, 0, 1.12)) @ RY(math.pi / 2)); s.merge(O.cyl(.03, .2, 12), T((-.34, 0, .5)) @ RY(math.pi / 2))
+        s.merge(O.cyl(.035, .02, 16), T((0, -.175, 1.2)) @ RX(math.pi / 2)); s.merge(O.cyl(.004, .04, 6), T((0, -.13, 1.2)) @ RX(math.pi / 2))
+        return [(g, M['cab_blue']), (s, M['phone_dark'])]
     if kind == 'filter':    # black sand-filter vessel with a valve head
         g.merge(K.lathe(P().to(.2, 0).up(.06).to(.34, .14).to(.4, .4).up(.5).to(.32, 1.12).to(.12, 1.22).to(0, 1.22), 16)); s.merge(O.cyl(.09, .14, 10), T((0, 0, 1.22))); s.box(-.2, .2, -.03, .03, 1.28, 1.34)
         return [(g, M['tank_black']), (s, M['cab_grey'])]

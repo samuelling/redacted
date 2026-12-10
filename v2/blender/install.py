@@ -1144,9 +1144,9 @@ def basement():
     glight(c, (10.1, 7.4, ZB + 2.9), 80, cool, .4); c['medium'] = f'{kb} buckets, most of them white plastic pails, and {k} mops and brooms: one for each photograph that shows them, where the lift comes down.'; n['housekeeping'] = m
     # the plant room: pumps on their plinths, filters, dehumidifiers, duct under the ceiling, air-conditioner heads on the walls
     c = work('plant', 'Duty, Standby', 'pump', 'Pumps and filters'); k = OBJ['pump']['photos']; kf = OBJ['filter']['photos']; f = files('pump'); ff = files('filter'); m = 0
-    pm = [source(c, f'pump_{q}', F.pump_set(MM, q)) for q in ('motor_orange', 'cab_grey', 'cab_blue')]; fl = source(c, 'filter_vessel', [(g, MM['cab_blue'] if i == 0 else mt) for i, (g, mt) in enumerate(F.tank(MM, 'filter'))])
+    pm = [source(c, f'pump_{q}', F.pump_set(MM, q)) for q in ('cab_blue', 'motor_orange', 'cab_grey', 'red')]; fl = source(c, 'filter_vessel', F.tank(MM, 'cartridge'))      # blue motors most, then orange, grey, red
     xs = [x for x in [-23.7 + i * 1.45 for i in range(21)] if abs(x + 9.0) >= .8]
-    for i in range(k): j, q = divmod(i, len(xs)); field(c, pm[(i + j) % 3 if own.random() < .8 else 0], T((xs[q], 4.6 + j * 1.5, ZB)) @ RZ(math.pi if j % 2 else 0), 'pump', 'pump', f); m += 1
+    for i in range(k): j, q = divmod(i, len(xs)); field(c, pm[(i + j) % 4 if own.random() < .8 else 0], T((xs[q], 4.6 + j * 1.5, ZB)) @ RZ(math.pi if j % 2 else 0), 'pump', 'pump', f); m += 1
     for i in range(kf): j, q = divmod(i, len(xs)); field(c, fl, T((xs[q], 7.3 + j * 1.3, ZB)), 'filter', 'filter', ff); m += 1
     for x in (-20, -12, -4, 3): glight(c, (x, 7.4, ZB + 2.9), 90, cool, .4)
     c['medium'] = f'{k} pumps, each with its motor on a concrete plinth, and {kf} blue filter housings: one for each photograph that shows a pump, and one for each that shows a filter.'; n['duty'] = m

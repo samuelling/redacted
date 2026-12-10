@@ -1021,8 +1021,21 @@ def watch_drawer(M):
     return [(g, M['pale_wood']), (d, M['pale_wood']), (s, M['steel']), (k, M['brass']), (b, M['leather_brown']), (c, M['phone_dark']), (bag, M['glass'])]
 
 
+@O.variable(6)
 def bowl(M, r=.09):
-    return [(K.lathe(P().to(r * .4, 0).to(r * .88, .045).to(r, .07).to(r * .94, .07).to(r * .36, .012).to(0, .012), 14), M['linen'])]
+    """A bowl with a rounded body on a foot ring: white glazed (most); grey stone (EFTA00000307); clear glass, as the
+    candy bowls are; white with a spiky surface (EFTA00001521)."""
+    import soft_d as SD
+    form = K.pick('white', 'white', 'stone', 'white', 'glass', 'spiky'); g, x = K.Geo(), K.Geo()
+    outer = [(r * .38, 0), (r * .42, .006), (r * .55, .012), (r * .82, .03), (r * .96, .055), (r, .072)]
+    g.merge(K.lathe(SD.vessel(outer, .005 if form != 'stone' else .012, .07, 3), 36))
+    if form == 'spiky':
+        for i in range(14):
+            for j, (rr, z) in enumerate(((r * .7, .024), (r * .9, .045), (r * .99, .064))):
+                a = (i + .5 * (j % 2)) * math.tau / 14; n_ = Vector((math.cos(a) * .9, math.sin(a) * .9, -.4 + j * .2)).normalized()
+                x.merge(K.lathe(P().to(.006, 0).to(0, .016), 6), T((rr * math.cos(a), rr * math.sin(a), z)) @ n_.to_track_quat('Z', 'Y').to_matrix().to_4x4())
+    m = dict(white=M['ceramic'], stone=K.material('d_stone_bowl', (.42, .41, .39), .75, tex='granite_tile', tex_scale=.3), glass=SD.mat('glass'), spiky=M['ceramic'])[form]
+    return [(g, m), (x, m)]
 
 
 def video_projector(M):

@@ -962,9 +962,17 @@ def cash_bundle(M):
     return [(g, M['cash_green']), (b, M['paper'])]
 
 
+@variable(8)
 def plate(M, r=.135):
-    """A dinner plate."""
-    return [(K.lathe(K.Profile().to(r * .55, 0).to(r * .62, .004).to(r, .016).to(r, .02).to(r * .6, .009).to(0, .008), 16), M['linen'])]
+    """A dinner plate, glazed white: a foot ring, a flat well, a rim rising at 25 degrees to a rolled lip. One version in
+    eight is the majolica plate of EFTA00001447: a crest in the well, rings of cobalt, orange and gold."""
+    import soft_d as SD
+    form = K.pick('white', 'white', 'white', 'white', 'white', 'white', 'white', 'majolica'); rw = r * K.pick(.63, .6, .66, .62, .64, .6, .63, .62)
+    pr = (K.Profile().to(r * .36, 0).to(r * .37, .004).to(r * .34, .005).to(rw, .006).to(r * .95, .006 + (r * .95 - rw) * .466).to(r, .025)
+          .to(r - .003, .028).to(r * .94, .0235).to(rw, .0035 + .0008).to(0, .0035 + .0008))
+    g = K.lathe(pr, 40)
+    m = M['ceramic'] if form == 'white' else K.material(f'd_majolica_{int(r * 2000)}', tex='d_majolica', tex_scale=2 * r, rough=.2)
+    return [(g, m)]
 
 
 _FS = None

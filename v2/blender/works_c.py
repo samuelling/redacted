@@ -360,3 +360,60 @@ def shoe_pair(M):
               trim={'oxford': 'phone_dark', 'trainer': 'mesh_white' if False else 'cloth_white', 'hightop': 'cloth_white', 'loafer': mat, 'slide': mat, 'flipflop': mat}.get(kind, mat))
     if kind == 'felt': mm['upper'] = 'cloth_beige'
     return [(g, M[mm[p]]) for p, g in out.items()]
+
+
+@O.variable(3)
+def curtain_panel(M, mat='cloth_white', w=1.02, h=3.25):
+    """A curtain panel on its rod, facing -y: deep regular folds that tighten into pinch pleats under a heading tape and
+    open a little towards the hem, rings on a rod (EFTA00001653 sheer white, 661 dark blue velvet, 483 dark red, 1389
+    white with a blue stripe; photographs 212 navy and white chevron, 246 and 249 cream with blue sprigs and red rope
+    tie-backs). Some panels are gathered back with a rope tie-back. mat 'edge_stripe': white with a blue band down the
+    leading edge."""
+    SC.mats(M)
+    form = K.pick('hang', 'hang', 'tied') if mat not in ('sheer_white',) else 'hang'
+    main = 'cloth_white' if mat == 'edge_stripe' else 'chevron_navy_big' if mat == 'chevron_navy' else mat
+    if main == 'chevron_navy_big' and main not in M: M[main] = SC.pmat('chevron_navy_big', 'chevron_navy', 1.1)
+    cloth, band, rod, rope = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    printed = main in ('toile_blue', 'chevron_navy_big')          # a print would smear on steep folds (the box projection), so its folds are shallower
+    folds = round(K.vary(7 if printed else 8, .1)); nx, nz = folds * 8, 16; lam = w / folds; ztape = h - .12
+    tie_z, tie_side = h * .36, K.pick(-1, 1)
+    zs = [h * (j / nz) ** .9 for j in range(nz + 1)]
+    V = []
+    for z in zs:
+        t = z / h; amp = (.04 + .012 * (1 - t)) * (.6 if mat == 'sheer_white' else .5 if printed else 1)
+        row = []
+        for i in range(nx + 1):
+            u = i / nx; x = (u - .5) * w * (1 + .06 * (1 - t))
+            ph = u * folds * math.tau
+            if z > ztape - .05:                         # pinch pleats: the fold gathered tight under the tape, a flat space between
+                k = min(1.0, (z - (ztape - .05)) / .05); y = amp * (math.sin(ph) * (1 - k) + k * .6 * math.copysign(abs(math.sin(ph)) ** 3, math.sin(ph)))
+            else: y = amp * math.sin(ph) * (1 + .15 * math.sin(ph * .5 + z * 2.3))
+            if form == 'tied':                          # drawn back to one side at the tie, blousing above and below
+                pull = math.exp(-((z - tie_z) / (h * .35)) ** 2) * (1 if z < ztape - .3 else max(0.0, (ztape - z) / .3))
+                side_x = tie_side * w * .42; x = x + (side_x - x) * pull * .62; y *= 1 + pull * .9
+            row.append((x, y - .08, z))
+        V.append(row)
+    def quad_rows(g, i0, i1):
+        o = len(g.v); cols = i1 - i0 + 1
+        for row in V: g.v.extend(row[i0:i1 + 1])
+        g.f.extend((o + j * cols + i, o + j * cols + i + 1, o + (j + 1) * cols + i + 1, o + (j + 1) * cols + i) for j in range(nz) for i in range(cols - 1))
+    if mat == 'edge_stripe':
+        e0 = int(nx * .09); e1 = int(nx * .16)
+        quad_rows(cloth, 0, e0); quad_rows(band, e0, e1); quad_rows(cloth, e1, nx)
+    else: quad_rows(cloth, 0, nx)
+    cloth.box(-w / 2, w / 2, -.09, -.07, ztape, ztape + .1) if False else None
+    tape = K.Geo(); tape.box(-w / 2 - .01, w / 2 + .01, -.088, -.072, ztape, h)          # the heading tape, stiff and flat
+    rz = h + .05; rod.merge(SC.tube([(-w / 2 - .08, -.08, rz), (w / 2 + .08, -.08, rz)], .012, 12))
+    for sx in (-1, 1): rod.merge(SC.lathe([(0, 0), (.022, .006), (.024, .03), (.012, .05), (0, .056)], 14), T((sx * (w / 2 + .08), -.08, rz)) @ RY(sx * math.pi / 2))   # finials
+    for i in range(folds + 1):
+        x = -w / 2 + i * w / folds; rod.merge(SC.tube([(x + .02 * math.cos(a * math.tau / 8), -.08, rz + .02 * math.sin(a * math.tau / 8)) for a in range(8)], .004, 5, closed=True, caps=False))
+        rod.merge(K.Geo().box(x - .003, x + .003, -.083, -.077, h - .01, rz - .02))
+    if form == 'tied':                                  # a red rope tie-back with a tassel
+        cx = tie_side * w * .42; pts = []
+        for a in range(17):
+            q = a / 16 * math.tau; pts.append((cx + .16 * math.cos(q), -.08 + .09 * math.sin(q), tie_z + .02 * math.sin(q * 2)))
+        rope.merge(SC.tube(pts, .011, 8, closed=True, caps=False))
+        rope.merge(SC.lathe([(0, 0), (.03, .02), (.026, .14), (.012, .17), (0, .18)], 12), T((cx - tie_side * .16, -.09, tie_z - .2)))
+    out = [(cloth, M[main]), (tape, M[main]), (rod, M['brass'] if main in ('velvet_red', 'toile_blue', 'cloth_cream') else M['chrome']), (rope, M['cloth_red'])]
+    if band.v: out.append((band, M['cloth_blue']))
+    return out

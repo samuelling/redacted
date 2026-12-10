@@ -831,7 +831,9 @@ def last_plots():
     n = {}
     # West Sitting Hall: curtains hung in rows the depth of the room; the way through is through them
     c = work('west_sitting', 'Privacy', 'curtain', 'Curtains'); k = OBJ['curtain']['photos']; f = files('curtain'); own = random.Random(51); c['medium'] = f'{k} curtains, one for each photograph that shows them, hung in rows the depth of the room. The way through is through them.'
-    cu = [source(c, f'curtain_panel_{m}', O.dust_sheet(MM, 1.02, 3.25, m)) for m in ('cloth_white', 'cloth_black', 'cloth_beige', 'cloth_navy', 'cloth_pink')]; mix = [0] * 11 + [1] * 4 + [2] * 3 + [3] * 2 + [4]      # white and sheer white most of all, as photographed
+    import works_c as WC
+    CURTAINS = ('sheer_white', 'cloth_white', 'cloth_cream', 'toile_blue', 'chevron_navy', 'edge_stripe', 'velvet_red', 'velvet_navy', 'cloth_black')
+    cu = [source(c, f'curtain_panel_{m}', WC.curtain_panel(MM, m, 1.02, 3.25)) for m in CURTAINS]; mix = [0] * 4 + [1] * 3 + [2] * 3 + [3] * 2 + [4] * 2 + [5] + [6] * 2 + [7] * 2 + [8]      # sheer, white and cream half; printed a quarter (photographs 212, 246, 249; EFTA00001389); dark red and navy velvet, black a quarter
     for i in range(k):
         row, col = divmod(i, 11); y = -3.75 - row * .255; x = -24.15 + col * 1.075 + (.5 if row % 2 else 0) * 1.075 * (0 if col == 10 else 1)
         field(c, cu[own.choice(mix)], T((x + own.uniform(-.04, .04), y, Z2 + .12)) @ RZ(own.choice((0, math.pi))), 'curtain', 'curtain panel', f)

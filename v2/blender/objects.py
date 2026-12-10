@@ -86,32 +86,76 @@ def rounded_box(w, d, h, r=.01, seg=3):
     return g
 
 
-def telephone(M, off_hook=True):
-    """A multi-line desk telephone, as on the desks and floors of the search photographs: wedge base, display, keys, coiled cord."""
-    body, dark, lcd = K.Geo(), K.Geo(), K.Geo()
-    w, d, h0, h1 = .22, .235, .028, .085   # wedge: low at the front, high at the back
-    v = [(-w / 2, -d / 2, 0), (w / 2, -d / 2, 0), (w / 2, d / 2, 0), (-w / 2, d / 2, 0), (-w / 2, -d / 2, h0), (w / 2, -d / 2, h0), (w / 2, d / 2, h1), (-w / 2, d / 2, h1)]
-    body.add(v, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
-    slope = math.atan2(h1 - h0, d); top = lambda x, y, z=0: T((x, y, h0 + (y + d / 2) / d * (h1 - h0) + z)) @ RX(slope)
-    lcd.merge(K.Geo().box(-.035, .075, -.018, .018, 0, .003), top(.01, .075))
-    for r in range(4):
-        for c in range(3): dark.merge(K.Geo().box(-.011, .011, -.008, .008, 0, .005), top(-.005 + c * .03, -.085 + r * .026))
-    for r in range(6): dark.merge(K.Geo().box(-.009, .009, -.006, .006, 0, .004), top(.085, -.085 + r * .022))
-    body.merge(K.Geo().box(-.03, .03, -.1, .1, 0, .012), top(-.078, 0))  # cradle
-    hs = K.Geo(); hs.merge(rounded_box(.045, .2, .028, .012)); hs.merge(rounded_box(.05, .055, .04, .014), T((0, -.075, 0))); hs.merge(rounded_box(.05, .055, .04, .014), T((0, .075, 0)))
-    cord = K.Geo(); pts = []
-    if off_hook:
-        Hm = T((-.21, -.02, .0)) @ RZ(.5) @ T((0, 0, .028)) @ RX(math.pi)
-        a, b = Vector((-.1, -.11, .012)), Hm @ Vector((0, -.1, .0))
-    else:
-        Hm = top(-.078, 0, .012); a, b = Vector((-.1, -.11, .012)), Hm @ Vector((0, -.1, .01))
-    body.merge(hs, Hm)
-    n = 90
+def _handset(L=.21):
+    """A desk handset in one lofted piece: a curved grip swelling into the ear and mouth cups, cups facing -z, lying on
+    its back would put them up. Centred on x and y, its lowest point on z = 0."""
+    import soft_c as SC
+    n = 15; spine, sec = [], []
     for i in range(n + 1):
-        u = i / n; p = a.lerp(b, u) + Vector((0, -.05 * math.sin(math.pi * u), 0)); ang = u * 26 * math.pi
-        pts.append((p.x + .006 * math.cos(ang), p.y, max(.004, .008 + .006 * math.sin(ang))))
-    cord.merge(K.sweep(K.Profile(-.0015, -.0015).to(.0015, -.0015).to(.0015, .0015).to(-.0015, .0015), pts, up=(0, 0, 1), caps=False))
-    return [(body, M['phone']), (dark, M['phone_dark']), (lcd, M['lcd']), (cord, M['phone_dark'])]
+        s = i / n * 2 - 1; y = s * L / 2; end = max(0.0, abs(s) - .55) / .45; cup = math.sin(min(1.0, end * 1.15) * math.pi / 2)
+        z = .02 * (1 - s * s) + .022 - .008 * cup                 # the grip arches over the cups
+        a = .0205 + .0075 * cup; b = .012 + .013 * cup
+        if abs(s) > .97: a *= .82; b *= .82                   # the cup's rim rounds over at the very end
+        spine.append((0, y, z - b * .35 * cup)); sec.append((a, b, 2.6 if cup > .3 else 2.2))
+    g = SC.spine_skin(spine, sec, n=20, up=(0, 0, 1))
+    zmin = min(v[2] for v in g.v); return K.Geo().merge(g, T((0, 0, -zmin)))
+
+
+@variable(8)
+def telephone(M, off_hook=True):
+    """A desk telephone as the photographs and descriptions give them: white corded sets with a display and many keys
+    (EFTA00001793, 672), black multi-line office sets (EFTA00002726), grey multi-line sets with a column of line keys and
+    a coiled cord (REFERENCES), and white cordless handsets standing in their cradles (EFTA00000960). The corded ones are
+    off the hook: the handset lies beside the base on the end of its coiled cord."""
+    import soft_c as SC
+    SC.mats(M)
+    kind = K.pick('white', 'black', 'grey', 'white', 'cordless', 'black', 'grey', 'white')
+    body, dark, lcd, keys = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    col = dict(white='phone_white', black='phone_dark', grey='phone_grey', cordless='phone_white')[kind]
+    keycol = dict(white='phone_grey', black='phone_grey', grey='phone_dark', cordless='phone_grey')[kind]
+    if kind == 'cordless':
+        # base station: a low rounded pod with a slot; the handset stands in it, leaning back
+        import soft as SF
+        body.merge(SF.cushion(.11, .12, .045, r=.02, n_in=2, n_arc=3, bottom=False))
+        dark.box(-.022, .022, -.01, .03, .044, .047)
+        hs = K.Geo(); hs.merge(SF.cushion(.05, .028, .16, r=.012, n_in=2, n_arc=2), T((0, 0, 0)))
+        Hm = T((0, .008, .02)) @ RX(math.radians(-14))
+        body.merge(hs, Hm); lcd.merge(K.Geo().box(-.018, .018, -.0035, -.0015, .105, .135), Hm @ T((0, -.0125, 0)))
+        for r in range(4):
+            for c in range(3): keys.merge(K.Geo().box(-.006, .006, -.004, -.001, 0, .009), Hm @ T(((c - 1) * .014, -.0125, .03 + r * .016)))
+        dark.merge(K.Geo().box(-.03, -.02, .055, .065, 0, .03), T((0, 0, 0)))      # power lead's plug at the back
+        return [(body, M[col]), (dark, M['phone_dark']), (lcd, M['lcd']), (keys, M[keycol])]
+    w, d, h0, h1 = (.22, .235, .028, .085) if kind == 'white' else (.25, .225, .03, .09)   # wedge: low at the front, high at the back
+    import soft as SF
+    wedge = K.Geo(); wedge.merge(SF.cushion(w, d, h1, r=.012, n_in=2, n_arc=2, bottom=False))
+    for i, (x, y, z) in enumerate(wedge.v):
+        f = (y + d / 2) / d; zt = h0 + f * (h1 - h0); wedge.v[i] = (x, y, z * zt / h1)
+    body.merge(wedge)
+    slope = math.atan2(h1 - h0, d); top = lambda x, y, z=0: T((x, y, h0 + (y + d / 2) / d * (h1 - h0) + z)) @ RX(slope)
+    cx = .03 if kind == 'white' else .0                  # the keypad's column
+    lcd.merge(K.Geo().box(-.045, .045, -.02, .02, 0, .003) if kind != 'white' else K.Geo().box(-.04, .055, -.022, .022, 0, .003), top(cx + .01, .065))
+    for r in range(4):
+        for c in range(3): keys.merge(K.Geo().box(-.01, .01, -.0075, .0075, 0, .005), top(cx - .025 + c * .028, -.085 + r * .024))
+    if kind == 'white':
+        for r in range(5): keys.merge(K.Geo().box(-.008, .008, -.005, .005, 0, .004), top(.095, -.085 + r * .02))
+        for c in range(4): keys.merge(K.Geo().box(-.008, .008, -.004, .004, 0, .004), top(-.0 + c * .022, .025))
+    else:   # the multi-line set: two columns of line keys with their lamps down the right, function keys under the display
+        for r in range(8):
+            for c in range(2): keys.merge(K.Geo().box(-.009, .009, -.0045, .0045, 0, .004), top(.075 + c * .022, -.09 + r * .021)); lcd.merge(K.Geo().box(-.002, .002, -.002, .002, 0, .005), top(.064 + c * .044, -.09 + r * .021))
+        for c in range(4): keys.merge(K.Geo().box(-.009, .009, -.004, .004, 0, .004), top(-.04 + c * .027, .025))
+        dark.merge(K.Geo().box(-.05, .05, -.012, .012, 0, .002), top(0, -.105))             # speaker grille strip
+    hx = -w / 2 + .035; body.merge(K.Geo().box(-.035, .035, -.105, .105, 0, .012), top(hx, 0))  # the empty cradle
+    dark.merge(K.Geo().box(-.008, .008, -.004, .004, 0, .008), top(hx, -.07)); dark.merge(K.Geo().box(-.008, .008, -.004, .004, 0, .008), top(hx, .07))   # hook switches
+    hs = _handset()
+    if off_hook:
+        Hm = T((-w / 2 - .075, -.03, 0)) @ RZ(.45) @ T((0, 0, .046)) @ RX(math.pi)     # on its back beside the base, cups up
+        a, b = Vector((-w / 2 + .004, -d / 2 + .03, .012)), Hm @ Vector((0, -.1, .02))
+    else:
+        Hm = top(hx, 0, .012); a, b = Vector((-w / 2 + .004, -d / 2 + .03, .012)), Hm @ Vector((0, -.1, .02))
+    body.merge(hs, Hm)
+    cord = SC.coiled_cord(a, b, r=.0065, wire=.0025, coils=26, sag=0.0 if off_hook else .03, seg=8, per=8)
+    for i, (x, y, z) in enumerate(cord.v): cord.v[i] = (x, y, max(z, .0))
+    return [(body, M[col]), (dark, M['phone_dark']), (lcd, M['lcd']), (keys, M[keycol]), (cord, M[col if kind != 'white' else 'phone_white'])]
 
 
 def banker_box(M):
@@ -636,9 +680,19 @@ def star_base(r=.28, n=5, z=.05):
 
 
 def skirted_massage_table(M):
-    """The massage table of the search photographs: white sheet, a dark blue skirt under it, a blue towel folded at the head."""
-    skirt = K.Geo().box(-.345, .345, -.9, .9, .1, .7); towel = K.Geo(); towel.merge(rounded_box(.34, .26, .05, .016, 4), T((0, .62, .765)))
-    return massage_table(M) + [(skirt, M['cloth_navy']), (towel, M['towel_blue'])]
+    """The massage table of the search photographs: a light blue table with a blue face cradle at its head
+    (EFTA00001949), a white cotton sheet over the top falling in soft folds over the edges (EFTA00000483), a pale blue
+    skirt under it, a blue towel folded at the head."""
+    import soft as SF, soft_c as SC
+    SC.mats(M)
+    if 'vinyl_blue' not in M: M['vinyl_blue'] = K.material('vinyl_powder_blue', (.55, .68, .82), .4, tex='fabric_leather_02', tex_scale=0.6, neutral=True, bump=0.12)
+    if 'cloth_powder' not in M: M['cloth_powder'] = K.material('cloth_powder_blue', (.6, .72, .85), .85, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5)
+    skirt = K.Geo().box(-.345, .345, -.9, .9, .1, .7); towel = K.Geo(); towel.merge(rounded_box(.34, .26, .05, .016, 4), T((0, .62, .78)))
+    parts = [(g, M['vinyl_blue'] if m == M['vinyl'] else m) for g, m in massage_table(M) if m != M['linen']]
+    sheet = SF.cushion(.78, 1.6, .1, r=.03, n_in=4, n_arc=2, bottom=False)
+    for i, (x, y, z) in enumerate(sheet.v):                 # the sheet's sides hang in soft folds over the edge
+        if z < .09: sheet.v[i] = (x * (1 + .012 * math.sin(y * 40)), y, z + .006 * math.sin(x * 30 + y * 17))
+    return parts + [(K.Geo().merge(sheet, T((0, -.12, .668))), M['linen']), (skirt, M['cloth_powder']), (towel, M['towel_blue'])]
 
 
 def exam_lamp(M):
@@ -842,21 +896,32 @@ def tower_crane(h=40.0, jib=38.0):
 
 @variable(4)
 def pillow(M, mat='cloth_white', w=.5):
-    """A pillow or cushion: knife-edged and plump in the middle, piped or plain, square or oblong."""
-    g, p = K.Geo(), K.Geo(); n = 14; P_ = {}; a = K.pick(1.0, .62, 1.0, .75); W, D = w, w * a; puff = K.between(.1, .13); piped = K.pick(False, False, True, True) if K.VAR else False
-    wr = [K.between(-.006, .006) for _ in range(4)]
-    for i in range(n + 1):
-        for j in range(n + 1):
-            u, v = i / n, j / n; e = (math.sin(u * math.pi) * math.sin(v * math.pi)) ** .4
-            x = (u - .5) * W * (.88 + .12 * math.sin(v * math.pi)); y = (v - .5) * D * (.88 + .12 * math.sin(u * math.pi))
-            P_[i, j] = (x, y, puff * e + wr[0] * math.sin(u * 7 + wr[1] * 300) * e + wr[2] * math.sin(v * 5 + wr[3] * 300) * e)
-    top = [P_[i, j] for i in range(n + 1) for j in range(n + 1)]; q = [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)]
-    g.add([(x, y, puff + z) for x, y, z in top], q); g.add([(x, y, puff - z) for x, y, z in top], [tuple(reversed(f)) for f in q])
-    if piped:
-        edge = [P_[i, 0] for i in range(n)] + [P_[n, j] for j in range(n)] + [P_[i, n] for i in range(n, 0, -1)] + [P_[0, j] for j in range(n, 0, -1)]
-        import soft as SF
-        p.merge(SF.ring([(x, y, puff) for x, y, _ in edge], .006, 6))
-    return [(g, M[mat]), (p, M[mat])]
+    """A pillow or cushion: square or oblong with knife edges, plump in the middle and pinched to points at the corners
+    (the sides draw in a little between them), with a seam or piping round the edge: a 0.5 m throw cushion, a bed pillow
+    (white ones piped in blue, EFTA00001677), a 0.5 m square, a lumbar cushion. Any cloth, plain or printed."""
+    import soft_c as SC
+    SC.mats(M)
+    form = K.pick('throw', 'bed', 'square', 'lumbar')
+    W, D, Tm = {'throw': (w, w, .085), 'bed': (w * 1.3, w * .86, .075), 'square': (w * 1.04, w * 1.04, .09), 'lumbar': (w * 1.0, w * .6, .07)}[form]
+    if mat == 'fur_grey': Tm *= 1.1
+    W, D = K.vary(W, .04), K.vary(D, .04); g, p = K.Geo(), K.Geo(); n = 16; pinch = .055
+    wr = [K.between(-.004, .004) for _ in range(4)]
+    def at(u, v, sgn):
+        x = u * W / 2 * (1 - pinch * (1 - v * v)); y = v * D / 2 * (1 - pinch * (1 - u * u))
+        f = max(0.0, (1 - abs(u) ** 2.2) * (1 - abs(v) ** 2.2)) ** .6
+        z = Tm * f + (wr[0] * math.sin(u * 5 + wr[1] * 400) + wr[2] * math.sin(v * 4 + wr[3] * 400)) * f
+        return (x, y, Tm + sgn * z)
+    us = [-1 + 2 * i / n for i in range(n + 1)]
+    for sgn in (1, -1):
+        o = len(g.v); g.v.extend(at(u, v, sgn) for v in us for u in us); r = n + 1
+        q = [(o + j * r + i, o + j * r + i + 1, o + (j + 1) * r + i + 1, o + (j + 1) * r + i) for j in range(n) for i in range(n)]
+        g.f.extend(q if sgn > 0 else [tuple(reversed(f)) for f in q])
+    g = K.fix_winding(g)
+    edge = [at(u, -1, 1) for u in us[:-1]] + [at(1, v, 1) for v in us[:-1]] + [at(u, 1, 1) for u in us[::-1][:-1]] + [at(-1, v, 1) for v in us[::-1][:-1]]
+    piped = form == 'bed' or (K.VAR is not None and K.chance(.4)) or mat in ('damask_red', 'leopard')
+    p.merge(SC.tube(edge + [edge[0]], .0055 if piped else .0035, 8, caps=False))
+    pm = 'cloth_navy' if (form == 'bed' and mat == 'cloth_white') else 'gilt_frame' if mat == 'leopard' else 'cloth_red' if mat == 'damask_red' else mat
+    return [(g, M[mat]), (p, M[pm])]
 
 
 def shroud(M, seed=0, h=1.7, r=.26):

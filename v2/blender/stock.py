@@ -246,18 +246,47 @@ def nightstand(M, mat='wood_dark'):
 
 @O.variable(3)
 def basket(M, kind='woven'):
-    """A woven basket with leather handles, a tall lidded hamper, or a white plastic laundry basket with hand holds."""
-    g, h = K.Geo(), K.Geo(); a = K.vary(1.0, .08)
-    if kind == 'hamper':
-        g.merge(K.lathe(P().to(.2 * a, 0).to(.25 * a, .56).to(.262 * a, .58).to(.262 * a, .6).to(.25 * a, .6).to(0, .6), 28)); h.merge(K.lathe(P().to(.27 * a, .6).to(.27 * a, .63).to(.2, .67).to(0, .68), 28)); h.merge(K.lathe(P().to(.012, 0).to(.01, .015).to(.025, .03).to(.02, .045).to(0, .047), 20), T((0, 0, .675)))
-        return [(g, M['wicker']), (h, M['wicker'])]
+    """A basket as the closets and laundries have them: a woven basket with leather handles and a braided rim (they nest);
+    a square rattan hamper, open, chunky weave, corner poles (EFTA00000279, 617); a round woven hamper with a domed lid
+    and a knob (EFTA00001610, 1624); a white plastic laundry basket with slotted sides and hand holds. The weave is a
+    texture with relief; versions differ in the colour of the cane and in their handles."""
+    import soft_d as SD
+    g, h, r_, x = K.Geo(), K.Geo(), K.Geo(), K.Geo(); a = K.vary(1.0, .06)
+    cane = SD.mat(K.pick('wicker', 'wicker_dark', 'rattan'))
+    if kind == 'hamper':                       # round, lidded
+        R0, R1, H = .2 * a, .225 * a, .58
+        g.merge(K.lathe(P().to(R0, 0).to(R1, H).to(R1 - .012, H).to(R0 - .012, .015).to(0, .015), 32))
+        r_.merge(SD.braid([(R1 * math.cos(t * math.tau / 48), R1 * math.sin(t * math.tau / 48), H - .005) for t in range(48)], .014))
+        r_.merge(SD.braid([(R0 * math.cos(t * math.tau / 48), R0 * math.sin(t * math.tau / 48), .012) for t in range(48)], .012))
+        h.merge(K.lathe(P().to(R1 + .018, H + .005).to(R1 + .02, H + .035).to(R1 * .85, H + .07).to(R1 * .45, H + .095).to(0, H + .1), 32))
+        r_.merge(SD.braid([((R1 + .016) * math.cos(t * math.tau / 48), (R1 + .016) * math.sin(t * math.tau / 48), H + .03) for t in range(48)], .011))
+        r_.merge(K.lathe(P().to(.022, H + .095).to(.026, H + .11).to(.018, H + .13).to(.024, H + .145).to(0, H + .15), 18))
+        for sx in (-1, 1): x.merge(O.tube([(sx * R1 * .98, -.06, H - .1), (sx * (R1 + .035), -.05, H - .07), (sx * (R1 + .035), .05, H - .07), (sx * R1 * .98, .06, H - .1)], [.009] * 4, 8))
+        return [(g, cane), (h, cane), (r_, cane), (x, M['leather_brown'])]
+    if kind == 'square':                       # a square rattan hamper, open
+        W, D, H = .45 * a, .35 * a, .4; t = .016
+        g.merge(SF.rloft([(W - .03, D - .03, .03, 0), (W, D, .035, H - .02), (W, D, .035, H), (W - 2 * t, D - 2 * t, .025, H), (W - .03 - 2 * t, D - .03 - 2 * t, .02, .03)], cap_first=True, cap_last=True, n=3))
+        r_.merge(SD.braid(SF.rrect(W + .008, D + .008, .035, H - .006, 4), .016))
+        for sx in (-1, 1):
+            for sy in (-1, 1): r_.merge(O.tube([(sx * (W / 2 - .018), sy * (D / 2 - .018), .005), (sx * (W / 2 - .004), sy * (D / 2 - .004), H - .02)], [.014, .016], 10))
+        strap = K.pick('leather', 'cut', 'leather')
+        for sx in (-1, 1):
+            if strap == 'leather': x.merge(O.tube([(sx * (W / 2 + .004), -.07, H - .09), (sx * (W / 2 + .03), -.05, H - .05), (sx * (W / 2 + .03), .05, H - .05), (sx * (W / 2 + .004), .07, H - .09)], [.008] * 4, 8))
+            else: x.box(sx * W / 2 - .0035, sx * W / 2 + .0035, -.055, .055, H - .1, H - .065)          # a hand hole cut through the weave
+        return [(g, cane), (r_, cane), (x, M['leather_brown'] if strap == 'leather' else SD.mat('soot'))]
     if kind == 'plastic':
         g.merge(SF.rloft([(.42, .3, .06, 0), (.54, .4, .08, .28), (.57, .43, .09, .29), (.57, .43, .09, .31), (.52, .38, .075, .31), (.4, .28, .055, .015)]))
         for sx in (-1, 1): h.box(sx * .285 - .004, sx * .285 + .004, -.06, .06, .24, .27)
-        return [(g, M['ceramic']), (h, M['ceramic'])]
-    g.merge(K.lathe(P().to(.17 * a, 0).to(.22 * a, .28).to(.235 * a, .29).to(.235 * a, .305).to(.215 * a, .305).to(.16 * a, .012).to(0, .012), 28))
-    for sx in (-1, 1): h.merge(O.tube([(sx * .225 * a, -.07, .27), (sx * .262 * a, -.04, .34), (sx * .262 * a, .04, .34), (sx * .225 * a, .07, .27)], [.01] * 4, 8))
-    return [(g, M['wicker']), (h, M['leather_brown'])]
+        for row in range(2):                   # the slots moulded in its sides
+            z = .07 + row * .09; f_ = z / .28; wx, wy = (.42 + .12 * f_) / 2 + .0015, (.3 + .1 * f_) / 2 + .0015
+            for i in range(7): xx = -wx * .72 + i * wx * .24; x.box(xx - .016, xx + .016, -wy - .002, -wy + .002, z, z + .055); x.box(xx - .016, xx + .016, wy - .002, wy + .002, z, z + .055)
+            for i in range(4): yy = -wy * .6 + i * wy * .4; x.box(-wx - .002, -wx + .002, yy - .014, yy + .014, z, z + .055); x.box(wx - .002, wx + .002, yy - .014, yy + .014, z, z + .055)
+        return [(g, M['ceramic']), (h, M['ceramic']), (x, SD.mat('plastic_grey'))]
+    g.merge(K.lathe(P().to(.17 * a, 0).to(.22 * a, .28).to(.205 * a, .28).to(.155 * a, .012).to(0, .012), 32))
+    r_.merge(SD.braid([(.222 * a * math.cos(t * math.tau / 60), .222 * a * math.sin(t * math.tau / 44), .283) for t in range(44)], .013))
+    hd = K.pick('leather', 'rope', 'leather')
+    for sx in (-1, 1): h.merge(O.tube([(sx * .225 * a, -.07, .265), (sx * .258 * a, -.045, .33), (sx * .258 * a, .045, .33), (sx * .225 * a, .07, .265)], [.009 if hd == 'leather' else .011] * 4, 8))
+    return [(g, cane), (r_, cane), (h, M['leather_brown'] if hd == 'leather' else M['rope_grey'])]
 
 
 def ironing_board(M, mat='iron_purple'):

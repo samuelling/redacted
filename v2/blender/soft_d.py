@@ -19,7 +19,7 @@ P = K.Profile
 def mat(name):
     """A material by name; made once. Patterned ones read tex_d.py's textures (site/tex/d_*)."""
     S = dict(
-        wicker=lambda: K.material('d_wicker', (.62, .46, .26), .75, tex='d_wicker', tex_scale=.16, neutral=True, bump=.9),
+        wicker=lambda: K.material('d_wicker', (.56, .38, .19), .75, tex='d_wicker', tex_scale=.16, neutral=True, bump=.9),
         wicker_dark=lambda: K.material('d_wicker_dark', (.38, .24, .12), .75, tex='d_wicker', tex_scale=.16, neutral=True, bump=.9),
         wicker_white=lambda: K.material('d_wicker_white', (.86, .84, .78), .75, tex='d_wicker', tex_scale=.16, neutral=True, bump=.9),
         rattan=lambda: K.material('d_rattan', (.66, .5, .3), .7, tex='d_wicker', tex_scale=.26, neutral=True, bump=1.0),
@@ -125,19 +125,10 @@ def fringe(w, y, z, n=None, L=.06, toward=-1, seed=0):
     return g
 
 
-def braid(pts, r, seg=6, twists=3, strands=2):
-    """A twisted rope or braided rim along a closed loop of points: two strands wound round each other."""
+def braid(pts, r, seg=8):
+    """A rolled cane rim round a closed loop of points (the weave's texture gives it its strands)."""
     import soft as SF
-    g = K.Geo(); n = len(pts); P_ = [Vector(p) for p in pts]
-    for s in range(strands):
-        loop = []
-        for i in range(n):
-            t = (P_[(i + 1) % n] - P_[i - 1]).normalized(); u = t.cross(Vector((0, 0, 1)))
-            if u.length < 1e-4: u = t.cross(Vector((1, 0, 0)))
-            u.normalize(); v = t.cross(u); a = i / n * math.tau * twists * n / 24 + s * math.tau / strands
-            loop.append(tuple(P_[i] + (u * math.cos(a) + v * math.sin(a)) * r * .55))
-        g.merge(SF.ring(loop, r * .62, seg))
-    return g
+    return SF.ring(pts, r * .9, seg)
 
 
 def ribs(r, z0, z1, n, depth=.004, seg=24):

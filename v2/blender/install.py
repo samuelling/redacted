@@ -1419,9 +1419,10 @@ def sub_floor():
     seq = mix(c, [('bedding_white', 'folded bedding', ST.bedding(MM, 'cloth_white'), 22), ('bedding_dark', 'folded bedding', ST.bedding(MM, 'cloth_navy'), 1)], k)
     half = (k + 1) // 2; shelve(c, 'bedding', f, seq[:half], bb, zs5, 2, rot=.05); shelve(c, 'bedding', f, seq[half:], bb, zs5, 2, rot=.05, lift=.142)
     c, k, f = W('s_bed', 'laundry_basket', 'Baskets', '{n} baskets, one for each photograph that shows one: woven baskets with handles, nested; white plastic ones; hampers with their lids on.')
-    nw, nh_ = round(k * 18 / 25), round(k * 2 / 25); nq = k - nw - nh_; ec = col(-5.5 - .32, -19.6, -4.4, .54)
-    bw, bp, bh = source(c, 'basket_woven', ST.basket(MM, 'woven')), source(c, 'basket_plastic', ST.basket(MM, 'plastic')), source(c, 'hamper', ST.basket(MM, 'hamper'))
-    a_ = math.ceil(nw / 5); b_ = math.ceil(nq / 8); grid(c, 'laundry_basket', f, [(bw, 'woven basket')] * nw, ec[:a_], 5, .1, rj=.5); grid(c, 'laundry_basket', f, [(bp, 'laundry basket')] * nq, ec[a_:a_ + b_], 8, .06, rj=.5); grid(c, 'laundry_basket', f, [(bh, 'hamper')] * nh_, ec[a_ + b_:])
+    nw, ns_, nh_ = round(k * .3), round(k * .3), round(k * .2); nq = k - nw - ns_ - nh_; ec = col(-5.5 - .32, -19.6, -4.4, .54)     # square rattan hampers and handled baskets most, then round lidded hampers and white plastic
+    bw, bp, bh, bs = source(c, 'basket_woven', ST.basket(MM, 'woven')), source(c, 'basket_plastic', ST.basket(MM, 'plastic')), source(c, 'hamper', ST.basket(MM, 'hamper')), source(c, 'hamper_square', ST.basket(MM, 'square'))
+    a_ = math.ceil(nw / 5); b_ = math.ceil(nq / 8); s_ = math.ceil(ns_ / 3); grid(c, 'laundry_basket', f, [(bw, 'woven basket')] * nw, ec[:a_], 5, .1, rj=.5); grid(c, 'laundry_basket', f, [(bp, 'laundry basket')] * nq, ec[a_:a_ + b_], 8, .06, rj=.5)
+    grid(c, 'laundry_basket', f, [(bs, 'square hamper')] * ns_, ec[a_ + b_:a_ + b_ + s_], 3, .401, rj=.04); grid(c, 'laundry_basket', f, [(bh, 'hamper')] * nh_, ec[a_ + b_ + s_:], 2, .735, rj=.3)
     c, k, f = W('s_bed', 'iron', 'Pressing', '{n} of them, one for each photograph that shows an ironing board or a steamer: boards folded against the wall, and garment steamers.')
     fb = wall_frames(-24.7, -20.0, -5.5, -3.6); nst = round(k * 2 / 18); ib = source(c, 'ironing_board', ST.ironing_board(MM)); ig = source(c, 'ironing_board_grey', ST.ironing_board(MM, 'cloth_grey')); stm = source(c, 'steamer', ST.steamer(MM))
     for i in range(k - nst): put(c, 'iron', f, ((ib, 'ironing board') if i % 3 == 0 else (ig, 'ironing board')), on_wall(fb[0], .6 + i * .5, Z))

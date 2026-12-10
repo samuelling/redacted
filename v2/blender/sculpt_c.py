@@ -144,8 +144,24 @@ def collage(N=1024):
     _save('collage', img)
 
 
+def globes(N=512):
+    """A celestial globe's dark blue with gold stars and lines; a political globe's blue seas and green lands."""
+    import numpy as np
+    rng = np.random.default_rng(9); x, y = _grid(N)
+    img = np.ones((N, N, 3)) * np.array([.04, .08, .3])
+    for k in range(160):
+        px, py, r = rng.uniform(0, 1), rng.uniform(0, 1), rng.uniform(.002, .007); dx = (x - px + .5) % 1 - .5; dy = (y - py + .5) % 1 - .5
+        img[np.hypot(dx, dy) < r] = (.85, .68, .25)
+    for k in range(6):                                 # constellation lines and a band of the ecliptic
+        img[np.abs(((y + .2 * np.sin(x * 6.28 + k)) * 6) % 1 - .5) < .004] = (.7, .55, .2)
+    _save('celestial', img)
+    f = _blob_field(N, rng.uniform(0, 1, (14, 2)), rng.uniform(.06, .14, 14), rng, .5)
+    land = f < 1; img = np.ones((N, N, 3)) * np.array([.35, .55, .75]); img[land] = (.3, .55, .25)
+    img[(f > .97) & (f < 1.0)] = (.2, .3, .2); _save('globe_political', img)
+
+
 def textures():
-    leopard(); rattan(); felt_band(); collage()
+    leopard(); rattan(); felt_band(); collage(); globes()
     stripes('stripe_red_green', [(.55, .06, .07), (.9, .87, .8), (.1, .35, .17), (.9, .87, .8)], [3, 1, 3, 1])
     stripes('stripe_black_white', [(.04, .04, .045), (.88, .87, .84), (.45, .45, .46), (.88, .87, .84)], [2, 2, 1, 2])
     chevron('chevron_navy', (.06, .09, .25), (.9, .89, .85)); damask('damask_red', (.86, .8, .68), (.5, .06, .06))

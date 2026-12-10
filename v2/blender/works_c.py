@@ -486,3 +486,30 @@ def bathtub(M):
         chrome.box(x - .006, x + .006, ya, yb, Hd + .035, Hd + .055); chrome.box(x - .006, x + .006, ya, yb, zt - .025, zt - .005)
         chrome.box(x - .012 * (1 if dx > 0 else -1) - .004, x - .012 * (1 if dx > 0 else -1) + .004, (ya + yb) / 2 + (.25 if dx < 0 else -.25), (ya + yb) / 2 + (.27 if dx < 0 else -.23), Hd + .8, Hd + 1.1)
     return [(china, M['china']), (stone, M['marble_white']), (chrome, M['chrome']), (glass, M['glass']), (tile, M['marble_tile'])]
+
+
+@O.variable(2)
+def globe(M):
+    """A desk globe, 0.3 m across its stand, as on the plinths of the Treaty Room: a dark blue celestial globe with gold
+    stars on a brass pedestal (EFTA00000768), or a green political globe on a half meridian over a round base
+    (EFTA00001275, 2016)."""
+    SC.mats(M)
+    if 'celestial' not in M: M['celestial'] = SC.pmat('celestial_globe', 'celestial', .3, .35, None, 0)
+    if 'globe_political' not in M: M['globe_political'] = SC.pmat('political_globe', 'globe_political', .3, .3, None, 0)
+    kind = K.pick('celestial', 'political'); R = .12; g, s = K.Geo(), K.Geo(); c = Vector((0, 0, .2 + R))
+    pr = K.Profile(0, -R)
+    for i in range(1, 24): u = i * math.pi / 24; pr.to(R * math.sin(u), -R * math.cos(u))
+    pr.to(0, R)
+    tilt = T(c) @ RY(math.radians(23.5))
+    g.merge(K.lathe(pr, 40), tilt)
+    mer = [(R * 1.08 * math.sin(a), 0, R * 1.08 * math.cos(a)) for a in [math.pi * (i / 24 - .5) + (0 if kind == 'political' else 0) for i in range(25)]]
+    if kind == 'celestial':                              # a full brass meridian ring, a horizon ring, a turned pedestal
+        s.merge(SC.tube([(R * 1.08 * math.sin(a), 0, R * 1.08 * math.cos(a)) for a in [i * math.tau / 48 for i in range(48)]], .006, 8, closed=True, caps=False), tilt)
+        s.merge(SC.tube([(R * 1.12 * math.cos(a), R * 1.12 * math.sin(a), 0) for a in [i * math.tau / 48 for i in range(48)]], .008, 8, closed=True, caps=False), T(c))
+        s.merge(SC.lathe([(0, 0), (.1, 0), (.1, .015), (.05, .04), (.03, .1), (.045, .14), (.02, .18), (.02, .2 + R - R * 1.12 + .02), (0, .2)], 28))
+        for a in (0, math.pi): s.merge(SC.tube([(0, 0, .19), (R * 1.12 * math.cos(a) * .7, R * 1.12 * math.sin(a) * .7, .2 + R - .05), (R * 1.12 * math.cos(a), R * 1.12 * math.sin(a), .2 + R)], .006, 8))
+        return [(g, M['celestial']), (s, M['brass'])]
+    mer = [(R * 1.08 * math.sin(a), 0, R * 1.08 * math.cos(a)) for a in [math.pi * (i / 24) for i in range(25)]]      # a half meridian, pole to pole round the back
+    s.merge(SC.tube(mer, .006, 8), tilt @ RZ(math.pi / 2)); end = tilt @ RZ(math.pi / 2) @ Vector(mer[-1])
+    s.merge(SC.lathe([(0, 0), (.1, 0), (.1, .02), (.08, .03), (0, .035)], 28)); s.merge(SC.tube([(0, 0, .03), (end.x * .5, end.y * .5, (end.z + .03) / 2 - .02), tuple(end)], .01, 8))
+    return [(g, M['globe_political']), (s, M['brass'] if K.chance(.5) else M['phone_dark'])]

@@ -795,10 +795,12 @@ def second_floor():
     # the Treaty Room: the globes, on plinths: the photographs show small ones on stands, on desks and shelves
     c = work('treaty', 'Spheres of Influence', 'globe', 'Globes'); k = OBJ['globe']['photos']; f = files('globe'); own = random.Random(41); c['medium'] = f'{k} globes on their stands, one for each photograph that shows a globe, each on a plinth.'
     gl = glb_source(c, '0318ad51a7294885b452ff4f408353ba', 'table_globe', .3, 2600); pl = source(c, 'globe_plinth', O.plinth(MM, .45, .45, 1.0))
+    import works_c as WC
+    gls = [gl, source(c, 'globe_made', WC.globe(MM))]      # the antique table globe, and a celestial globe on brass or a green political desk globe
     for i in range(k):
         row, col = divmod(i, 3); x, y = 7.45 + col * 1.5, -8.6 + row * 2.4 - (k > 3) * 1.2
         ob = O.place(pl, T((x, y, Z2)), c, dict(efta='', ds='', kind='plinth')); ob.hide_render = False; ob.hide_viewport = False
-        field(c, gl, T((x, y, Z2 + 1.0)) @ RZ(own.uniform(0, math.tau)), 'globe', 'globe', f); spot(c, (x, y + .3, Z2 + 3.45), (x, y, Z2 + 1.1), 110, 30, .5)
+        field(c, gls[i % 3 != 0], T((x, y, Z2 + 1.0)) @ RZ(own.uniform(0, math.tau)), 'globe', 'globe', f); spot(c, (x, y + .3, Z2 + 3.45), (x, y, Z2 + 1.1), 110, 30, .5)
     spot(c, (8.95, -7.4, Z2 + 3.45), (8.95, -7.4, Z2), 160, 150, 1.0); n['spheres'] = k
     # the Lincoln Bedroom: two wooden birdcages, as one photograph shows them
     k = OBJ['cage']['photos']

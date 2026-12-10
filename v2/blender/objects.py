@@ -426,8 +426,20 @@ def four_poster(M):
         for sy in (-1, 1): fr.box(sx * w / 2 - .035, sx * w / 2 + .035, sy * l / 2 - .035, sy * l / 2 + .035, 0, h)
         fr.box(sx * w / 2 - .025, sx * w / 2 + .025, -l / 2, l / 2, h - .06, h); fr.box(sx * w / 2 - .02, sx * w / 2 + .02, -l / 2, l / 2, .3, .42)
     for sy in (-1, 1): fr.box(-w / 2, w / 2, sy * l / 2 - .025, sy * l / 2 + .025, h - .06, h); fr.box(-w / 2, w / 2, sy * l / 2 - .02, sy * l / 2 + .02, .3, .42 if sy < 0 else 1.05)
-    bed.merge(rounded_box(w - .06, l - .06, .24, .06, 3), T((0, 0, .4))); bed.merge(rounded_box(w - .02, l * .72, .07, .08, 3), T((0, -l * .12, .62))); bed.merge(rounded_box(.62, .36, .13, .1, 4), T((0, l / 2 - .28, .64)))
-    return [(fr, M['white_enamel']), (bed, M['linen'])]
+    import soft as SF
+    bed.merge(SF.cushion(w - .06, l - .06, .22, r=.05, crown=.02, n_in=3, n_arc=2), T((0, 0, .42)))                                  # mattress, its top at 0.64
+    L_ = l - .06 - .3; y0 = -(l - .06) / 2                                                                                   # the duvet, from the foot to 0.3 m short of the head
+    bed.merge(SF.cushion(w - .02, L_, .07, r=.03, crown=.05, n_in=10, n_arc=3, bottom=False), T((0, y0 + L_ / 2 - .01, .62)))
+    for sx in (-1, 1): bed.add([(sx * (w / 2 - .005), y0 - .01, .46), (sx * (w / 2 - .005), y0 + L_ - .01, .46), (sx * (w / 2 - .005), y0 + L_ - .01, .66), (sx * (w / 2 - .005), y0 - .01, .66)], [(0, 1, 2, 3) if sx > 0 else (3, 2, 1, 0)])
+    bed.add([(-w / 2 + .005, y0 - .012, .46), (w / 2 - .005, y0 - .012, .46), (w / 2 - .005, y0 - .012, .66), (-w / 2 + .005, y0 - .012, .66)], [(0, 1, 2, 3)])
+    bed.merge(SF.cushion(w - .01, .3, .025, r=.012, crown=.1, n_in=3, n_arc=2), T((0, y0 + L_ - .15, .67)))                           # the sheet turned down over its head, a straight band
+    for sx in (-1, 1):                                                                                                       # two euro squares standing at the head, two pillows lying before them
+        bed.merge(K.Geo().merge(SF.cushion(.54, .17, .54, r=.08, crown=0, belly=.05, n_in=3, n_arc=3), RX(math.radians(-10))), T((sx * .28, l / 2 - .2, .62)))
+        bed.merge(SF.cushion(.5, .36, .13, r=.06, crown=.25, belly=.02, n_in=3, n_arc=3), T((sx * .27, l / 2 - .48, .63)))
+    sk = K.Geo()                                                                                                             # the bed skirt
+    for sx in (-1, 1): sk.box(sx * (w / 2 - .03) - .004, sx * (w / 2 - .03) + .004, -l / 2 + .04, l / 2 - .04, .06, .42)
+    sk.box(-w / 2 + .04, w / 2 - .04, -l / 2 + .03 - .004, -l / 2 + .03 + .004, .06, .42)
+    return [(fr, M['white_enamel']), (bed, M['linen']), (sk, M['linen'])]
 
 
 def bookcase(M, w=3.0, h=3.0, d=.36, seed=0):

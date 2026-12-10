@@ -1134,19 +1134,48 @@ GYM = ('multi_gym', 'exercise_bike', 'weight_machine')
 
 
 def watch_drawer(M):
-    """The bedside table of pale wood with its drawer open on several wristwatches and a plastic bag."""
-    g, d, s, k, b, c = K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo()
-    g.box(-.26, .26, -.21, .21, .08, .58); g.box(-.28, .28, -.23, .23, .581, .61)
+    """The bedside table of honey oak (EFTA00001963, 1964): a curved front, its quarter-round drawer swung out on its
+    pivot at the front corner, and lying in the drawer in rows ten wristwatches, dark straps and steel bracelets, two
+    with blue faces, and a clear plastic bag."""
+    import soft as SF
+    import soft_d as SD
+    g, d, st, dk, fc, bl, wh, bag = (K.Geo() for _ in range(8)); oak = SD.mat('honey_oak')
+    W, D, H = .5, .42, .6; arc = [(-W / 2 + W * i / 16, -D / 2 - .04 * math.sin(math.pi * i / 16)) for i in range(17)]   # the front bows out
+    outline = [(W / 2, D / 2), (-W / 2, D / 2)] + arc
+    g.merge(SD.extrude_xy([(x * 1.04, y * 1.04 - (.004 if y < 0 else -.004)) for x, y in outline], H - .03, H))      # the top
+    for z0_, z1_ in ((.3, H - .03), (.08, .16)):                                                                       # the carcass above the open drawer, and below it
+        g.box(-W / 2, W / 2, -D / 2 + .01, D / 2, z0_, z1_)
+        g.add([(x, y + .01, z) for x, y in arc for z in (z0_, z1_)], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(16)])          # its bowed front
+        for zz, flip in ((z1_, False), (z0_, True)):
+            f_ = [(x, y + .01, zz) for x, y in arc]; base = len(g.v); g.add(f_, [tuple(range(len(f_)))[::-1] if not flip else tuple(range(len(f_)))])
+    g.box(W / 2 - .015, W / 2, -D / 2 + .01, D / 2 - .015, .16, .3); g.box(-W / 2, -W / 2 + .015, -D / 2 + .01, D / 2 - .015, .16, .3)    # sides and back round the drawer's opening
+    g.box(-W / 2, W / 2, D / 2 - .015, D / 2, .16, .3)
     for sx in (-1, 1):
-        for sy in (-1, 1): g.box(sx * .22 - .02, sx * .22 + .02, sy * .17 - .02, sy * .17 + .02, 0, .079)
-    d.box(-.23, .23, -.46, -.2101, .42, .428); d.box(-.23, .23, -.48, -.4601, .42, .56)
-    for sx in (-1, 1): d.box(sx * .225 - .008, sx * .225 + .008, -.46, -.2101, .4281, .53)
-    k.merge(O.cyl(.012, .02, 8), T((0, -.48, .49)) @ RX(math.pi / 2))
-    for i, (x, y, a, band, face) in enumerate(((-.15, -.4, .3, 'leather_brown', 'brass'), (-.06, -.33, -.5, 'steel', 'steel'), (.04, -.41, 1.2, 'phone_dark', 'steel'), (.13, -.31, .1, 'steel', 'brass'), (-.14, -.28, 1.9, 'leather_brown', 'steel'), (.15, -.42, -.9, 'phone_dark', 'brass'))):
-        Mw = T((x, y, .4285)) @ RZ(a); ring = K.Geo().merge(O.tube([(.034 * math.cos(q * math.tau / 12), 0, .034 + .034 * math.sin(q * math.tau / 12)) for q in range(13)], [.009] * 13, 3), Matrix.Diagonal((1, 1.0, .75, 1)))
-        (s if band == 'steel' else b if band == 'leather_brown' else c).merge(ring, Mw); (s if face == 'steel' else k).merge(O.cyl(.019, .009, 10), Mw @ T((0, 0, .054)))
-    bag = K.Geo().merge(O.rounded_box(.14, .1, .02, .03, 2), T((.02, -.26, .4285)))
-    return [(g, M['pale_wood']), (d, M['pale_wood']), (s, M['steel']), (k, M['brass']), (b, M['leather_brown']), (c, M['phone_dark']), (bag, M['glass'])]
+        for sy in (-1, 1): g.merge(SF.tapered_leg(.08, .045, .035), T((sx * (W / 2 - .04), sy * (D / 2 - .05), 0)))
+    # the drawer: a quarter-round, pivoted at the front left corner, swung out 70 degrees
+    R = .44; z0 = .165; z1 = .29; piv = (-W / 2 + .02, -D / 2 + .01); sw = math.radians(70)
+    Mp = T((piv[0], piv[1], 0)) @ RZ(-sw)
+    fan = [(0, 0)] + [(R * math.cos(-math.pi / 2 + math.pi / 2 * i / 12) * 0 + R * math.sin(math.pi / 2 * i / 12), R * math.cos(math.pi / 2 * i / 12)) for i in range(13)]
+    fan = [(x, y) for x, y in fan]
+    d.merge(SD.extrude_xy(fan, z0, z0 + .012), Mp)
+    for i in range(12):
+        a0, a1 = math.pi / 2 * i / 12, math.pi / 2 * (i + 1) / 12
+        p0 = (R * math.sin(a0), R * math.cos(a0)); p1 = (R * math.sin(a1), R * math.cos(a1))
+        d.merge(K.Geo().add([(p0[0], p0[1], z0), (p1[0], p1[1], z0), (p1[0], p1[1], z1), (p0[0], p0[1], z1), (p0[0] * .96, p0[1] * .96, z0), (p1[0] * .96, p1[1] * .96, z0), (p1[0] * .96, p1[1] * .96, z1), (p0[0] * .96, p0[1] * .96, z1)],
+                            [(0, 1, 2, 3), (5, 4, 7, 6), (3, 2, 6, 7)]), Mp)
+    for (ax, ay) in ((0, 1), (1, 0)): d.merge(K.Geo().box(0 if ax == 0 else 0, .012 if ax == 0 else R, 0, R if ax == 0 else .012, z0, z1), Mp)
+    k = K.Geo(); k.merge(SF.knob(.014, .02), Mp @ T((R * .7, R * .7, (z0 + z1) / 2)) @ RZ(-math.pi * .75))
+    # ten watches in rows, lying on their straps
+    spots = [(.07 + i * .075, .1 + j * .085) for j in range(4) for i in range(4) if math.hypot(.07 + i * .075, .1 + j * .085) < R - .07][:10]
+    for n_, (x, y) in enumerate(spots):
+        Mw = Mp @ T((x, y, z0 + .012)) @ RZ(.3 * math.sin(n_ * 2.1)); steel = n_ % 3 == 1
+        band = K.Geo().merge(SF.ring(SF.rrect(.02, .085, .009, 0, 3), .006, 4) if False else SF.cushion(.022, .1, .006, r=.003, n_in=2, n_arc=1))
+        (st if steel else dk).merge(band, Mw)
+        st.merge(K.lathe(P().to(.019, 0).up(.011).to(.017, .013).to(0, .013), 20), Mw @ T((0, 0, .004)))
+        (bl if n_ in (2, 7) else fc if n_ % 2 else wh).merge(K.lathe(P().to(.015, 0).to(0, 0), 20), Mw @ T((0, 0, .0175)))
+    bag.merge(SF.cushion(.16, .12, .02, r=.008, crown=.3, n_in=3, n_arc=2), Mp @ T((.08, .33, z0 + .012)) @ RZ(.4))
+    return [(g, oak), (d, oak), (k, M['brass']), (st, M['steel']), (dk, M['phone_dark']), (fc, M['phone_dark']), (bl, K.material('d_watch_blue', (.02, .07, .3), .2)),
+            (wh, SD.mat('enamel_white')), (bag, K.material('d_bag_clear', (.9, .92, .93), .1, alpha=.3, spec=.9))]
 
 
 @O.variable(6)

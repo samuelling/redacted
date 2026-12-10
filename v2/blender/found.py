@@ -489,13 +489,56 @@ def hose_coil(M, mat='hose_green', r=.2, turns=4):
 HOSES = ('hose_green', 'cord_orange', 'black', 'plastic_blue', 'ceramic')
 
 
+@O.variable(4)
 def pipe_length(M, r=.08, mat='pipe_blue', L=3.05):
-    """One length of painted pipe, along x from the origin, flanged at both ends, on a hanger."""
-    g, s = K.Geo(), K.Geo(); X = RY(math.pi / 2)
-    g.merge(O.cyl(r, L - .02, 12), T((.01, 0, 0)) @ X)
-    for x in (0, L - .04): g.merge(O.cyl(r * 1.45, .04, 12), T((x, 0, 0)) @ X)
-    s.box(L / 2 - .015, L / 2 + .015, -r - .004, r + .004, -r - .004, r + .004); s.box(L / 2 - .004, L / 2 + .004, -.004, .004, r, r + .4)
-    return [(g, M[mat]), (s, M['steel'])]
+    """One length of pipe, along x from the origin, on a clevis hanger: painted pipe with a bolted flange at each end (a
+    flange pair where two lengths meet), a gate valve with a red handwheel on some, a green flow-label band with its
+    white arrow on some (REFERENCES: Plant); white insulated pipe in a jacket banded every 0.9 m; black steel with red
+    fittings; or a bundle of thin silver conduit with a grey junction box (EFTA00002449, 2359). The versions differ in
+    their fittings."""
+    import soft_d as SD
+    g, fl, vb, wheel, band, lab, arrow, hg = (K.Geo() for _ in range(8)); X = RY(math.pi / 2)
+    fit = K.pick('plain', 'valve', 'label', 'valve_label')
+    hx = L / 2
+    if mat == 'conduit':                       # four runs of EMT with their couplings, and a junction box
+        ys = [-.045 + i * .03 for i in range(4)]
+        for y in ys:
+            g.merge(O.cyl(.0125, L - .01, 10), T((.005, y, 0)) @ X)
+            for x in (.02, L - .06): fl.merge(O.cyl(.0145, .04, 10), T((x, y, 0)) @ X)
+        bx = L * K.pick(.5, .3, .7, .4); vb.merge(SF_cushion(.11, .055, .11, .006), T((bx, -.0, -.055)))
+        hg.box(hx - .012, hx + .012, -.065, .065, .014, .02); hg.box(hx - .004, hx + .004, -.004, .004, .02, .42)
+        return [(g, SD.mat('silver')), (fl, SD.mat('silver')), (vb, SD.mat('putty')), (hg, M['steel'])]
+    ins = mat == 'insulated'
+    body = SD.mat('enamel_white') if ins else M[mat]; fmat = M['red'] if mat == 'phone_dark' else (M['steel'] if ins else M[mat])
+    if ins:                                    # a lagged pipe: a white jacket, banded at its joints, the steel flanges left bare
+        g.merge(O.cyl(r, L - .16, 24), T((.08, 0, 0)) @ X)
+        for x in [.08 + i * .9 for i in range(int((L - .16) / .9) + 1)] + [L - .08]: band.merge(O.cyl(r + .004, .025, 24), T((x - .0125, 0, 0)) @ X)
+        pr = r * .55
+        for x in (0, L - .03): fl.merge(O.cyl(pr * 1.5, .03, 20), T((x, 0, 0)) @ X)
+        fl.merge(O.cyl(pr, .08, 16), X); fl.merge(O.cyl(pr, .08, 16), T((L - .08, 0, 0)) @ X)
+    else:
+        g.merge(O.cyl(r, L - .02, 20), T((.01, 0, 0)) @ X)
+        for x in (0, L - .035):
+            fl.merge(O.cyl(r * 1.5, .035, 20), T((x, 0, 0)) @ X)
+            for i in range(6): a = i * math.tau / 6; fl.merge(O.cyl(.008, .05, 6), T((x - .008, r * 1.3 * math.cos(a), r * 1.3 * math.sin(a))) @ X)
+    if 'valve' in fit and not ins:             # a gate valve, its bonnet and handwheel turned to the room (-y)
+        vx = L * .3; R = r * 1.25
+        vb.merge(O.cyl(R, r * 2.4, 20), T((vx - r * 1.2, 0, 0)) @ X)
+        for x in (vx - r * 1.2 - .02, vx + r * 1.2): vb.merge(O.cyl(r * 1.5, .02, 20), T((x, 0, 0)) @ X)
+        vb.merge(O.cyl(r * .7, r * 2.2, 16), T((vx, -R * .5, 0)) @ RX(math.pi / 2)); vb.merge(O.cyl(.008, r * 1.2 + .06, 8), T((vx, -R * .5 - r * 2.2, 0)) @ RX(math.pi / 2))
+        wy = -R * .5 - r * 2.2 - .05; hr = max(.07, r * 1.6)
+        wheel.merge(SD.braid([(vx + hr * math.cos(t * math.tau / 24), wy, hr * math.sin(t * math.tau / 24)) for t in range(24)], .011, 8))
+        for i in range(3): a = i * math.tau / 3; wheel.merge(O.tube([(vx, wy, 0), (vx + hr * math.cos(a), wy, hr * math.sin(a))], [.007, .007], 6))
+    if 'label' in fit:                         # a green flow-label band and a white arrow on it, on the front and underneath
+        lx = L * .66; rr = r + (.006 if ins else .0)
+        lab.merge(O.cyl(rr + .003, .26, 24), T((lx, 0, 0)) @ X)
+        ar = K.Geo(); ar.box(lx + .03, lx + .15, -.011, .011, 0, .002)
+        ar.add([(lx + .15, -.028, 0), (lx + .22, 0, 0), (lx + .15, .028, 0), (lx + .15, -.028, .002), (lx + .22, 0, .002), (lx + .15, .028, .002)], [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)])
+        for ang in (math.pi / 2 + .5, math.pi): arrow.merge(ar, Matrix.Rotation(ang, 4, 'X') @ T((0, 0, rr + .0032)))
+    R2 = r + (.01 if ins else .006)            # the clevis: a strap under the pipe, its rod up to the slab
+    hg.merge(O.tube([(hx, R2 * math.cos(a), -R2 * math.sin(a)) for a in [i * math.pi / 8 for i in range(9)]], [.005] * 9, 6))
+    hg.box(hx - .005, hx + .005, -.004, .004, R2, R2 + .4)
+    return [(g, body), (fl, fmat), (vb, fmat), (wheel, M['red']), (band, M['steel']), (lab, K.material('d_flow_green', (.05, .45, .2), .5)), (arrow, SD.mat('enamel_white')), (hg, M['steel'])]
 
 
 def pump_set(M, motor='motor_orange'):

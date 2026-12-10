@@ -1113,9 +1113,10 @@ def basement():
     n = {}; own = random.Random(909); cool = (.9, .95, 1.0)
     # the corridor: pipe overhead, wall to wall, and hose on the walls
     c = work('b_hall', 'Services', 'pipes', 'Pipe'); k = OBJ['pipes']['photos']; f = files('pipes'); runs = max(2, math.ceil(k / 16)); m = 0
-    ps = [source(c, f'pipe_{mat}_{int(r * 100)}', F.pipe_length(MM, r, mat)) for r, mat in ((.05, 'pipe_blue'), (.08, 'pipe_blue'), (.09, 'pipe_cream'), (.06, 'pipe_cream'), (.05, 'red'), (.07, 'cab_grey'))]; rad = [.05, .08, .09, .06, .05, .07]
+    kinds_ = ((.05, 'pipe_blue'), (.1, 'pipe_blue'), (.11, 'insulated'), (.07, 'pipe_cream'), (.05, 'red'), (.06, 'phone_dark'), (.03, 'conduit'), (.13, 'insulated'), (.06, 'cab_grey'))   # painted, lagged, black steel, conduit; red (sprinkler) one run in ten
+    ps = [source(c, f'pipe_{mat}_{int(r * 100)}', F.pipe_length(MM, r, mat)) for r, mat in kinds_]; rad = [r if mat != 'conduit' else .06 for r, mat in kinds_]; red_ = 4
     for j in range(runs):
-        q = own.randrange(len(ps)) if j % 7 else 4; y = -2.95 + j * 5.1 / (runs - 1)
+        q = own.choice([i for i in range(len(ps)) if i != red_]) if j % 10 else red_; y = -2.95 + j * 5.1 / (runs - 1)
         for i in range(16):
             if m >= k: break
             field(c, ps[q], T((-24.5 + i * 3.05, y, ZB + 3.0 - rad[q])), 'pipes', 'length of pipe', f); m += 1

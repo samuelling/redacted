@@ -699,7 +699,8 @@ def kitchen_cold():
     """One refrigerator for every photograph that shows one, in ranks, doors shut."""
     c = work('kitchen', 'Cold Storage', 'refrigerator', 'Refrigerators'); nf = OBJ['refrigerator']['photos']; f = files('refrigerator'); n = 0
     c['medium'] = f'{nf} refrigerators, one for each photograph that shows one, in ranks, doors shut.'
-    fr = glb_source(c, '64a8489527994fb498af1cca4a6fda9f', 'refrigerator', .74, None, 1.66)
+    import found_d as FD
+    fr = source(c, 'refrigerator', FD.fridge(MM))          # modelled, in ten versions: white top-freezers, stainless French-door, a built-in column, under-counter, a reach-in, dark grey
     rows = [(3.2, 0), (4.95, math.pi), (5.7, 0), (7.45, math.pi), (8.2, 0), (9.95, math.pi), (10.7, 0)]
     xs = [-24.25 + k * .78 for k in range(7)] + [-17.93 + k * .78 for k in range(13)]          # an aisle on the door's axis runs through every rank
     for y, a in rows:
@@ -711,7 +712,7 @@ def kitchen_cold():
     return n
 
 
-FRIDGE_TURN = 0.0; TOILET_TURN = math.pi; WASHER_TURN = 0.0
+FRIDGE_TURN = math.pi; TOILET_TURN = math.pi; WASHER_TURN = math.pi      # the modelled fridges and washers face -y; the downloaded ones faced +y
 
 
 def bath_facilities():
@@ -721,10 +722,16 @@ def bath_facilities():
     to = glb_source(c, '868beb5a0e6840d7a1d647a42a5e5a8c', 'toilet', .74, 1200)
     for i in range(nt): row, k = divmod(i, 16); field(c, to, T((-6.0 + k * .55 + (.6 if k > 7 else 0), 4.4 + row * 1.25, ZG) if row < 6 else (-6.0 + 7.5 * .55 + .3 + (i - 96) * .6, 10.65, ZG)) @ RZ(TOILET_TURN), 'toilet', 'toilet', f); n += 1      # ranks a body can walk between, and an aisle up the middle
     c2 = work('bath', 'Cycle', 'washer', 'Washers and dryers'); nw = OBJ['washer']['photos']; f = files('washer')
-    c2['medium'] = f'{nw} washers and dryers, one for each photograph that shows them, stacked round the walls.'
-    wa = glb_source(c2, 'a27aa928a6664473a0ebfbe2c7f72b23', 'washer', .72, 1500); hw = wa.dimensions.z
+    c2['medium'] = f'{nw} washers and dryers, one for each photograph that shows them, round the walls: white top-loaders, front-loaders with dryers stacked on some, and commercial stacks.'
+    import found_d as FD          # modelled: white top-loaders, front-loaders with dryers stacked on some, commercial stacks (EFTA00001285, 2130, 1287, 733)
+    wk = {q: source(c2, f'washer_{q}', FD.washer(MM, q)) for q in ('top', 'front', 'dryer', 'commercial')}; own_w = random.Random(27)
     slots = [(T((-7.1 + k * .76, 11.72, ZG)) @ RZ(math.pi + WASHER_TURN)) for k in range(15)] + [(T((-7.17, 4.2 + k * .76, ZG)) @ RZ(-math.pi / 2 + WASHER_TURN)) for k in range(9)] + [(T((3.62, 4.2 + k * .76, ZG)) @ RZ(math.pi / 2 + WASHER_TURN)) for k in range(9)]
-    for i in range(nw): field(c2, wa, slots[i % len(slots)] @ T((0, 0, (i // len(slots)) * hw)), 'washer', 'washer', f); n += 1
+    nc = max(1, round(nw * .1)); nd = min(round(nw * .25), len(slots)); nt = round(nw * .35); nf_ = nw - nc - nd - nt
+    while nc + nt + nf_ > len(slots): nt -= 1; nd += 1                 # what cannot stand on the floor goes up, as a dryer on a front-loader
+    while nd > nf_: nd -= 1; nf_ += 1
+    floor = ['commercial'] * nc + ['top'] * nt + ['front'] * nf_; own_w.shuffle(floor); fronts = [i for i, q in enumerate(floor) if q == 'front']
+    for i, q in enumerate(floor): field(c2, wk[q], slots[i] @ RZ(0), 'washer', {'top': 'washer', 'front': 'washer', 'commercial': 'washer and dryer'}[q], f); n += 1
+    for i in fronts[:nd]: field(c2, wk['dryer'], slots[i] @ T((0, 0, .861)), 'washer', 'dryer', f); n += 1
     for x in (-4.6, -1.8, 1.0): spot(c, (x, 7.2, ZG + 3.75), (x, 7.2, ZG), 420, 150, .95, (.9, .95, 1))
     return n
 

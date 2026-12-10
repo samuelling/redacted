@@ -44,7 +44,7 @@ def mat(name):
         glass_edge=lambda: K.material('d_glass_edge', (.35, .62, .55), .05, alpha=.75, spec=.9),
         glass_green=lambda: K.material('d_glass_green', (.18, .45, .2), .05, alpha=.55, spec=.9),
         glass_blue=lambda: K.material('d_glass_blue', (.15, .35, .75), .05, alpha=.4, spec=.9),
-        glass_smoke=lambda: K.material('d_glass_smoke', (.45, .42, .38), .05, alpha=.45, spec=.9),
+        glass_smoke=lambda: K.material('d_glass_smoke', (.05, .05, .06), .05, alpha=.72, spec=.9),
         pet_blue=lambda: K.material('d_pet_blue', (.25, .5, .85), .08, alpha=.45, spec=.9),
         liquid_pink=lambda: K.material('d_liquid_pink', (.9, .35, .55), .1, alpha=.8),
         liquid_blue=lambda: K.material('d_liquid_blue', (.1, .45, .9), .1, alpha=.8),

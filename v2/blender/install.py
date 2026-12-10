@@ -1078,10 +1078,10 @@ def third_floor():
     c['medium'] = f'{k} fans, one for each photograph that shows one: black and white pedestal fans in ranks, turning their heads, tower and drum fans among them, and ceiling fans over them. They are running.'; n['circulation'] = m
     # the Game Room: clocks, their hands removed
     c = work('game_room', 'No Time', 'clock', 'Clocks'); k = OBJ['clock']['photos']; f = files('clock'); frames = wall_frames(5.5, -12.1, 12.4, -2.65)
-    ck = [source(c, 'wall_clock', F.wall_clock(MM)), source(c, 'wall_clock_chrome', F.wall_clock(MM, .15, 'chrome')), source(c, 'wall_clock_brass', F.wall_clock(MM, .18, 'brass')), source(c, 'digital_clock', F.digital_clock(MM))]
+    ck = [source(c, 'wall_clock', F.wall_clock(MM)), source(c, 'wall_clock_chrome', F.wall_clock(MM, .15, 'chrome')), source(c, 'wall_clock_brass', F.wall_clock(MM, .18, 'brass')), source(c, 'digital_clock', F.digital_clock(MM)), source(c, 'wall_clock_ornate', F.wall_clock(MM, .15, 'ornate'))]
     runs = [(wi, t) for wi, fr in enumerate(frames) for t in [.35 + i * .001 for i in range(int((fr[2] - .7) * 1000))] if not (wi == 0 and abs(t - 3.5) < .95)]; step = len(runs) / k
     for i in range(k):
-        wi, t = runs[int(i * step)]; src = ck[3] if i % 3 == 1 else own.choice(ck[:3]); field(c, src, on_wall(frames[wi], t, Z3 + (1.42 if i % 2 else 1.92)), 'clock', 'clock', f)      # a third of the photographed clocks are digital
+        wi, t = runs[int(i * step)]; src = ck[3] if i % 3 == 1 else ck[4] if i % 9 == 4 else own.choice(ck[:3]); field(c, src, on_wall(frames[wi], t, Z3 + (1.42 if i % 2 else 1.92)), 'clock', 'clock', f)      # a third of the photographed clocks are digital
     spot(c, (8.95, -7.4, Z3 + 2.9), (8.95, -7.4, Z3), 420, 150, .95); c['medium'] = f'{k} clocks, one for each photograph that shows one, round the room at two heights, a third of them digital. The hands have been taken off.'; n['no_time'] = k
     # the Office: the desk with the wall of screens, and the chairs
     c = work('control_room', 'Night Desk', 'monitor', 'Screens and chairs'); k = OBJ['monitor']['photos']; kc = OBJ['office_chair']['photos']; f = files('monitor'); fc = files('office_chair'); frames = wall_frames(13.5, 2.8, 24.7, 12.1)

@@ -483,10 +483,24 @@ RUGS = [('persian', 2.4, 3.4), ('persian', 1.7, 2.4), ('zigzag', 1.6, 2.3), ('mo
 
 # ------------------------------------------------------------------ clocks: the faces are there; the hands are not
 def wall_clock(M, r=.16, rim='phone_dark'):
-    f = K.lathe(P().to(r, 0).to(0, .001), 28); rm = K.lathe(P(r, -.03).to(r + .018, -.03).to(r + .018, .012).to(r, .012), 28); tk = K.Geo()
-    for i in range(12): tk.merge(K.Geo().box(-.004 if i % 3 else -.007, .004 if i % 3 else .007, r * .8, r * .93, 0, .002), RZ(i * math.tau / 12))
-    tk.merge(O.cyl(.008, .004, 8)); X = T((0, -.03, r + .018)) @ RX(math.pi / 2)
-    return [(K.Geo().merge(f, X), M['clock_face']), (K.Geo().merge(rm, X), M[rim]), (K.Geo().merge(tk, X @ T((0, 0, .001))), M['ink'])]
+    """A round wall clock, its hands taken off: a smooth rim, black numerals round the face (EFTA00003023), minute
+    ticks. rim 'ornate': a square gilt frame with carved corners round the round face (EFTA00000462)."""
+    f = K.lathe(P().to(r, 0).to(0, .001), 64); tk = K.Geo(); orn = rim == 'ornate'
+    rm = K.lathe(P(r, -.03).to(r + .018, -.03).to(r + .022, -.01).to(r + .018, .012).to(r, .012), 64) if not orn else K.Geo()
+    if orn:                                                  # the gilt frame: a moulded square, a boss at each corner, a crest on top
+        import soft_c as SC
+        q = r + .06; rm.merge(SC.tube([(-q, -q, -.01), (q, -q, -.01), (q, q, -.01), (-q, q, -.01)], .025, 10, closed=True, caps=False)); rm.box(-q, q, -q, q, -.035, -.02)
+        for sx in (-1, 1):
+            for sy in (-1, 1): rm.merge(K.lathe(P().to(.035, 0).to(.03, .02).to(0, .03), 20), T((sx * q, sy * q, 0)))
+        rm.merge(SC.tube([(-.08, q + .01, -.01), (-.04, q + .07, -.01), (0, q + .05, -.01), (.04, q + .07, -.01), (.08, q + .01, -.01)], .015, 10))
+        rm.merge(SC.tube([(r * math.cos(a * math.tau / 48), r * math.sin(a * math.tau / 48), .0) for a in range(48)], .01, 8, closed=True, caps=False))
+    for i in range(60):
+        if i % 5: tk.merge(K.Geo().box(-.0012, .0012, r * .9, r * .95, 0, .0015), RZ(i * math.tau / 60))
+    for i in range(12):
+        n_ = text_geo(str(12 if i == 0 else i), r * .17); a = math.pi / 2 - i * math.tau / 12
+        tk.merge(n_, T((math.cos(a) * r * .76, math.sin(a) * r * .76, .0015)))
+    tk.merge(O.cyl(.008, .004, 12)); X = T((0, -.03, r + .018)) @ RX(math.pi / 2)
+    return [(K.Geo().merge(f, X), M['clock_face']), (K.Geo().merge(rm, X), M['gilt_frame' if orn else rim]), (K.Geo().merge(tk, X @ T((0, 0, .001))), M['ink'])]
 
 
 def digital_clock(M):

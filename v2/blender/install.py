@@ -1512,7 +1512,7 @@ def sub_floor():
     c, k, f = W('s_sitting', 'vase', 'Vases', '{n} vases, one for each photograph that shows one: dark, blue, red, glass, white urns. Empty.')
     seq = mix(c, [(f'vase_{q_}', 'vase', ST.vase(MM, q_), w_) for q_, w_ in (('dark', 6), ('blue', 4), ('red', 3), ('glass', 3), ('urn', 4))], k); shelve(c, 'vase', f, seq, sbays[:3], zs5, 5, rot=1.0)
     c, k, f = W('s_sitting', 'candle', 'Candles', '{n} of them, one for each photograph that shows candles: brass candelabra, white candles in glass, black lanterns. None is lit.')
-    seq = mix(c, [('candelabra', 'candelabra', ST.candle(MM, 'candelabra'), 5), ('candle_jar', 'candle', ST.candle(MM, 'jar'), 9), ('lantern', 'lantern', ST.candle(MM, 'lantern'), 2)], k); shelve(c, 'candle', f, seq, sbays[3:5], zs5, 5, rot=.6)
+    seq = mix(c, [('candelabra', 'candelabra', ST.candle(MM, 'candelabra'), 4), ('candle_jar', 'candle', ST.candle(MM, 'jar'), 7), ('candle_pillar', 'candle', ST.candle(MM, 'pillar'), 3), ('candle_sconce', 'wall sconce', ST.candle(MM, 'sconce'), 4), ('lantern', 'lantern', ST.candle(MM, 'lantern'), 2)], k); shelve(c, 'candle', f, seq, sbays[3:5], zs5, 5, rot=.6)
     c['medium'] = c['medium'].replace(f'{k} of them', f'{k} candelabra, candles and lanterns')
     c, k, f = W('s_sitting', 'coffee_table', 'Low Tables', '{n} coffee tables, one for each photograph that shows one, stacked in threes: wood, dark wood, glass on chrome, wicker.')
     seq = mix(c, [(f'coffee_table_{q_}', 'coffee table', ST.coffee_table(MM, q_), w_) for q_, w_ in (('wood', 2), ('dark', 1), ('glass', 3), ('slab', 2), ('octagon', 1), ('gold', 1), ('wicker', 2))], k)

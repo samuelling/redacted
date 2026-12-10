@@ -825,19 +825,40 @@ def vase(M, kind='dark'):
 
 
 def candle(M, kind='candelabra'):
-    """A brass candelabra with three white candles, a white candle in a glass jar, or a black lantern. None is lit."""
-    g, w = K.Geo(), K.Geo()
-    if kind == 'jar': g.merge(K.lathe(P().to(.045, 0).up(.11).to(.04, .11).to(.04, .008).to(0, .008), 12)); w.merge(O.cyl(.037, .07, 10), T((0, 0, .009))); return [(g, M['plastic_clear']), (w, M['cloth_white'])]
+    """Candles, none lit: a white candle in a clear glass tumbler, the wax filled to two thirds and a black wick
+    (EFTA00001407); a white pillar candle (EFTA00000915, 1173); a brass three-arm candelabra; a gilded two-arm wall
+    sconce with its candles (EFTA00000129, 1229, 1431; its back plate on y = 0.06); or a black lantern."""
+    import soft_d as SD
+    g, w, k = K.Geo(), K.Geo(), K.Geo()
+    def wick(x, y, z): k.merge(O.tube([(x, y, z), (x + .001, y, z + .008), (x + .003, y, z + .013)], [.0012] * 3, 4))
+    if kind == 'jar':
+        g.merge(K.lathe(P().to(.044, 0).to(.045, .004).up(.106).to(.041, .11).to(.04, .012).to(0, .012), 32))
+        w.merge(K.lathe(P().to(.0395, .012).up(.06).to(.012, .072).to(.01, .068).to(0, .068), 32)); wick(0, 0, .068)
+        return [(g, SD.mat('glass')), (w, M['cloth_white'] if False else SD.mat('enamel_white')), (k, M['ink'])]
+    if kind == 'pillar':
+        w.merge(K.lathe(P().to(.035, 0).up(.145).to(.032, .15).to(.012, .147).to(0, .145), 32)); wick(0, 0, .145)
+        g.merge(K.lathe(P().to(.06, 0).to(.06, .008).to(.045, .012).to(0, .012), 32)); w2 = K.Geo().merge(w, T((0, 0, .012))); k2 = K.Geo().merge(k, T((0, 0, .012)))
+        return [(g, M['brass']), (w2, SD.mat('enamel_white')), (k2, M['ink'])]
+    if kind == 'sconce':                       # gilded, two arms curling out from a back plate, a candle in each cup
+        g.merge(SD.extrude_xz([(-.04, .05), (.04, .05), (.05, .2), (0, .27), (-.05, .2)], .06, .075))
+        for sx in (-1, 1):
+            arm = [(sx * .0, .055, .14), (sx * .06, .02, .12), (sx * .12, -.02, .1), (sx * .15, -.04, .13), (sx * .15, -.04, .17)]
+            g.merge(O.tube(SD.curve3(arm, 4), [.007] * (4 * 4 + 1), 8))
+            g.merge(K.lathe(P().to(.008, 0).to(.035, .015).to(.03, .025).to(.014, .025).to(.014, .03).to(0, .03), 16), T((sx * .15, -.04, .17)))
+            w.merge(O.cyl(.011, .13, 12), T((sx * .15, -.04, .2))); wick(sx * .15, -.04, .33)
+        g.merge(K.lathe(P().to(.012, 0).to(.02, .02).to(.01, .05).to(0, .055), 12), T((0, .06, .02)) @ RX(math.pi))
+        return [(g, SD.mat('gilt')), (w, SD.mat('enamel_white')), (k, M['ink'])]
     if kind == 'lantern':
         for sx in (-1, 1):
             for sy in (-1, 1): g.box(sx * .07 - .006, sx * .07 + .006, sy * .07 - .006, sy * .07 + .006, 0, .24)
         g.box(-.08, .08, -.08, .08, 0, .012); g.merge(K.lathe(P(.0, .24).to(.1, .24).to(.02, .31).to(0, .31), 4), RZ(math.pi / 4)); g.merge(O.tube([(0, 0, .31), (0, 0, .36)], [.004, .004], 3)); w.merge(O.cyl(.025, .1, 8), T((0, 0, .012)))
-        return [(g, M['lacquer_black']), (w, M['cloth_white'])]
-    g.merge(K.lathe(P().to(.07, 0).to(.06, .02).to(.015, .05).to(.012, .26).to(.02, .28).to(0, .28), 10))
+        for a, b_ in (((-.064, -.07), (.064, -.07)), ((-.064, .07), (.064, .07))): k.box(-.064, .064, a[1] - .002, a[1] + .002, .015, .235)
+        return [(g, M['lacquer_black']), (w, M['cloth_white']), (K.Geo().box(-.064, .064, -.066, .066, .015, .235), SD.mat('glass'))]
+    g.merge(K.lathe(P().to(.07, 0).to(.06, .02).to(.015, .05).to(.012, .26).to(.02, .28).to(0, .28), 28))
     for x in (-.11, 0, .11):
-        if x: g.merge(O.tube([(0, 0, .2), (x * .6, 0, .17), (x, 0, .24)], [.006] * 3, 4))
-        z = .28 if not x else .24; g.merge(O.cyl(.02, .015, 8), T((x, 0, z))); w.merge(O.cyl(.011, .16, 8), T((x, 0, z + .015)))
-    return [(g, M['brass']), (w, M['cloth_white'])]
+        if x: g.merge(O.tube([(0, 0, .2), (x * .6, 0, .17), (x, 0, .24)], [.006] * 3, 8))
+        z = .28 if not x else .24; g.merge(K.lathe(P().to(.02, 0).to(.022, .015).to(.012, .018).to(0, .018), 16), T((x, 0, z))); w.merge(O.cyl(.011, .16, 12), T((x, 0, z + .015))); wick(x, 0, z + .175)
+    return [(g, M['brass']), (w, SD.mat('enamel_white')), (k, M['ink'])]
 
 
 @O.variable(3)

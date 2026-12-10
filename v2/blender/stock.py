@@ -703,15 +703,43 @@ def chess_table(M):
 # ------------------------------------------------------------------ sundries
 @O.variable(3)
 def storage_bin(M, kind='black'):
-    """A plastic storage bin with its lid: black with a yellow lid, clear with a white lid, or white. Ribbed sides,
-    a lip, the lid's raised panel and its hand holds."""
-    g, l = K.Geo(), K.Geo(); W, D, H = .66, .45, .32
+    """A plastic storage bin with its lid: black with a ribbed yellow snap lid (EFTA00002614), clear with a white
+    latching lid and what is stored showing through it (EFTA00001298, 1799, 2267, 578: folded linens, shoe boxes), or
+    white. Ribbed sides, a lip, hand holds moulded into the short ends, the lid's raised ribs."""
+    import soft_c as SC
+    SC.mats(M)
+    g, l, x_, c_ = K.Geo(), K.Geo(), K.Geo(), K.Geo(); W, D, H = .66, .45, .32
+    stuff = K.pick('linen', 'boxes', 'linen')
     rings = [(W - .1, D - .08, .04, 0), (W - .095, D - .075, .045, .01), (W - .03, D - .03, .06, H - .03), (W, D, .065, H - .028), (W, D, .065, H), (W - .045, D - .045, .05, H), (W - .12, D - .1, .03, .015)]
     g.merge(SF.rloft(rings))
-    for sx in (-1, 1): g.box(sx * (W / 2 - .02) - .01, sx * (W / 2 - .02) + .01, -.08, .08, H - .07, H - .03)
-    l.merge(SF.cushion(W + .012, D + .012, .025, r=.012, n_in=3, n_arc=2), T((0, 0, H))); l.merge(SF.cushion(W - .14, D - .12, .012, r=.006, n_in=2, n_arc=2), T((0, 0, H + .022)))
-    body, lid = dict(black=('lacquer_black', 'plastic_yellow'), clear=('plastic_clear', 'ceramic'), white=('ceramic', 'ceramic'))[kind]
-    return [(g, M[body]), (l, M[lid])]
+    for sx in (-1, 1):                                       # hand holds: a ledge under a recess in each short end
+        g.box(sx * (W / 2 - .012) - .012, sx * (W / 2 - .012) + .012, -.09, .09, H - .085, H - .072)
+        for sy in (-1, 1): g.box(sx * (W / 2 - .02) - .012, sx * (W / 2 - .02) + .012, sy * .095 - .006, sy * .095 + .006, H - .085, H - .03)
+    for sy in (-1, 1):                                       # vertical ribs down the long sides
+        for i in range(5): x = -W * .32 + i * W * .16; f = 1 - .5 * (1 - (H - .03) / H); g.box(x - .006, x + .006, sy * (D / 2 - .018) - .006, sy * (D / 2 - .018) + .006, .03, H - .04)
+    l.merge(SF.cushion(W + .012, D + .012, .025, r=.012, n_in=3, n_arc=2), T((0, 0, H)))
+    if kind == 'black':                                      # the snap lid: raised ribs either side of a moulded hand grip
+        for i in range(-3, 4):
+            if i == 0: continue
+            l.merge(SF.cushion(.03, D - .1, .012, r=.006, n_in=2, n_arc=1), T((i * .07, 0, H + .022)))
+        l.merge(SF.cushion(.07, .18, .02, r=.01, n_in=2, n_arc=2), T((0, 0, H + .02)))
+    else:
+        l.merge(SF.cushion(W - .14, D - .12, .012, r=.006, n_in=2, n_arc=2), T((0, 0, H + .022)))
+        if kind == 'clear':                                  # latch clips over the lip at the ends
+            for sx in (-1, 1): l.box(sx * (W / 2 + .004) - .006, sx * (W / 2 + .004) + .006, -.05, .05, H - .04, H + .02)
+    if kind == 'clear':                                      # what is in it, 60 to 80 percent full
+        fill = K.between(.6, .8) * (H - .03)
+        if stuff == 'linen':
+            z = .016; k = 0
+            while z < fill:
+                t = K.between(.035, .055); c_.merge(O.rounded_box(W - .14 - .02 * (k % 2), D - .11, t, .02, 2), T((.01 * (k % 3 - 1), 0, z))); z += t + .002; k += 1
+        else:
+            for sx in (-1, 1): c_.merge(O.rounded_box(W / 2 - .08, D - .12, min(fill, .13), .004, 1), T((sx * (W / 4 - .03), 0, .016)))
+            if fill > .2: c_.merge(O.rounded_box(W / 2 - .08, D - .12, .1, .004, 1), T((-.02, 0, .016 + .132)))
+    body, lid = dict(black=('lacquer_black', 'plastic_yellow'), clear=('bin_clear', 'ceramic'), white=('ceramic', 'ceramic'))[kind]
+    out = [(g, M[body]), (l, M[lid])]
+    if c_.v: out.append((c_, M['towel' if stuff == 'linen' else 'card_brown']))
+    return out
 
 
 @O.variable(3)

@@ -46,7 +46,7 @@ def mats(M):
         damask_red=pmat('damask_red', 'damask_red', .22, .7, 'rough_linen', .3), chevron_navy=pmat('chevron_navy', 'chevron_navy', .45, .85),
         toile_blue=pmat('toile_blue', 'toile_blue', .9, .85), felt_band=pmat('felt_band', 'felt_band', .14, .95, 'rough_linen', .5),
         china=K.material('vitreous_china', (.92, .92, .9), .08, spec=.6), seat_white=K.material('seat_white_plastic', (.9, .9, .88), .3),
-        acrylic=K.material('acrylic_clear', (.9, .94, .96), .05, alpha=.18), velvet_red=K.material('velvet_red', (.32, .025, .03), .75, tex='caban', tex_scale=.3, neutral=True, bump=.25),
+        acrylic=K.material('acrylic_clear', (.9, .94, .96), .05, alpha=.18), bin_clear=K.material('bin_clear', (.78, .84, .9), .25, alpha=.22), velvet_red=K.material('velvet_red', (.32, .025, .03), .75, tex='caban', tex_scale=.3, neutral=True, bump=.25),
         velvet_navy=K.material('velvet_navy', (.035, .05, .16), .75, tex='caban', tex_scale=.3, neutral=True, bump=.25),
         sheer_white=K.material('sheer_white', (.93, .92, .89), .8, alpha=.45, tex='rough_linen', tex_scale=.35, neutral=True, bump=.3),
         cloth_coral=K.material('cloth_coral', (.85, .38, .3), .85, tex='rough_linen', tex_scale=0.35, neutral=True, bump=0.5),

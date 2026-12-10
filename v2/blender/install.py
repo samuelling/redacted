@@ -1515,7 +1515,7 @@ def sub_floor():
     # ---------------------------------------------------------------- Sundries: the oval room
     cx, cy, a, b = 0.0, -9.7, 4.6, 6.1
     c, k, f = W('s_sundry', 'storage_bin', 'Bins', '{n} plastic storage bins, one for each photograph that shows them, stacked in fours round the wall: black with yellow lids, clear, white. The lids are on.')
-    seq = mix(c, [(f'storage_bin_{q_}', 'storage bin', ST.storage_bin(MM, q_), w_) for q_, w_ in (('black', 4), ('clear', 4), ('white', 3))], k)
+    seq = mix(c, [(f'storage_bin_{q_}', 'storage bin', ST.storage_bin(MM, q_), w_) for q_, w_ in (('black', 7), ('clear', 9), ('white', 4))], k)
     ring = [q for q in oval_ring(cx, cy, a - .42, b - .42, .9) if not (abs(q[0] - cx) < 1.5 and q[1] > cy)]; need = math.ceil(k / 4); assert len(ring) >= need + 1, (len(ring), need)
     grid(c, 'storage_bin', f, seq, ring[1:need + 1], 4, .357, rj=.03)
     glight(c, (0, -9.7, Z + 3.0), 110, cool, .4); glight(c, (0, -5.8, Z + 3.0), 50, cool, .4); glight(c, (0, -13.4, Z + 3.0), 50, cool, .4)

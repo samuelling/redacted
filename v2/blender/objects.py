@@ -886,21 +886,32 @@ def tower_crane(h=40.0, jib=38.0):
 
 @variable(4)
 def pillow(M, mat='cloth_white', w=.5):
-    """A pillow or cushion: knife-edged and plump in the middle, piped or plain, square or oblong."""
-    g, p = K.Geo(), K.Geo(); n = 14; P_ = {}; a = K.pick(1.0, .62, 1.0, .75); W, D = w, w * a; puff = K.between(.1, .13); piped = K.pick(False, False, True, True) if K.VAR else False
-    wr = [K.between(-.006, .006) for _ in range(4)]
-    for i in range(n + 1):
-        for j in range(n + 1):
-            u, v = i / n, j / n; e = (math.sin(u * math.pi) * math.sin(v * math.pi)) ** .4
-            x = (u - .5) * W * (.88 + .12 * math.sin(v * math.pi)); y = (v - .5) * D * (.88 + .12 * math.sin(u * math.pi))
-            P_[i, j] = (x, y, puff * e + wr[0] * math.sin(u * 7 + wr[1] * 300) * e + wr[2] * math.sin(v * 5 + wr[3] * 300) * e)
-    top = [P_[i, j] for i in range(n + 1) for j in range(n + 1)]; q = [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)]
-    g.add([(x, y, puff + z) for x, y, z in top], q); g.add([(x, y, puff - z) for x, y, z in top], [tuple(reversed(f)) for f in q])
-    if piped:
-        edge = [P_[i, 0] for i in range(n)] + [P_[n, j] for j in range(n)] + [P_[i, n] for i in range(n, 0, -1)] + [P_[0, j] for j in range(n, 0, -1)]
-        import soft as SF
-        p.merge(SF.ring([(x, y, puff) for x, y, _ in edge], .006, 6))
-    return [(g, M[mat]), (p, M[mat])]
+    """A pillow or cushion: square or oblong with knife edges, plump in the middle and pinched to points at the corners
+    (the sides draw in a little between them), with a seam or piping round the edge: a 0.5 m throw cushion, a bed pillow
+    (white ones piped in blue, EFTA00001677), a 0.5 m square, a lumbar cushion. Any cloth, plain or printed."""
+    import soft_c as SC
+    SC.mats(M)
+    form = K.pick('throw', 'bed', 'square', 'lumbar')
+    W, D, Tm = {'throw': (w, w, .085), 'bed': (w * 1.3, w * .86, .075), 'square': (w * 1.04, w * 1.04, .09), 'lumbar': (w * 1.0, w * .6, .07)}[form]
+    if mat == 'fur_grey': Tm *= 1.1
+    W, D = K.vary(W, .04), K.vary(D, .04); g, p = K.Geo(), K.Geo(); n = 16; pinch = .055
+    wr = [K.between(-.004, .004) for _ in range(4)]
+    def at(u, v, sgn):
+        x = u * W / 2 * (1 - pinch * (1 - v * v)); y = v * D / 2 * (1 - pinch * (1 - u * u))
+        f = max(0.0, (1 - abs(u) ** 2.2) * (1 - abs(v) ** 2.2)) ** .6
+        z = Tm * f + (wr[0] * math.sin(u * 5 + wr[1] * 400) + wr[2] * math.sin(v * 4 + wr[3] * 400)) * f
+        return (x, y, Tm + sgn * z)
+    us = [-1 + 2 * i / n for i in range(n + 1)]
+    for sgn in (1, -1):
+        o = len(g.v); g.v.extend(at(u, v, sgn) for v in us for u in us); r = n + 1
+        q = [(o + j * r + i, o + j * r + i + 1, o + (j + 1) * r + i + 1, o + (j + 1) * r + i) for j in range(n) for i in range(n)]
+        g.f.extend(q if sgn > 0 else [tuple(reversed(f)) for f in q])
+    g = K.fix_winding(g)
+    edge = [at(u, -1, 1) for u in us[:-1]] + [at(1, v, 1) for v in us[:-1]] + [at(u, 1, 1) for u in us[::-1][:-1]] + [at(-1, v, 1) for v in us[::-1][:-1]]
+    piped = form == 'bed' or (K.VAR is not None and K.chance(.4)) or mat in ('damask_red', 'leopard')
+    p.merge(SC.tube(edge + [edge[0]], .0055 if piped else .0035, 8, caps=False))
+    pm = 'cloth_navy' if (form == 'bed' and mat == 'cloth_white') else 'gilt_frame' if mat == 'leopard' else 'cloth_red' if mat == 'damask_red' else mat
+    return [(g, M[mat]), (p, M[pm])]
 
 
 def shroud(M, seed=0, h=1.7, r=.26):

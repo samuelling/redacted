@@ -839,7 +839,9 @@ def last_plots():
     n['privacy'] = k
     # Master Bedroom: pillows over the whole floor
     c = work('bedroom2', 'Soft Furnishings', 'pillow', 'Pillows and cushions'); k = OBJ['pillow']['photos']; f = files('pillow'); own = random.Random(52); c['medium'] = f'{k} pillows, one for each photograph that shows pillows or cushions, over the whole floor.'
-    pl = [source(c, f'pillow_{m}', O.pillow(MM, m)) for m in ('cloth_white', 'cloth_white', 'linen', 'cloth_beige', 'cloth_navy', 'cloth_red', 'cloth_pink')]
+    import soft_c as SC; SC.mats(MM)
+    PILLOWS = ['cloth_white'] * 5 + ['linen'] * 2 + ['cloth_cream'] * 2 + ['stripe_red_green', 'stripe_black_white', 'damask_red', 'leopard'] + ['cloth_darkgrey'] * 2 + ['fur_grey', 'cloth_orange', 'cloth_green', 'cloth_pink']
+    pl_ = {m: source(c, f'pillow_{m}', O.pillow(MM, m)) for m in dict.fromkeys(PILLOWS)}; pl = [pl_[m] for m in PILLOWS]     # white and cream about half; printed (EFTA00001403, 1224, 151), dark and fur, colours (EFTA00000569, 1028)
     for i in range(k):
         row, col = divmod(i, 21); x = -24.3 + col * .545 + own.uniform(-.06, .06); y = 3.95 + row * .46 + own.uniform(-.05, .05)
         field(c, own.choice(pl), T((x, y, Z2 + own.choice((0, 0, .02)))) @ RZ(own.uniform(0, math.tau)) @ O.RX(own.uniform(-.12, .12)), 'pillow', 'pillow', f)

@@ -657,7 +657,7 @@ def bottle(M, kind):
         return [(g, SD.mat('glass')), (q, SD.mat(liq)), (hd, parts[0][1]), (tr, parts[1][1]), (lab, M['paper']), (c, SD.mat('plastic_white'))]
     if kind == 'jug':                          # a detergent or bleach jug: a moulded handle at the back, a big cap at the front
         col, cap = K.pick(('plastic_orange', 'plastic_orange'), ('plastic_blue', 'plastic_white'), ('plastic_white', 'plastic_blue'))
-        g.merge(SF_cushion(.16, .11, .24, .025)); g.merge(K.lathe(P().to(.026, 0).up(.025).to(0, .025), 18), T((0, -.022, .238)))
+        g.merge(SF_cushion_d(.16, .11, .24, .025)); g.merge(K.lathe(P().to(.026, 0).up(.025).to(0, .025), 18), T((0, -.022, .238)))
         g.merge(SD.rod([(0, .03, .19), (0, .058, .215), (0, .066, .25), (0, .058, .282), (0, .035, .296), (0, .0, .285)], .013))
         c.merge(K.lathe(P().to(.03, 0).up(.032).to(.028, .036).to(0, .036), 22), T((0, -.022, .258)))
         lab.merge(K.Geo().box(-.06, .06, -.0565, -.0555, .05, .17))
@@ -689,7 +689,7 @@ def bottle(M, kind):
     raise KeyError(kind)
 
 
-def SF_cushion(w, d, h, r):
+def SF_cushion_d(w, d, h, r):
     import soft as SF
     return SF.cushion(w, d, h, r=r, n_in=3, n_arc=3)
 
@@ -810,7 +810,7 @@ def pipe_length(M, r=.08, mat='pipe_blue', L=3.05):
         for y in ys:
             g.merge(O.cyl(.0125, L - .01, 10), T((.005, y, 0)) @ X)
             for x in (.02, L - .06): fl.merge(O.cyl(.0145, .04, 10), T((x, y, 0)) @ X)
-        bx = L * K.pick(.5, .3, .7, .4); vb.merge(SF_cushion(.11, .055, .11, .006), T((bx, -.0, -.055)))
+        bx = L * K.pick(.5, .3, .7, .4); vb.merge(SF_cushion_d(.11, .055, .11, .006), T((bx, -.0, -.055)))
         hg.box(hx - .012, hx + .012, -.065, .065, .014, .02); hg.box(hx - .004, hx + .004, -.004, .004, .02, .42)
         return [(g, SD.mat('silver')), (fl, SD.mat('silver')), (vb, SD.mat('putty')), (hg, M['steel'])]
     ins = mat == 'insulated'
@@ -862,11 +862,11 @@ def pump_set(M, motor='motor_orange'):
     for i in range(28): a = i * math.tau / 28; m.merge(K.Geo().box(.02, .38, -.0035, .0035, 0, .012), T((0, 0, zc)) @ Matrix.Rotation(a, 4, 'X') @ T((0, 0, R)))
     m.merge(K.lathe(P().to(R + .008, 0).up(.03).to(R * .9, .09).to(R * .55, .12).to(0, .125), 28), T((.4, 0, zc)) @ X)       # the fan cowl
     for rr in (.03, .06, .09): k.merge(SF.ring([(.4 + .126 - rr * .05, rr * math.cos(t * math.tau / 20), zc + rr * math.sin(t * math.tau / 20)) for t in range(20)], .003, 4))
-    m.merge(SF_cushion(.14, .14, .1, .01), T((.2, 0, zc + R)))                                   # terminal box
+    m.merge(SF_cushion_d(.14, .14, .1, .01), T((.2, 0, zc + R)))                                   # terminal box
     for sx in (.05, .33):
         for sy in (-1, 1): m.box(sx - .03, sx + .03, sy * .1 - .03, sy * .1 + .03, .15, zc - .05)
     m.merge(O.cyl(R * .55, .03, 20), T((-.03, 0, zc)) @ X)
-    gd.merge(SF_cushion(.18, .16, .16, .02), T((-.12, 0, zc - .08)))                             # coupling guard
+    gd.merge(SF_cushion_d(.18, .16, .16, .02), T((-.12, 0, zc - .08)))                             # coupling guard
     vx = -.32; cas = M['cab_grey'] if K.pick('grey', 'beige') == 'grey' else SD.mat('beige')
     p.merge(K.lathe(P().to(.06, -.06).to(.17, -.055).to(.18, -.02).to(.18, .02).to(.17, .055).to(.06, .06).to(0, .06).to(0, -.06), 28), T((vx, 0, zc)) @ X)   # volute
     p.merge(O.cyl(.075, .1, 20), T((vx + .05, 0, zc)) @ X)                                    # bearing frame to the coupling
@@ -952,7 +952,7 @@ def tank(M, kind):
     if kind == 'propane':                      # a 20-lb propane cylinder: its foot ring, the collar with hand holes, the valve
         g.merge(K.lathe(P().to(.13, .03).to(.155, .06).up(.3).to(.13, .42).to(.04, .45).to(0, .45), 24)); s.merge(K.lathe(P(.13, 0).to(.135, 0).up(.04).to(.13, .04), 24))
         for a_ in range(3): s.merge(K.Geo().box(-.05, .05, -.004, .004, 0, .12), T((0, 0, .44)) @ RZ(a_ * math.tau / 3) @ T((0, .1, 0)))
-        s.merge(SF_cushion(.04, .04, .05, .006), T((0, 0, .45))); s.merge(O.cyl(.03, .01, 12), T((0, 0, .5)))
+        s.merge(SF_cushion_d(.04, .04, .05, .006), T((0, 0, .45))); s.merge(O.cyl(.03, .01, 12), T((0, 0, .5)))
         return [(g, M['ceramic']), (s, M['steel'])]
     if kind in ('gas_green', 'gas_grey', 'gas_red'):   # gas cylinder with its cap
         g.merge(K.lathe(P().to(.115, 0).up(1.2).to(.09, 1.3).to(.04, 1.36).to(0, 1.36), 12)); s.merge(K.lathe(P().to(.05, 1.36).up(.1).to(.03, 1.5).to(0, 1.5), 8))

@@ -1,0 +1,169 @@
+"""Refiner D's shared parts and materials: the pattern textures of tex_d.py as materials, and small made parts that
+several of D's builders use (a fringe, a woven band, a trigger sprayer's head, a ribbed band, a wood hanger).
+Everything in metres, z up, front towards -y, like soft.py.
+"""
+import math
+
+from mathutils import Matrix, Vector
+
+import kit as K
+
+T = Matrix.Translation
+RZ = lambda a: Matrix.Rotation(a, 4, 'Z')
+RX = lambda a: Matrix.Rotation(a, 4, 'X')
+RY = lambda a: Matrix.Rotation(a, 4, 'Y')
+P = K.Profile
+
+
+# ------------------------------------------------------------------ materials
+def mat(name):
+    """A material by name; made once. Patterned ones read tex_d.py's textures (site/tex/d_*)."""
+    S = dict(
+        wicker=lambda: K.material('d_wicker', (.62, .46, .26), .75, tex='d_wicker', tex_scale=.16, neutral=True, bump=.9),
+        wicker_dark=lambda: K.material('d_wicker_dark', (.38, .24, .12), .75, tex='d_wicker', tex_scale=.16, neutral=True, bump=.9),
+        wicker_white=lambda: K.material('d_wicker_white', (.86, .84, .78), .75, tex='d_wicker', tex_scale=.16, neutral=True, bump=.9),
+        rattan=lambda: K.material('d_rattan', (.66, .5, .3), .7, tex='d_wicker', tex_scale=.26, neutral=True, bump=1.0),
+        wicker_orange=lambda: K.material('d_wicker_orange', (.66, .36, .14), .75, tex='d_wicker', tex_scale=.12, neutral=True, bump=.9),
+        sisal=lambda: K.material('d_sisal', (.62, .48, .28), .9, tex='d_sisal', tex_scale=.35, neutral=True, bump=1.0),
+        marble=lambda: K.material('d_marble_white', tex='d_marble_white', tex_scale=1.1, rough=.15),
+        porcelain=lambda: K.material('d_porcelain', tex='d_porcelain_blue', tex_scale=.3, rough=.12),
+        majolica=lambda: K.material('d_majolica', tex='d_majolica', tex_scale=.45, rough=.2),
+        leopard=lambda: K.material('d_leopard', tex='d_leopard', tex_scale=.6, rough=.8),
+        paisley=lambda: K.material('d_paisley', tex='d_paisley', tex_scale=.45, rough=.75),
+        paisley_purple=lambda: K.material('d_paisley_purple', tex='d_paisley_purple', tex_scale=.45, rough=.75),
+        robe_navy=lambda: K.material('d_robe_navy', tex='d_robe_navy', tex_scale=.4, rough=.45),
+        stripe_blue=lambda: K.material('d_stripe_blue', tex='d_stripe_blue', tex_scale=.3, rough=.85),
+        damask_green=lambda: K.material('d_damask_green', tex='d_damask_green', tex_scale=.22, rough=.8),
+        plaid=lambda: K.material('d_plaid', tex='d_throw_plaid', tex_scale=.45, rough=.9),
+        satin_red=lambda: K.material('d_satin_red', (.55, .03, .05), .25),
+        cloth_orange=lambda: K.material('d_cloth_orange', (.8, .32, .06), .85, tex='rough_linen', tex_scale=.35, neutral=True, bump=.5),
+        cloth_mustard=lambda: K.material('d_cloth_mustard', (.76, .56, .12), .85, tex='rough_linen', tex_scale=.35, neutral=True, bump=.5),
+        cloth_olive=lambda: K.material('d_cloth_olive', (.3, .32, .14), .85, tex='rough_linen', tex_scale=.35, neutral=True, bump=.5),
+        terry_white=lambda: K.material('d_terry_white', (.9, .89, .86), .95, tex='terry_cloth', tex_scale=.2, neutral=True, bump=.9),
+        glass=lambda: K.material('d_glass', (.86, .93, .92), .04, alpha=.22, spec=.9),
+        glass_edge=lambda: K.material('d_glass_edge', (.35, .62, .55), .05, alpha=.75, spec=.9),
+        glass_green=lambda: K.material('d_glass_green', (.18, .45, .2), .05, alpha=.55, spec=.9),
+        glass_blue=lambda: K.material('d_glass_blue', (.15, .35, .75), .05, alpha=.4, spec=.9),
+        glass_smoke=lambda: K.material('d_glass_smoke', (.45, .42, .38), .05, alpha=.45, spec=.9),
+        pet_blue=lambda: K.material('d_pet_blue', (.25, .5, .85), .08, alpha=.45, spec=.9),
+        liquid_pink=lambda: K.material('d_liquid_pink', (.9, .35, .55), .1, alpha=.8),
+        liquid_blue=lambda: K.material('d_liquid_blue', (.1, .45, .9), .1, alpha=.8),
+        liquid_yellow=lambda: K.material('d_liquid_yellow', (.95, .78, .1), .1, alpha=.8),
+        liquid_green=lambda: K.material('d_liquid_green', (.2, .7, .25), .1, alpha=.8),
+        gold=lambda: K.material('d_gold', (.95, .74, .32), .22, 1.0),
+        gilt=lambda: K.material('d_gilt', (.86, .64, .27), .3, 1.0),
+        silver=lambda: K.material('d_silver', (.85, .86, .87), .18, 1.0),
+        chrome=lambda: K.material('d_chrome', (.9, .9, .92), .05, 1.0),
+        brushed=lambda: K.material('d_brushed_steel', (.7, .71, .72), .3, 1.0),
+        copper=lambda: K.material('d_copper', (.85, .45, .25), .25, 1.0),
+        enamel_white=lambda: K.material('d_enamel_white', (.9, .9, .88), .18),
+        enamel_grey=lambda: K.material('d_enamel_grey', (.25, .26, .27), .25),
+        putty=lambda: K.material('d_putty_grey', (.55, .55, .53), .4),
+        beige=lambda: K.material('d_beige_enamel', (.78, .72, .6), .4),
+        plastic_white=lambda: K.material('d_plastic_white', (.9, .9, .88), .35),
+        plastic_black=lambda: K.material('d_plastic_black', (.035, .035, .04), .45),
+        plastic_grey=lambda: K.material('d_plastic_grey', (.45, .46, .47), .4),
+        rubber=lambda: K.material('d_rubber', (.02, .02, .02), .75),
+        plastic_red=lambda: K.material('d_plastic_red', (.7, .06, .05), .3),
+        plastic_orange=lambda: K.material('d_plastic_orange', (.92, .4, .05), .35),
+        plastic_blue=lambda: K.material('d_plastic_blue', (.08, .3, .75), .3),
+        plastic_purple=lambda: K.material('d_plastic_purple', (.42, .2, .62), .3),
+        plastic_yellow=lambda: K.material('d_plastic_yellow', (.92, .75, .08), .35),
+        hdpe_blue=lambda: K.material('d_hdpe_blue', (.06, .25, .62), .45),
+        hdpe_black=lambda: K.material('d_hdpe_black', (.04, .04, .045), .5),
+        steel_red=lambda: K.material('d_steel_red', (.6, .05, .04), .35, .3),
+        steel_dark=lambda: K.material('d_steel_dark', (.12, .12, .13), .4, .6),
+        black_iron=lambda: K.material('d_black_iron', (.04, .04, .04), .6, .5),
+        soot=lambda: K.material('d_soot', (.025, .022, .02), .95),
+        firebrick=lambda: K.material('d_firebrick', (.16, .08, .05), .9),
+        walnut=lambda: K.material('d_walnut', tex='walnut_veneer_02', tex_scale=1.0, tint=(.55, .42, .32), rough=.4, bump=.25),
+        honey_oak=lambda: K.material('d_honey_oak', tex='oak_veneer_01', tex_scale=.9, tint=(1.0, .78, .5), rough=.4, bump=.3),
+        teak=lambda: K.material('d_teak', tex='oak_veneer_01', tex_scale=.9, tint=(.95, .75, .5), rough=.55, bump=.3),
+        slab=lambda: K.material('d_slab', tex='fine_grained_wood', tex_scale=.7, tint=(.9, .68, .45), rough=.6, bump=.5),
+        bark=lambda: K.material('d_bark', tex='bark_brown_02', tex_scale=.4, rough=.95),
+        bamboo=lambda: K.material('d_bamboo', (.42, .24, .12), .45),
+        kraft=lambda: K.material('d_kraft', (.66, .5, .3), .85, tex='kraft', tex_scale=.5, neutral=True, bump=.35),
+        tape=lambda: K.material('d_tape', (.72, .58, .36), .25, alpha=.85),
+        manila=lambda: K.material('d_manila', (.9, .78, .52), .75),
+        pressboard=lambda: K.material('d_pressboard', (.36, .55, .42), .8),
+        label=lambda: K.material('d_label', (.95, .95, .93), .7),
+        leather_red=lambda: K.material('d_leather_oxblood', (.36, .05, .05), .38, tex='fabric_leather_02', tex_scale=.45, neutral=True, bump=.4),
+        vinyl_white=lambda: K.material('d_vinyl_white', (.9, .9, .87), .35),
+        vinyl_yellow=lambda: K.material('d_vinyl_yellow', (.92, .7, .08), .35),
+        vinyl_orange=lambda: K.material('d_vinyl_orange', (.86, .33, .05), .35),
+        vinyl_lightblue=lambda: K.material('d_vinyl_lightblue', (.45, .66, .82), .38),
+        fur_grey=lambda: K.material('d_fur_grey', (.55, .55, .55), .95, spec=.2),
+        fur_black=lambda: K.material('d_fur_black', (.06, .06, .065), .95, spec=.2),
+        fur_white=lambda: K.material('d_fur_white', (.88, .87, .84), .95, spec=.2),
+        plush=lambda: K.material('d_plush_cream', (.86, .78, .6), .95, tex='caban', tex_scale=.08, neutral=True, bump=.8, spec=.2),
+        plush_mane=lambda: K.material('d_plush_mane', (.7, .5, .26), .98, tex='caban', tex_scale=.05, neutral=True, bump=1.0, spec=.2),
+        feather_pink=lambda: K.material('d_feather_pink', (.95, .5, .68), .95, spec=.2),
+        screen_lit=lambda: K.material('d_screen_lit', (.1, .12, .14), .2, emit=(.5, .66, 1.0), emit_strength=.8),
+        stone_charcoal=lambda: K.material('d_stone_charcoal', (.13, .13, .13), .85),
+        stone_bluegrey=lambda: K.material('d_stone_bluegrey', (.25, .27, .29), .85),
+        stone_brown=lambda: K.material('d_stone_brown', (.27, .2, .15), .85),
+        stone_rust=lambda: K.material('d_stone_rust', (.38, .2, .1), .85),
+        mortar=lambda: K.material('d_mortar', (.2, .2, .19), .95),
+    )
+    return S[name]()
+
+
+def rug_mat(tex, length, tag):
+    """A carpet's material whose pattern fits it once: the tile is one rug length square (tex_d.py draws it so)."""
+    return K.material(f'd_rug_{tag}', tex=tex, tex_scale=length, rough=.95, bump=.4)
+
+
+# ------------------------------------------------------------------ parts
+def fringe(w, y, z, n=None, L=.06, toward=-1, seed=0):
+    """A rug's fringe across one end: strands lying flat on the floor, out past the edge at y (toward -1 or +1)."""
+    import random
+    r = random.Random(seed); g = K.Geo(); n = n or int(w / .012)
+    for i in range(n):
+        x = -w / 2 + (i + .5) * w / n; a = r.uniform(-.25, .25); l = L * r.uniform(.85, 1.1); dx = math.sin(a) * l; t = .0035
+        y0, y1 = y - toward * .004, y + toward * l * math.cos(a)
+        g.add([(x - t, y0, z), (x + t, y0, z), (x + t + dx, y1, .0015), (x - t + dx, y1, .0015)], [(0, 1, 2, 3) if toward < 0 else (3, 2, 1, 0)])
+    return g
+
+
+def braid(pts, r, seg=6, twists=3, strands=2):
+    """A twisted rope or braided rim along a closed loop of points: two strands wound round each other."""
+    import soft as SF
+    g = K.Geo(); n = len(pts); P_ = [Vector(p) for p in pts]
+    for s in range(strands):
+        loop = []
+        for i in range(n):
+            t = (P_[(i + 1) % n] - P_[i - 1]).normalized(); u = t.cross(Vector((0, 0, 1)))
+            if u.length < 1e-4: u = t.cross(Vector((1, 0, 0)))
+            u.normalize(); v = t.cross(u); a = i / n * math.tau * twists * n / 24 + s * math.tau / strands
+            loop.append(tuple(P_[i] + (u * math.cos(a) + v * math.sin(a)) * r * .55))
+        g.merge(SF.ring(loop, r * .62, seg))
+    return g
+
+
+def ribs(r, z0, z1, n, depth=.004, seg=24):
+    """A cylinder of radius r from z0 to z1 with n raised rings: a moulded bottle's or barrel's ribs."""
+    pr = P().to(r, z0); h = (z1 - z0) / n
+    for i in range(n): pr.to(r, z0 + i * h + h * .3).to(r + depth, z0 + i * h + h * .45).to(r + depth, z0 + i * h + h * .55).to(r, z0 + i * h + h * .7)
+    return pr.to(r, z1)
+
+
+def wood_hanger(M_wood, M_hook, w=.44):
+    """A wooden coat hanger with a chrome hook: its hook's top at z = 0.04, the bar's ends at about z = -0.12."""
+    import objects as O
+    b, h = K.Geo(), K.Geo()
+    pts = [(-w / 2, 0, -.128), (-w / 4, 0, -.105), (0, 0, -.095), (w / 4, 0, -.105), (w / 2, 0, -.128)]
+    b.merge(O.tube(pts, [.009, .011, .012, .011, .009], 10))
+    h.merge(O.tube([(0, 0, -.095), (0, 0, -.03), (.018, 0, -.005), (.03, 0, .02), (.018, 0, .045), (-.012, 0, .04)], [.0035] * 6, 6))
+    return [(b, M_wood), (h, M_hook)]
+
+
+def trigger_head(col_head, col_trig, M_metal=None):
+    """A trigger sprayer's head, its base on z = 0 over a 28 mm neck: a collar, a shrouded body with the nozzle forward
+    (towards -y), the trigger hanging below the nozzle, a dip tube is not seen."""
+    import objects as O
+    hd, tr = K.Geo(), K.Geo()
+    hd.merge(K.lathe(P().to(.0165, 0).up(.016).to(.0145, .02).to(0, .02), 18))                                  # ribbed collar
+    hd.merge(O.loft([((0, .006, .018), .016, .02), ((0, .002, .045), .015, .022), ((0, -.012, .072), .014, .03), ((0, -.03, .085), .012, .024), ((0, -.055, .085), .009, .009)], 12))
+    hd.merge(K.Geo().box(-.008, .008, -.066, -.052, .076, .094))                                               # nozzle
+    tr.merge(O.loft([((0, -.044, .074), .007, .004), ((0, -.05, .055), .008, .005), ((0, -.044, .03), .007, .005)], 8))   # the trigger lever
+    return [(hd, col_head), (tr, col_trig)]

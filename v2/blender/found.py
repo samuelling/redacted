@@ -264,60 +264,49 @@ def round_mirror(M, r, frame='gilt_frame'):
 MIRRORS = [('gilt', 1.1, 1.5), ('gilt', .8, 1.1), ('gilt', .6, .8), ('black', .5, 1.5), ('black', .6, .6), ('white', .7, .9), ('white', .45, 1.2), ('wood', .6, .8), ('wood', .9, .6), ('vanity', .9, .7), ('vanity', .6, .8)]
 
 
-# ------------------------------------------------------------------ rugs: flat, a centimetre thick, pattern laid in as colour
+# ------------------------------------------------------------------ rugs: a centimetre thick, the pattern a texture on the slab
+RUG_TEX = dict(persian='d_persian_navy', persian_red='d_persian_red', modern='d_rug_modern', leaf='d_rug_leaf', zigzag='d_rug_chevron', grid='d_rug_grid',
+               stripe='d_rug_stripe', tartan='d_rug_tartan', zebra='d_zebra')
+
+
 def rug(M, kind, w, l, seed=0):
-    rr = random.Random(seed); parts = {}; z0, z1, zp = 0, .01, .0115
-    def add(m, x0, x1, y0, y1): parts.setdefault(m, K.Geo()).box(x0, x1, y0, y1, z0 if m == 'base' else z1 - .001, z1 if m == 'base' else zp)
-    def poly(m, pts): parts.setdefault(m, K.Geo()).add([(x, y, zp) for x, y in pts], [tuple(range(len(pts)))])
-    if kind == 'persian':
-        base = 'rug_navy'; e = .12
-        for (x0, x1, y0, y1) in ((-w / 2, w / 2, -l / 2, -l / 2 + e), (-w / 2, w / 2, l / 2 - e, l / 2), (-w / 2, -w / 2 + e, -l / 2 + e, l / 2 - e), (w / 2 - e, w / 2, -l / 2 + e, l / 2 - e)): add('rug_red', x0, x1, y0, y1)
-        e2 = e + .05
-        for (x0, x1, y0, y1) in ((-w / 2 + e, w / 2 - e, -l / 2 + e, -l / 2 + e2), (-w / 2 + e, w / 2 - e, l / 2 - e2, l / 2 - e), (-w / 2 + e, -w / 2 + e2, -l / 2 + e2, l / 2 - e2), (w / 2 - e2, w / 2 - e, -l / 2 + e2, l / 2 - e2)): add('rug_cream', x0, x1, y0, y1)
-        poly('rug_red', [(0, -l * .22), (w * .26, 0), (0, l * .22), (-w * .26, 0)]); poly('rug_cream', [(0, -l * .1), (w * .12, 0), (0, l * .1), (-w * .12, 0)])
-    elif kind == 'zigzag':
-        base = 'rug_cream'; n = max(4, int(l / .28)); cols = ['rug_red', 'rug_yellow', 'rug_green', 'rug_cream']; k = 6; a = .12
-        for i in range(n):
-            y = -l / 2 + i * l / n; m = cols[i % 4]
-            if m == base: continue
-            for j in range(k):
-                x0, x1 = -w / 2 + j * w / k, -w / 2 + (j + 1) * w / k; up = a if j % 2 == 0 else -a; h = l / n
-                ya, yb = max(-l / 2, min(l / 2 - h, y + (0 if up > 0 else a))), max(-l / 2, min(l / 2 - h, y + (a if up > 0 else 0)))
-                poly(m, [(x0, ya), (x1, yb), (x1, yb + h), (x0, ya + h)])
-    elif kind == 'modern':
-        base = 'rug_teal'
-        for i in range(7):
-            m = rr.choice(['rug_yellow', 'rug_pink', 'rug_cream', 'rug_blue']); cx, cy = rr.uniform(-w * .35, w * .35), rr.uniform(-l * .38, l * .38); sx, sy = rr.uniform(.2, .5) * w / 2, rr.uniform(.12, .3) * l / 2; q = rr.uniform(-.3, .3)
-            poly(m, [(max(-w / 2, min(w / 2, cx + px * sx + py * q * sx)), max(-l / 2, min(l / 2, cy + py * sy))) for px, py in ((-1, -1), (1, -1), (1.2, 0), (1, 1), (-1, 1), (-1.2, 0))])
-    elif kind == 'leaf':
-        base = 'rug_navy'
-        for i in range(9):
-            m = rr.choice(['rug_green', 'rug_teal', 'rug_green']); cx, cy = rr.uniform(-w * .36, w * .36), rr.uniform(-l * .4, l * .4); a0 = rr.uniform(0, math.pi); ra, rb = rr.uniform(.2, .34), rr.uniform(.07, .11)
-            poly(m, [(max(-w / 2, min(w / 2, cx + ra * math.cos(u) * math.cos(a0) - rb * math.sin(u) * math.sin(a0))), max(-l / 2, min(l / 2, cy + ra * math.cos(u) * math.sin(a0) + rb * math.sin(u) * math.cos(a0)))) for u in [i_ * math.tau / 10 for i_ in range(10)]])
-    elif kind == 'zebra':
-        base = 'rug_cream'; n = int(l / .16)
-        for i in range(n):
-            y = -l / 2 + (i + .25) * l / n; h = l / n * .45; d = rr.uniform(-.05, .05); ww = w / 2 * rr.uniform(.6, .98)
-            poly('rug_black', [(-ww, y), (0, y + d), (ww, y + rr.uniform(-.03, .03)), (ww * .9, y + h * .7), (0, y + d + h), (-ww * .9, y + h * .6)])
-    elif kind == 'runner':
-        base = 'rug_red'; n = int(l / .5)
-        for (x0, x1) in ((-w / 2, -w / 2 + .07), (w / 2 - .07, w / 2)): add('rug_black', x0, x1, -l / 2, l / 2)
-        for i in range(n): cy = -l / 2 + (i + .5) * l / n; poly('rug_black', [(0, cy - .16), (w * .22, cy), (0, cy + .16), (-w * .22, cy)])
-    elif kind == 'tartan':
-        base = 'rug_navy'; n = max(2, int(w / .5)); k = max(2, int(l / .5))
-        for i in range(n): x = -w / 2 + (i + .5) * w / n; add('rug_green', x - .06, x + .06, -l / 2, l / 2)
-        for j in range(k): y = -l / 2 + (j + .5) * l / k; add('rug_green', -w / 2, w / 2, y - .06, y + .06)
-    elif kind == 'grid':
-        base = 'rug_cream'; n = max(2, int(w / .7)); k = max(2, int(l / .7))
-        for i in range(n + 1): x = -w / 2 + i * w / n; add('rug_blue', max(-w / 2, x - .03), min(w / 2, x + .03), -l / 2, l / 2)
-        for j in range(k + 1): y = -l / 2 + j * l / k; add('rug_blue', -w / 2, w / 2, max(-l / 2, y - .03), min(l / 2, y + .03))
-    else:
-        base = 'rug_cream'
-    g = K.Geo().box(-w / 2, w / 2, -l / 2, l / 2, z0, z1)
-    return [(g, M[base])] + [(pg, M[m]) for m, pg in parts.items()]
+    """A rug as the photographs show them: a Persian (navy, or red, all over flowers, a medallion, three borders) with a
+    cream fringe at both ends; the abstract rug in teal, yellow and purple; the blue rug of large leaves; chevrons; the
+    cream rug with a royal-blue grid; stripes; a navy-and-green tartan; sisal with a bound edge; a plain light rug; a
+    zebra hide. Each pattern is one texture laid on the slab (no coplanar faces), drawn to fit it once where it must."""
+    import soft_d as SD
+    z1 = .01; parts = []
+    if kind == 'zebra':                                               # a hide's outline: body, four legs, the neck
+        r = random.Random(seed); pts = []
+        for i in range(48):
+            a = i / 48 * math.tau; c, s = math.cos(a), math.sin(a); R = 1 + .08 * math.sin(3 * a + 1)
+            for la in (math.pi / 4, 3 * math.pi / 4, 5 * math.pi / 4, 7 * math.pi / 4):
+                R += .38 * math.exp(-((math.atan2(math.sin(a - la), math.cos(a - la))) / .12) ** 2)
+            R += .22 * math.exp(-((math.atan2(math.sin(a - math.pi / 2), math.cos(a - math.pi / 2))) / .14) ** 2) + r.uniform(-.02, .02)
+            pts.append((c * R * w * .36, s * R * l * .36))
+        sx = w / 2 / max(abs(p[0]) for p in pts); sy = l / 2 / max(abs(p[1]) for p in pts); pts = [(x * sx, y * sy) for x, y in pts]; n = len(pts)
+        g = K.Geo().add([(x, y, 0) for x, y in pts] + [(x, y, z1 * .6) for x, y in pts], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n, 2 * n))])
+        return [(g, K.material('d_rug_zebra', tex='d_zebra', tex_scale=1.4, rough=.8))]
+    g = K.Geo().box(-w / 2, w / 2, -l / 2, l / 2, 0, z1)
+    if kind in ('persian', 'persian_red'):
+        parts.append((g, SD.rug_mat(RUG_TEX[kind], l, f'{kind}_{int(l * 100)}')))
+        fr = K.Geo()
+        for s in (-1, 1): fr.merge(SD.fringe(w - .04, s * l / 2, .009, L=.065, toward=s, seed=seed * 2 + (s > 0)))
+        return parts + [(fr, M['rug_cream'])]
+    if kind in ('modern', 'leaf'): return [(g, SD.rug_mat(RUG_TEX[kind], l, kind))]
+    if kind in ('zigzag', 'stripe', 'tartan'): return [(g, K.material(f'd_rug_{kind}', tex=RUG_TEX[kind], tex_scale=dict(zigzag=.7, stripe=1.6, tartan=.75)[kind], rough=.95, bump=.4))]
+    if kind == 'grid': return [(g, K.material('d_rug_grid', tex='d_rug_grid', tex_scale=.9, rough=.95, bump=.4))]
+    if kind == 'sisal':                                               # natural woven fibre with a cotton binding round the edge
+        b = K.Geo(); e = .035
+        for x0, x1, y0, y1 in ((-w / 2, w / 2, -l / 2, -l / 2 + e), (-w / 2, w / 2, l / 2 - e, l / 2), (-w / 2, -w / 2 + e, -l / 2 + e, l / 2 - e), (w / 2 - e, w / 2, -l / 2 + e, l / 2 - e)):
+            b.box(x0 - .002, x1 + .002, y0 - .002 if y0 <= -l / 2 + 1e-6 else y0, y1 + .002 if y1 >= l / 2 - 1e-6 else y1, -.0002, z1 + .0012)
+        return [(g, SD.mat('sisal')), (b, K.material('d_binding', (.24, .16, .1), .85, tex='rough_linen', tex_scale=.3, neutral=True, bump=.4))]
+    return [(g, M['rug_cream'] if kind == 'plain' else K.material('d_rug_ivory', (.86, .82, .72), .95, tex='hessian_380', tex_scale=.25, neutral=True, bump=.5))]
 
 
-RUGS = [('persian', 2.4, 3.4), ('persian', 1.7, 2.4), ('zigzag', 1.6, 2.3), ('modern', 2.0, 2.9), ('leaf', 1.5, 2.1), ('zebra', 1.5, 2.2), ('runner', .8, 3.2), ('tartan', 2.2, 3.0), ('grid', 2.2, 3.0), ('plain', .6, .9)]
+# light, plain and textured rugs are the commonest in the descriptions; then the dark Persians of the richest rooms
+RUGS = [('persian', 2.4, 3.4), ('persian', 1.7, 2.4), ('persian_red', 1.7, 2.4), ('modern', 2.0, 2.9), ('leaf', 1.5, 2.1), ('zigzag', 1.6, 2.3), ('grid', 2.2, 3.0),
+        ('stripe', 1.8, 2.6), ('tartan', 2.2, 3.0), ('sisal', 2.0, 2.8), ('sisal', .8, 3.0), ('textured', 2.0, 2.8), ('plain', .6, .9), ('zebra', 1.5, 2.2)]
 
 
 # ------------------------------------------------------------------ clocks: the faces are there; the hands are not

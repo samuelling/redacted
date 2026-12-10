@@ -428,8 +428,11 @@ def hanging(M, mat):
 
 
 def bust(M, mat):
-    c = Clay(); c.ell((0, .01, .2), (.19, .09, .12)); c.ell((0, 0, .1), (.1, .07, .08)); c.limb([(0, .005, .3), (0, 0, .37)], [.045, .04]); c.ell((0, -.01, .47), (.08, .095, .11))
-    return [(c.geo(900), mat), (lathe([(.085, -.1), (.085, -.08), (.05, -.06), (.045, -.01), (.07, .02), (0, .02)], 16), mat)]
+    """A bust, faceless: a head 0.2 wide on its neck, shoulders twice as wide sloping out to the arms' stumps, a chest cut
+    flat across at about a third of its height, on a small turned socle (EFTA00000921 'two white bust sculptures')."""
+    c = Clay(); c.ell((0, .01, .17), (.2, .11, .12)); c.ell((0, .01, .1), (.15, .09, .06)); c.pair('ell', (.14, .01, .25), (.09, .09, .065)); c.ell((0, .0, .27), (.11, .085, .07))
+    c.limb([(0, .005, .29), (0, 0, .38)], [.05, .042]); c.ell((0, -.01, .48), (.085, .1, .115))
+    return [(c.geo(1100), mat), (lathe([(.12, -.08), (.12, -.06), (.08, -.045), (.07, .0), (.13, .05), (.13, .06), (0, .06)], 28), mat)]
 
 
 def head(M, mat):
@@ -782,7 +785,7 @@ def catalogue():
 def materials(M):
     """The few finishes the sculptures need beyond the house's own."""
     add = dict(clay=((.34, .335, .32), .8, 0), plaster=((.84, .83, .79), .75, 0), black_stone=((.035, .035, .037), .32, 0), terracotta_clay=((.62, .3, .17), .75, 0), slate=((.16, .2, .26), .6, 0),
-               carved_wood=((.2, .12, .07), .55, 0), terracotta_pale=((.7, .5, .38), .8, 0), iron=((.07, .07, .075), .45, 1.0), glaze_blue=((.1, .25, .62), .25, 0), flamingo=((.9, .42, .5), .4, 0))
+               carved_wood=((.2, .12, .07), .55, 0), terracotta_pale=((.85, .82, .74), .8, 0), iron=((.07, .07, .075), .45, 1.0), glaze_blue=((.1, .25, .62), .25, 0), flamingo=((.9, .42, .5), .4, 0))
     for k, (col, rough, metal) in add.items():
         if k not in M: M[k] = K.material(k, col, rough, metal)
     return M

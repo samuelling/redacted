@@ -745,13 +745,16 @@ def east_wing_site():
     c = work('east_wing', 'Ballroom', 'pallet', 'Building materials'); N = {k: OBJ[k]['photos'] for k in ('pallet', 'cinder', 'tarp', 'ladder', 'generator')}; own = random.Random(35); n = 0
     c['medium'] = f"{N['pallet']} pallets and stacks of lumber, {N['cinder']} concrete blocks, {N['tarp']} tarps and sheets of plastic, {N['ladder']} ladders and {N['generator']} generators, one for each photograph that shows them, on the site of the East Wing."
     pl = source(c, 'pallet', O.pallet(MM)); sp = source(c, 'spill_pallet', F.spill_pallet(MM)); lm = [source(c, f'lumber_{i}', F.lumber_stack(MM, i)) for i in range(2)]; f = files('pallet'); np_ = N['pallet']; nsp, nlm = round(np_ * .25), round(np_ * .2)
-    for i in range(np_ - nsp - nlm): st, k = divmod(i, 6); field(c, pl, T((45.5 + (st % 8) * 1.45, 8.0 + (st // 8) * 1.25, ZG + k * .146)) @ RZ(own.uniform(-.04, .04)), 'pallet', 'pallet', f); n += 1
+    ld_ = [source(c, f'pallet_{q}', O.pallet(MM, q)) for q in ('cartons', 'sacks', 'crate')]; npl = np_ - nsp - nlm      # a third of the stacks carry a load on top
+    for i in range(npl):
+        st, k = divmod(i, 6); top = k == 5 or i == npl - 1; src_ = ld_[(st // 3) % 3] if top and st % 3 == 0 else pl
+        field(c, src_, T((45.5 + (st % 8) * 1.45, 8.0 + (st // 8) * 1.25, ZG + k * .146)) @ RZ(own.uniform(-.04, .04)), 'pallet', 'pallet' if src_ is pl else 'loaded pallet', f); n += 1
     for i in range(nsp): st, k = divmod(i, 3); field(c, sp, T((45.6 + st * 1.5, 10.6, ZG + k * .31)) @ RZ(own.uniform(-.03, .03)), 'pallet', 'spill pallet', f); n += 1
     for i in range(nlm): field(c, lm[i % 2], T((51.5 + i * 1.1, 10.9, ZG)) @ RZ(own.uniform(-.05, .05)), 'pallet', 'stack of lumber', f); n += 1
     cb = source(c, 'cinder_block', O.cinder_block(MM)); f = files('cinder')
     for i in range(N['cinder']): course, k = divmod(i, 5); field(c, cb, T((44.2 + k * .4 + (.2 if course % 2 else 0), -13.4, ZG + course * .19)), 'cinder', 'concrete block', f); n += 1
-    tp = [source(c, f'tarp_heap_{i}', O.tarp_heap(MM, i)) for i in range(2)] + [source(c, f'tarp_heap_{m}', [(g, MM[m]) for g, _ in O.tarp_heap(MM, 5 + j)]) for j, m in enumerate(('tarp_red', 'tarp_black', 'tarp_orange'))]
-    sh = [source(c, f'sheeting_heap_{i}', [(g, MM['sheeting']) for g, _ in O.tarp_heap(MM, 10 + i, 1.3, 1.0, .32)]) for i in range(4)]; f = files('tarp')
+    tp = [source(c, f'tarp_heap_{i}', O.tarp_heap(MM, i)) for i in range(2)] + [source(c, f'tarp_heap_{m}', [(g, MM[m] if q_ == 0 else mt_) for q_, (g, mt_) in enumerate(O.tarp_heap(MM, 5 + j))]) for j, m in enumerate(('tarp_red', 'tarp_black', 'tarp_orange'))]
+    sh = [source(c, f'sheeting_heap_{i}', O.tarp_heap(MM, 10 + i, 1.3, 1.0, .32, kind='sheeting')) for i in range(4)]; f = files('tarp')
     for i in range(N['tarp']): r_, k = divmod(i, 15); src, kind = (own.choice(sh), 'plastic sheeting') if own.random() < .6 else (own.choice(tp), 'tarp'); field(c, src, T((44.6 + k * 1.5 + own.uniform(-.1, .1), -11.6 + r_ * 1.16 + own.uniform(-.08, .08), ZG)) @ RZ(own.uniform(-.3, .3) + own.choice((0, math.pi / 2))), 'tarp', kind, f); n += 1
     ld = source(c, 'ladder', O.ladder(MM)); sl = [source(c, f'stepladder_{m}', F.stepladder(MM, m, h)) for m, h in (('cord_orange', 1.8), ('cab_blue', 1.5), ('alu', 2.1))]; f = files('ladder'); nl = N['ladder']
     for i in range(nl // 2): field(c, ld, T((67.43, -15.2 + i * .2, ZG)) @ RZ(-math.pi / 2) @ O.RX(math.radians(-13)) @ T((0, -.6, 0)), 'ladder', 'ladder', f); n += 1

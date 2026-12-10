@@ -791,12 +791,43 @@ def page(M, seed=0):
     return [(sh, M['paper']), (bars, M['black'])]
 
 
-def pallet(M):
+def pallet(M, load=None):
+    """A wooden pallet; loaded, as the descriptions have some: a block of brown cartons (EFTA00003125, 2391), a pile of
+    white woven sacks (EFTA00002307, 2308), or a crate in clear stretch-wrap (EFTA00002249)."""
+    import random
+    import soft as SF
+    import soft_d as SD
     g = K.Geo(); w, d = 1.2, 1.0
     for y in (-d / 2 + .05, 0, d / 2 - .05): g.box(-w / 2, w / 2, y - .045, y + .045, .022, .122)
     for i in range(7): x = -w / 2 + .05 + i * (w - .1) / 6; g.box(x - .05, x + .05, -d / 2, d / 2, .122, .144)
     for x in (-w / 2 + .05, 0, w / 2 - .05): g.box(x - .05, x + .05, -d / 2, d / 2, 0, .022)
-    return [(g, M['pine'])]
+    parts = [(g, M['pine'])]; z0 = .144; r = random.Random(hash(load) & 255)
+    if load == 'cartons':
+        c, t = K.Geo(), K.Geo(); bw, bd, bh = w / 4 - .004, d / 3 - .004, .25
+        for k in range(3):
+            for i in range(4):
+                for j in range(3):
+                    x = -w / 2 + (i + .5) * w / 4 + r.uniform(-.006, .006); y = -d / 2 + (j + .5) * d / 3 + r.uniform(-.006, .006); z = z0 + k * (bh + .002)
+                    c.box(x - bw / 2, x + bw / 2, y - bd / 2, y + bd / 2, z, z + bh); t.box(x - .024, x + .024, y - bd / 2 - .0008, y + bd / 2 + .0008, z + bh - .0002, z + bh + .0008)
+        parts += [(c, M['card_brown']), (t, SD.mat('tape'))]
+    elif load == 'sacks':
+        s = K.Geo()
+        for k in range(4):
+            for i in range(2):
+                for j in range(2 if k % 2 == 0 else 1):
+                    if k % 2 == 0: x, y, sw, sd = -w / 4 + i * w / 2, 0, w / 2 - .03, d - .05
+                    else: x, y, sw, sd = 0, -d / 4 + i * d / 2, w - .05, d / 2 - .03
+                    if j: continue
+                    s.merge(SF.cushion(sw, sd, .13, r=.06, crown=.15, belly=.012, n_in=3, n_arc=3), T((x + r.uniform(-.015, .015), y + r.uniform(-.015, .015), z0 + k * .125)) @ RZ(r.uniform(-.04, .04)))
+        parts += [(s, K.material('d_sack_white', (.88, .87, .84), .7, tex='hessian_380', tex_scale=.06, neutral=True, bump=.4))]
+    elif load == 'crate':
+        c, wr = K.Geo(), K.Geo(); ch = .7
+        c.box(-w / 2 + .03, w / 2 - .03, -d / 2 + .03, d / 2 - .03, z0, z0 + ch)
+        for zz in (z0 + .02, z0 + ch / 2, z0 + ch - .06):
+            for sy in (-1, 1): c.box(-w / 2 + .02, w / 2 - .02, sy * (d / 2 - .02) - .01, sy * (d / 2 - .02) + .01, zz, zz + .06)
+        wr.merge(SF.cushion(w - .02, d - .02, ch + .03, r=.03, n_in=3, n_arc=2), T((0, 0, z0 - .01)))
+        parts += [(c, M['pine']), (wr, K.material('d_stretch_wrap', (.86, .9, .92), .12, alpha=.3, spec=.9))]
+    return parts
 
 
 def cinder_block(M):
@@ -805,23 +836,51 @@ def cinder_block(M):
     return [(g, M['stone_grey']), (k, M['black'])]
 
 
-def tarp_heap(M, seed=0, w=1.25, d=.95, h=.5):
-    """Something on the ground under a blue tarpaulin."""
+def tarp_heap(M, seed=0, w=1.25, d=.95, h=.5, kind='tarp'):
+    """A blue tarpaulin thrown over something on the ground (a pallet, a pile of lumber), its sides hanging and creased,
+    white grommets along its hem (EFTA00002212, 2345); or, kind 'sheeting', clear plastic sheeting lying in folded
+    layers with sharp creases and a loose corner lifting, glossy and see-through."""
     import random
-    r = random.Random(seed); n = 8; g = K.Geo(); P = {}; ph = [r.uniform(0, 6) for _ in range(4)]
+    import soft_d as SD
+    r = random.Random(seed); g, gr = K.Geo(), K.Geo()
+    if kind == 'sheeting':
+        z = 0.0
+        for k in range(r.randint(3, 6)):
+            lw, ld = w * r.uniform(.82, 1.0), d * r.uniform(.8, 1.0); a = r.uniform(-.15, .15); n = 6; P_ = []
+            for i in range(n + 1):
+                for j in range(n + 1):
+                    u, v = i / n - .5, j / n - .5; crease = .006 * (abs(math.sin((u * 3 + r.random()) * math.pi)) + abs(math.sin((v * 2.3) * math.pi)))
+                    lift = .12 * max(0, (u + v) - .55) ** 1.5 * (k == 0)                     # a loose corner on the top layer
+                    P_.append((u * lw * math.cos(a) - v * ld * math.sin(a), u * lw * math.sin(a) + v * ld * math.cos(a), z + .004 + crease + lift))
+            g.add(P_, [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)]); z += .012
+        g.add([(p[0], p[1], p[2] - .003) for p in g.v], [tuple(reversed(f)) for f in g.f])
+        return [(g, K.material('d_sheeting', (.82, .88, .92), .12, alpha=.45, spec=.9))]
+    n = 14; P_ = {}; bw, bd = w * r.uniform(.62, .72), d * r.uniform(.6, .7); ph = [r.uniform(0, 6) for _ in range(4)]
     for i in range(n + 1):
         for j in range(n + 1):
-            u, v = i / n, j / n; e = (math.sin(u * math.pi) * math.sin(v * math.pi)) ** .45
-            P[i, j] = ((u - .5) * w, (v - .5) * d, .01 + h * e * (.75 + .25 * math.sin(u * 5 + ph[0]) * math.sin(v * 4 + ph[1])) + .02 * math.sin(u * 17 + ph[2]) * math.sin(v * 13 + ph[3]) * e)
-    g.add([P[i, j] for i in range(n + 1) for j in range(n + 1)], [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)])
-    return [(g, M['tarp'])]
+            u, v = i / n - .5, j / n - .5
+            ex, ey = max(0, abs(u * w) - bw / 2), max(0, abs(v * d) - bd / 2); e = math.hypot(ex, ey)            # distance outside the load's top
+            hh = h * max(0, 1 - e / .2) ** 1.3 if e < .2 else 0.0
+            wr = .025 * math.sin(u * 19 + ph[0] + v * 5) * math.sin(v * 15 + ph[1]) * (1 if e > .01 else .4) + .012 * math.sin(u * 7 + ph[2])
+            P_[i, j] = (u * w, v * d, max(.006, hh + wr + .01))
+    g.add([P_[i, j] for i in range(n + 1) for j in range(n + 1)], [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)])
+    g.add([(x, y, z - .004) for x, y, z in list(g.v)], [tuple(reversed(f)) for f in list(g.f)])     # its underside, where a corner lifts
+    for (i, j) in [(i, 0) for i in range(1, n, 3)] + [(i, n) for i in range(1, n, 3)] + [(0, j) for j in range(1, n, 3)] + [(n, j) for j in range(1, n, 3)]:
+        x, y, z = P_[i, j]; gr.merge(K.lathe(K.Profile(.006, 0).to(.011, 0).to(.011, .004).to(.006, .004).to(.006, 0), 10), T((x * .985, y * .985, z)))
+    return [(g, M['tarp'] if 'tarp' in M else SD.mat('plastic_blue')), (gr, SD.mat('enamel_white'))]
 
 
 def ladder(M, h=2.6):
-    g = K.Geo()
-    for sx in (-1, 1): g.box(sx * .2 - .012, sx * .2 + .012, -.03, .03, 0, h)
-    for i in range(int(h / .28)): g.box(-.2, .2, -.012, .012, .25 + i * .28, .275 + i * .28)
-    return [(g, M['alu'])]
+    """An aluminium extension ladder: D-section rails 70 mm deep, flat ribbed rungs every 0.3 m, rubber feet."""
+    import soft_d as SD
+    g, f = K.Geo(), K.Geo(); W = .42
+    for sx in (-1, 1):
+        x = sx * W / 2; g.box(x - .0125, x + .0125, -.035, .035, 0, h); g.box(x - sx * .0125 - .002, x - sx * .0125 + .002, -.038, .038, 0, h)    # the rail and its flanges
+        f.box(x - .02, x + .02, -.045, .045, 0, .05)
+    for i in range(int((h - .3) / .3) + 1):
+        z = .3 + i * .3; g.box(-W / 2 + .0125, W / 2 - .0125, -.016, .016, z - .016, z + .016)
+        for k in range(3): g.box(-W / 2 + .0125, W / 2 - .0125, -.012 + k * .012 - .002, -.012 + k * .012 + .002, z + .016, z + .019)
+    return [(g, M['alu']), (f, SD.mat('rubber'))]
 
 
 def tower_crane(h=40.0, jib=38.0):

@@ -126,8 +126,26 @@ def felt_band(N=512):
     _save('felt_band', img * (1 + .05 * np.sin(x * 6.28 * 150) * np.sin(y * 6.28 * 150))[..., None])
 
 
+def collage(N=1024):
+    """Paper and fabric scraps pasted over each other: printed patches in mixed colours, stripes, dots, lines of type."""
+    import numpy as np
+    rng = np.random.default_rng(5); x, y = _grid(N); img = np.ones((N, N, 3)) * np.array([.85, .8, .7])
+    pal = [(.75, .15, .12), (.1, .3, .6), (.9, .75, .2), (.15, .45, .3), (.9, .5, .55), (.1, .1, .1), (.95, .93, .88), (.5, .3, .15), (.3, .6, .75), (.85, .4, .1)]
+    for k in range(90):
+        cx, cy, w, h, t = rng.uniform(0, 1), rng.uniform(0, 1), rng.uniform(.05, .22), rng.uniform(.04, .18), rng.uniform(-.6, .6)
+        dx = (x - cx + .5) % 1 - .5; dy = (y - cy + .5) % 1 - .5; u = dx * math.cos(t) + dy * math.sin(t); v = -dx * math.sin(t) + dy * math.cos(t)
+        m = (np.abs(u) < w / 2) & (np.abs(v) < h / 2); c = np.array(pal[rng.integers(len(pal))]); kind = rng.integers(5)
+        if kind == 0: pat = np.ones_like(u)
+        elif kind == 1: pat = .7 + .3 * (np.sin(u * rng.uniform(80, 200)) > 0)
+        elif kind == 2: pat = .65 + .35 * ((np.sin(u * 150) * np.sin(v * 150)) > .3)
+        elif kind == 3: pat = np.where((np.sin(v * 260) > .6) & (np.abs(u) < w * .4), .25, 1.0)            # lines of type
+        else: pat = .8 + .2 * np.sin(u * 40 + np.sin(v * 30) * 2)
+        img[m] = (c * pat[..., None])[m]
+    _save('collage', img)
+
+
 def textures():
-    leopard(); rattan(); felt_band()
+    leopard(); rattan(); felt_band(); collage()
     stripes('stripe_red_green', [(.55, .06, .07), (.9, .87, .8), (.1, .35, .17), (.9, .87, .8)], [3, 1, 3, 1])
     stripes('stripe_black_white', [(.04, .04, .045), (.88, .87, .84), (.45, .45, .46), (.88, .87, .84)], [2, 2, 1, 2])
     chevron('chevron_navy', (.06, .09, .25), (.9, .89, .85)); damask('damask_red', (.86, .8, .68), (.5, .06, .06))

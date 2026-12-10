@@ -765,10 +765,29 @@ def speaker(M, kind='cabinet'):
 
 @O.variable(2)
 def guitar(M):
-    """A guitar as the photographs have it: hung on a wall. Back on y = 0, the body's centre at z = 0. Its sound hole and
-    rosette, bridge and saddle, six strings, the frets, the headstock with its tuners."""
+    """A guitar as the photographs have it: hung on a wall. Back on y = 0, the body's centre at z = 0. Most are the
+    decorative collage guitar the descriptions name (EFTA00000895, 807, 888, 893): a 30 mm panel cut to a guitar's
+    silhouette, its face pasted with printed scraps, a painted neck and headstock, on a cleat. One version is a plain
+    acoustic (EFTA00001455): its sound hole and rosette, bridge and saddle, six strings, frets, tuners."""
+    import soft_c as SC
+    SC.mats(M)
+    if 'collage' not in M: M['collage'] = SC.pmat('collage_print', 'collage', .45, .6, None, 0)
+    if K.pick('collage', 'acoustic') == 'collage':
+        def half(z):                                    # the silhouette's half-width: two bouts and a waist between them, rounded
+            lo = math.sqrt(max(0.0, .19 ** 2 - (z + .08) ** 2)); up = math.sqrt(max(0.0, .145 ** 2 - (z - .13) ** 2))
+            return (lo + up + math.sqrt((lo - up) ** 2 + .0004)) / 2 - .01
+        zs = [-.27 + .545 * (1 - math.cos(math.pi * i / 40)) / 2 for i in range(41)]
+        out = [(half(z), z) for z in zs]; poly = [(x, z) for x, z in out] + [(-x, z) for x, z in reversed(out[1:-1])]
+        face, side, nk, ck = K.Geo(), K.Geo(), K.Geo(), K.Geo(); t = .03; n_ = len(poly)
+        face.add([(x, -t, z) for x, z in poly], [tuple(range(n_))]); side.add([(x, 0, z) for x, z in poly], [tuple(reversed(range(n_)))])
+        side.add([(x, -t, z) for x, z in poly] + [(x, 0, z) for x, z in poly], [(i, (i + 1) % n_, n_ + (i + 1) % n_, n_ + i) for i in range(n_)])
+        nk.box(-.026, .026, -t, -.005, .26, .74); nk.merge(O.rounded_box(.085, .025, .18, .02, 3), T((0, -.017, .73)))
+        for i in range(6): ck.merge(O.cyl(.006, .006, 10), T((.025 * (1 if i < 3 else -1), -.031, .77 + (i % 3) * .045)) @ RX(math.pi / 2))
+        ck.box(-.15, .15, -.004, 0, -.03, .03)          # the cleat it hangs on
+        for i in range(6): x0 = -.018 + i * .0072; ck.box(x0 - .0006, x0 + .0006, -t - .003, -t - .001, -.14, .72)     # painted strings
+        return [(face, M['collage']), (side, M['wood_mid']), (nk, M['plastic_red']), (ck, M['phone_dark'])]
     b, n, s, k = K.Geo(), K.Geo(), K.Geo(), K.Geo(); wd = K.vary(1.0, .05)
-    b.merge(O.loft([((0, 0, -.22), .02, .045), ((0, 0, -.2), .13 * wd, .048), ((0, 0, -.13), .185 * wd, .05), ((0, 0, -.05), .18 * wd, .05), ((0, 0, .03), .12 * wd, .048), ((0, 0, .12), .145 * wd, .048), ((0, 0, .2), .11 * wd, .046), ((0, 0, .245), .02, .044)], 24), T((0, -.05, 0)))
+    b.merge(O.loft([((0, 0, z), max(.02, w) * wd, .047) for z, w in [(-.27 + .515 * i / 24, None) for i in range(25)] for w in [max(math.sqrt(max(0.0, .19 ** 2 - (z + .08) ** 2)), math.sqrt(max(0.0, .145 ** 2 - (z - .13) ** 2)))]], 32), T((0, -.05, 0)))
     k.merge(SF.ring([(.045 * math.cos(a * math.tau / 28), -.1, .07 + .045 * math.sin(a * math.tau / 28)) for a in range(28)], .006, 5)); k.merge(O.cyl(.04, .002, 24), T((0, -.096, .07)) @ RX(math.pi / 2))
     k.box(-.055, .055, -.106, -.098, -.14, -.115); k.box(-.04, .04, -.109, -.106, -.13, -.125)
     n.box(-.024, .024, -.075, -.05, .24, .72); n.merge(O.rounded_box(.075, .02, .17, .01, 2), T((0, -.065, .72)) @ RX(math.radians(-12)))

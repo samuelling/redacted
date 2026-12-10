@@ -167,3 +167,11 @@ def trigger_head(col_head, col_trig, M_metal=None):
     hd.merge(K.Geo().box(-.008, .008, -.066, -.052, .076, .094))                                               # nozzle
     tr.merge(O.loft([((0, -.044, .074), .007, .004), ((0, -.05, .055), .008, .005), ((0, -.044, .03), .007, .005)], 8))   # the trigger lever
     return [(hd, col_head), (tr, col_trig)]
+
+
+def rod(pts, r, up=(1, 0, 0), n=10):
+    """A round rod along a path in a plane, framed by a fixed `up` (the plane's normal), so it never twists where the
+    path turns vertical as a tube framed by z does: a jug's handle, a hanger's hook, a bail."""
+    pr = P(r, 0)
+    for i in range(1, n + 1): a = i / n * math.tau; pr.to(r * math.cos(a), r * math.sin(a))
+    return K.sweep(pr, pts, up=up)

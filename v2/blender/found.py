@@ -353,8 +353,8 @@ def bottle(M, kind):
     def body(pr, seg=28): return K.lathe(pr, seg)
     if kind == 'water':
         g.merge(body(P().to(.026, 0).to(.0325, .006).to(.0325, .03).to(.03, .038).to(.0325, .046).to(.0325, .07).to(.03, .078).to(.0325, .086).to(.0325, .15).to(.026, .175).to(.014, .19).up(.008).to(0, .198)))
-        lab.merge(body(P().to(.0332, .09).up(.05).to(0, .14).to(0, .09)))
-        c.merge(K.lathe(P().to(.0145, .196).up(.016).to(0, .212), 18))
+        lab.merge(body(P(0, .09).to(.0332, .09).up(.05).to(0, .14).to(0, .09)))
+        c.merge(K.lathe(P(0, .196).to(.0145, .196).up(.016).to(0, .212), 18))
         return [(g, SD.mat('glass')), (c, SD.mat('plastic_blue')), (lab, M[K.pick('paper', 'paper', 'cab_blue')])]
     if kind == 'shampoo':
         col = K.pick('plastic_blue', 'plastic_white', 'plastic_purple')
@@ -365,20 +365,20 @@ def bottle(M, kind):
     if kind == 'lotion':                       # a pump bottle: round collar, stem, and a head with a spout curving forward
         col = K.pick('cream', 'pink', 'white')
         g.merge(body(P().to(.034, 0).to(.037, .008).up(.13).to(.03, .155).to(.014, .163).up(.006).to(0, .169)))
-        c.merge(K.lathe(P().to(.017, .163).up(.016).to(.012, .181).to(0, .181), 18)); c.merge(O.cyl(.004, .03, 10), T((0, 0, .18)))
-        c.merge(K.lathe(P().to(.012, .205).to(.013, .214).to(.009, .222).to(0, .222), 18))
+        c.merge(K.lathe(P(0, .163).to(.017, .163).up(.016).to(.012, .181).to(0, .181), 18)); c.merge(O.cyl(.004, .03, 10), T((0, 0, .18)))
+        c.merge(K.lathe(P(0, .205).to(.012, .205).to(.013, .214).to(.009, .222).to(0, .222), 18))
         c.merge(O.tube([(0, 0, .214), (0, -.02, .216), (0, -.036, .212), (0, -.042, .205)], [.0045, .0042, .004, .0035], 8))
-        if col == 'pink': return [(g, SD.mat('glass')), (K.Geo().merge(body(P().to(.032, .004).up(.11).to(0, .114))), SD.mat('liquid_pink')), (c, SD.mat('plastic_white'))]
-        return [(g, M['cloth_cream'] if col == 'cream' else SD.mat('plastic_white')), (c, SD.mat('plastic_white' if col == 'cream' else 'chrome'))]
+        if col == 'pink': return [(g, SD.mat('glass')), (K.Geo().merge(body(P(0, .004).to(.032, .004).up(.11).to(0, .114))), SD.mat('liquid_pink')), (c, SD.mat('plastic_white'))]
+        return [(g, K.material('d_plastic_cream', (.88, .82, .68), .3) if col == 'cream' else SD.mat('plastic_white')), (c, SD.mat('plastic_white' if col == 'cream' else 'chrome'))]
     if kind == 'amber':
-        g.merge(body(P().to(.026, 0).to(.029, .006).up(.08).to(.022, .098).to(.016, .102).up(.012).to(0, .114), 18)); c.merge(K.lathe(P().to(.019, .1).up(.024).to(0, .124), 18))
-        lab.merge(body(P().to(.0296, .015).up(.055).to(0, .07).to(0, .015), 18))
+        g.merge(body(P().to(.026, 0).to(.029, .006).up(.08).to(.022, .098).to(.016, .102).up(.012).to(0, .114), 18)); c.merge(K.lathe(P(0, .1).to(.019, .1).up(.024).to(0, .124), 18))
+        lab.merge(body(P(0, .015).to(.0296, .015).up(.055).to(0, .07).to(0, .015), 18))
         return [(g, M['amber_glass']), (c, SD.mat('plastic_white')), (lab, M['paper'])]
     if kind == 'spray':                        # a translucent sprayer bottle with its coloured cleaner showing, and a trigger head
         liq, head, trig = K.pick(('liquid_blue', 'plastic_white', 'plastic_blue'), ('liquid_yellow', 'plastic_red', 'plastic_red'), ('liquid_green', 'plastic_white', 'plastic_green'))
         pr = P().to(.03, 0).to(.035, .008).up(.06).to(.031, .085).to(.031, .11).to(.035, .135).up(.03).to(.025, .19).to(.0145, .2).up(.012).to(0, .212)
-        g.merge(body(pr)); q.merge(body(P().to(.032, .004).up(.06).to(.028, .085).to(.028, .11).to(.032, .135).up(.01).to(0, .145)))
-        lab.merge(body(P().to(.0355, .02).up(.04).to(0, .06).to(0, .02)))
+        g.merge(body(pr)); q.merge(body(P(0, .004).to(.032, .004).up(.06).to(.028, .085).to(.028, .11).to(.032, .135).up(.01).to(0, .145)))
+        lab.merge(body(P(0, .02).to(.0355, .02).up(.04).to(0, .06).to(0, .02)))
         parts = SD.trigger_head(SD.mat(head), SD.mat(trig) if trig != 'plastic_green' else M['plastic_green'])
         hd = K.Geo().merge(parts[0][0], T((0, 0, .204))); tr = K.Geo().merge(parts[1][0], T((0, 0, .204)))
         c.merge(O.cyl(.0025, .19, 6), T((0, .008, .01)))
@@ -386,32 +386,32 @@ def bottle(M, kind):
     if kind == 'jug':                          # a detergent or bleach jug: a moulded handle at the back, a big cap at the front
         col, cap = K.pick(('plastic_orange', 'plastic_orange'), ('plastic_blue', 'plastic_white'), ('plastic_white', 'plastic_blue'))
         g.merge(SF_cushion(.16, .11, .24, .025)); g.merge(K.lathe(P().to(.026, 0).up(.025).to(0, .025), 18), T((0, -.022, .238)))
-        g.merge(O.tube([(0, .048, .2), (0, .065, .235), (0, .06, .28), (0, .035, .295), (0, .005, .283)], [.012, .014, .014, .013, .012], 10))
+        g.merge(SD.rod([(0, .03, .19), (0, .058, .215), (0, .066, .25), (0, .058, .282), (0, .035, .296), (0, .0, .285)], .013))
         c.merge(K.lathe(P().to(.03, 0).up(.032).to(.028, .036).to(0, .036), 22), T((0, -.022, .258)))
         lab.merge(K.Geo().box(-.06, .06, -.0565, -.0555, .05, .17))
         return [(g, SD.mat(col)), (c, SD.mat(cap)), (lab, M['paper'])]
     if kind == 'pump':                         # clear with pink liquid and a chrome pump (EFTA00000295)
         g.merge(body(P().to(.036, 0).to(.039, .006).up(.12).to(.03, .145).to(.015, .152).up(.008).to(0, .16)))
-        q.merge(body(P().to(.035, .004).up(.1).to(0, .104)))
-        c.merge(K.lathe(P().to(.017, .155).up(.014).to(0, .169), 18)); c.merge(O.cyl(.004, .028, 10), T((0, 0, .168)))
-        c.merge(K.lathe(P().to(.011, .19).to(.012, .2).to(0, .2), 18)); c.merge(O.tube([(0, 0, .197), (0, -.03, .197), (0, -.038, .19)], [.004] * 3, 8))
+        q.merge(body(P(0, .004).to(.035, .004).up(.1).to(0, .104)))
+        c.merge(K.lathe(P(0, .155).to(.017, .155).up(.014).to(0, .169), 18)); c.merge(O.cyl(.004, .028, 10), T((0, 0, .168)))
+        c.merge(K.lathe(P(0, .19).to(.011, .19).to(.012, .2).to(0, .2), 18)); c.merge(O.tube([(0, 0, .197), (0, -.03, .197), (0, -.038, .19)], [.004] * 3, 8))
         return [(g, SD.mat('glass')), (q, SD.mat('liquid_pink')), (c, SD.mat('chrome'))]
     if kind in ('perfume', 'perfume_round'):   # cut glass, a gold collar and cap (EFTA00001418)
         if kind == 'perfume': g.merge(K.Geo().merge(K.lathe(P().to(.03, 0).up(.004).to(.034, .012).up(.06).to(.028, .08).to(.012, .086).to(0, .086), 6), RZ(math.pi / 6)))
         else: g.merge(K.Geo().merge(K.lathe(P().to(.02, 0).to(.038, .02).to(.04, .045).to(.032, .07).to(.012, .08).to(0, .08), 7)))
-        q.merge(K.lathe(P().to(.022 if kind == 'perfume' else .026, .004).up(.05).to(0, .054), 12))
-        h0 = .086 if kind == 'perfume' else .08; c.merge(K.lathe(P().to(.012, h0).up(.008).to(0, h0 + .008), 18))
-        c.merge(K.lathe(P().to(.016, h0 + .008).to(.018, h0 + .03).to(.014, h0 + .045).to(0, h0 + .048), 18))
+        q.merge(K.lathe(P(0, .004).to(.022 if kind == 'perfume' else .026, .004).up(.05).to(0, .054), 12))
+        h0 = .086 if kind == 'perfume' else .08; c.merge(K.lathe(P(0, h0).to(.012, h0).up(.008).to(0, h0 + .008), 18))
+        c.merge(K.lathe(P(0, h0 + .008).to(.014, h0 + .008).to(.015, h0 + .022).to(.012, h0 + .03).to(0, h0 + .031), 18))
         return [(g, SD.mat('glass')), (q, SD.mat(K.pick('liquid_yellow', 'liquid_pink', 'liquid_yellow'))), (c, SD.mat('gold'))]
     if kind in ('glass_green', 'glass_blue'):  # small glass bottles with a black or silver cap
         g.merge(body(P().to(.024, 0).to(.027, .006).up(.08).to(.024, .1).to(.011, .11).up(.016).to(0, .126), 18))
-        c.merge(K.lathe(P().to(.0125, .118).up(.018).to(0, .136), 18))
+        c.merge(K.lathe(P(0, .118).to(.0125, .118).up(.018).to(0, .136), 18))
         return [(g, SD.mat(kind)), (c, SD.mat(K.pick('plastic_black', 'silver', 'plastic_black')))]
     if kind == 'water_cooler':                 # the 5-gallon bottle, lying on its side along y: two ribbed bands, a short neck, a blue cap
         pr = P().to(.07, 0).to(.115, .006).to(.133, .03).up(.07)
         for z in (.1, .27): pr.to(.128, z + .01).to(.128, z + .05).to(.133, z + .06).up(.035)
         pr.to(.133, .35).to(.13, .38).to(.1, .43).to(.04, .455).up(.02).to(0, .475)
-        g.merge(body(pr, 32)); c.merge(K.lathe(P().to(.03, .46).up(.03).to(0, .49), 18))
+        g.merge(body(pr, 32)); c.merge(K.lathe(P(0, .46).to(.03, .46).up(.03).to(0, .49), 18))
         X = T((0, -.245, .1335)) @ RX(-math.pi / 2)
         return [(K.Geo().merge(g, X), SD.mat('pet_blue')), (K.Geo().merge(c, X), SD.mat('plastic_blue'))]
     raise KeyError(kind)
@@ -429,9 +429,9 @@ WATER_COOLER = 'water_cooler'
 def toiletry(M, kind):
     import soft_d as SD
     g, c = K.Geo(), K.Geo()
-    if kind == 'jar':  g.merge(K.lathe(P().to(.033, 0).to(.036, .005).up(.035).to(.034, .042).to(0, .042), 28)); c.merge(K.lathe(P().to(.037, .04).up(.016).to(.035, .058).to(0, .058), 28)); return [(g, M['ceramic']), (c, SD.mat('gold'))]
-    if kind == 'tube': g.merge(O.loft([((0, 0, 0), .02, .02), ((0, 0, .02), .022, .022), ((0, 0, .1), .025, .012), ((0, 0, .145), .027, .004), ((0, 0, .15), .027, .003)], 16)); c.merge(K.lathe(P().to(.012, -.024).up(.024).to(0, 0), 18)); return [(K.Geo().merge(g, T((0, 0, .024))), M['ceramic']), (K.Geo().merge(c, T((0, 0, .024))), SD.mat('plastic_blue'))]
-    if kind == 'can':  g.merge(K.lathe(P().to(.022, 0).to(.026, .006).up(.145).to(.02, .158).to(0, .16), 28)); c.merge(K.lathe(P().to(.024, .155).up(.04).to(.02, .2).to(0, .2), 18)); return [(g, M['steel']), (c, M['phone_dark'])]
+    if kind == 'jar':  g.merge(K.lathe(P().to(.033, 0).to(.036, .005).up(.035).to(.034, .042).to(0, .042), 28)); c.merge(K.lathe(P(0, .04).to(.037, .04).up(.016).to(.035, .058).to(0, .058), 28)); return [(g, M['ceramic']), (c, SD.mat('gold'))]
+    if kind == 'tube': g.merge(O.loft([((0, 0, 0), .02, .02), ((0, 0, .02), .022, .022), ((0, 0, .1), .025, .012), ((0, 0, .145), .027, .004), ((0, 0, .15), .027, .003)], 16)); c.merge(K.lathe(P(0, -.024).to(.012, -.024).up(.024).to(0, 0), 18)); return [(K.Geo().merge(g, T((0, 0, .024))), M['ceramic']), (K.Geo().merge(c, T((0, 0, .024))), SD.mat('plastic_blue'))]
+    if kind == 'can':  g.merge(K.lathe(P().to(.022, 0).to(.026, .006).up(.145).to(.02, .158).to(0, .16), 28)); c.merge(K.lathe(P(0, .155).to(.024, .155).up(.04).to(.02, .2).to(0, .2), 18)); return [(g, M['steel']), (c, M['phone_dark'])]
     if kind == 'bar':  g.merge(O.rounded_box(.09, .055, .028, .015, 2)); return [(g, M['cloth_cream'])]
     raise KeyError(kind)
 
@@ -612,18 +612,19 @@ def tin(M, r=.05, h=.12, mat='steel', handle=False):
     if kind == 'pail':
         R, H = .15, .37
         g.merge(K.lathe(P().to(R * .9, 0).to(R * .92, .01).to(R, H - .03).to(R + .012, H - .028).to(R + .012, H - .01).to(R + .004, H).to(0, H), 32))
-        for z in (.08, .2): g.merge(K.lathe(P().to(R * .935 + z * .16, z).to(R * .935 + z * .16 + .005, z + .004).to(R * .935 + z * .16 + .005, z + .012).to(R * .935 + z * .16, z + .016), 32))
-        lid.merge(K.lathe(P().to(R + .016, H - .02).to(R + .016, H + .012).to(R - .01, H + .02).to(0, H + .02), 32))
-        w.merge(O.tube([(-R - .012, 0, H - .04), (-R * .8, 0, H + .1), (0, 0, H + .15), (R * .8, 0, H + .1), (R + .012, 0, H - .04)], [.003] * 5, 6))
-        w.merge(O.tube([(-.06, 0, H + .146), (.06, 0, H + .146)], [.011, .011], 10))
-        lab.merge(K.lathe(P().to(R * .955 + .002, .1).to(R * .975 + .002, .22).to(0, .22).to(0, .1), 32))
+        rw = lambda z: R * .92 + R * .08 * (z - .01) / (H - .04)
+        for z in (.08, .2): g.merge(K.lathe(P(rw(z) - .001, z).to(rw(z) + .004, z + .004).to(rw(z) + .004, z + .012).to(rw(z) - .001, z + .016), 32))
+        lid.merge(K.lathe(P(0, H - .02).to(R + .016, H - .02).to(R + .016, H + .012).to(R - .01, H + .02).to(0, H + .02), 32))
+        w.merge(O.tube([(-R - .012, 0, H - .04), (-R * .8, 0, H + .07), (0, 0, H + .1), (R * .8, 0, H + .07), (R + .012, 0, H - .04)], [.003] * 5, 6))
+        w.merge(O.tube([(-.06, 0, H + .096), (.06, 0, H + .096)], [.011, .011], 10))
+        lab.merge(K.lathe(P(0, .1).to(R * .955 + .002, .1).to(R * .975 + .002, .22).to(0, .22).to(0, .1), 32))
         return [(g, SD.mat('plastic_white')), (lid, SD.mat('plastic_white')), (w, SD.mat('plastic_black')), (lab, M['paper'])]
-    g.merge(K.lathe(P().to(r - .003, 0).to(r + .002, .002).to(r + .002, .008).to(r, .01).up(h - .022).to(r + .003, h - .01).to(r + .003, h - .002).to(r - .004, h).to(r - .006, h - .006).to(0, h - .006), 36))
-    lid.merge(K.lathe(P().to(r - .006, h - .006).to(r - .007, h - .002).to(r - .014, h - .002).to(r - .016, h - .007).to(0, h - .007), 36))
-    lab.merge(K.lathe(P().to(r + .0008, .022).up(h - .05).to(0, h - .028).to(0, .022), 36))
+    g.merge(K.lathe(P().to(r - .003, 0).to(r + .002, .002).to(r + .002, .008).to(r, .01).up(h - .022).to(r + .003, h - .01).to(r + .003, h - .002).to(r - .004, h).to(r - .005, h - .012).to(0, h - .012), 36))
+    lid.merge(K.lathe(P(0, h - .0115).to(r - .0052, h - .0115).to(r - .0052, h - .0025).to(r - .013, h - .0025).to(r - .016, h - .0065).to(0, h - .0065), 36))      # the pressed lid in its ring: a solid, so its faces turn up
+    lab.merge(K.lathe(P(0, .022).to(r + .0008, .022).up(h - .05).to(0, h - .028).to(0, .022), 36))
     if handle:
         col = K.pick('cab_blue', 'red', 'hose_green')
-        band.merge(K.lathe(P().to(r + .0016, .03).up(.035).to(0, .065).to(0, .03), 36))
+        band.merge(K.lathe(P(0, .03).to(r + .0016, .03).up(.035).to(0, .065).to(0, .03), 36))
         if K.chance(.6) or K.VAR is None: band.merge(K.Geo().merge(O.loft([((0, 0, h - .03), .006, .002), ((0, 0, h - .07), .005, .002), ((0, 0, h - .085), .004, .002)], 8), T((0, -r - .0015, 0))))
         for sx in (-1, 1): w.merge(K.lathe(P().to(.008, 0).up(.004).to(0, .004), 10), T((sx * (r + .001), 0, h - .035)) @ RY(sx * math.pi / 2))
         w.merge(O.tube([(-r - .004, 0, h - .035), (-r * .85, 0, h + r * .55), (0, 0, h + r * .85), (r * .85, 0, h + r * .55), (r + .004, 0, h - .035)], [.0022] * 5, 6))

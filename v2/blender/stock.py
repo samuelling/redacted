@@ -1074,14 +1074,32 @@ def locker(M, mat='cab_grey'):
 
 
 def binoculars(M, kind='binoculars'):
-    """A pair of black binoculars, or a brass telescope on a tripod."""
-    g, d = K.Geo(), K.Geo()
+    """A pair of black porro-prism binoculars lying on their side (EFTA00002006, 1881, 1895): two offset prism housings,
+    the objective barrels forward with their blue-coated lenses, the narrower eyepieces behind with rubber cups, the
+    hinge bar between them and its focus wheel. Or a brass telescope on a wooden tripod: a tapered tube in draw
+    sections with rings, its eyepiece, a sunshade (EFTA00001018, 119)."""
+    import soft as SF
+    import soft_d as SD
+    g, d, lens, ru = K.Geo(), K.Geo(), K.Geo(), K.Geo()
     if kind == 'telescope':
-        for i in range(3): a = i * math.tau / 3; g.merge(O.tube([(.35 * math.cos(a), .35 * math.sin(a), 0), (0, 0, 1.2)], [.012, .012], 4))
-        d.merge(K.lathe(P().to(.035, 0).up(.5).to(.045, .52).up(.25).to(0, .77), 12), T((0, -.38, 1.14)) @ RX(math.radians(-80))); return [(g, M['wood_dark']), (d, M['brass'])]
-    for sx in (-1, 1): g.merge(K.lathe(P().to(.022, 0).up(.05).to(.03, .07).up(.06).to(0, .13), 10), T((sx * .035, -.065, .03)) @ RX(-math.pi / 2))
-    g.box(-.02, .02, -.02, .03, .02, .04)
-    return [(g, M['lacquer_black'])]
+        for i in range(3): a = i * math.tau / 3; g.merge(O.tube([(.35 * math.cos(a), .35 * math.sin(a), 0), (.04 * math.cos(a), .04 * math.sin(a), 1.12)], [.016, .014], 8))
+        g.merge(K.lathe(P().to(.06, 1.1).up(.04).to(0, 1.14), 16)); g.merge(O.cyl(.012, .08, 10), T((0, 0, 1.14)))
+        tube = P().to(.012, 0).up(.05).to(.018, .06).up(.14).to(.026, .2).to(.03, .21).up(.18).to(.034, .4).to(.038, .41).up(.28).to(.046, .69).up(.1).to(.044, .79).to(0, .79)
+        X = T((0, -.3, 1.2)) @ RX(math.radians(-78))
+        d.merge(K.lathe(tube, 28), X)
+        for z in (.06, .21, .41, .69): d.merge(K.lathe(P(.0, z).to(.05 if z > .5 else .04 if z > .3 else .034, z).up(.012).to(0, z + .012), 28), X)
+        lens.merge(K.lathe(P().to(.04, .79).to(0, .791), 24), X)
+        return [(g, M['wood_dark']), (d, M['brass']), (lens, SD.mat('glass_blue'))]
+    z0 = .045
+    for sx in (-1, 1):
+        x = sx * .062
+        g.merge(K.Geo().merge(SF.cushion(.06, .075, .05, r=.018, n_in=2, n_arc=2), T((x, -.0, z0 - .025))))                          # prism housing
+        g.merge(K.lathe(P().to(.03, 0).up(.07).to(.033, .075).up(.02).to(0, .095), 24), T((x + sx * .012, -.035, z0)) @ RX(math.pi / 2))      # objective barrel, out towards -y
+        lens.merge(K.lathe(P().to(.026, 0).to(0, .003), 24), T((x + sx * .012, -.131, z0)) @ RX(math.pi / 2))
+        g.merge(K.lathe(P().to(.016, 0).up(.045).to(0, .045), 18), T((x - sx * .012, .035, z0)) @ RX(-math.pi / 2))                    # eyepiece, towards +y
+        ru.merge(K.lathe(P(.014, 0).to(.02, 0).up(.025).to(.016, .025).to(.014, .002), 18), T((x - sx * .012, .075, z0)) @ RX(-math.pi / 2))
+    d.box(-.04, .04, -.01, .03, z0 + .012, z0 + .03); d.merge(K.lathe(P().to(.014, 0).up(.02).to(0, .02), 16), T((-.01, .01, z0 + .02)) @ RY(math.pi / 2))
+    return [(g, SD.mat('rubber')), (d, M['lacquer_black']), (lens, SD.mat('glass_blue')), (ru, SD.mat('rubber'))]
 
 
 def weights(M, kind='rack'):

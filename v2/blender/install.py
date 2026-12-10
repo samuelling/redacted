@@ -798,13 +798,11 @@ def second_floor():
     n['kept'] = 2 if k else 0
     # the Dressing Room: shoes in rows, and the two torso forms on a shelf
     c = work('master', 'Fitting', 'shoes', 'Shoes'); k = OBJ['shoes']['photos']; f = files('shoes'); own = random.Random(42); c['medium'] = f'{k} pairs of shoes, one for each photograph that shows shoes, in rows on the floor.'
-    sn = glb_source(c, '689c29ec3a8a4f44b32f616bcb97cfaa', 'sneakers', .3, 1200); bt = glb_source(c, 'a77f8c86090042c1973db829e3fb8b1e', 'boot', .27, 1200)
+    import works_c as WC
+    sp = source(c, 'shoe_pair', WC.shoe_pair(MM))      # fourteen kinds of pair, leather shoes and boots about half (were a downloaded sneaker pair and a single heeled boot)
     for i in range(k):
         row, col = divmod(i, 14); x = -11.0 + col * .31; y = -9.6 + row * .55
-        if own.random() < .7: field(c, sn, T((x, y, Z2)) @ RZ(TURN['shoe'] + own.uniform(-.08, .08)), 'shoes', 'pair of shoes', f)
-        else:
-            fk = next(f); M_ = T((x, y, Z2)) @ RZ(TURN['shoe'] + own.uniform(-.08, .08))
-            for dx in (-.06, .06): ob = O.place(bt, M_ @ T((dx, 0, 0)), c, dict(efta=fk[0], ds=fk[1], kind='pair of shoes', key='shoes')); ob.hide_render = False; ob.hide_viewport = False
+        field(c, sp, T((x, y, Z2)) @ RZ(TURN['shoe'] + own.uniform(-.08, .08)), 'shoes', 'pair of shoes', f)
     fl = [q[0] for q in OBJ['mannequin']['files'] if q[0] == 'EFTA00000275']
     if fl:
         c2 = work('master', 'Sizes', 'mannequin', 'Torso forms'); c2['files'] = fl[0]; c2['medium'] = 'Two white torso forms on a shelf, as a photograph shows them. Neither has a head.'

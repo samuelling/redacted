@@ -234,3 +234,129 @@ def toilet(M):
     if K.VAR is None or K.chance(.5):
         dark.merge(O.cyl(.007, .012, 8), T((-.1, cy + .2, 0))); dark.merge(O.cyl(.007, .012, 8), T((.1, cy + .2, 0)))     # floor bolt caps
     return [(china, M['china']), (seat, M['seat_white']), (chrome, M['chrome']), (dark, M['chrome'] if kind == 'wall' else M['seat_white'])]
+
+
+# ------------------------------------------------------------------ shoes, a pair at a time
+def _foot_w(u):
+    """Half-width (m) of a man's shoe's sole at u along it, 0 at the heel and 1 at the toe."""
+    pts = ((0, .026), (.12, .033), (.35, .036), (.55, .042), (.7, .047), (.78, .047))
+    if u >= .78: return .047 * math.sqrt(max(0.0, 1 - ((u - .78) / .22) ** 2)) ** .8
+    if u <= 0: return .026 * .7
+    for (a, wa), (b, wb) in zip(pts[:-1], pts[1:]):
+        if a <= u <= b: return wa + (wb - wa) * (u - a) / (b - a)
+    return .04
+
+
+def _shoe(kind, L=.28, side=1):
+    """One shoe, toe towards -y, its heel at +y, centred on x = 0, standing on z = 0. Returns {part: Geo}:
+    'upper', 'sole', 'lining' (the dark insole seen through the opening), 'trim' (laces, straps, toe caps)."""
+    G = {k: K.Geo() for k in ('upper', 'sole', 'lining', 'trim', 'shaft')}
+    N, m = 24, 20
+    sole_t = dict(oxford=.014, loafer=.012, trainer=.03, hightop=.028, boot=.022, felt=.02, slipper=.018, slide=.028, flipflop=.018).get(kind, .015)
+    heel = dict(oxford=.018, loafer=.016, boot=.025).get(kind, 0.0)
+    us = [i / N for i in range(int(N * .8) + 1)] + [.83, .86, .89, .92, .945, .965, .98, .99, .997, 1.0]      # finer round the toe
+    Y = lambda u: L / 2 - u * L
+    CX = lambda u: side * .007 * (u - .35)                     # the inner edge runs straighter: a left and a right
+    def zsole(u): return sole_t + heel * (1 if u < .22 else max(0.0, 1 - (u - .22) / .14)) ** 1.5
+    # the sole: the outline extruded, a little proud of the upper all round; the heel a block under the back third
+    outline = []
+    for u in us + [1.0]:
+        w = _foot_w(u) + .004; outline.append((u, w))
+    ring_lo, ring_hi = [], []
+    for u, w in outline[:-1]: ring_lo.append((CX(u) + w, Y(u))); ring_hi.insert(0, (CX(u) - w, Y(u)))
+    poly = ring_lo + ring_hi
+    def prism(z0, z1, pts):
+        g = K.Geo(); n = len(pts); g.add([(x, y, z0) for x, y in pts] + [(x, y, z1) for x, y in pts], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(reversed(range(n))), tuple(range(n, 2 * n))]); return K.fix_winding(g)
+    if kind in ('slide', 'flipflop'):
+        G['sole'].merge(prism(0, sole_t, poly)); G['lining'].merge(prism(sole_t, sole_t + .003, [(x * .93, y * .97) for x, y in poly]))
+        if kind == 'slide':                                    # one broad strap over the forefoot
+            rings = []
+            for k in range(13):
+                a = math.pi * k / 12; w = _foot_w(.55) + .006; x, z = -math.cos(a) * w, sole_t + math.sin(a) * .045
+                nx, nz = -math.cos(a), math.sin(a)
+                rings.append([(x + CX(.55), Y(.42), z), (x + CX(.55), Y(.68), z), (x + nx * .007 + CX(.55), Y(.68), z + nz * .007), (x + nx * .007 + CX(.55), Y(.42), z + nz * .007)])
+            G['trim'].merge(SC.skin(rings))
+        else:                                                  # a toe post and a V of thongs to the sides
+            post = (CX(.8) - side * .012, Y(.8), sole_t)
+            for sx in (-1, 1): G['trim'].merge(SC.tube([post, (post[0] + sx * .02, Y(.68), sole_t + .028), (CX(.5) + sx * (_foot_w(.5) + .002), Y(.52), sole_t + .004)], .0045, 8))
+            G['trim'].merge(O.cyl(.004, .02, 8), T(post))
+        return G
+    top = {'oxford': (.068, .062, .074, .034), 'loafer': (.062, .056, .068, .033), 'trainer': (.08, .074, .085, .052), 'hightop': (.09, .08, .088, .055),
+           'boot': (.08, .078, .085, .045), 'felt': (.085, .08, .09, .05), 'slipper': (.06, .055, .07, .05)}[kind]   # heights: heel collar, collar front, instep, toe
+    def H(u):
+        hc, hf, hi, ht = top
+        if u < .3: return hc + (hf - hc) * u / .3
+        if u < .5: return hf + (hi - hf) * (u - .3) / .2
+        v = hi + (ht - hi) * min(1.0, (u - .5) / .42) ** 1.2
+        if u > .92: v = zsole(u) + (v - zsole(u)) * (.45 + .55 * math.sqrt(max(0.0, 1 - ((u - .92) / .08) ** 2)))
+        return v
+    o0, o1 = (-.05 if kind == 'slipper' else .03), (.45 if kind == 'slipper' else .36 if kind in ('oxford', 'trainer', 'hightop') else .33)   # the opening
+    rings = []; tops = []
+    for u in us[:-1] + [.998]:
+        w = _foot_w(u) + .001; zb = zsole(u); h = H(u) - zb; e = 2.4 if kind != 'slipper' else 2.1; ring = []
+        for k in range(m):
+            t = -math.pi / 2 + math.tau * k / m; c, s = math.cos(t), math.sin(t)
+            x = w * math.copysign(abs(c) ** (2 / e), c); z = h / 2 + h / 2 * math.copysign(abs(s) ** (2 / 2.2), s)
+            if s > .2 and o0 < u < o1 and kind not in ('boot', 'felt'):     # dent the top where the foot goes in
+                ou = (u - (o0 + o1) / 2) / ((o1 - o0) / 2); ox = x / (w * .78)
+                if ou * ou + ox * ox < 1: z -= (h - .006) * (1 - ou * ou - ox * ox) ** .25
+            ring.append((x + CX(u), Y(u), zb + max(z, 0.0)))
+        rings.append(ring)
+    G['upper'].merge(SC.skin(rings, cap0=True, cap1=True))
+    srings = []                                                 # the sole: a wedge, thick under the heel, a little proud of the upper
+    for u in us[:-1] + [.999]:
+        w = _foot_w(u) + .004; zt = zsole(u) + .002; srings.append([(CX(u) - w, Y(u), 0), (CX(u) + w, Y(u), 0), (CX(u) + w, Y(u), zt), (CX(u) - w, Y(u), zt)])
+    G['sole'].merge(SC.skin(srings))
+    uc = (o0 + o1) / 2
+    if kind not in ('boot', 'felt'):                           # the insole seen through the opening
+        lz = zsole(uc) + .012
+        G['lining'].merge(SC.skin([[(CX(uc) + math.cos(a) * _foot_w(uc) * .72, Y(uc) + math.sin(a) * (o1 - o0) / 2 * L * .92, lz) for a in [k * math.tau / 16 for k in range(16)]]], True, False))
+    if kind in ('boot', 'felt', 'hightop'):                    # the shaft: rings rising round the ankle, open at the top
+        hs = {'boot': .2, 'felt': .3, 'hightop': .13}[kind]; uy = .2; sh = []
+        for k in range(7):
+            z = top[0] * .6 + (hs - top[0] * .6) * k / 6; a = .038 + .004 * math.sin(k / 6 * math.pi) if kind != 'felt' else .045 + .006 * k / 6; b = .05 - .006 * k / 6 if kind != 'felt' else .055
+            sh.append([(CX(uy) + a * math.cos(q * math.tau / 18), Y(uy) - .01 * k / 6 + b * math.sin(q * math.tau / 18), z) for q in range(18)])
+        inner = [[(x - (x - CX(uy)) * .12, y - (y - Y(uy)) * .12, hs - .004) for x, y, _ in sh[-1]], [(x - (x - CX(uy)) * .12, y - (y - Y(uy)) * .12, hs - .03) for x, y, _ in sh[-1]]]
+        G['shaft'].merge(SC.skin(sh + inner, cap0=False, cap1=False)); G['lining'].merge(SC.skin([inner[-1]], True, False))
+    if kind not in ('boot', 'felt'):                           # a rolled collar round the opening
+        cpts = []
+        for k in range(24):
+            a = k * math.tau / 24; ou, ox = math.sin(a), math.cos(a); u = uc + ou * (o1 - o0) / 2 * 1.02
+            if u < 0: continue
+            cpts.append((CX(u) + ox * _foot_w(max(u, 0)) * .8, Y(u), H(max(u, 0.0)) - .003))
+        if kind == 'slipper': cpts = [p_ for p_ in cpts]
+        G['trim' if kind != 'oxford' else 'upper'].merge(SC.tube(cpts + ([cpts[0]] if kind != 'slipper' else []), .004, 8, caps=kind == 'slipper'))
+    if kind in ('oxford', 'trainer', 'hightop'):               # laces across the throat
+        for k in range(5 if kind != 'hightop' else 6):
+            u = .36 + k * .045; z = H(u) + .002
+            G['trim'].box(CX(u) - _foot_w(u) * .45, CX(u) + _foot_w(u) * .45, Y(u) - .003, Y(u) + .003, z - .004, z)
+    if kind == 'loafer':                                        # the moccasin seam and saddle strap
+        u = .44; G['trim'].merge(SC.tube([(CX(u) - _foot_w(u) * .7, Y(u), H(u) - .006), (CX(u), Y(u) - .004, H(u) + .002), (CX(u) + _foot_w(u) * .7, Y(u), H(u) - .006)], .0035, 8))
+    if kind in ('trainer', 'hightop'):                          # a rubber toe cap
+        G['trim'].merge(SC.skin([[(CX(u) + _foot_w(u) * .99 * math.cos(a) * 1.02, Y(u), zsole(u) + .001 + (H(u) - sole_t) * .32 * (.5 + .5 * math.sin(a))) for a in [k * math.pi / 8 for k in range(9)]] for u in (.86, .92, .97)], False, False)) if False else None
+    return G
+
+
+SHOE_KINDS = [('oxford', 'leather_black'), ('trainer', 'mesh_white'), ('loafer', 'leather_cognac'), ('slide', 'leather_cognac'), ('boot', 'leather_brown'), ('oxford', 'leather_cognac'),
+              ('slipper', 'fur_grey'), ('trainer', 'mesh_white'), ('loafer', 'leather_black'), ('flipflop', 'plastic_red'), ('hightop', 'cloth_black'), ('felt', 'felt_band'), ('boot', 'leather_black'), ('slipper', 'cloth_pink')]
+
+
+@O.variable(14)
+def shoe_pair(M):
+    """A pair of shoes side by side, toes towards -y, as the closets and descriptions have them: black and brown oxfords
+    and loafers, brown and black leather boots, white athletic trainers, a black canvas high-top (no maker's patch),
+    brown slides and red flip-flops (EFTA00000558, 1659), grey and pink slippers (EFTA00000231), and cream felt boots
+    with a red and black band (EFTA00000200, 640). Leather shoes and boots are about half of them."""
+    SC.mats(M)
+    kind, mat = K.pick(*SHOE_KINDS)
+    L = .28 if kind not in ('slipper', 'flipflop') else .27; gap = .055 if kind in ('boot', 'felt') else .05
+    soles = dict(oxford='leather_black', loafer='leather_brown', boot='leather_black', trainer='sole_white', hightop='sole_white', felt='sole_gum', slipper='sole_white', slide='leather_brown', flipflop='black')
+    out = {}
+    for side in (-1, 1):
+        G = _shoe(kind, L, side); Mx = T((side * (gap + .006), side * K.between(-.01, .01) if K.VAR else 0, 0)) @ RZ(side * K.between(.0, .05) if K.VAR else 0)
+        for part, g in G.items():
+            if g.v: out.setdefault(part, K.Geo()).merge(g, Mx)
+    mm = dict(upper=mat, shaft=mat if kind != 'felt' else 'felt_band', sole=soles[kind], lining='leather_brown' if kind == 'slide' else 'black' if kind == 'flipflop' else 'cloth_beige' if kind == 'slipper' else 'phone_dark',
+              trim={'oxford': 'phone_dark', 'trainer': 'mesh_white' if False else 'cloth_white', 'hightop': 'cloth_white', 'loafer': mat, 'slide': mat, 'flipflop': mat}.get(kind, mat))
+    if kind == 'felt': mm['upper'] = 'cloth_beige'
+    return [(g, M[mm[p]]) for p, g in out.items()]

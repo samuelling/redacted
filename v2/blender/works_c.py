@@ -171,3 +171,66 @@ def dining_chair(M, mat='leopard'):
         for i, (x, y, z) in enumerate(bk.v): bk.v[i] = (x, y, z * (1 - .12 * (2 * x / W) ** 2) if z > .2 else z)
     up.merge(bk, T((0, D / 2 - .012, .5)) @ RX(math.radians(-6)))
     return [(w, M['wood_espresso']), (up, M[mat]), (pp, M[mat])]
+
+
+def _bowl_ring(a, b, cy, z, n=28, e=2.2, front=.14):
+    """A ring round an elongated toilet bowl: wider at the back (+y), narrowing to the front (-y)."""
+    pts = []
+    for x, y in SC.superellipse(a, b, e, n, a0=-math.pi / 2):
+        k = 1 - front * max(0.0, -y / b) ** 1.5; pts.append((x * k, y + cy, z))
+    return pts
+
+
+@O.variable(8)
+def toilet(M):
+    """A clean white vitreous-china toilet as the photographs show them (EFTA00000172, 311, 418, 815): an elongated bowl
+    on a pedestal foot with a white seat and lid, the lid up on some and the seat up on a few (EFTA00000815), and a
+    close-coupled tank with a chrome lever; or a one-piece skirted toilet with an electronic bidet seat and its side
+    panel (photograph EFTA00000418); or a wall-hung bowl on its in-wall frame, boxed and tiled white, with a flush plate.
+    Front towards -y, 0.45 wide and 0.74 deep."""
+    SC.mats(M)
+    kind = K.pick('coupled', 'onepiece', 'coupled', 'wall', 'coupled', 'onepiece', 'coupled', 'coupled')
+    china, seat, chrome, dark = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    zr = .4 if kind != 'onepiece' else .39; cy = -.1; A, B = .18, .25       # rim half-width and half-length, bowl centre y
+    if kind == 'wall':
+        foot = [_bowl_ring(A * .8, B * .75, cy + .06, .2, e=2.2), _bowl_ring(A * .97, B * .96, cy + .01, .29), _bowl_ring(A, B, cy, zr - .03)]
+    elif kind == 'onepiece':     # the skirt: squarer, straight down to the floor
+        foot = [_bowl_ring(A * .9, B * 1.05, cy + .05, 0, e=3.2, front=.1), _bowl_ring(A * .95, B * 1.03, cy + .03, .2, e=3.0, front=.1), _bowl_ring(A, B, cy, zr - .03, e=2.6)]
+    else:                        # a pedestal foot, the trapway's swell, and out to the rim
+        foot = [_bowl_ring(.11, .15, cy + .09, 0, e=2.4, front=.05), _bowl_ring(.1, .14, cy + .08, .1, e=2.4, front=.05), _bowl_ring(.13, .18, cy + .05, .2), _bowl_ring(A * .95, B * .93, cy + .015, .3), _bowl_ring(A, B, cy, zr - .03)]
+    rings = foot + [_bowl_ring(A, B, cy, zr), _bowl_ring(A - .035, B - .035, cy, zr + .002), _bowl_ring(A - .05, B - .055, cy + .01, zr - .04),
+                    _bowl_ring(A - .085, B - .11, cy + .03, zr - .16), _bowl_ring(.045, .06, cy + .07, zr - .2)]
+    china.merge(SC.skin(rings, cap0=kind != 'wall', cap1=True))
+    if kind == 'wall':
+        china.merge(_lathe([(0, 0), (.06, 0), (.06, .02), (0, .02)], 18), RX(math.pi / 2) @ T((0, .18, -.12)) if False else T((0, .14, .21)) @ RX(-math.pi / 2) @ T((0, 0, -.02)))
+    # the back deck the tank or the frame stands on
+    deck = SF.cushion(.36, .16, .06, r=.02, n_in=2, n_arc=2); china.merge(deck, T((0, .14, zr - .06)))
+    if kind == 'coupled':
+        tw, td, th = .44, .19, .37
+        china.merge(SF.cushion(tw, td, th, r=.025, n_in=3, n_arc=2, belly=.003), T((0, .29 - td / 2 + .03, zr - .01)))
+        china.merge(SF.cushion(tw + .02, td + .02, .035, r=.012, crown=.05, n_in=3, n_arc=2), T((0, .29 - td / 2 + .03, zr - .01 + th)))
+        lever = (-tw / 2 + .05, .29 - td + .03 - .005, zr + th - .07)
+        chrome.merge(O.cyl(.012, .012, 12), T(lever) @ RX(math.pi / 2)); chrome.merge(O.rounded_box(.09, .012, .012, .005, 2), T((lever[0] + .045, lever[1] - .012, lever[2] - .006)))
+    elif kind == 'onepiece':     # a low tank moulded with the bowl
+        china.merge(SF.cushion(.4, .22, .28, r=.06, n_in=3, n_arc=3, belly=.004), T((0, .24, zr - .1)))
+        china.merge(SF.cushion(.41, .23, .04, r=.02, crown=.08, n_in=3, n_arc=2), T((0, .24, zr + .17)))
+        chrome.merge(O.cyl(.016, .006, 14), T((0, .24, zr + .21)))
+    else:                        # the boxed frame behind a wall-hung bowl, and its flush plate
+        china.merge(O.rounded_box(.5, .2, 1.1, .01, 2), T((0, .22 + .1, 0)))
+        chrome.merge(O.rounded_box(.24, .012, .16, .01, 3), T((0, .22 - .006, .95))); dark.box(-.115, -.005, .21, .214, .955, 1.10); dark.box(.005, .115, .21, .214, .955, 1.10)
+    # seat and lid: the seat a flat elongated ring on the rim, the lid over it, or up against the tank
+    sring = [_bowl_ring(A - .005, B - .005, cy - .005, zr + .006, n=28), _bowl_ring(A - .003, B - .003, cy - .005, zr + .026, n=28), _bowl_ring(A - .062, B - .072, cy + .005, zr + .026, n=28), _bowl_ring(A - .064, B - .074, cy + .005, zr + .008, n=28)]
+    sr = SC.skin(sring + [sring[0]], cap0=False, cap1=False)
+    lid = SC.skin([_bowl_ring(A - .002, B - .0, cy - .008, 0, n=28), _bowl_ring(A - .006, B - .004, cy - .008, .018, n=28), _bowl_ring(A - .03, B - .03, cy - .006, .028, n=28)])
+    pose = K.pick('down', 'up', 'down', 'seat_up') if K.VAR else 'down'
+    hinge = Vector((0, .115 if kind == 'coupled' else cy + B + .005, zr + .03))
+    up_m = T(hinge) @ RX(math.radians(-96 if kind == 'coupled' else -100)) @ T(-hinge) @ T((0, hinge.y - (cy + B + .005), 0))
+    seat.merge(sr, up_m if pose == 'seat_up' else Matrix())
+    seat.merge(lid, (up_m if pose in ('up', 'seat_up') else Matrix()) @ T((0, 0, zr + .028)))
+    if kind == 'onepiece':       # the bidet seat's control body behind the seat, and its side panel of buttons
+        seat.merge(SF.cushion(.4, .12, .07, r=.03, n_in=2, n_arc=2), T((0, cy + B - .02, zr)))
+        seat.merge(SF.cushion(.03, .16, .05, r=.012, n_in=2, n_arc=2), T((A + .018, cy + .07, zr + .005)))
+        for k in range(4): dark.merge(O.cyl(.006, .003, 10), T((A + .034, cy + .02 + k * .028, zr + .03)) @ RY(math.pi / 2))
+    if K.VAR is None or K.chance(.5):
+        dark.merge(O.cyl(.007, .012, 8), T((-.1, cy + .2, 0))); dark.merge(O.cyl(.007, .012, 8), T((.1, cy + .2, 0)))     # floor bolt caps
+    return [(china, M['china']), (seat, M['seat_white']), (chrome, M['chrome']), (dark, M['chrome'] if kind == 'wall' else M['seat_white'])]

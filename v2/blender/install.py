@@ -720,8 +720,9 @@ def bath_facilities():
     """One toilet for every photograph that shows one, in ranks facing the door; washers and dryers stacked round the walls."""
     c = work('bath', 'Facilities', 'toilet', 'Toilets'); nt = OBJ['toilet']['photos']; f = files('toilet'); n = 0
     c['medium'] = f'{nt} toilets, one for each photograph that shows one, in ranks facing the door.'
-    to = glb_source(c, '868beb5a0e6840d7a1d647a42a5e5a8c', 'toilet', .74, 1200)
-    for i in range(nt): row, k = divmod(i, 16); field(c, to, T((-6.0 + k * .55 + (.6 if k > 7 else 0), 4.4 + row * 1.25, ZG) if row < 6 else (-6.0 + 7.5 * .55 + .3 + (i - 96) * .6, 10.65, ZG)) @ RZ(TOILET_TURN), 'toilet', 'toilet', f); n += 1      # ranks a body can walk between, and an aisle up the middle
+    import works_c as WC
+    to = source(c, 'toilet', WC.toilet(MM))      # clean white china: close-coupled, one-piece with a bidet seat, wall-hung (was a downloaded grimy toilet)
+    for i in range(nt): row, k = divmod(i, 16); field(c, to, T((-6.0 + k * .55 + (.6 if k > 7 else 0), 4.4 + row * 1.25, ZG) if row < 6 else (-6.0 + 7.5 * .55 + .3 + (i - 96) * .6, 10.65, ZG)) @ RZ(0.0), 'toilet', 'toilet', f); n += 1      # ranks a body can walk between, and an aisle up the middle
     c2 = work('bath', 'Cycle', 'washer', 'Washers and dryers'); nw = OBJ['washer']['photos']; f = files('washer')
     c2['medium'] = f'{nw} washers and dryers, one for each photograph that shows them, stacked round the walls.'
     wa = glb_source(c2, 'a27aa928a6664473a0ebfbe2c7f72b23', 'washer', .72, 1500); hw = wa.dimensions.z

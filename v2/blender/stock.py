@@ -669,13 +669,52 @@ def coffee_table(M, kind='wood'):
 
 @O.variable(3)
 def ottoman(M, mat='sofa_dark'):
-    """An ottoman: a crowned, piped cushion on short legs; the leather ones buttoned."""
-    g, l, p = K.Geo(), K.Geo(), K.Geo(); s = K.pick(.52, .6, .48); leather = mat == 'sofa_dark'
+    """An ottoman, 0.41 high so they stack: a crowned, piped square cushion on short legs (the leather ones buttoned),
+    in dark leather, blue, cream or wicker; a long deep-red chesterfield ottoman, diamond-buttoned on bun feet
+    (EFTA00000186, 662, 1067; 'red_tufted'); a long one in blue striped fabric with a deep blue bullion fringe
+    (EFTA00001118, 249; 'blue_stripe'); or a small dark carved footstool with a green damask pad (EFTA00000599, 1106;
+    'footstool'). The long ones are 1.1 by 0.56."""
+    import random
+    import soft_d as SD
+    g, l, p = K.Geo(), K.Geo(), K.Geo()
+    if mat == 'red_tufted':
+        W, D = K.pick(1.1, 1.06, 1.1), .56
+        g.merge(SF.cushion(W, D, .3, r=.05, crown=.05, tufts=(7, 3), tuft=.03, belly=.006, n_in=6), T((0, 0, .11)))
+        p.merge(SF.piped(W, D, .3, .05, (.15, .39), .006))
+        for sx in (-1, 1):
+            for sy in (-1, 1): l.merge(SF.turned_leg(.11, .032, 2), T((sx * (W / 2 - .07), sy * (D / 2 - .07), 0)))
+        lm = SD.mat('leather_red'); return [(g, lm), (p, lm), (l, M['wood_dark'])]
+    if mat == 'blue_stripe':
+        W, D = 1.1, .56; fr = K.Geo(); r = random.Random(3)
+        g.merge(SF.cushion(W, D, .3, r=.03, crown=.03, n_in=4), T((0, 0, .1)))
+        pts = SF.rrect(W + .012, D + .012, .03, 0, 3); per = [(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts))]
+        for a, b in per:
+            L_ = math.dist(a[:2], b[:2]); n = max(1, int(L_ / .014))
+            for k in range(n):
+                u = (k + .5) / n; x, y = a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u
+                fr.box(x - .0045, x + .0045, y - .0045, y + .0045, .0 + r.uniform(0, .006), .2)
+        fr.merge(SF.ring(SF.rrect(W + .016, D + .016, .03, .2, 3), .012, 6))
+        for sx in (-1, 1):
+            for sy in (-1, 1): l.merge(SF.turned_leg(.1, .025, 2), T((sx * (W / 2 - .06), sy * (D / 2 - .06), 0)))
+        return [(g, SD.mat('stripe_blue')), (fr, K.material('d_fringe_blue', (.05, .1, .32), .85)), (l, M['wood_dark'])]
+    if mat == 'footstool':                     # a small carved footstool: dark frame, cabriole legs, green damask pad
+        W, D = .44, .34; fz = K.Geo()
+        g.merge(SF.cushion(W - .02, D - .02, .09, r=.03, crown=.08, n_in=3), T((0, 0, .21)))
+        fz.merge(SF.cushion(W, D, .05, r=.012, n_in=2, n_arc=2), T((0, 0, .17)))
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                x0, y0 = sx * (W / 2 - .04), sy * (D / 2 - .04)
+                leg = [(x0 + sx * dx, y0 + sy * dx * .7, z) for dx, z in SD.smooth([(0, .17), (.014, .12), (-.004, .055), (.01, .012)], 3).pts]
+                fz.merge(SD.rod(leg, .016, up=(-sy, sx, 0), n=8))
+                fz.merge(K.lathe(P().to(.022, 0).to(.02, .014).to(0, .016), 12), T((x0 + sx * .01, y0 + sy * .006, 0)))
+        return [(g, SD.mat('damask_green')), (fz, M['wood_dark'])]
+    s = K.pick(.52, .6, .48); leather = mat == 'sofa_dark'
     g.merge(SF.cushion(s, s, .32, r=.05, crown=.04, tufts=(3, 3) if leather or K.chance(.3) else (0, 0), tuft=.012, belly=.008, n_in=4), T((0, 0, .08)))
     p.merge(SF.piped(s, s, .32, .05, (.13, .35), .006))
     for sx in (-1, 1):
         for sy in (-1, 1): l.merge(SF.turned_leg(.09, .025, K.pick(0, 2, 1)), T((sx * (s / 2 - .06), sy * (s / 2 - .06), 0)))
-    return [(g, M[mat]), (l, M['wood_dark']), (p, M[mat])]
+    m = SD.mat('rattan') if mat == 'wicker' else M[mat]
+    return [(g, m), (l, M['wood_dark']), (p, m)]
 
 
 @O.variable(3)

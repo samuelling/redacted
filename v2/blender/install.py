@@ -1074,17 +1074,18 @@ def third_floor():
     # the Linen Room: what was in the bathroom cupboards
     c = work('linen_room', 'Sundries', 'bottle', 'Bottles, toiletries, jars, tissues'); kb, kt, ks, kj = OBJ['bottle']['photos'], OBJ['toiletries']['photos'], OBJ['tissue']['photos'], OBJ['cans_jars']['photos']; m = 0
     rk, zs = F.wire_rack(MM); rack = source(c, 'wire_rack', rk)
-    bs = [source(c, f'bottle_{q}', F.bottle(MM, q)) for q in F.BOTTLES]; ts = [source(c, f'toiletry_{q}', F.toiletry(MM, q)) for q in F.TOILETRIES]; tb = [source(c, f'tissue_box_{q}', F.tissue_box(MM, q)) for q in ('plastic_blue', 'ceramic', 'cloth_pink')] + [source(c, 'paper_roll', F.paper_roll(MM))]; jar = [source(c, 'jar', F.toiletry(MM, 'jar')), source(c, 'jar_glass', [(O.cyl(.04, .09, 12), MM['glass']), (K.Geo().merge(O.cyl(.042, .012, 12), T((0, 0, .0901))), MM['steel'])])]
-    def racks(Ms, srcs, total, per, key, kind):
+    bs = [source(c, f'bottle_{q}', F.bottle(MM, q)) for q in F.BOTTLES]; ts = [source(c, f'toiletry_{q}', F.toiletry(MM, q)) for q in F.TOILETRIES]; tb = [source(c, f'tissue_box_{q}', F.tissue_box(MM, q)) for q in F.TISSUES] + [source(c, 'tissue_box_printed_white_2', F.tissue_box(MM, 'printed_white')), source(c, 'paper_roll', F.paper_roll(MM))]; wj = source(c, 'bottle_water_cooler', F.bottle(MM, F.WATER_COOLER)); jar = [source(c, 'jar', F.toiletry(MM, 'jar')), source(c, 'jar_glass', [(O.cyl(.04, .09, 12), MM['glass']), (K.Geo().merge(O.cyl(.042, .012, 12), T((0, 0, .0901))), MM['steel'])])]
+    def racks(Ms, srcs, total, per, key, kind, low=None):
         f_ = files(key); done = 0
         for R_ in Ms:
             ob = O.place(rack, R_, c, dict(efta='', ds='', kind='rack')); ob.hide_render = False; ob.hide_viewport = False
-            for z in zs:
-                for i in range(per):
+            for zi, z in enumerate(zs):
+                row = low if (low is not None and zi == 0) else None; n_ = 3 if row else per     # the bottom shelf of a bottle rack: a row of 5-gallon water bottles on their sides
+                for i in range(n_):
                     if done >= total: return done
-                    field(c, own.choice(srcs), R_ @ T((-.52 + (i + .5) * 1.04 / per + own.uniform(-.008, .008), own.uniform(-.1, .1), z)) @ RZ(own.uniform(-.5, .5) if kind != 'tissues' else own.uniform(-.12, .12)), key, kind, f_); done += 1
+                    field(c, row or own.choice(srcs), R_ @ T((-.52 + (i + .5) * 1.04 / n_ + own.uniform(-.008, .008), own.uniform(-.1, .1) if not row else 0, z)) @ RZ(own.uniform(-.5, .5) if kind != 'tissues' and not row else own.uniform(-.06, .06)), key, kind, f_); done += 1
         return done
-    m += racks([T((-12.4 + .26, -11.4 + i * 1.25, Z3)) @ RZ(-math.pi / 2) for i in range(7)], bs, kb, 11, 'bottle', 'bottle')
+    m += racks([T((-12.4 + .26, -11.4 + i * 1.25, Z3)) @ RZ(-math.pi / 2) for i in range(7)], bs, kb, 11, 'bottle', 'bottle', wj)
     m += racks([T((-5.5 - .26, -11.4 + i * 1.25, Z3)) @ RZ(math.pi / 2) for i in range(7)], tb, ks, 6, 'tissue', 'tissues')
     m += racks([T((-10.8 + i * 1.25, -12.1 + .26, Z3)) for i in range(3)], ts, kt, 8, 'toiletries', 'toiletry')
     m += racks([T((-10.8 + 3 * 1.25, -12.1 + .26, Z3))], jar, kj, 8, 'cans_jars', 'jar')

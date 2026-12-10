@@ -499,8 +499,9 @@ def vermeil_wardrobe():
     """One garment for every photograph that shows clothes on hangers, on double rails the length of the room. Nobody is in them."""
     c = work('vermeil', 'Wardrobe', 'clothing', 'Clothes'); ng = OBJ['clothing']['photos']; own = random.Random(27); f = files('clothing')
     c['medium'] = f'{ng:,} garments on hangers, one for each photograph that shows clothes. Nobody is in them.'
-    mats_ = ['cloth_white'] * 5 + ['cloth_black'] * 4 + ['cloth_navy'] * 3 + ['cloth_grey'] * 2 + ['cloth_beige'] * 2 + ['cloth_blue'] * 2 + ['cloth_pink', 'cloth_red']
-    kinds_ = dict(top=['shirt'] * 5 + ['jacket'] * 3 + ['trousers'] * 2, low=['shirt'] * 3 + ['dress'] * 4 + ['robe'] * 2 + ['trousers'] * 2 + ['jacket']); src = {}
+    mats_ = (['cloth_white'] * 5 + ['cloth_black'] * 4 + ['cloth_navy'] * 3 + ['cloth_grey'] * 2 + ['cloth_beige'] * 2 + ['cloth_blue'] * 2 + ['cloth_pink', 'cloth_red']
+             + ['leopard', 'paisley', 'paisley_purple', 'satin_red', 'cloth_orange', 'cloth_mustard', 'cloth_olive', 'robe_navy'])      # the patterned and bright pieces of the closet photographs (EFTA00000232, 279, 793)
+    kinds_ = dict(top=['shirt'] * 5 + ['jacket'] * 3 + ['trousers'] * 2, low=['shirt'] * 3 + ['dress'] * 3 + ['robe'] * 2 + ['trousers'] * 2 + ['jacket', 'coat', 'coat']); src = {}
     def get(kind, mat):
         if (kind, mat) not in src: src[kind, mat] = source(c, f'garment_{kind}_{mat}', O.garment(MM, kind, mat))
         return src[kind, mat]
@@ -1442,7 +1443,7 @@ def sub_floor():
     for i in range(nst): put(c, 'iron', f, (stm, 'garment steamer'), T((-24.2, -5.0 - i * .6, Z)) @ RZ(math.pi / 2))
     c['medium'] = c['medium'].replace(f'{k} of them', f'{k} boards and steamers')
     c, k, f = W('s_bed', 'robe', 'Robes', '{n} bathrobes, one for each photograph that shows one, on a rail: white, a few dark, a few blue. Nobody is in them.')
-    seq = mix(c, [(f'robe_{m_}', 'bathrobe', O.garment(MM, 'robe', m_), w_) for m_, w_ in (('cloth_white', 19), ('cloth_navy', 3), ('cloth_blue', 3))], k); L_ = k * .25 + .4
+    seq = mix(c, [(f'robe_{m_}', 'bathrobe', O.garment(MM, 'robe', m_), w_) for m_, w_ in (('cloth_white', 19), ('robe_navy', 3), ('cloth_navy', 1), ('cloth_blue', 2))], k); L_ = k * .25 + .4
     neutral(c, source(c, 'robe_rail', O.garment_rail(MM, L_, (1.78,), 1.92)), T((-13.3 + L_ / 2, -4.3, Z)) @ RZ(math.pi / 2), 'rail')
     for i in range(k): put(c, 'robe', f, seq[i], T((-13.1 + (i + .5) * .25, -4.3, Z + 1.78 - .012)) @ RZ(math.pi / 2 + own.uniform(-.12, .12)))
 

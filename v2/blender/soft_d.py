@@ -208,3 +208,21 @@ def extrude_xy(poly, z0, z1):
     n = len(poly); g = K.Geo()
     g.add([(x, y, z0) for x, y in poly] + [(x, y, z1) for x, y in poly], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(reversed(range(n))), tuple(range(n, 2 * n))])
     return K.fix_winding(g)
+
+
+def fold_loft(sections, seg=24, folds=0, amp=0.0, fold_from=0):
+    """A soft tube through sections ((cx, cy, cz), half-width, half-depth) like objects.loft, but cloth: from section
+    `fold_from` down, `folds` soft vertical folds ripple its front and back, growing toward the hem by `amp`."""
+    g = K.Geo(); rings = []; m = len(sections)
+    for k, ((cx, cy, cz), a, b) in enumerate(sections):
+        t = 0 if k < fold_from else (k - fold_from + 1) / max(1, m - fold_from); ring = []
+        for i in range(seg):
+            th = i * math.tau / seg; c, s = math.cos(th), math.sin(th)
+            rip = amp * t * math.cos(folds * 2 * th) if folds else 0.0
+            ring.append((cx + a * c, cy + (b + rip) * s, cz))
+        rings.append(ring)
+    for r in rings: g.add(r, [])
+    for k in range(m - 1):
+        for i in range(seg): j = (i + 1) % seg; g.f.append((k * seg + j, k * seg + i, (k + 1) * seg + i, (k + 1) * seg + j))
+    g.f.append(tuple(range(seg))); g.f.append(tuple(reversed(range((m - 1) * seg, m * seg))))
+    return g

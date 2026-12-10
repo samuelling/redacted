@@ -222,8 +222,8 @@ def green_room_octagon():
     for i, (a, d, face) in enumerate(((2.0, 1.75, 0), (3.5, 1.9, 0), (.9, 2.0, 0))):
         p = Vector((cx + d * math.cos(a), cy + .1 + d * math.sin(a)))
         put(f'horn_chair_{i}', O.horn_chair(MM, i), T((p.x, p.y, Z)) @ RZ(a + math.pi / 2), 'chair')
-    put('round_mask', O.round_mask(MM), on(1, -.45, 1.75), 'mask'); put('white_mask', O.mask(MM, 7, size=(.2, .52), colour='bone', plain=True), on(1, .55, 1.7), 'mask')
-    put('mask_a', O.mask(MM, 31, size=(.3, .44), colour='bone', plain=True), on(0, -.75, 1.8), 'mask'); put('mask_b', O.mask(MM, 32, size=(.2, .28), colour='mask_yellow'), on(0, 0, 1.6), 'mask'); put('mask_c', O.mask(MM, 33, size=(.36, .5), colour='mask_brown', plain=True), on(0, .75, 1.85), 'mask')
+    put('round_mask', O.round_mask(MM), on(1, -.45, 2.25), 'mask'); put('white_mask', O.mask(MM, 7, size=(.2, .52), colour='bone', plain=True), on(1, .55, 1.45), 'mask')      # at different heights (EFTA00001858)
+    put('mask_a', O.mask(MM, 31, size=(.3, .44), colour='bone', plain=True), on(0, -.75, 1.95), 'mask'); put('mask_b', O.mask(MM, 32, size=(.2, .28), colour='mask_yellow'), on(0, 0, 1.45), 'mask'); put('mask_c', O.mask(MM, 33, size=(.36, .5), colour='mask_brown', plain=True), on(0, .75, 2.3), 'mask')
     put('totem', O.totem(MM), on(2, .5, 1.5), 'carving'); put('covered_frame', O.covered_frame(MM), on(2, -.45, .75), 'frame')
     put('mask_d', O.mask(MM, 34, size=(.26, .4), colour='mask_brown', plain=True), on(3, 0, 1.75), 'mask')
     for i, (x, y) in enumerate(((.35, .3), (-.1, -.35))): put(f'basket_shade_{i}', O.basket_stack(MM, 1), T((cx + x, cy + .1 + y, Z + .75)) @ Matrix.Diagonal((.7, .7, .7, 1)), 'basket')

@@ -390,18 +390,32 @@ def covered_frame(M, w=1.1, h=1.5):
 
 
 def stone_wall(M, w=2.4, h=2.7, t=.34, seed=0):
-    """A length of rubble stone wall, grey, brown and tan (EFTA00002926), standing free like a piece of scenery."""
+    """A length of random rubble wall as the octagon's is (EFTA00002925, 2922, 2923): irregular rounded stones of four to
+    seven sides, 0.15 to 0.35 m, their faces domed, charcoal, blue-grey, brown and rust, set in no courses in a deep
+    grey mortar recessed between them; on both faces. Standing free like a piece of scenery."""
     import random
-    r = random.Random(seed); gs = [K.Geo(), K.Geo(), K.Geo()]; z = 0
-    while z < h - .05:
-        ch = min(r.uniform(.16, .3), h - z); x = -w / 2
-        while x < w / 2 - .02:
-            cw = min(r.uniform(.22, .55), w / 2 - x)
-            if w / 2 - x - cw < .15: cw = w / 2 - x
-            g = rounded_box(cw - .012, t + r.uniform(-.05, .03), ch - .012, .035, 2); gs[r.choice((0, 0, 1, 2))].merge(g, T((x + cw / 2, 0, z + .006)) @ RZ(r.uniform(-.03, .03))); x += cw
-        z += ch
-    core = K.Geo().box(-w / 2 + .03, w / 2 - .03, -t / 2 + .06, t / 2 - .06, 0, h - .02)
-    return [(gs[0], M['stone_grey']), (gs[1], M['stone_brown']), (gs[2], M['stone_tan']), (core, M['mortar'])]
+    import soft_d as SD
+    r = random.Random(seed); gs = [K.Geo() for _ in range(4)]; sp = .24
+    for side in (1, -1):
+        rows = int(h / (sp * .87)) + 1
+        for j in range(rows):
+            z = (j + .5) * h / rows; cols = int(w / sp) + 1
+            for i in range(cols):
+                x = -w / 2 + (i + .5 * (j % 2) + .25) * w / cols + r.uniform(-.04, .04); zz = z + r.uniform(-.035, .035)
+                R = r.uniform(.105, .15) * (1.15 if r.random() < .15 else 1); n = r.randint(5, 7); ph = r.uniform(0, math.tau); ex = r.uniform(.8, 1.25)
+                pts = []
+                for k in range(n):
+                    a = ph + k * math.tau / n + r.uniform(-.25, .25); rr = R * r.uniform(.8, 1.1)
+                    px, pz = x + rr * math.cos(a) * ex, zz + rr * math.sin(a) / ex
+                    pts.append((max(-w / 2 + .01, min(w / 2 - .01, px)), max(.01, min(h - .01, pz))))
+                y0 = side * (t / 2 - .07); y1 = side * (t / 2 - r.uniform(.02, .035)); yc = side * (t / 2 + r.uniform(.0, .02))      # domes stand no further out than t/2 + 2 cm
+                cx = sum(p_[0] for p_ in pts) / n; cz = sum(p_[1] for p_ in pts) / n; m = len(pts); g = K.Geo()
+                vs = [(px, y0, pz) for px, pz in pts] + [(px, y1, pz) for px, pz in pts] + [(cx + (px - cx) * .6, (y1 + yc) / 2, cz + (pz - cz) * .6) for px, pz in pts] + [(cx, yc, cz)]
+                fs = [(k, (k + 1) % m, m + (k + 1) % m, m + k) for k in range(m)] + [(m + k, m + (k + 1) % m, 2 * m + (k + 1) % m, 2 * m + k) for k in range(m)] + [(2 * m + k, 2 * m + (k + 1) % m, 3 * m) for k in range(m)]
+                g.add(vs, fs if side > 0 else [tuple(reversed(f_)) for f_ in fs])
+                gs[r.choice((0, 0, 1, 1, 2, 3))].merge(g)
+    core = K.Geo().box(-w / 2 + .005, w / 2 - .005, -t / 2 + .045, t / 2 - .045, 0, h)
+    return [(gs[0], SD.mat('stone_charcoal')), (gs[1], SD.mat('stone_bluegrey')), (gs[2], SD.mat('stone_brown')), (gs[3], SD.mat('stone_rust')), (core, SD.mat('mortar'))]
 
 
 def four_poster(M):

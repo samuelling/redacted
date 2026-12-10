@@ -99,11 +99,11 @@ def mat(name):
         plush_mane=lambda: K.material('d_plush_mane', (.45, .26, .09), .98, tex='caban', tex_scale=.05, neutral=True, bump=1.0, spec=.2),
         feather_pink=lambda: K.material('d_feather_pink', (.95, .5, .68), .95, spec=.2),
         screen_lit=lambda: K.material('d_screen_lit', (.1, .12, .14), .2, emit=(.5, .66, 1.0), emit_strength=.8),
-        stone_charcoal=lambda: K.material('d_stone_charcoal', (.13, .13, .13), .85),
-        stone_bluegrey=lambda: K.material('d_stone_bluegrey', (.25, .27, .29), .85),
-        stone_brown=lambda: K.material('d_stone_brown', (.27, .2, .15), .85),
-        stone_rust=lambda: K.material('d_stone_rust', (.38, .2, .1), .85),
-        mortar=lambda: K.material('d_mortar', (.2, .2, .19), .95),
+        stone_charcoal=lambda: K.material('d_stone_charcoal', (.05, .05, .05), .85),
+        stone_bluegrey=lambda: K.material('d_stone_bluegrey', (.1, .11, .125), .85),
+        stone_brown=lambda: K.material('d_stone_brown', (.11, .075, .05), .85),
+        stone_rust=lambda: K.material('d_stone_rust', (.19, .075, .03), .85),
+        mortar=lambda: K.material('d_mortar', (.07, .07, .065), .95),
     )
     return S[name]()
 

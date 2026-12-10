@@ -1032,13 +1032,19 @@ def grand_piano(M):
 
 
 def birdcage(M, r=.3, h=.5):
-    """A round wooden birdcage: turned base, bars, a domed top."""
-    g = K.Geo(); g.merge(O.cyl(r + .02, .035, 24)); n = 28
-    for i in range(n): a = i * math.tau / n; g.merge(O.cyl(.0045, h, 4), T((r * math.cos(a), r * math.sin(a), .035)))
-    for z in (.035 + h * .5, .035 + h): g.merge(K.lathe(P(r - .009, z).to(r + .009, z).up(.016).to(r - .009, z + .016).to(r - .009, z), 24))
-    for i in range(14): a = i * math.tau / 14; g.merge(O.tube([(r * q * math.cos(a), r * q * math.sin(a), .05 + h + zz) for q, zz in ((1, 0), (.86, .1), (.55, .19), (.2, .235), (.04, .245))], [.0045] * 5, 3))
-    g.merge(K.lathe(P().to(.03, 0).to(.035, .02).to(.012, .04).to(.018, .06).to(0, .075), 10), T((0, 0, .29 + h)))
-    return [(g, M['pale_wood'])]
+    """A large round birdcage of reddish-brown stained bamboo (EFTA00002269): a solid base drum 10 cm deep, dense fine
+    bars, a band at mid height and one at the shoulder, a domed top of ribs closing to a ring and a hook."""
+    g, b = K.Geo(), K.Geo(); n = 56
+    b.merge(K.lathe(P().to(r + .02, 0).up(.1).to(r + .025, .105).to(r + .025, .115).to(r - .01, .115).to(r - .01, .02).to(0, .02), 36))
+    for i in range(n): a = i * math.tau / n; g.merge(O.cyl(.004, h - .08, 6), T((r * math.cos(a), r * math.sin(a), .11)))
+    for z in (.11 + (h - .08) * .45, .11 + h - .08): b.merge(K.lathe(P(r - .01, z).to(r + .012, z).up(.022).to(r - .01, z + .022).to(r - .01, z), 36))
+    top = .11 + h - .08 + .02
+    for i in range(28):
+        a = i * math.tau / 28; g.merge(O.tube([(r * q * math.cos(a), r * q * math.sin(a), top + zz) for q, zz in ((1, 0), (.9, .09), (.65, .17), (.32, .22), (.08, .235))], [.004] * 5, 4))
+    b.merge(K.lathe(P(.02, top + .225).to(.035, top + .225).up(.02).to(.02, top + .245).to(.02, top + .225), 16))
+    b.merge(O.tube([(0, 0, top + .24), (0, 0, top + .29), (.03, 0, top + .32), (.05, 0, top + .29), (.035, 0, top + .27)], [.005] * 5, 6))
+    m = K.material('d_bamboo_stained', (.16, .055, .016), .4)
+    return [(g, m), (b, m)]
 
 
 def trash_can(M, mat='phone_dark', liner='cloth_white'):

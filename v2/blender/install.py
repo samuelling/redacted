@@ -123,14 +123,26 @@ def entrance_boxes():
 # ------------------------------------------------------------------ East Room: Sitting Room, Interrupted
 def east_room_hanging():
     c = work('east_room', 'Sitting Room, Interrupted', 'sofa', 'Sofas, armchairs, lamps, tables and pillows hung from the ceiling round one bulb')
-    kinds = [('Sofa_01', 'sofa', 9), ('sofa_02', 'sofa', 9), ('ArmChair_01', 'armchair', 16), ('coffee_table_round_01', 'coffee_table', 10), ('throw_pillows_01', 'pillow', 18),
-             ('desk_lamp_arm_01', 'lamp', 12), ('ClassicConsole_01', 'side_table', 4), ('vintage_grandfather_clock_01', 'clock', 3), ('Television_01', 'tv', 5), ('ornate_mirror_01', 'mirror', 4)]
+    import works_c as WC, soft_c as SC; SC.mats(MM)
+    # the house's own builders in the photographed colours (EFTA00000144, 151, 1028): white, cream and teal sofas, cream
+    # armchairs with pink bergeres and a coral tub chair among their versions, a gilt-and-glass coffee table, brass
+    # candlestick and urn lamps with cream shades, cream, orange and damask pillows; the console and the clock stay downloaded
+    made = {'sofa_white': lambda: ST.sofa(MM, 'sofa_white'), 'sofa_cream': lambda: ST.sofa(MM, 'sofa_cream'), 'sofa_teal': lambda: ST.sofa(MM, 'sofa_teal'),
+            'armchair_cream': lambda: F.club_chair(MM), 'armchair_orange': lambda: F.club_chair(MM, 'cloth_orange', False), 'gilt_coffee_table': lambda: WC.gilt_coffee_table(MM),
+            'pillow_cream': lambda: O.pillow(MM, 'cloth_cream'), 'pillow_orange': lambda: O.pillow(MM, 'cloth_orange'), 'pillow_damask': lambda: O.pillow(MM, 'damask_red'),
+            'lamp_candlestick': lambda: F.lamp(MM, 'candlestick'), 'lamp_urn': lambda: F.lamp(MM, 'urn'), 'tv': lambda: F.flat_screen(MM, 1.1, True), 'mirror_gilt': lambda: F.mirror(MM, 'gilt', .7, 1.0)}
+    kinds = [('sofa_white', 'sofa', 8), ('sofa_cream', 'sofa', 6), ('sofa_teal', 'sofa', 4), ('armchair_cream', 'armchair', 10), ('armchair_orange', 'armchair', 6), ('gilt_coffee_table', 'coffee_table', 10),
+             ('pillow_cream', 'pillow', 8), ('pillow_orange', 'pillow', 5), ('pillow_damask', 'pillow', 5), ('lamp_candlestick', 'lamp', 6), ('lamp_urn', 'lamp', 6),
+             ('ClassicConsole_01', 'side_table', 4), ('vintage_grandfather_clock_01', 'clock', 3), ('tv', 'tv', 5), ('mirror_gilt', 'mirror', 4)]
     c['note'] = 'Not a count: a sitting room of the kinds of thing the photographs show, hung round one bulb.'
     h = 6.1; centre = Vector((19.1, 0, 2.5)); wires = K.Geo(); placed = 0; taken = []
     for name, key, count in kinds:
-        try: src = import_model(name)
-        except Exception as e: print('MODEL FAILED', name, e); continue
-        c.objects.link(src); src.hide_render = True; src.hide_viewport = True; f = files(key)
+        if name in made: src = source(c, f'east_{name}', made[name]()); vs = VARS.get(src.name, [src])
+        else:
+            try: src = import_model(name)
+            except Exception as e: print('MODEL FAILED', name, e); continue
+            c.objects.link(src); src.hide_render = True; src.hide_viewport = True; vs = [src]
+        f = files(key)
         size = max(src.dimensions) or 1
         for k in range(count):
             for attempt in range(60):
@@ -139,7 +151,7 @@ def east_room_hanging():
                 if all((p - q).length > (size + s) * .52 for q, s in taken): break
             taken.append((p, size)); fk, ds = next(f)
             rot = Matrix.Rotation(rnd.uniform(0, math.tau), 4, 'Z') @ Matrix.Rotation(rnd.gauss(0, .45), 4, 'X') @ Matrix.Rotation(rnd.gauss(0, .45), 4, 'Y')
-            ob = O.place(src, T(p) @ rot, c, dict(efta=fk, ds=ds, kind=key)); ob.hide_render = False; ob.hide_viewport = False; placed += 1
+            ob = O.place(vs[k % len(vs)], T(p) @ rot, c, dict(efta=fk, ds=ds, kind=key)); ob.hide_render = False; ob.hide_viewport = False; placed += 1
             for dx, dy in ((.12, .08), (-.1, -.1)):
                 top = p + rot.to_3x3() @ Vector((dx * size, dy * size, src.dimensions.z * .5)); wires.box(top.x - .0015, top.x + .0015, top.y - .0015, top.y + .0015, min(top.z, h - .01), h)
     wires.obj('east_room_wires', MM['wire'], coll=c, smooth=0)

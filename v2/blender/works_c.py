@@ -417,3 +417,17 @@ def curtain_panel(M, mat='cloth_white', w=1.02, h=3.25):
     out = [(cloth, M[main]), (tape, M[main]), (rod, M['brass'] if main in ('velvet_red', 'toile_blue', 'cloth_cream') else M['chrome']), (rope, M['cloth_red'])]
     if band.v: out.append((band, M['cloth_blue']))
     return out
+
+
+def gilt_coffee_table(M, w=1.2, d=.7, h=.45):
+    """A golden rectangular coffee table (EFTA00001028; photograph EFTA00000151): a gilt frame of square bars round
+    the box's edges, a glass top in it and a glass shelf below."""
+    SC.mats(M)
+    f, gl = K.Geo(), K.Geo(); t = .025
+    for z in (0, .12, h - t):
+        for sy in (-1, 1): f.box(-w / 2, w / 2, sy * (d / 2 - t / 2) - t / 2, sy * (d / 2 - t / 2) + t / 2, z, z + t)
+        for sx in (-1, 1): f.box(sx * (w / 2 - t / 2) - t / 2, sx * (w / 2 - t / 2) + t / 2, -d / 2 + t, d / 2 - t, z, z + t)
+    for sx in (-1, 1):
+        for sy in (-1, 1): f.box(sx * (w / 2 - t / 2) - t / 2, sx * (w / 2 - t / 2) + t / 2, sy * (d / 2 - t / 2) - t / 2, sy * (d / 2 - t / 2) + t / 2, t, h - t)
+    gl.box(-w / 2 + t, w / 2 - t, -d / 2 + t, d / 2 - t, h - .012, h - .002); gl.box(-w / 2 + t, w / 2 - t, -d / 2 + t, d / 2 - t, .12 + t, .12 + t + .008)
+    return [(f, M['gilt_frame']), (gl, M['glass'])]

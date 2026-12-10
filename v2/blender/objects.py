@@ -86,32 +86,76 @@ def rounded_box(w, d, h, r=.01, seg=3):
     return g
 
 
-def telephone(M, off_hook=True):
-    """A multi-line desk telephone, as on the desks and floors of the search photographs: wedge base, display, keys, coiled cord."""
-    body, dark, lcd = K.Geo(), K.Geo(), K.Geo()
-    w, d, h0, h1 = .22, .235, .028, .085   # wedge: low at the front, high at the back
-    v = [(-w / 2, -d / 2, 0), (w / 2, -d / 2, 0), (w / 2, d / 2, 0), (-w / 2, d / 2, 0), (-w / 2, -d / 2, h0), (w / 2, -d / 2, h0), (w / 2, d / 2, h1), (-w / 2, d / 2, h1)]
-    body.add(v, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
-    slope = math.atan2(h1 - h0, d); top = lambda x, y, z=0: T((x, y, h0 + (y + d / 2) / d * (h1 - h0) + z)) @ RX(slope)
-    lcd.merge(K.Geo().box(-.035, .075, -.018, .018, 0, .003), top(.01, .075))
-    for r in range(4):
-        for c in range(3): dark.merge(K.Geo().box(-.011, .011, -.008, .008, 0, .005), top(-.005 + c * .03, -.085 + r * .026))
-    for r in range(6): dark.merge(K.Geo().box(-.009, .009, -.006, .006, 0, .004), top(.085, -.085 + r * .022))
-    body.merge(K.Geo().box(-.03, .03, -.1, .1, 0, .012), top(-.078, 0))  # cradle
-    hs = K.Geo(); hs.merge(rounded_box(.045, .2, .028, .012)); hs.merge(rounded_box(.05, .055, .04, .014), T((0, -.075, 0))); hs.merge(rounded_box(.05, .055, .04, .014), T((0, .075, 0)))
-    cord = K.Geo(); pts = []
-    if off_hook:
-        Hm = T((-.21, -.02, .0)) @ RZ(.5) @ T((0, 0, .028)) @ RX(math.pi)
-        a, b = Vector((-.1, -.11, .012)), Hm @ Vector((0, -.1, .0))
-    else:
-        Hm = top(-.078, 0, .012); a, b = Vector((-.1, -.11, .012)), Hm @ Vector((0, -.1, .01))
-    body.merge(hs, Hm)
-    n = 90
+def _handset(L=.21):
+    """A desk handset in one lofted piece: a curved grip swelling into the ear and mouth cups, cups facing -z, lying on
+    its back would put them up. Centred on x and y, its lowest point on z = 0."""
+    import soft_c as SC
+    n = 15; spine, sec = [], []
     for i in range(n + 1):
-        u = i / n; p = a.lerp(b, u) + Vector((0, -.05 * math.sin(math.pi * u), 0)); ang = u * 26 * math.pi
-        pts.append((p.x + .006 * math.cos(ang), p.y, max(.004, .008 + .006 * math.sin(ang))))
-    cord.merge(K.sweep(K.Profile(-.0015, -.0015).to(.0015, -.0015).to(.0015, .0015).to(-.0015, .0015), pts, up=(0, 0, 1), caps=False))
-    return [(body, M['phone']), (dark, M['phone_dark']), (lcd, M['lcd']), (cord, M['phone_dark'])]
+        s = i / n * 2 - 1; y = s * L / 2; end = max(0.0, abs(s) - .55) / .45; cup = math.sin(min(1.0, end * 1.15) * math.pi / 2)
+        z = .02 * (1 - s * s) + .022 - .008 * cup                 # the grip arches over the cups
+        a = .0205 + .0075 * cup; b = .012 + .013 * cup
+        if abs(s) > .97: a *= .82; b *= .82                   # the cup's rim rounds over at the very end
+        spine.append((0, y, z - b * .35 * cup)); sec.append((a, b, 2.6 if cup > .3 else 2.2))
+    g = SC.spine_skin(spine, sec, n=20, up=(0, 0, 1))
+    zmin = min(v[2] for v in g.v); return K.Geo().merge(g, T((0, 0, -zmin)))
+
+
+@variable(8)
+def telephone(M, off_hook=True):
+    """A desk telephone as the photographs and descriptions give them: white corded sets with a display and many keys
+    (EFTA00001793, 672), black multi-line office sets (EFTA00002726), grey multi-line sets with a column of line keys and
+    a coiled cord (REFERENCES), and white cordless handsets standing in their cradles (EFTA00000960). The corded ones are
+    off the hook: the handset lies beside the base on the end of its coiled cord."""
+    import soft_c as SC
+    SC.mats(M)
+    kind = K.pick('white', 'black', 'grey', 'white', 'cordless', 'black', 'grey', 'white')
+    body, dark, lcd, keys = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    col = dict(white='phone_white', black='phone_dark', grey='phone_grey', cordless='phone_white')[kind]
+    keycol = dict(white='phone_grey', black='phone_grey', grey='phone_dark', cordless='phone_grey')[kind]
+    if kind == 'cordless':
+        # base station: a low rounded pod with a slot; the handset stands in it, leaning back
+        import soft as SF
+        body.merge(SF.cushion(.11, .12, .045, r=.02, n_in=2, n_arc=3, bottom=False))
+        dark.box(-.022, .022, -.01, .03, .044, .047)
+        hs = K.Geo(); hs.merge(SF.cushion(.05, .028, .16, r=.012, n_in=2, n_arc=2), T((0, 0, 0)))
+        Hm = T((0, .008, .02)) @ RX(math.radians(-14))
+        body.merge(hs, Hm); lcd.merge(K.Geo().box(-.018, .018, -.0035, -.0015, .105, .135), Hm @ T((0, -.0125, 0)))
+        for r in range(4):
+            for c in range(3): keys.merge(K.Geo().box(-.006, .006, -.004, -.001, 0, .009), Hm @ T(((c - 1) * .014, -.0125, .03 + r * .016)))
+        dark.merge(K.Geo().box(-.03, -.02, .055, .065, 0, .03), T((0, 0, 0)))      # power lead's plug at the back
+        return [(body, M[col]), (dark, M['phone_dark']), (lcd, M['lcd']), (keys, M[keycol])]
+    w, d, h0, h1 = (.22, .235, .028, .085) if kind == 'white' else (.25, .225, .03, .09)   # wedge: low at the front, high at the back
+    import soft as SF
+    wedge = K.Geo(); wedge.merge(SF.cushion(w, d, h1, r=.012, n_in=2, n_arc=2, bottom=False))
+    for i, (x, y, z) in enumerate(wedge.v):
+        f = (y + d / 2) / d; zt = h0 + f * (h1 - h0); wedge.v[i] = (x, y, z * zt / h1)
+    body.merge(wedge)
+    slope = math.atan2(h1 - h0, d); top = lambda x, y, z=0: T((x, y, h0 + (y + d / 2) / d * (h1 - h0) + z)) @ RX(slope)
+    cx = .03 if kind == 'white' else .0                  # the keypad's column
+    lcd.merge(K.Geo().box(-.045, .045, -.02, .02, 0, .003) if kind != 'white' else K.Geo().box(-.04, .055, -.022, .022, 0, .003), top(cx + .01, .065))
+    for r in range(4):
+        for c in range(3): keys.merge(K.Geo().box(-.01, .01, -.0075, .0075, 0, .005), top(cx - .025 + c * .028, -.085 + r * .024))
+    if kind == 'white':
+        for r in range(5): keys.merge(K.Geo().box(-.008, .008, -.005, .005, 0, .004), top(.095, -.085 + r * .02))
+        for c in range(4): keys.merge(K.Geo().box(-.008, .008, -.004, .004, 0, .004), top(-.0 + c * .022, .025))
+    else:   # the multi-line set: two columns of line keys with their lamps down the right, function keys under the display
+        for r in range(8):
+            for c in range(2): keys.merge(K.Geo().box(-.009, .009, -.0045, .0045, 0, .004), top(.075 + c * .022, -.09 + r * .021)); lcd.merge(K.Geo().box(-.002, .002, -.002, .002, 0, .005), top(.064 + c * .044, -.09 + r * .021))
+        for c in range(4): keys.merge(K.Geo().box(-.009, .009, -.004, .004, 0, .004), top(-.04 + c * .027, .025))
+        dark.merge(K.Geo().box(-.05, .05, -.012, .012, 0, .002), top(0, -.105))             # speaker grille strip
+    hx = -w / 2 + .035; body.merge(K.Geo().box(-.035, .035, -.105, .105, 0, .012), top(hx, 0))  # the empty cradle
+    dark.merge(K.Geo().box(-.008, .008, -.004, .004, 0, .008), top(hx, -.07)); dark.merge(K.Geo().box(-.008, .008, -.004, .004, 0, .008), top(hx, .07))   # hook switches
+    hs = _handset()
+    if off_hook:
+        Hm = T((-w / 2 - .075, -.03, 0)) @ RZ(.45) @ T((0, 0, .046)) @ RX(math.pi)     # on its back beside the base, cups up
+        a, b = Vector((-w / 2 + .004, -d / 2 + .03, .012)), Hm @ Vector((0, -.1, .02))
+    else:
+        Hm = top(hx, 0, .012); a, b = Vector((-w / 2 + .004, -d / 2 + .03, .012)), Hm @ Vector((0, -.1, .02))
+    body.merge(hs, Hm)
+    cord = SC.coiled_cord(a, b, r=.0065, wire=.0025, coils=26, sag=0.0 if off_hook else .03, seg=8, per=8)
+    for i, (x, y, z) in enumerate(cord.v): cord.v[i] = (x, y, max(z, .0))
+    return [(body, M[col]), (dark, M['phone_dark']), (lcd, M['lcd']), (keys, M[keycol]), (cord, M[col if kind != 'white' else 'phone_white'])]
 
 
 def banker_box(M):

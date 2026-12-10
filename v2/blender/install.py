@@ -80,7 +80,7 @@ def import_model(name):
 # ------------------------------------------------------------------ Cross Hall: Hold, please
 def cross_hall_phones():
     c = work('halls', 'Hold, Please', 'telephone', 'Telephones, off the hook')
-    src = O.make('telephone', O.telephone(MM), c); src.hide_render = True; src.hide_viewport = True
+    src = source(c, 'telephone', O.telephone(MM))      # eight versions: white corded, black and grey multi-line sets, a white cordless in its cradle
     f = files('telephone'); n = OBJ['telephone']['photos']; placed = 0
     # three lines the length of the Cross Hall and one up the Entrance Hall; the lines break where a visitor has to cross them
     gaps = ((-9.0, .8), (0, 1.25), (9.3, .8)); segs = []
@@ -93,9 +93,8 @@ def cross_hall_phones():
     for (a, b), k in zip(segs, per):
         a, b = Vector(a), Vector(b); d = (b - a).normalized(); yaw = math.atan2(d.y, d.x) - math.pi / 2
         for j in range(k):
-            p = a + (b - a) * ((j + .5) / k); key, ds = next(f)
-            ob = O.place(src, T((p.x + rnd.uniform(-.012, .012), p.y + rnd.uniform(-.012, .012), .013)) @ RZ(yaw + rnd.uniform(-.09, .09)), c, dict(efta=key, ds=ds, kind='telephone'))
-            ob.hide_render = False; ob.hide_viewport = False; placed += 1
+            p = a + (b - a) * ((j + .5) / k)
+            field(c, src, T((p.x + rnd.uniform(-.012, .012), p.y + rnd.uniform(-.012, .012), .013)) @ RZ(yaw + rnd.uniform(-.09, .09)), 'telephone', 'telephone', f); placed += 1
     dim('halls', 14)
     for x in range(-10, 13, 4): spot(c, (x, -.4, 5.2), (x, -.4, 0), 520, 46, .6)
     for y in (3.5, 7, 10.2): spot(c, (0, y, 5.2), (0, y, 0), 300, 34, .6)
@@ -686,7 +685,8 @@ def west_wing_hall():
     """One chandelier for every photograph that shows one, hung at head height the length of the corridor: the way through is between them."""
     c = work('ww_hall', 'Headroom', 'chandelier', 'Chandeliers'); nc = OBJ['chandelier']['photos']; own = random.Random(36); f = files('chandelier'); n = 0
     c['medium'] = f'{nc} chandeliers, one for each photograph that shows one, hung at head height the length of the corridor.'
-    ch = glb_source(c, 'e7a99b9024904ce3ac60c8831acd0418', 'chandelier', .74, 3200)
+    import works_c as WC
+    ch = source(c, 'chandelier', WC.chandelier(MM))      # gilt with crystal, plain gilt, cobalt Murano glass, an iron hall lantern, an alabaster bowl (was a downloaded gilt model)
     for i in range(nc):
         col, row = divmod(i, 3); x = -49.3 - col * .47 + own.uniform(-.08, .08); y = (-.95, -.2, .55)[row] + own.uniform(-.1, .1)
         field(c, ch, T((x, y, ZG + own.uniform(1.35, 2.25))) @ RZ(own.uniform(0, math.tau)), 'chandelier', 'chandelier', f); n += 1

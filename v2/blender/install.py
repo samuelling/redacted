@@ -1202,7 +1202,8 @@ def basement():
         pts = [(cx + (ix + (iy % 2) * .5) * pitch, cy + iy * pitch * .866) for ix in range(-8, 9) for iy in range(-8, 9)]; pts = sorted((p_ for p_ in pts if ((p_[0] - cx) / ia) ** 2 + ((p_[1] - cy) / ib) ** 2 <= 1), key=lambda p_: ((p_[0] - cx) / ia) ** 2 + ((p_[1] - cy) / ib) ** 2)
         if len(pts) >= k - m or pitch < .6: break
         pitch -= .01
-    for x, y in pts[:k - m]: field(c, tk['heater' if own.random() < .25 else 'pressure'], T((x, y, ZB)) @ RZ(own.uniform(0, math.tau)), 'tank', 'tank', f); m += 1
+    mid = ['pressure'] * 4 + ['pressure_grey'] * 3 + ['vertical_grey'] * 3 + ['heater'] * 3 + ['red_legs', 'yellow']     # grey vessels as often as blue; one red on its legs, a yellow
+    for x, y in pts[:k - m]: field(c, tk[own.choice(mid)], T((x, y, ZB)) @ RZ(own.uniform(0, math.tau)), 'tank', 'tank', f); m += 1
     glight(c, (0, -9.7, ZB + 2.9), 110, cool, .4); glight(c, (0, -5.5, ZB + 2.9), 50, cool, .4)
     c['medium'] = f'{m} tanks, one for each photograph that shows one: white and black storage tanks round the wall, a gas cylinder between each pair, and blue pressure vessels and white water heaters in the middle.'; n['reserve'] = m; assert m == k, (m, k)
     # the stores: racking, and what is on it; drums by the door

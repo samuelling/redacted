@@ -675,14 +675,36 @@ def tank(M, kind):
     if kind in ('storage', 'storage_black'):   # a large polyethylene storage tank, ribbed, with a manway
         g.merge(K.lathe(P().to(.72, 0).up(.5).to(.75, .53).to(.72, .56).up(.5).to(.75, 1.09).to(.72, 1.12).up(.45).to(.5, 1.8).to(.2, 1.88).to(0, 1.88), 20)); s.merge(O.cyl(.2, .08, 12), T((0, 0, 1.8801))); s.merge(O.cyl(.04, .14, 8), T((.5, 0, .2)) @ RY(math.pi / 2) @ T((0, 0, .22)))
         return [(g, M['tank_white' if kind == 'storage' else 'tank_black']), (s, M['cab_grey'])]
+    if kind in ('pressure_grey', 'vertical_grey'):   # grey vessels (EFTA00001994, 1480, 1329): an expansion tank on legs; a vertical tank with a sight glass and a valve
+        if kind == 'pressure_grey':
+            g.merge(K.lathe(P().to(.1, .12).to(.24, .18).to(.28, .3).up(.85).to(.24, 1.27).to(.1, 1.34).to(0, 1.35), 28))
+            for i in range(3): s.merge(O.cyl(.02, .24, 8), T((.2 * math.cos(i * math.tau / 3), .2 * math.sin(i * math.tau / 3), 0)))
+            s.merge(O.cyl(.035, .1, 12), T((0, 0, 1.34))); return [(g, M['cab_grey']), (s, M['steel'])]
+        g.merge(K.lathe(P().to(.27, 0).up(.04).to(.29, .06).up(1.5).to(.25, 1.66).to(.12, 1.72).to(0, 1.73), 28))
+        s.merge(K.Geo().box(-.015, .015, -.31, -.29, .25, 1.35)); s.merge(K.Geo().box(-.03, .03, -.305, -.285, .22, .26)); s.merge(K.Geo().box(-.03, .03, -.305, -.285, 1.34, 1.38))
+        s.merge(O.cyl(.03, .18, 12), T((0, -.28, .4)) @ RX(math.pi / 2)); s.merge(O.cyl(.05, .03, 14), T((0, -.44, .4)) @ RX(math.pi / 2)); s.merge(O.cyl(.01, .08, 8), T((0, -.47, .4)) @ RY(math.pi / 2) @ T((0, 0, -.04)))
+        return [(g, M['cab_grey']), (s, M['steel'])] + [(K.Geo().box(-.008, .008, -.312, -.304, .3, 1.3), K.material('d_sight_glass', (.6, .75, .7), .05, alpha=.5))]
+    if kind == 'red_legs':                     # a red cylindrical tank on four red legs (EFTA00002472)
+        g.merge(K.lathe(P().to(.0, .3).to(.2, .3).to(.27, .36).up(.9).to(.2, 1.32).to(0, 1.33), 28))
+        for i in range(4): a = i * math.tau / 4 + math.pi / 4; g.merge(K.Geo().box(-.025, .025, -.025, .025, 0, .42), T((.2 * math.cos(a), .2 * math.sin(a), 0))); g.merge(K.Geo().box(-.05, .05, -.05, .05, 0, .01), T((.2 * math.cos(a), .2 * math.sin(a), 0)))
+        s.merge(O.cyl(.04, .1, 12), T((0, 0, 1.32))); return [(g, M['red']), (s, M['steel'])]
+    if kind == 'yellow':                       # a yellow cylindrical tank with its bands (EFTA00000751)
+        g.merge(K.lathe(P().to(.27, 0).up(1.2).to(.22, 1.28).to(0, 1.3), 28))
+        for z in (.2, .65, 1.1): s.merge(K.lathe(P(.27, z).to(.278, z).up(.04).to(.27, z + .04), 28))
+        s.merge(O.cyl(.05, .1, 12), T((0, 0, 1.28))); return [(g, M['drum_yellow']), (s, M['phone_dark'])]
+    if kind == 'propane':                      # a 20-lb propane cylinder: its foot ring, the collar with hand holes, the valve
+        g.merge(K.lathe(P().to(.13, .03).to(.155, .06).up(.3).to(.13, .42).to(.04, .45).to(0, .45), 24)); s.merge(K.lathe(P(.13, 0).to(.135, 0).up(.04).to(.13, .04), 24))
+        for a_ in range(3): s.merge(K.Geo().box(-.05, .05, -.004, .004, 0, .12), T((0, 0, .44)) @ RZ(a_ * math.tau / 3) @ T((0, .1, 0)))
+        s.merge(SF_cushion(.04, .04, .05, .006), T((0, 0, .45))); s.merge(O.cyl(.03, .01, 12), T((0, 0, .5)))
+        return [(g, M['ceramic']), (s, M['steel'])]
     if kind in ('gas_green', 'gas_grey', 'gas_red'):   # gas cylinder with its cap
         g.merge(K.lathe(P().to(.115, 0).up(1.2).to(.09, 1.3).to(.04, 1.36).to(0, 1.36), 12)); s.merge(K.lathe(P().to(.05, 1.36).up(.1).to(.03, 1.5).to(0, 1.5), 8))
         return [(g, M[dict(gas_green='hose_green', gas_grey='cab_grey', gas_red='red')[kind]]), (s, M['phone_dark'])]
     raise KeyError(kind)
 
 
-TANKS = ('pressure', 'filter', 'heater', 'gas_green', 'gas_grey', 'gas_red', 'storage', 'storage_black')
-TANK_R = dict(pressure=.32, filter=.42, heater=.29, gas_green=.13, gas_grey=.13, gas_red=.13, storage=.75, storage_black=.75)
+TANKS = ('pressure', 'filter', 'heater', 'propane', 'gas_grey', 'gas_red', 'storage', 'storage_black', 'pressure_grey', 'vertical_grey', 'red_legs', 'yellow')
+TANK_R = dict(pressure=.32, filter=.42, heater=.29, gas_green=.13, gas_grey=.13, gas_red=.13, storage=.75, storage_black=.75, propane=.16, pressure_grey=.29, vertical_grey=.3, red_legs=.28, yellow=.28)
 
 
 def rack_bay(M, w=1.25, d=.5, h=2.4, n=5, kind='pallet'):

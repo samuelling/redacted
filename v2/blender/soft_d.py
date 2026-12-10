@@ -75,7 +75,7 @@ def mat(name):
         steel_dark=lambda: K.material('d_steel_dark', (.12, .12, .13), .4, .6),
         black_iron=lambda: K.material('d_black_iron', (.04, .04, .04), .6, .5),
         soot=lambda: K.material('d_soot', (.025, .022, .02), .95),
-        firebrick=lambda: K.material('d_firebrick', (.16, .08, .05), .9),
+        firebrick=lambda: K.material('d_firebrick', (.07, .04, .03), .95),
         walnut=lambda: K.material('d_walnut', tex='walnut_veneer_02', tex_scale=1.0, tint=(.55, .42, .32), rough=.4, bump=.25),
         honey_oak=lambda: K.material('d_honey_oak', tex='oak_veneer_01', tex_scale=.9, tint=(1.0, .78, .5), rough=.4, bump=.3),
         teak=lambda: K.material('d_teak', tex='oak_veneer_01', tex_scale=.9, tint=(.95, .75, .5), rough=.55, bump=.3),
@@ -194,3 +194,17 @@ def _prepend_base(pr, foot):
     out = P(0, 0); out.to(*foot)
     for p in pr.pts[1:]: out.to(*p)
     return out
+
+
+def extrude_xz(poly, y0, y1):
+    """A slab from a polygon in the wall plane (x, z), from y0 to y1: an arched apron, a serpentine shelf's face."""
+    n = len(poly); g = K.Geo()
+    g.add([(x, y0, z) for x, z in poly] + [(x, y1, z) for x, z in poly], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n)), tuple(reversed(range(n, 2 * n)))])
+    return K.fix_winding(g)
+
+
+def extrude_xy(poly, z0, z1):
+    """A slab from a polygon in plan (x, y), from z0 to z1: a shelf with a shaped front."""
+    n = len(poly); g = K.Geo()
+    g.add([(x, y, z0) for x, y in poly] + [(x, y, z1) for x, y in poly], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(reversed(range(n))), tuple(range(n, 2 * n))])
+    return K.fix_winding(g)

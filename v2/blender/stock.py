@@ -785,16 +785,56 @@ def candle(M, kind='candelabra'):
 
 @O.variable(3)
 def mantel(M, mat='marble_white'):
-    """A chimneypiece off its wall: two jambs on plinths, a frieze, a moulded shelf, the firebox's dark slip. Back on y = 0."""
-    g, s = K.Geo(), K.Geo(); W = K.pick(1.5, 1.4, 1.65); jw = K.pick(.26, .2, .3)
+    """A chimneypiece off its wall, back on y = 0, no deeper than 0.24 m so they lean in layers. White marble is veined
+    and polished (EFTA00000676): a Federal surround; an ornate Louis XV piece, its opening a serpentine arch, a carved
+    cartouche at its centre and gilt mounts (EFTA00000932, 822, 1494, 913, 1015); or a surround with a carved frieze,
+    corbels and gilt mouldings. Dark wood and stone ones are Federal. Every one has its firebox: sooty black brick
+    returns behind the opening and an iron grate."""
+    import soft_d as SD
+    g, s, gl, fb, gr = K.Geo(), K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    form = K.pick('federal', 'louis', 'frieze') if mat == 'marble_white' else K.pick('federal', 'federal', 'federal')
+    stone = SD.mat('marble') if mat == 'marble_white' else M[mat]
+    W = K.pick(1.5, 1.4, 1.65) if form == 'federal' else 1.5; jw = K.pick(.26, .2, .3) if form == 'federal' else .24
+    def firebox(x0, x1, z1, depth=.12):        # the firebox behind the opening: back and returns in sooty brick, a grate
+        fb.box(x0, x1, -.012, 0, 0, z1); fb.box(x0, x0 + .012, -depth, 0, 0, z1); fb.box(x1 - .012, x1, -depth, 0, 0, z1); fb.box(x0, x1, -depth, 0, z1 - .012, z1)
+        fb.box(x0, x1, -depth - .01, 0, 0, .006)
+        cx = (x0 + x1) / 2; gw = min(.5, (x1 - x0) * .7)
+        for i in range(7): x = cx - gw / 2 + i * gw / 6; gr.box(x - .006, x + .006, -.1, -.03, .1, .2)
+        gr.box(cx - gw / 2, cx + gw / 2, -.105, -.095, .1, .115); gr.box(cx - gw / 2, cx + gw / 2, -.035, -.025, .1, .115)
+        for sx in (-1, 1): gr.box(cx + sx * gw / 2 - .015, cx + sx * gw / 2 + .015, -.12, -.02, 0, .1)
+    if form == 'louis':                        # serpentine arch, scrolled jambs, a shelf with a shaped front, cartouche and gilt
+        H, D = 1.12, .2; ow, ot = W - 2 * jw, .78
+        arch = [(-ow / 2, 0)] + [(-ow / 2 + ow * i / 16, ot - .1 + .1 * math.sin(math.pi * i / 16) + .03 * math.sin(3 * math.pi * i / 16)) for i in range(17)] + [(ow / 2, 0), (W / 2, 0), (W / 2, H - .06), (-W / 2, H - .06), (-W / 2, 0)]
+        g.merge(SD.extrude_xz([(-W / 2, 0), (-ow / 2, 0)] + [(-ow / 2 + ow * i / 16, ot - .1 + .1 * math.sin(math.pi * i / 16) + .03 * math.sin(3 * math.pi * i / 16)) for i in range(17)] + [(ow / 2, 0), (W / 2, 0), (W / 2, H - .06), (-W / 2, H - .06)], -D + .03, 0))
+        for sx in (-1, 1):                     # scrolled jamb faces standing proud
+            prof = [(sx * (W / 2 - .02), 0), (sx * (W / 2 - jw + .02), 0)] + [(sx * (W / 2 - jw + .02 + .05 * math.sin(math.pi * t)), .05 + t * (ot - .18)) for t in [i / 8 for i in range(9)]] + [(sx * (W / 2 - .02), ot - .1)]
+            g.merge(SD.extrude_xz(prof if sx < 0 else list(reversed(prof)), -D, -D + .03))
+            gl.merge(K.lathe(P().to(.035, 0).to(.03, .015).to(0, .02), 16), T((sx * (W / 2 - jw / 2), -D, ot - .02)) @ RX(math.pi / 2))
+            gl.merge(SD.rod([(sx * (W / 2 - jw / 2), -D - .006, ot - .08), (sx * (W / 2 - jw / 2 + .02), -D - .006, ot - .3), (sx * (W / 2 - jw / 2 - .01), -D - .006, ot - .5)], .009, up=(0, 1, 0), n=6))
+        shelf = [(-W / 2 - .05, 0), (-W / 2 - .05, -D - .02)] + [(-W / 2 - .05 + (W + .1) * i / 20, -D - .02 - .025 * math.sin(math.pi * i / 20 * 3) ** 2) for i in range(1, 20)] + [(W / 2 + .05, -D - .02), (W / 2 + .05, 0)]
+        g.merge(SD.extrude_xy(shelf, H - .06, H - .02))
+        gl.merge(SF.cushion(.16, .02, .12, r=.008, n_in=2, n_arc=2), T((0, -D + .02, ot + .02)) @ RX(math.pi / 2) @ T((0, 0, -.06)) if False else T((0, -D - .0, ot + .02)))
+        gl.merge(K.Geo().merge(K.lathe(P().to(.07, 0).to(.06, .012).to(0, .018), 20), T((0, -D, ot + .08)) @ RX(math.pi / 2) @ Matrix.Diagonal((1, 1.4, 1, 1))))
+        gl.merge(SF.ring([(x, -D - .002, z) for x, z in arch[1:18]][::-1] + [(x, -D - .002, z - .025) for x, z in arch[1:18]], .006, 5) if False else K.Geo())
+        for i in range(17): x, z = arch[1 + i]; gl.box(x - ow / 34, x + ow / 34, -D - .006, -D + .002, z - .006, z + .006) if i % 2 == 0 else None
+        firebox(-ow / 2, ow / 2, ot - .1, .12)
+        return [(g, stone), (gl, SD.mat('gilt')), (fb, SD.mat('firebrick')), (gr, SD.mat('black_iron'))]
     for sx in (-1, 1):
         x = sx * (W / 2 - jw / 2); g.box(x - jw / 2, x + jw / 2, -.14, 0, .1, .9); g.box(x - jw / 2 - .02, x + jw / 2 + .02, -.16, 0, 0, .1)
-        if K.chance(.6): g.box(x - jw / 2 + .04, x + jw / 2 - .04, -.15, -.14, .2, .86)
-    g.box(-W / 2, W / 2, -.14, 0, .9, 1.1); g.box(-W / 2 + jw, W / 2 - jw, -.15, -.14, .94, 1.06)
+        if K.chance(.6) or form == 'frieze': g.box(x - jw / 2 + .04, x + jw / 2 - .04, -.15, -.14, .2, .86)
+    g.box(-W / 2, W / 2, -.14, 0, .9, 1.1)
     g.box(-W / 2 - .06, W / 2 + .06, -.22, 0, 1.13, 1.16)
     g.box(-W / 2 - .03, W / 2 + .03, -.19, 0, 1.1, 1.13); g.box(-W / 2 - .01, W / 2 + .01, -.165, 0, 1.08, 1.1)
-    s.box(-W / 2 + jw, W / 2 - jw, -.06, -.05, 0, .9)
-    return [(g, M[mat]), (s, M['phone_dark'])]
+    if form == 'frieze':                       # a carved frieze panel with gilt beads, corbels under the shelf
+        g.box(-W / 2 + jw, W / 2 - jw, -.155, -.14, .93, 1.07)
+        for x in [(-W / 2 + jw + .06) + i * .08 for i in range(int((W - 2 * jw - .12) / .08) + 1)]: gl.merge(K.lathe(P().to(.014, 0).to(.01, .008).to(0, .01), 12), T((x, -.155, 1.0)) @ RX(math.pi / 2))
+        for z in (.935, 1.065): gl.box(-W / 2 + jw, W / 2 - jw, -.162, -.155, z - .004, z + .004)
+        for sx in (-1, 1):
+            x = sx * (W / 2 - jw / 2); g.merge(SD.extrude_xz([(x - .05, .92), (x + .05, .92), (x + .05, 1.1), (x - .05, 1.1)], -.2, -.14))
+            gl.box(x - .03, x + .03, -.205, -.2, .95, 1.07); gl.box(x - jw / 2 + .04, x + jw / 2 - .04, -.155, -.15, .2, .21); gl.box(x - jw / 2 + .04, x + jw / 2 - .04, -.155, -.15, .85, .86)
+    else: g.box(-W / 2 + jw, W / 2 - jw, -.15, -.14, .94, 1.06)
+    firebox(-W / 2 + jw, W / 2 - jw, .9, .12)
+    return [(g, stone), (gl, SD.mat('gilt')), (fb, SD.mat('firebrick')), (gr, SD.mat('black_iron'))]
 
 
 def speaker(M, kind='cabinet'):

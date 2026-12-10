@@ -374,17 +374,60 @@ def hairdryer(M):
     return [(g, M['lacquer_black']), (d, M['cab_grey'])]
 
 
+@O.variable(3)
 def hat(M, kind='helmet'):
-    """What the photographs call hats: firefighters' helmets hung over yellow turnout coats, baseball caps, a straw hat. Back on y = 0, hung at z = 0."""
-    g, d = K.Geo(), K.Geo()
+    """What the photographs call hats: firefighters' traditional helmets (a high comb, a front shield, the long rear
+    brim) hung over yellow turnout coats with sleeves, a high collar and silver reflective bands at chest, cuffs and hem
+    (EFTA00002849-2851); baseball caps, a six-panel domed crown with a button and a curved brim, white (EFTA00002896);
+    a straw hat with a dark band (EFTA00001673, 2033). Back on y = 0, hung at z = 0."""
+    import soft_c as SC
+    SC.mats(M)
+    g, d, b_, sh = K.Geo(), K.Geo(), K.Geo(), K.Geo()
     if kind == 'helmet':
-        g.merge(K.lathe(P().to(.19, 0).to(.2, .015).to(.125, .03).to(.12, .1).to(.07, .16).to(0, .17), 14), T((0, -.14, -.05)) @ RX(math.radians(75)))
-        d.merge(O.loft([((0, -.05, -.3), .06, .03), ((0, -.06, -.34), .24, .05), ((0, -.07, -.7), .23, .08), ((0, -.07, -1.15), .25, .09)], 8))
-        for sx in (-1, 1): d.merge(O.loft([((sx * .2, -.06, -.36), .075, .045), ((sx * .26, -.06, -.65), .07, .04), ((sx * .28, -.06, -.95), .065, .04)], 6))
-        return [(g, M['helmet_yellow']), (d, M['coat_yellow'])]
-    if kind == 'straw': g.merge(K.lathe(P().to(.19, 0).to(.19, .012).to(.09, .02).to(.085, .1).to(0, .11), 16)); d.merge(K.lathe(P(.091, .02).to(.093, .02).up(.03).to(.089, .05), 16)); return [(g, M['straw']), (d, M['wood_dark'])]
-    g.merge(K.lathe(P().to(.095, 0).to(.09, .07).to(.05, .11).to(0, .12), 12)); g.merge(O.loft([((0, -.09, .0), .08, .004), ((0, -.17, .0), .07, .004)], 8))
-    return [(g, M['cloth_white'])]
+        H = K.Geo()                                         # helmet, built crown up then hung tipped forward off the hook
+        H.merge(SC.lathe([(0, .17), (.06, .165), (.1, .14), (.12, .09), (.125, .03), (.12, 0), (0, 0)], 28))
+        rings = []
+        for k in range(9):                                  # the brim: narrow at the front, long at the back, turned down at its edge
+            r_in = .118; ring = []
+            for i in range(32):
+                a = i * math.tau / 32; ext = .05 + .09 * max(0.0, math.sin(a)) ** 1.5; r = r_in + ext * k / 8; z = -.02 * (k / 8) ** 2 * (1 + max(0.0, math.sin(a)))
+                ring.append((r * math.cos(a), r * math.sin(a), z + .01))
+            rings.append(ring)
+        H.merge(SC.skin(rings, False, False)); H.merge(SC.skin([[(x, y, z - .006) for x, y, z in r] for r in rings[::-1]], False, False))
+        H.merge(SC.tube([(0, -.06, .165), (0, .02, .178), (0, .1, .15)], .012, 10))                     # the comb
+        sh.merge(O.rounded_box(.09, .012, .11, .02, 3), T((0, -.128, .05)) @ RX(math.radians(-12)))   # leather front shield
+        hm = T((0, -.13, -.21)) @ RX(math.radians(12)); g.merge(H, hm); sh = K.Geo().merge(sh, T((0, -.13, -.21)) @ RX(math.radians(12)))    # perched on the hook over the collar, its long brim to the back
+        d.merge(O.loft([((0, -.05, -.3), .07, .035), ((0, -.06, -.34), .24, .06), ((0, -.07, -.7), .23, .085), ((0, -.07, -1.15), .26, .095)], 16))      # the coat
+        d.merge(O.loft([((0, -.05, -.24), .075, .045), ((0, -.05, -.31), .085, .05)], 16))                                                      # high collar
+        for sx in (-1, 1):
+            d.merge(O.loft([((sx * .2, -.06, -.36), .075, .05), ((sx * .25, -.07, -.65), .07, .05), ((sx * .27, -.07, -.92), .065, .045)], 12))
+            b_.merge(O.loft([((sx * .27, -.07, -.86), .068, .048), ((sx * .272, -.07, -.9), .068, .048)], 12))                                  # cuff bands
+        for z in (-.62, -1.06): b_.merge(O.loft([((0, -.07, z), .238 if z > -.8 else .262, .09 if z > -.8 else .098), ((0, -.07, z - .05), .24 if z > -.8 else .264, .092 if z > -.8 else .1)], 16))
+        b_.merge(O.loft([((0, -.065, -.44), .238, .072), ((0, -.065, -.49), .238, .075)], 16))
+        hc = K.pick('helmet_yellow', 'helmet_yellow', 'phone_dark') if K.VAR else 'helmet_yellow'
+        return [(g, M[hc]), (d, M['coat_yellow']), (b_, M['reflective']), (sh, M['leather_black'])]
+    if kind == 'straw':
+        g.merge(K.lathe(P().to(.19, 0).to(.19, .012).to(.09, .02).to(.085, .1).to(0, .11), 28)); d.merge(K.lathe(P(.091, .02).to(.093, .02).up(.03).to(.089, .05), 28))
+        return [(g, M['straw']), (d, M['cloth_black'])]
+    # a baseball cap: a six-panel domed crown with its seams and a button, a curved, rounded brim at the front
+    g.merge(SC.lathe([(0, .115), (.04, .11), (.075, .09), (.095, .055), (.1, .02), (.098, 0), (.09, .0), (0, .005)], 32))
+    for i in range(6): a = i * math.tau / 6; d.merge(SC.tube([(.098 * math.cos(a), .098 * math.sin(a), .0), (.096 * math.cos(a), .096 * math.sin(a), .055), (.076 * math.cos(a), .076 * math.sin(a), .09), (.04 * math.cos(a), .04 * math.sin(a), .111)], .0018, 6))
+    d.merge(O.cyl(.009, .006, 12), T((0, 0, .113)))
+    rings = []
+    for k in range(7):                                      # the brim: rows from the crown's edge out to its rounded front, curved across
+        v = k / 6; ring = []
+        for i in range(13):
+            u = (i / 12 - .5) * 2; a = -math.pi / 2 + u * .95; r0 = .097; ext = .072 * math.sqrt(max(0.0, 1 - u * u)) ** .8
+            r = r0 + ext * v; x, y = r * math.cos(a), r * math.sin(a); z = .004 - .012 * (u * u) * v - .008 * v
+            ring.append((x, y, z))
+        rings.append(ring)
+    top = SC.skin(rings, False, False); bot = SC.skin([[(x, y, z - .005) for x, y, z in r][::-1] for r in rings], False, False)
+    b_.merge(top); b_.merge(bot)
+    for i in range(13):                                     # close the brim's rim
+        pass
+    rim = [rings[-1][i] for i in range(13)]; b_.add([p_ for p_ in rim] + [(x, y, z - .005) for x, y, z in rim], [(i, i + 1, 13 + i + 1, 13 + i) for i in range(12)])
+    cc = K.pick('cloth_white', 'cloth_white', 'cloth_blue', 'cloth_black') if K.VAR else 'cloth_white'
+    return [(g, M[cc]), (d, M[cc]), (b_, M[cc])]
 
 
 # ------------------------------------------------------------------ kitchen and bath

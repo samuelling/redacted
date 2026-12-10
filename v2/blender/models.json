@@ -54,42 +54,6 @@
   "used": "North Lawn, Groundbreaking"
  },
  {
-  "uid": "e7a99b9024904ce3ac60c8831acd0418",
-  "name": "Chandelier lowpoly",
-  "author": "Vyacheslav_SD",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/e7a99b9024904ce3ac60c8831acd0418",
-  "used": "West Wing, Headroom"
- },
- {
-  "uid": "64a8489527994fb498af1cca4a6fda9f",
-  "name": "Refrigerator",
-  "author": "Shedmon",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/64a8489527994fb498af1cca4a6fda9f",
-  "used": "Kitchen, Cold Storage"
- },
- {
-  "uid": "868beb5a0e6840d7a1d647a42a5e5a8c",
-  "name": "Toilet",
-  "author": "SushiKev3d",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/868beb5a0e6840d7a1d647a42a5e5a8c",
-  "used": "Housekeeping, Facilities"
- },
- {
-  "uid": "a27aa928a6664473a0ebfbe2c7f72b23",
-  "name": "Washing Machine",
-  "author": "Zlat",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/a27aa928a6664473a0ebfbe2c7f72b23",
-  "used": "Housekeeping, Cycle"
- },
- {
   "uid": "0318ad51a7294885b452ff4f408353ba",
   "name": "Floor Globe",
   "author": "SneakyMrRed",
@@ -97,32 +61,5 @@
   "source": "Objaverse (Sketchfab)",
   "url": "https://sketchfab.com/3d-models/0318ad51a7294885b452ff4f408353ba",
   "used": "Treaty Room, Spheres of Influence"
- },
- {
-  "uid": "689c29ec3a8a4f44b32f616bcb97cfaa",
-  "name": "sneakers",
-  "author": "abazibiz",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/689c29ec3a8a4f44b32f616bcb97cfaa",
-  "used": "Dressing Room, Fitting"
- },
- {
-  "uid": "a77f8c86090042c1973db829e3fb8b1e",
-  "name": "Worn Vagabond women Leather Boot",
-  "author": "Lassi Kaukonen",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/a77f8c86090042c1973db829e3fb8b1e",
-  "used": "Dressing Room, Fitting"
- },
- {
-  "uid": "3350f81025974c53808a2efd2b31d4fd",
-  "name": "Bathtub",
-  "author": "3ddominator",
-  "licence": "CC BY 4.0",
-  "source": "Objaverse (Sketchfab)",
-  "url": "https://sketchfab.com/3d-models/3350f81025974c53808a2efd2b31d4fd",
-  "used": "Queens' Bedroom, Drawn"
  }
 ]

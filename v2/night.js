@@ -169,7 +169,8 @@ export function makeGrass(renderer, outdoor, coarse) {
     for (let k = 0; k <= 3; k++) { const t = k / 3, ww = w * (1 - t * .85), y = t, bend = lean * t * t; for (const sgn of [-1, 1]) { pos.push(ox + ca * ww * sgn + sa * bend, y, oz + sa * ww * sgn - ca * bend); h.push(t); } }
     for (let k = 0; k < 3; k++) { const q = base + k * 2; ind.push(q, q + 1, q + 3, q, q + 3, q + 2); }
   }
-  const N = coarse ? 16000 : 48000, R = 19, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(h, 1)); g.setIndex(ind); g.instanceCount = N;
+  // a phone: a smaller patch of grass round the eye, as dense
+  const N = coarse ? 11000 : 48000, R = coarse ? 15 : 19, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(h, 1)); g.setIndex(ind); g.instanceCount = N;
   const off = new Float32Array(N * 4); let s = 3; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < N; i++) { off[i * 4] = (rnd() - .5) * 2 * R; off[i * 4 + 1] = (rnd() - .5) * 2 * R; off[i * 4 + 2] = rnd() * 6.283; off[i * 4 + 3] = .07 + rnd() * .13; }
   g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 4));
@@ -246,7 +247,19 @@ export function crownNormals(geo) {      // per geometry: each normal leans out 
   geo.setAttribute('normal', new THREE.BufferAttribute(out, 3));
 }
 // The mass of leaves behind the cards: dark, and swaying with them.
-export function canopyShade(mat) { mat.color.setRGB(.01, .028, .011); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0; treeShader(mat, 'shade', { sway: .0035 }); }
+// The mass of leaves behind the cards: the same leaves, deeper in and in shadow, so a gap shows foliage, not a ball.
+export function canopyShade(mat, atlas) {
+  mat.map = atlas; mat.color.setRGB(1, 1, 1); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0;
+  treeShader(mat, 'shade', { sway: .0035, frag: `vec3 bw = pow(abs(normalize(vObjN)), vec3(3.)); bw /= bw.x + bw.y + bw.z; vec3 q = vObj * 2.8;
+    vec2 qa = q.zy, qb = q.xz, qc = q.xy;
+    #define LEAF(u) textureGrad(map, fract(u) * vec2(.5), dFdx(u) * .5, dFdy(u) * .5)      // the fine leaflets' quarter (glTF's v runs downward)
+    vec4 lt = LEAF(qa) * bw.x + LEAF(qb) * bw.y + LEAF(qc) * bw.z;
+    float sh = .3 + .28 * n3(vObj * 2.3);                            // leaves nearer the surface catch more light
+    vec3 lc = vec3(dot(lt.rgb, vec3(.3, .59, .11))) * vec3(.62, 1., .5);  // green, whatever the leaf: deep in a crown the colours are gone
+    diffuseColor.rgb = mix(vec3(.026, .052, .02), lc * sh, smoothstep(.05, .45, lt.a));
+    float rim = abs(dot(normalize(vNormal), normalize(vViewPosition)));   // toward its outline the mass frays into leaves: no clean edge to give the ball away
+    if (rim < .72 && lt.a < smoothstep(.08, .72, rim) + .22 * n3(vObj * 7.)) discard;` });
+}
 
 // Bark, wrapped by projecting along the three axes of the tree's own space.
 export function bark(mat, diff, nor, tint = [.62, .56, .5]) {
@@ -265,4 +278,15 @@ export function frond(mat, silverBack = false) {
   mat.side = THREE.DoubleSide; mat.roughness = .55; mat.metalness = 0; mat.envMapIntensity = .5;
   treeShader(mat, 'frond' + silverBack, { sway: .006, flutter: .012, color: `float rr = length(vObj.xz); diffuseColor.rgb *= (.75 + .5 * smoothstep(.3, 3., rr)) * (.85 + .3 * n3(vObj * 1.7));
     ${silverBack ? 'if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .56, .5), .7);' : ''}` });
+}
+
+// On a phone: keep every other leaf card. Cards share no vertices, so a card is a connected set of triangles,
+// found again however the packer reordered them; the leafy inner mass fills what the missing cards leave.
+export function thinCards(geo, keep = .5) {
+  const I = geo.index; if (!I) return; const n = geo.attributes.position.count, par = new Int32Array(n).map((_, i) => i);
+  const f = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; }, u = (a, b) => { a = f(a); b = f(b); if (a !== b) par[a] = b; };
+  for (let t = 0; t < I.count; t += 3) { u(I.getX(t), I.getX(t + 1)); u(I.getX(t), I.getX(t + 2)); }
+  const out = [];
+  for (let t = 0; t < I.count; t += 3) { const h = Math.imul(f(I.getX(t)), 2654435761) >>> 0; if ((h % 1000) / 1000 < keep) out.push(I.getX(t), I.getX(t + 1), I.getX(t + 2)); }
+  geo.setIndex(out);
 }

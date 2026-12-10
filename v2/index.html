@@ -128,7 +128,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sound, ROOM_CUE } from './sound.js';
-import { makeSky, worldSurface, floodlit, leafTexture, crownCards, smoothCrown, makeGrass, haloSprite, MOON, HORIZON, WIND, foliage, crownNormals, canopyShade, bark, palmTrunk, frond } from './night.js';
+import { makeSky, worldSurface, floodlit, leafTexture, crownCards, smoothCrown, makeGrass, haloSprite, MOON, HORIZON, WIND, foliage, crownNormals, thinCards, canopyShade, bark, palmTrunk, frond } from './night.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
@@ -357,17 +357,19 @@ for (const [name, list] of Object.entries(plan.placed)) {
   }
 }
 { // the lawn and the drive get real surfaces, the house its floodlighting; grass grows round the visitor (night.js)
-  let LEAVES; const tl = (f, srgb) => { const t = texLoader.load(DATA + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, done = new Set();
+  let LEAVES; const leafAtlas = () => { const t = tl('leaves.webp', 1); t.flipY = false; return t; };      // laid out as glTF lays out UVs: unflipped
+const tl = (f, srgb) => { const t = texLoader.load(DATA + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, done = new Set();
   outdoor.traverse((o) => { if (!o.isMesh || done.has(o.material)) return; const n = o.material.name; done.add(o.material);
     if (n === 'lawn') worldSurface(o.material, tl('grass_diff.jpg', 1), tl('grass_nor.jpg'), 2.6, .35, [.19, .33, .1], true);
     else if (n === 'drive') worldSurface(o.material, tl('asphalt_diff.jpg', 1), tl('asphalt_nor.jpg'), 3.2, .2, [.75, .75, .78]);
     else if (n === 'wh_white') floodlit(o.material);
-    else if (/^foliage_/.test(n)) foliage(o.material, LEAVES ||= tl('leaves.webp', 1));
-    else if (n === 'canopy_shade') canopyShade(o.material);
+    else if (/^foliage_/.test(n)) foliage(o.material, LEAVES ||= leafAtlas());
+    else if (n === 'canopy_shade') canopyShade(o.material, LEAVES ||= leafAtlas());
     else if (n === 'trunk_bark') bark(o.material, tl('bark_diff.jpg', 1), null);
     else if (n === 'palm_trunk') palmTrunk(o.material, 7, .6); else if (n === 'palm_grey') palmTrunk(o.material, 5.5, .5); else if (n === 'palm_dark') palmTrunk(o.material, 9, .65);
     else if (['frond', 'frond_dead', 'fan_green', 'petiole'].includes(n)) frond(o.material); else if (n === 'fan_silver') frond(o.material, true); });
-  outdoor.traverse((o) => { if (o.isMesh && /^foliage_/.test(o.material.name) && !o.geometry.userData.crown) { crownNormals(o.geometry); o.geometry.userData.crown = 1; } });
+  outdoor.traverse((o) => { if (o.isMesh && /^foliage_/.test(o.material.name) && !o.geometry.userData.crown) { crownNormals(o.geometry); if (coarse) thinCards(o.geometry); o.geometry.userData.crown = 1; } });
+  if (coarse) outdoor.traverse((o) => { if (o.isMesh && /^(frond$|frond_dead$)/.test(o.material.name) && !o.geometry.userData.thin) { thinCards(o.geometry, .62); o.geometry.userData.thin = 1; } });      // a phone: fewer leaflets (each a strip of its own)
 }
 const GRASS = makeGrass(renderer, outdoor, coarse); if (GRASS) outdoor.add(GRASS.mesh);
 [...worksGltf.scene.children, ...groundWorksGltf.scene.children].filter((c) => c.name.startsWith('extra_') && !(hung.length && c.name.includes('east_room_wires'))).forEach((c) => scene.add(c));
@@ -872,7 +874,7 @@ async function figuresLoad() {
   }
   figRooms();
 }
-if (Q.has('shot')) window.__FIG = FIG;          // for the screenshot scripts
+if (Q.has('shot')) { window.__FIG = FIG; window.__R = renderer; window.__SC = scene; }          // for the screenshot scripts
 function figRooms() { const near = lampNear; FIG.active = FIG.list.filter((w) => { const on = near.has(w.room) && w.room !== 'grounds'; w.root.visible = on; return on; }); }
 const figFade = (w, to, d = .6) => { const from = w.acts[w.cur], a = w.acts[to]; if (!a || from === a) return; a.reset(); a.play(); if (from) from.crossFadeTo(a, d, false); w.cur = to; };
 function figFrame(dt) {

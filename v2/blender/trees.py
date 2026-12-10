@@ -187,8 +187,10 @@ def broadleaf(h, spread, seed, habit, MAT, leaf_mat, shade_mat, bark_mat):
             leaves.merge(card(cc, (out * .7 + UP * .9 + V((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-1, 1))) * .5).normalized(), (out + UP).normalized(), size * r.uniform(1.1, 1.6), q, r))
     for g, ps in by_grp.items():
         for k in range(0, len(ps), 3):                 # a clump per three twigs, set a little in from them
-            chunk = ps[k:k + 3]; c = sum(chunk, V()) / len(chunk); c = ctr + (c - ctr) * .9
-            shade.merge(icosa(c, size * (.24 + .07 * len(chunk)), .75, r))
+            chunk = ps[k:k + 3]; c = sum(chunk, V()) / len(chunk); c = ctr + (c - ctr) * .78
+            zlo = clear + (h * .9 - clear) * .35                # never in the crown's lower third: hung below the leaves they read as pods
+            if c.z < zlo: c.z = zlo + (c.z - zlo) * .25
+            shade.merge(icosa(c, size * (.22 + .06 * len(chunk)), .7, r))
     return [(wood, bark_mat), (shade, shade_mat), (leaves, leaf_mat)]
 
 
@@ -201,10 +203,10 @@ def shrub(h, w, seed, leaf, leaf_mat, shade_mat, bark_mat, clipped=False):
     for k in range(n):
         if clipped: c = V((r.uniform(-.2, .2) * w, r.uniform(-.2, .2) * w, h * r.uniform(.45, .6))); rr = w * .36
         else: a = r.uniform(0, math.tau); rad = r.uniform(.1, .32) * w; c = V((math.cos(a) * rad, math.sin(a) * rad, h * r.uniform(.4, .75))); rr = w * r.uniform(.22, .32)
-        cl = icosa(c, rr * .9, (h / w) * (.9 if not clipped else 1.0) * 1.1, r); shade.merge(cl)
+        cl = icosa(c, rr * .8, (h / w) * (.9 if not clipped else 1.0) * 1.1, r); shade.merge(cl)
         # cards over this clump's outer face
-        for j in range(int(1.6 * 4 * math.pi * rr * rr / (.45 * size * size)) + 6):
-            d = V((r.gauss(0, 1), r.gauss(0, 1), abs(r.gauss(0, 1)) * .8)).normalized(); p = c + V((d.x * rr, d.y * rr, d.z * rr * (h / w) * 1.1)) * r.uniform(.85, 1.08)
+        for j in range(int(2.3 * 4 * math.pi * rr * rr / (.45 * size * size)) + 8):
+            d = V((r.gauss(0, 1), r.gauss(0, 1), max(-.6, r.gauss(.25, 1)) * .8)).normalized(); p = c + V((d.x * rr, d.y * rr, d.z * rr * (h / w) * 1.1)) * r.uniform(.85, 1.08)
             if p.z < .12: continue
             out = (p - ctr).normalized(); n_ = (out + UP * .5 + V((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-1, 1))) * .5).normalized()
             leaves.merge(card(p, n_, (out + UP).normalized(), size * r.uniform(.8, 1.2), q, r))

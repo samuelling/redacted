@@ -128,7 +128,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sound, ROOM_CUE } from './sound.js';
-import { makeSky, worldSurface, floodlit, leafTexture, crownCards, smoothCrown, makeGrass, haloSprite, MOON, HORIZON } from './night.js';
+import { makeSky, worldSurface, floodlit, leafTexture, crownCards, smoothCrown, makeGrass, haloSprite, MOON, HORIZON, WIND, foliage, crownNormals, canopyShade, bark, palmTrunk, frond } from './night.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
@@ -315,7 +315,12 @@ for (const g of [worksGltf, groundWorksGltf]) g.scene.traverse((o) => { if (o.is
 const pickables = [], solids = [], trunks = [], M4 = new THREE.Matrix4(), workPts = {};
 const FIG = { list: [], active: [], text: '', spots: {} };
 const spinByRoom = {}, mirrorGlass = [];      // fans that turn; mirror glass, by the room it hangs in
-const VOID = new THREE.MeshBasicMaterial({ color: 0x000000 });      // what is withheld takes no light: a black page, a redacted person
+const VOID = new THREE.MeshBasicMaterial({ color: 0x000000 });
+const TREE_MAT = /^(foliage_|canopy_shade$|trunk_bark$|palm_|frond|fan_|petiole$|crownshaft$|coconut$)/;
+function metric(geo, M) {      // a packed geometry as plain floats with its dequantising transform applied
+  const g = new THREE.BufferGeometry(), plain = (A) => { const out = new Float32Array(A.count * A.itemSize); for (let i = 0; i < A.count; i++) for (let k = 0; k < A.itemSize; k++) out[i * A.itemSize + k] = A.getComponent(i, k); return new THREE.BufferAttribute(out, A.itemSize); };
+  for (const k of Object.keys(geo.attributes)) g.setAttribute(k, plain(geo.attributes[k])); if (geo.index) g.setIndex(geo.index.clone()); g.applyMatrix4(M); return g;
+}      // what is withheld takes no light: a black page, a redacted person
 const works = Object.fromEntries(plan.works.map((w) => [w.id, w]));
 for (const [name, list] of Object.entries(plan.placed)) {
   const src = kinds.get(clean('kind_' + name)); if (!src) { console.warn('no mesh for', name); continue; }
@@ -327,10 +332,11 @@ for (const [name, list] of Object.entries(plan.placed)) {
     const mat = o.material.name === 'void' ? VOID : list.length === 1 && list[0].baked && o.geometry.attributes.color && room.lm ? baked(o.material, 'trim', room.scale, null, works[list[0].work].room) : o.material;
     const leafy = room === plan.rooms.grounds && /^leaf_/.test(o.material.name);      // a tree's crown: smoothed, and covered in leaves (night.js)
     if (leafy) o.material.flatShading = false;
-    const im = new THREE.InstancedMesh(leafy ? smoothCrown(o.geometry, !!o.material.map) : o.geometry, mat, list.length); im.userData.list = list; im.userData.room = works[list[0].work].room; roomMeshes.push(im);
+    const tree = room === plan.rooms.grounds && TREE_MAT.test(o.material.name), local = tree ? new THREE.Matrix4() : o.matrixWorld;      // a grown tree's parts in metres: their shaders read height and girth
+    const im = new THREE.InstancedMesh(leafy ? smoothCrown(o.geometry, !!o.material.map) : tree ? metric(o.geometry, o.matrixWorld) : o.geometry, mat, list.length); im.userData.list = list; im.userData.room = works[list[0].work].room; roomMeshes.push(im);
     o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
-    list.forEach((r, i) => im.setMatrixAt(i, M4.fromArray(r.m).multiply(o.matrixWorld)));
-    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); (room === plan.rooms.grounds ? outdoor : scene).add(im); pickables.push(im); parts.push({ im, local: o.matrixWorld.clone() });
+    list.forEach((r, i) => im.setMatrixAt(i, M4.fromArray(r.m).multiply(local)));
+    im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox(); (room === plan.rooms.grounds ? outdoor : scene).add(im); pickables.push(im); parts.push({ im, local: local.clone() });
     if (leafy) {
       const lm = LEAF.get(o.material) || new THREE.MeshStandardMaterial({ map: LEAF.tex ||= leafTexture(), color: o.material.color.clone().multiplyScalar(1.15), alphaTest: .5, side: THREE.DoubleSide, roughness: .8 }); LEAF.set(o.material, lm);
       const cm = new THREE.InstancedMesh(crownCards(o.geometry), lm, list.length); cm.instanceMatrix.copy(im.instanceMatrix); cm.computeBoundingSphere(); cm.userData.room = im.userData.room; roomMeshes.push(cm); outdoor.add(cm);
@@ -351,11 +357,17 @@ for (const [name, list] of Object.entries(plan.placed)) {
   }
 }
 { // the lawn and the drive get real surfaces, the house its floodlighting; grass grows round the visitor (night.js)
-  const tl = (f, srgb) => { const t = texLoader.load(DATA + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, done = new Set();
+  let LEAVES; const tl = (f, srgb) => { const t = texLoader.load(DATA + 'tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, done = new Set();
   outdoor.traverse((o) => { if (!o.isMesh || done.has(o.material)) return; const n = o.material.name; done.add(o.material);
-    if (n === 'lawn') worldSurface(o.material, tl('grass_diff.jpg', 1), tl('grass_nor.jpg'), 2.6, .35, [.24, .34, .16]);
+    if (n === 'lawn') worldSurface(o.material, tl('grass_diff.jpg', 1), tl('grass_nor.jpg'), 2.6, .35, [.19, .33, .1], true);
     else if (n === 'drive') worldSurface(o.material, tl('asphalt_diff.jpg', 1), tl('asphalt_nor.jpg'), 3.2, .2, [.75, .75, .78]);
-    else if (n === 'wh_white') floodlit(o.material); });
+    else if (n === 'wh_white') floodlit(o.material);
+    else if (/^foliage_/.test(n)) foliage(o.material, LEAVES ||= tl('leaves.webp', 1));
+    else if (n === 'canopy_shade') canopyShade(o.material);
+    else if (n === 'trunk_bark') bark(o.material, tl('bark_diff.jpg', 1), null);
+    else if (n === 'palm_trunk') palmTrunk(o.material, 7, .6); else if (n === 'palm_grey') palmTrunk(o.material, 5.5, .5); else if (n === 'palm_dark') palmTrunk(o.material, 9, .65);
+    else if (['frond', 'frond_dead', 'fan_green', 'petiole'].includes(n)) frond(o.material); else if (n === 'fan_silver') frond(o.material, true); });
+  outdoor.traverse((o) => { if (o.isMesh && /^foliage_/.test(o.material.name) && !o.geometry.userData.crown) { crownNormals(o.geometry); o.geometry.userData.crown = 1; } });
 }
 const GRASS = makeGrass(renderer, outdoor, coarse); if (GRASS) outdoor.add(GRASS.mesh);
 [...worksGltf.scene.children, ...groundWorksGltf.scene.children].filter((c) => c.name.startsWith('extra_') && !(hung.length && c.name.includes('east_room_wires'))).forEach((c) => scene.add(c));
@@ -931,7 +943,7 @@ function frame() {
     }
   }
   lampFrame(dt); dynFrame(dt); spinFrame(dt); figFrame(dt); theaterFrame(dt); hangFrame(); liftFrame(); if (mapOpen) { if (mapShown !== cur) { mapShown = cur; drawMap(); } mapDot(); }
-  updateLabels(); if (sky.visible) SKY.update(clock.elapsedTime, camera); if (GRASS && outdoor.visible) GRASS.update(clock.elapsedTime, camera); renderer.render(scene, camera); requestAnimationFrame(frame);
+  updateLabels(); WIND.value = clock.elapsedTime; if (sky.visible) SKY.update(clock.elapsedTime, camera); if (GRASS && outdoor.visible) GRASS.update(clock.elapsedTime, camera); renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 figuresLoad(); $('begin').disabled = false; status('Enter the house');
 $('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; document.body.classList.add('walking'); $('mapbtn').hidden = false; $('sndbtn').hidden = false; soundStart(); grabMouse(); hint(coarse ? 'Left thumb walks · drag to look · tap an object' : 'Click the room and the mouse looks · W A S D walks · click an object for its source'); });

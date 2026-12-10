@@ -21,6 +21,7 @@ from mathutils import Matrix, Vector
 import kit as K
 import objects as O
 import vehicles as V
+import trees as TR
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 OUT, WEB, MANIFEST, MODELS = Path(argv[0]), Path(argv[1]), json.load(open(argv[2]))['objects'], Path(argv[3])
@@ -35,6 +36,12 @@ MAT = dict(
     bark=K.material('trunk_bark', tex='bark_brown_02', tex_scale=.8, rough=.9), palm_trunk=K.material('palm_trunk', (.32, .27, .2), .85),
     leaf=K.material('leaf_deep', (.05, .16, .05), .6), leaf2=K.material('leaf_olive', (.12, .2, .06), .6), leaf3=K.material('leaf_blue', (.05, .14, .1), .55), frond=K.material('frond', (.08, .22, .06), .55),
     pot=K.material('nursery_pot', (.03, .03, .03), .7),
+    # the grown trees (trees.py); night.js gives these their surfaces: the leaf atlas, bark, trunk rings, wind
+    foliage_deep=K.material('foliage_deep', (.85, .95, .85), .7), foliage_olive=K.material('foliage_olive', (1.0, 1.0, .8), .7), foliage_blue=K.material('foliage_blue', (.8, .92, .95), .7),
+    shade=K.material('canopy_shade', (.02, .06, .025), .9), trunk_brown=K.material('palm_trunk', (.36, .31, .25), .85), trunk_grey=K.material('palm_grey', (.4, .38, .35), .8),
+    trunk_dark=K.material('palm_dark', (.25, .22, .2), .85), crownshaft=K.material('crownshaft', (.3, .42, .28), .4), palm_fruit=K.material('palm_fruit', (.6, .08, .05), .5),
+    coconut=K.material('coconut', (.32, .3, .12), .6), frond_dead=K.material('frond_dead', (.4, .3, .16), .8), petiole=K.material('petiole', (.2, .3, .12), .6),
+    fan_green=K.material('fan_green', (.14, .3, .1), .4), fan_silver=K.material('fan_silver', (.18, .3, .16), .4),
 )
 
 
@@ -197,6 +204,9 @@ INVOICE = [
 PLANT_FILE = ('EFTA01734105', 'DataSet10'); total_plants = sum(q for _, _, q, _ in INVOICE)
 works.append(dict(id='work_grounds_plants', room='grounds', title='Plants Available for Shipment', medium='The nursery invoice for the island, 14 July 2011, planted line by line: ' + ', '.join(f'{q} {c}' for _, c, q, _ in INVOICE),
                   object='plant', photographs=total_plants, files='EFTA01734105', note=f'{total_plants} plants, as invoiced.', info='A line on the nursery invoice in the files: plants available for shipment to the island.'))
+HABIT_OF = {'Brazilian ironwood': 'open', 'kapok tree': 'kapok', 'turpentine tree': 'twist', 'elephant ear tree': 'dome', 'narra': 'dome', 'monkey-pod rain tree': 'umbrella', 'tropical almond': 'tiered', 'marble tree': 'round'}
+SHRUB_LEAF = {'sea grape': 'round', 'black torch': 'ellip', 'lignum vitae': 'ellip', 'torchwood': 'ellip', 'henna': 'fine'}
+PALM_OF = {'ruffle palm': 'ruffle', 'coconut palm': 'coconut', 'solitaire palm': 'solitaire', 'MacArthur palm': 'macarthur', 'tyre palm': 'coccothrinax', 'round-leaf fan palm': 'livistona'}
 on_ellipse = lambda t, k=1.0: (CX + (RXD * k) * math.cos(t), CY + (RYD * k) * math.sin(t))
 spots = {}
 spots['solitaire palm'] = [on_ellipse(math.radians(a), 1.12) for a in list(range(200, 341, 10)) + list(range(20, 161, 10))]            # an allée round the drive
@@ -213,12 +223,17 @@ spots['sea grape'] = [(-57 + 114 * i / 39, 93.5) for i in range(40)]            
 spots['torchwood'] = [(sx * 60, 17 + 3.6 * i) for sx in (-1, 1) for i in range(20)]; spots['black torch'] = [(sx * (26 + 1.6 * i), 15.2) for sx in (-1, 1) for i in range(15)]
 for bot, common, qty, form in INVOICE:
     pts = spots[common]; assert len(pts) >= qty, (common, len(pts), qty)
-    for v in range(min(3, qty)):
+    nv = min(3 if form[0] in ('tree', 'shrub') or qty > 9 else 2, qty)      # the palms seen by the few: fewer variants of them
+    for v in range(nv):
         nm = f'{common.replace(" ", "_")}_{v}'; seed = zlib.crc32(f'{common}{v}'.encode()) % 9999
-        parts = canopy_tree(form[1], form[2], seed, form[3]) if form[0] == 'tree' else shrub(form[1], form[2], seed, form[3]) if form[0] == 'shrub' else feather_palm(form[1], seed, form[2]) if form[0] == 'feather' else fan_palm(form[1], seed, rad=form[2])
-        kind(nm, parts)
+        fol = MAT[{'leaf': 'foliage_deep', 'leaf2': 'foliage_olive', 'leaf3': 'foliage_blue'}[form[3]]] if form[0] in ('tree', 'shrub') else None
+        if form[0] == 'tree': parts = TR.broadleaf(form[1], form[2], seed, HABIT_OF[common], MAT, fol, MAT['shade'], MAT['bark'])
+        elif form[0] == 'shrub': parts = TR.shrub(form[1], form[2], seed, SHRUB_LEAF[common], fol, MAT['shade'], MAT['bark'], clipped=common == 'lignum vitae')
+        elif form[0] == 'feather': parts = TR.feather_palm(form[1], form[2], seed, PALM_OF[common], MAT)
+        else: parts = TR.fan_palm(form[1], form[2], seed, PALM_OF[common], MAT)
+        kind(nm, ob=TR.to_object(nm, parts, coll))
     for i, (x, y) in enumerate(pts[:qty]):
-        nm = f'{common.replace(" ", "_")}_{i % min(3, qty)}'; s = rnd.uniform(.88, 1.14)
+        nm = f'{common.replace(" ", "_")}_{i % nv}'; s = rnd.uniform(.88, 1.14)
         put(nm, T((x, y, 0)) @ RZ(rnd.uniform(0, math.tau)) @ Matrix.Diagonal((s, s, s, 1)), 'work_grounds_plants', *PLANT_FILE, f'{common} ({bot})', rad=.35 if form[0] != 'shrub' else form[2] * .42)
 for x, y in ((-30, 40), (30, 40), (-30, 72), (30, 72)): light('grove', (x, y, 12), (x, y, 0), 6000, (.8, .9, 1.0), 110, 1.0)
 

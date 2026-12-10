@@ -75,7 +75,8 @@ void main() {
 
 // A surface laid in world space, so its texture keeps its real size whatever the mesh's UVs, with a second, larger
 // noise over it so the tiling never shows: the lawn's grass, the drive's asphalt.
-export function worldSurface(mat, tex, nor, size, vary, tint) {
+export function worldSurface(mat, tex, nor, size, vary, tint, matte = false) {
+  if (matte) mat.envMapIntensity = .15;
   mat.map = tex; mat.normalMap = nor; mat.normalScale = new THREE.Vector2(1.2, 1.2); mat.color = new THREE.Color(...tint); mat.roughness = .95; mat.metalness = 0;
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
@@ -84,9 +85,10 @@ export function worldSurface(mat, tex, nor, size, vary, tint) {
         vec4 tA = texture2D(map, wuv), tB = texture2D(map, wuv * .43 + vec2(.37, .71)); vec4 tc = mix(tA, tB, smoothstep(.35, .65, mid));
         diffuseColor *= tc; diffuseColor.rgb *= mix(${(1 - vary).toFixed(2)}, ${(1 + vary * .6).toFixed(2)}, big); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.05, .6), smoothstep(.62, .8, big) * ${vary.toFixed(2)});`)
       .replace('#include <normal_fragment_maps>', `vec3 mapN = texture2D(normalMap, wuv).xyz * 2. - 1.; mapN.xy *= normalScale;      // tangent space on a level ground: u along x, v along -z
-        normal = normalize((viewMatrix * vec4(normalize(vec3(mapN.x, mapN.z, -mapN.y)), 0.)).xyz);`);
+        normal = normalize((viewMatrix * vec4(normalize(vec3(mapN.x, mapN.z, -mapN.y)), 0.)).xyz);`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + (matte ? '\nreflectedLight.directSpecular *= .15; reflectedLight.indirectSpecular *= .1;' : ''));
   };
-  mat.customProgramCacheKey = () => 'world-' + size; mat.needsUpdate = true;
+  mat.customProgramCacheKey = () => 'world-' + size + matte; mat.needsUpdate = true;
 }
 
 // The White House lit as it is at night, from floodlights in the lawn: bright at the foot of the wall, falling away
@@ -172,7 +174,7 @@ export function makeGrass(renderer, outdoor, coarse) {
   for (let i = 0; i < N; i++) { off[i * 4] = (rnd() - .5) * 2 * R; off[i * 4 + 1] = (rnd() - .5) * 2 * R; off[i * 4 + 2] = rnd() * 6.283; off[i * 4 + 3] = .07 + rnd() * .13; }
   g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 4));
   const uni = { uCam: { value: new THREE.Vector2() }, uTime: { value: 0 }, uMask: { value: rt.texture }, uBox: { value: new THREE.Vector4(box.min.x, -box.max.z, box.max.x, -box.min.z) }, uY: { value: y0 } };
-  const mat = new THREE.MeshStandardMaterial({ color: 0x2f4a18, roughness: .95, side: THREE.DoubleSide, envMapIntensity: 0 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x2a4c12, roughness: 1, side: THREE.DoubleSide, envMapIntensity: 0 });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uni);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -189,7 +191,9 @@ export function makeGrass(renderer, outdoor, coarse) {
       vec3 transformed = vec3(wp.x + p.x, uY + p.y, -wp.y + p.z); vH = aH;`)
       .replace('#include <project_vertex>', 'vec4 mvPosition = viewMatrix * vec4(transformed, 1.); gl_Position = projectionMatrix * mvPosition;')
       .replace('#include <worldpos_vertex>', '');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(.26, .33, .14), vec3(.62, .74, .3), vH);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vec3(.17, .3, .07), vec3(.44, .66, .15), vH);')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= .08; reflectedLight.indirectSpecular *= 0.;')
+      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/normal \*= faceDirection;/g, ''));      // a blade is lit from the sky on both faces: unflipped, or half the lawn speckles; and no sheen, which greys blades seen edge-on
   };
   mat.customProgramCacheKey = () => 'grass';
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false;
@@ -201,4 +205,64 @@ export function haloSprite(color, size) {
   if (!haloSprite.tex) { const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.12, 'rgba(255,255,255,.55)'); gr.addColorStop(.4, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, S, S); haloSprite.tex = new THREE.CanvasTexture(c); }
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloSprite.tex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55 })); sp.scale.setScalar(size); return sp;
+}
+
+// ------------------------------------------------------------------ the trees (blender/trees.py)
+// One clock for the wind in every crown and frond.
+export const WIND = { value: 0 };
+const OBJ_VARY = 'varying vec3 vObj; varying vec3 vObjN;';
+const swayGLSL = (amp, flutter) => `
+  { float hh = max(position.y, 0.); vec3 ip = vec3(0.);
+    #ifdef USE_INSTANCING
+      ip = instanceMatrix[3].xyz;
+    #endif
+    float ph = dot(ip, vec3(.37, 0., .53)), g = sin(uWind * .7 + ph) * .6 + sin(uWind * 1.9 + ph * 1.7) * .4;
+    transformed.x += g * ${amp.toFixed(4)} * hh * hh; transformed.z += g * ${(amp * .6).toFixed(4)} * hh * hh;
+    transformed += normal * sin(uWind * 5.3 + dot(position, vec3(3.1, 1.7, 2.3))) * ${flutter.toFixed(4)} * min(hh, 1.); }`;
+function treeShader(mat, key, { sway = 0, flutter = 0, vert = '', frag = '', color = '', keepFace = true } = {}) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWind = WIND;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uWind; ${OBJ_VARY}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvObj = position; vObjN = normal;${sway ? swayGLSL(sway, flutter) : ''}${vert}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${OBJ_VARY}\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>\n${color}`)
+      .replace('#include <map_fragment>', frag || '#include <map_fragment>');
+    if (!keepFace) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/normal \*= faceDirection;/g, '').replace(/bitangent \*= faceDirection;/g, '').replace(/tangent \*= faceDirection;/g, ''));
+  };
+  mat.customProgramCacheKey = () => 'tree-' + key; mat.needsUpdate = true;
+}
+
+// A crown's leaf cards: the atlas, cut out; lit as one rounded mass (normals out of the crown) and moving in the wind.
+export function foliage(mat, atlas) {
+  mat.map = atlas; mat.alphaTest = .45; mat.alphaToCoverage = true; mat.side = THREE.DoubleSide; mat.roughness = .78; mat.metalness = 0; mat.envMapIntensity = .5;
+  treeShader(mat, 'foliage', { sway: .0035, flutter: .03, keepFace: false,
+    color: 'diffuseColor.rgb *= .78 + .44 * fbm(vObj * .9, 2);' });
+}
+export function crownNormals(geo) {      // per geometry: each normal leans out from the crown's middle
+  geo.computeBoundingBox(); const c = geo.boundingBox.getCenter(new THREE.Vector3()), P = geo.attributes.position, N = geo.attributes.normal, out = new Float32Array(P.count * 3), v = new THREE.Vector3(), f = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    v.set(P.getX(i) - c.x, (P.getY(i) - c.y) * 1.5, P.getZ(i) - c.z).normalize(); if (N) { f.set(N.getX(i), N.getY(i), N.getZ(i)); if (f.dot(v) < 0) f.negate(); v.multiplyScalar(.8).addScaledVector(f, .2).normalize(); }
+    v.y = v.y * .8 + .2; v.normalize(); out.set([v.x, v.y, v.z], i * 3);
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(out, 3));
+}
+// The mass of leaves behind the cards: dark, and swaying with them.
+export function canopyShade(mat) { mat.color.setRGB(.01, .028, .011); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0; treeShader(mat, 'shade', { sway: .0035 }); }
+
+// Bark, wrapped by projecting along the three axes of the tree's own space.
+export function bark(mat, diff, nor, tint = [.62, .56, .5]) {
+  mat.map = diff; mat.color = new THREE.Color(...tint); mat.roughness = .95; mat.metalness = 0; mat.envMapIntensity = .4;
+  treeShader(mat, 'bark', { sway: .0012, frag: `vec3 bw = pow(abs(normalize(vObjN)), vec3(4.)); bw /= bw.x + bw.y + bw.z; vec3 q = vObj * vec3(1.6, .55, 1.6);
+    vec4 bt = texture2D(map, q.zy) * bw.x + texture2D(map, q.xz) * bw.y + texture2D(map, q.xy) * bw.z; diffuseColor *= bt;` });
+}
+// A palm's stem: rings where the old leaves were, fibre between, a little paler toward the head.
+export function palmTrunk(mat, rings = 6.5, ringDark = .55) {
+  mat.roughness = .9; mat.metalness = 0; mat.envMapIntensity = .4;
+  treeShader(mat, 'palm' + rings, { sway: .0012, color: `float ry = vObj.y * ${rings.toFixed(2)} + n3(vObj * vec3(6., .5, 6.)) * .35, rr = smoothstep(.78, .98, fract(ry));
+    float fib = n3(vObj * vec3(38., 3., 38.)); diffuseColor.rgb *= mix(1., ${ringDark.toFixed(2)}, rr) * (.82 + .3 * fib) * (.9 + .12 * smoothstep(0., 6., vObj.y));` });
+}
+// Fronds and fans: paler at the tips, varied leaf to leaf; a fan's silver underside; all moving in the wind.
+export function frond(mat, silverBack = false) {
+  mat.side = THREE.DoubleSide; mat.roughness = .55; mat.metalness = 0; mat.envMapIntensity = .5;
+  treeShader(mat, 'frond' + silverBack, { sway: .006, flutter: .012, color: `float rr = length(vObj.xz); diffuseColor.rgb *= (.75 + .5 * smoothstep(.3, 3., rr)) * (.85 + .3 * n3(vObj * 1.7));
+    ${silverBack ? 'if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .56, .5), .7);' : ''}` });
 }

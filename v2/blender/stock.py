@@ -79,16 +79,19 @@ def desk(M, mat='wood_dark'):
 
 @O.variable(3)
 def filing_cabinet(M, mat='lacquer_black'):
-    """A steel filing cabinet of four drawers, each with its recessed pull and card holder, a lock at the top."""
-    g, h = K.Geo(), K.Geo(); W, D, H = .47, .62, 1.32; g.merge(O.rounded_box(W, D, H - .02, .008, 2), T((0, 0, .02))); g.box(-W / 2 + .02, W / 2 - .02, -D / 2 + .02, D / 2 - .02, 0, .02)
-    n = 4; hh = (H - .04) / n; pull = K.pick('bar', 'cup', 'bar')
+    """A steel filing cabinet of four, three or two drawers (1.32, 1.02 or 0.71 m; EFTA00000354, 355, 1318), each with
+    its pull and card holder, a lock at the top. Black, putty grey, light beige or silver (EFTA00002070, 3016)."""
+    import soft_d as SD
+    n = K.pick(4, 3, 2); g, h = K.Geo(), K.Geo(); W, D, H = .47, .62, {4: 1.32, 3: 1.02, 2: .71}[n]; g.merge(O.rounded_box(W, D, H - .02, .008, 2), T((0, 0, .02))); g.box(-W / 2 + .02, W / 2 - .02, -D / 2 + .02, D / 2 - .02, 0, .02)
+    hh = (H - .04) / n; pull = K.pick('bar', 'cup', 'bar')
+    mat = dict(cab_grey='putty', beige='beige', silver='silver').get(mat, mat)
     for i in range(n):
         z = .03 + i * hh; g.merge(SF.drawer_front(W - .02, hh, .012), T((0, -D / 2, z)))
         if pull == 'cup': h.merge(SF.cup_pull(.1), T((0, -D / 2 - .012, z + hh * .58)))
         else: h.merge(SF.bar_pull(.12, .005, .02), T((0, -D / 2 - .012, z + hh * .55)))
         h.merge(SF.label_holder(.075, .035), T((0, -D / 2 - .012, z + hh * .78)))
     h.merge(SF.knob(.009, .008), T((W / 2 - .05, -D / 2 - .012, H - .04)))
-    return [(g, M[mat]), (h, M['chrome'])]
+    return [(g, M[mat] if mat in M else SD.mat(mat)), (h, M['chrome'])]
 
 
 @O.variable(3)

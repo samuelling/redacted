@@ -706,11 +706,11 @@ def tank(M, kind):
         if kind == 'pressure_grey':
             g.merge(K.lathe(P().to(.1, .12).to(.24, .18).to(.28, .3).up(.85).to(.24, 1.27).to(.1, 1.34).to(0, 1.35), 28))
             for i in range(3): s.merge(O.cyl(.02, .24, 8), T((.2 * math.cos(i * math.tau / 3), .2 * math.sin(i * math.tau / 3), 0)))
-            s.merge(O.cyl(.035, .1, 12), T((0, 0, 1.34))); return [(g, M['cab_grey']), (s, M['steel'])]
+            s.merge(O.cyl(.035, .1, 12), T((0, 0, 1.34))); return [(g, K.material('d_tank_grey', (.2, .21, .21), .35)), (s, M['steel'])]
         g.merge(K.lathe(P().to(.27, 0).up(.04).to(.29, .06).up(1.5).to(.25, 1.66).to(.12, 1.72).to(0, 1.73), 28))
         s.merge(K.Geo().box(-.015, .015, -.31, -.29, .25, 1.35)); s.merge(K.Geo().box(-.03, .03, -.305, -.285, .22, .26)); s.merge(K.Geo().box(-.03, .03, -.305, -.285, 1.34, 1.38))
         s.merge(O.cyl(.03, .18, 12), T((0, -.28, .4)) @ RX(math.pi / 2)); s.merge(O.cyl(.05, .03, 14), T((0, -.44, .4)) @ RX(math.pi / 2)); s.merge(O.cyl(.01, .08, 8), T((0, -.47, .4)) @ RY(math.pi / 2) @ T((0, 0, -.04)))
-        return [(g, M['cab_grey']), (s, M['steel'])] + [(K.Geo().box(-.008, .008, -.312, -.304, .3, 1.3), K.material('d_sight_glass', (.6, .75, .7), .05, alpha=.5))]
+        return [(g, K.material('d_tank_grey', (.2, .21, .21), .35)), (s, M['steel'])] + [(K.Geo().box(-.008, .008, -.312, -.304, .3, 1.3), K.material('d_sight_glass', (.6, .75, .7), .05, alpha=.5))]
     if kind == 'red_legs':                     # a red cylindrical tank on four red legs (EFTA00002472)
         g.merge(K.lathe(P().to(.0, .3).to(.2, .3).to(.27, .36).up(.9).to(.2, 1.32).to(0, 1.33), 28))
         for i in range(4): a = i * math.tau / 4 + math.pi / 4; g.merge(K.Geo().box(-.025, .025, -.025, .025, 0, .42), T((.2 * math.cos(a), .2 * math.sin(a), 0))); g.merge(K.Geo().box(-.05, .05, -.05, .05, 0, .01), T((.2 * math.cos(a), .2 * math.sin(a), 0)))

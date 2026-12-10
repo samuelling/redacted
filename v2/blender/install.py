@@ -1397,7 +1397,7 @@ def sub_floor():
     c, k, f = W('s_office', 'folder', 'Folders', '{n} folders, one for each photograph that shows them: blue, red, manila. Shut.')
     seq = mix(c, [('folder_blue', 'folder', ST.folder(MM, 'cloth_blue'), 2), ('folder_red', 'folder', ST.folder(MM, 'cloth_red'), 2), ('folder_manila', 'folder', ST.folder(MM, 'card'), 3)], k); shelve(c, 'folder', f, seq, bays(c, math.ceil(k / 15)), zs5, 3, rot=.2)
     c, k, f = W('s_office', 'filing', 'Filing', '{n} filing cabinets, one for each photograph that shows one, black and grey steel, along the west wall. The drawers are shut.')
-    seq = mix(c, [('filing_black', 'filing cabinet', ST.filing_cabinet(MM, 'lacquer_black'), 9), ('filing_grey', 'filing cabinet', ST.filing_cabinet(MM, 'cab_grey'), 5)], k)
+    seq = mix(c, [('filing_black', 'filing cabinet', ST.filing_cabinet(MM, 'lacquer_black'), 8), ('filing_grey', 'filing cabinet', ST.filing_cabinet(MM, 'cab_grey'), 3), ('filing_beige', 'filing cabinet', ST.filing_cabinet(MM, 'beige'), 2), ('filing_silver', 'filing cabinet', ST.filing_cabinet(MM, 'silver'), 1)], k)
     cells = col(-24.7 + .33, 4.6, 16.2, .5, math.pi / 2); cells += line(-24.0, -1.0, 16.5 - .33, .5)[:max(0, k - len(cells))]; grid(c, 'filing', f, seq, cells, rj=0)
     c, k, f = W('s_office', 'bookshelf', 'Shelving', '{n} bookshelves, one for each photograph that shows one, white and wooden, in rows. They are empty: the books are on the Ground Floor, with their spines to the wall.')
     seq = mix(c, [('bookshelf_white', 'bookshelf', ST.bookshelf(MM, 'lacquer_white'), 8), ('bookshelf_wood', 'bookshelf', ST.bookshelf(MM, 'wood_mid'), 5)], k); cells = []

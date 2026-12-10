@@ -58,7 +58,7 @@ def mat(name):
         copper=lambda: K.material('d_copper', (.85, .45, .25), .25, 1.0),
         enamel_white=lambda: K.material('d_enamel_white', (.9, .9, .88), .18),
         enamel_grey=lambda: K.material('d_enamel_grey', (.25, .26, .27), .25),
-        putty=lambda: K.material('d_putty_grey', (.55, .55, .53), .4),
+        putty=lambda: K.material('d_putty_grey', (.26, .26, .25), .4),
         beige=lambda: K.material('d_beige_enamel', (.78, .72, .6), .4),
         plastic_white=lambda: K.material('d_plastic_white', (.9, .9, .88), .35),
         plastic_black=lambda: K.material('d_plastic_black', (.035, .035, .04), .45),

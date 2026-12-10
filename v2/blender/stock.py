@@ -176,11 +176,25 @@ def pen_cup(M, kind='pens'):
 
 
 def folder(M, mat='cloth_blue'):
-    """A file folder with its papers, the tab standing up at the back."""
-    g, p = K.Geo(), K.Geo(); t = K.pick(.004, .002, .006); n = K.pick(3, 6, 2)
-    g.box(-.155, .155, -.12, .12, 0, t); g.box(-.155, .155, -.12, .12, t + .004 * n, 2 * t + .004 * n); tx = K.pick(-.08, 0, .08); g.box(tx - .04, tx + .04, .12, .135, t + .004 * n, 2 * t + .004 * n)
+    """A file folder lying with its papers in it, the tab standing up at the back: manila buff, a saturated blue, red,
+    a green pressboard classification folder with a third-cut tab and a white label (as two photographs show them close,
+    EFTA00007556, 8475), brown kraft (EFTA00008467); or a manila clasp envelope (EFTA00008507; mat 'envelope')."""
+    import soft_d as SD
+    g, p, l = K.Geo(), K.Geo(), K.Geo()
+    col = dict(card=K.material('d_manila_folder', (.7, .52, .25), .75), cloth_blue=K.material('d_folder_blue', (.03, .14, .5), .7), cloth_red=K.material('d_folder_red', (.5, .04, .05), .7),
+               pressboard=K.material('d_pressboard_green', (.16, .32, .2), .85, tex='hessian_380', tex_scale=.12, neutral=True, bump=.25), kraft=K.material('d_kraft_folder', (.38, .23, .1), .8),
+               envelope=K.material('d_manila_envelope', (.68, .5, .24), .8)).get(mat) or M[mat]
+    if mat == 'envelope':                      # a 10 by 13 clasp envelope, its flap, the brass clasp
+        g.box(-.165, .165, -.125, .125, 0, .006); g.add([(-.165, .125, .0061), (.165, .125, .0061), (.13, .06, .0061), (-.13, .06, .0061)], [(0, 3, 2, 1)][::-1])
+        l.box(-.012, .012, .058, .068, .0061, .007); l.box(-.003, .003, .045, .068, .007, .0085)
+        return [(g, col), (l, M['brass'])]
+    t = K.pick(.004, .002, .006); n = K.pick(3, 6, 2)
+    g.box(-.155, .155, -.12, .12, 0, t); g.box(-.155, .155, -.12, .12, t + .004 * n, 2 * t + .004 * n)
+    third = mat == 'pressboard'; tw = .1 if third else .04; tx = K.pick(-.1, 0, .1) if third else K.pick(-.08, 0, .08)
+    g.box(tx - tw / 2, tx + tw / 2, .12, .138, t + .004 * n, 2 * t + .004 * n)
+    if third or K.chance(.5): l.box(tx - tw / 2 + .008, tx + tw / 2 - .008, .122, .134, 2 * t + .004 * n, 2 * t + .004 * n + .0006)
     for i in range(n): p.box(-.148 + K.between(-.003, .003), .148 + K.between(-.003, .003), -.114, .117, t + i * .004, t + i * .004 + .003)
-    return [(g, M[mat]), (p, M['paper'])]
+    return [(g, col), (p, M['paper']), (l, SD.mat('label'))]
 
 
 def whiteboard(M):

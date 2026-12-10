@@ -164,7 +164,15 @@ def printer(M, mat='lacquer_black'):
 
 @O.variable(3)
 def computer(M, mat='alu'):
-    """An all-in-one computer on its foot: silver, or black. The screen is off."""
+    """An all-in-one computer on its foot: silver, or black. The screen is off. Or a black mid-tower (EFTA00001300,
+    3105, 2900, 2406): front bays, a power button, vents."""
+    if K.pick('aio', 'tower', 'aio') == 'tower':
+        t, d_, l_ = K.Geo(), K.Geo(), K.Geo(); t.merge(O.rounded_box(.2, .45, .45, .01, 2), T((0, 0, .015)))
+        for sx in (-1, 1):
+            for sy in (-1, 1): d_.merge(O.cyl(.015, .015, 12), T((sx * .08, sy * .19, 0)))
+        d_.box(-.085, .085, -.228, -.225, .3, .43); d_.box(-.07, .07, -.229, -.227, .38, .4); d_.merge(SF.slats(.15, .2, 12, .004, .003), T((0, -.226, .16)))
+        l_.merge(O.cyl(.012, .004, 16), T((0, -.229, .33)) @ RX(math.pi / 2))
+        return [(t, M['lacquer_black']), (d_, M['phone_dark']), (l_, M['chrome'])]
     g, s, b = K.Geo(), K.Geo(), K.Geo(); W, H = K.pick(.55, .62, .5), K.pick(.43, .47, .4); th = .012; chin = K.pick(.06, .07, .0)
     frame = T((0, .02, .12)) @ RX(math.radians(-5))
     g.merge(K.Geo().merge(O.rounded_box(W, H, th, .014, 3), RX(math.pi / 2) @ T((0, H / 2, 0))), frame)
@@ -620,14 +628,17 @@ def small_appliance(M, kind='coffee'):
 
 
 def wine_rack(M):
-    """A wooden rack with its bottles, and a glass decanter on top."""
+    """A wooden rack with its bottles, in a medium wood, and two clear glass decanters with stoppers on top, one at
+    each end (EFTA00001000, 104, 1443)."""
     g, b, d = K.Geo(), K.Geo(), K.Geo()
     for i in range(4): g.box(-.3, .3, -.14, .14, i * .13, i * .13 + .012)
     for x in (-.3, -.1, .1, .3): g.box(x - .006, x + .006, -.14, .14, 0, .4)
     for r in range(3):
         for c_ in range(3): b.merge(K.lathe(P().to(.037, 0).up(.19).to(.014, .25).up(.05).to(0, .3), 10), T((-.2 + c_ * .2, .13, .055 + r * .13)) @ RX(math.pi / 2))
-    d.merge(K.lathe(P().to(.07, 0).to(.085, .06).to(.02, .16).to(.025, .24).to(0, .24), 12), T((.12, 0, .402)))
-    return [(g, M['pine']), (b, M['dark_glass']), (d, M['plastic_clear'])]
+    for x in (-.2, .2): d.merge(K.lathe(P().to(.06, 0).to(.075, .05).to(.06, .11).to(.018, .15).to(.02, .2).to(0, .2), 28), T((x, 0, .402))); d.merge(K.lathe(P().to(.03, 0).to(.028, .03).to(0, .04), 16), T((x, 0, .6)))
+    import soft_c as SC
+    SC.mats(M)
+    return [(g, M['wood_mid']), (b, M['dark_glass']), (d, M['acrylic'])]
 
 
 @O.variable(3)
@@ -1081,15 +1092,29 @@ def weights(M, kind='rack'):
     return [(g, M['cab_grey']), (d, M['lacquer_black'])]
 
 
+@O.variable(4)
 def yoga(M, kind='ball'):
-    """A blue exercise ball, or a rolled mat standing on end."""
+    """An exercise ball, blue, red, yellow or clear (EFTA00000619, 1134, 2244); or a blue foam mat, rolled and standing
+    on end with its spiral showing, or folded flat in a stack (EFTA00001393, 620, 1132)."""
+    import soft_c as SC
+    SC.mats(M)
     g = K.Geo()
     if kind == 'ball':
+        col = K.pick('plastic_blue', 'plastic_red', 'plastic_yellow', 'bin_clear')
         pr = P(0, 0)
         for i in range(1, 13): u = i * math.pi / 12; pr.to(.32 * math.sin(u), .32 - .32 * math.cos(u))
-        g.merge(K.lathe(pr, 20)); return [(g, M['plastic_blue'])]
-    g.merge(K.lathe(P().to(.075, 0).up(.61).to(.02, .61).to(.02, 0), 14))
-    return [(g, M['plastic_blue'])]
+        g.merge(K.lathe(pr, 32)); return [(g, M[col])]
+    if K.pick('rolled', 'flat', 'rolled', 'flat') == 'flat':
+        for i in range(K.pick(3, 4, 5)): g.merge(O.rounded_box(.61, .45, .012, .02, 2), T((K.between(-.01, .01), K.between(-.01, .01), i * .0125)))
+        return [(g, M['plastic_blue'])]
+    pts = []                                           # a rolled mat: a spiral of foam, stood on end
+    for i in range(120):
+        a = i / 120 * 4.2 * math.tau; r = .02 + .055 * i / 120; pts.append((r * math.cos(a), r * math.sin(a)))
+    n = len(pts); th = .006
+    inner = [(x * (1 - th / math.hypot(x, y)), y * (1 - th / math.hypot(x, y))) for x, y in pts]
+    ring = pts + inner[::-1]; m = len(ring)
+    g.add([(x, y, 0) for x, y in ring] + [(x, y, .61) for x, y in ring], [(i, (i + 1) % m, m + (i + 1) % m, m + i) for i in range(m)] + [tuple(reversed(range(m))), tuple(range(m, 2 * m))])
+    return [(K.fix_winding(g), M['plastic_blue'])]
 
 
 def toy(M, kind='lion'):
@@ -1102,8 +1127,16 @@ def toy(M, kind='lion'):
     return [(b, M['gold_box']), (g, M['lion']), (m, M['mane'])]
 
 
+@O.variable(2)
 def keypad(M):
-    """An alarm panel: a keypad on a wall. Back on y = 0."""
+    """An alarm panel: a keypad on a wall, or a red steel fire alarm control panel with a small display window, a key
+    switch and a label (photograph EFTA00000437). Back on y = 0."""
+    if K.pick('keypad', 'fire') == 'fire':
+        g, w_, k = K.Geo(), K.Geo(), K.Geo(); g.box(-.2, .2, -.11, 0, 0, .5)
+        w_.box(-.08, .08, -.113, -.11, .36, .42); k.box(-.12, .12, -.113, -.11, .25, .29); k.merge(O.cyl(.012, .012, 14), T((.12, -.11, .38)) @ RX(math.pi / 2))
+        for sx in (-1, 1):
+            for z in (.02, .48): k.merge(O.cyl(.005, .003, 10), T((sx * .18, -.11, z)) @ RX(math.pi / 2))
+        return [(g, M['sign_red']), (w_, M['screen']), (k, M['ceramic'])]
     g, k = K.Geo(), K.Geo(); g.box(-.08, .08, -.03, 0, 0, .12); k.box(-.06, .06, -.033, -.03, .075, .105)
     for i in range(4):
         for j in range(3): k.box(-.045 + i * .026, -.027 + i * .026, -.034, -.03, .012 + j * .02, .026 + j * .02)
@@ -1119,9 +1152,16 @@ def stretcher(M):
 
 
 def handgun(M):
-    """One black handgun, lying flat, as one photograph shows it on a vanity."""
-    g = K.Geo(); g.box(-.09, .09, 0, .035, 0, .028); g.box(.035, .08, -.085, 0, 0, .028)
-    return [(g, M['lacquer_black'])]
+    """One black handgun, lying flat on its side, as one photograph shows it on a vanity: its silhouette only, a slide
+    with a rounded front over the frame, a trigger guard, the grip angled back. Matte black."""
+    import soft as SF, soft_c as SC
+    g = K.Geo(); t = .028
+    g.merge(SF.cushion(.185, .03, t, r=.008, n_in=2, n_arc=2), T((-.005, .03, 0)))                              # the slide
+    g.merge(SF.cushion(.15, .016, t * .85, r=.006, n_in=2, n_arc=2), T((.0, .008, .002)))                      # the frame under it
+    grip = K.Geo(); grip.merge(SF.cushion(.034, .105, t * .95, r=.01, n_in=2, n_arc=2)); g.merge(grip, T((.062, -.04, .0)) @ RZ(math.radians(-18)))
+    g.merge(SC.tube([(.012, .0, t / 2), (.008, -.03, t / 2), (.03, -.04, t / 2), (.045, -.025, t / 2)], .004, 8))  # trigger guard
+    g.merge(SC.tube([(.03, -.0, t / 2), (.027, -.018, t / 2)], .003, 8))                                         # trigger
+    return [(g, M['phone_dark'])]
 
 
 @O.variable(2)

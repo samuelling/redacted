@@ -845,11 +845,39 @@ def tin(M, r=.05, h=.12, mat='steel', handle=False):
     return [(g, M[mat]), (lid, M[mat]), (lab, M['paper'])]
 
 
+@O.variable(3)
 def drum(M, mat='drum_orange'):
-    """A 55-gallon drum with its rolling hoops."""
-    g, b = K.Geo(), K.Geo(); g.merge(K.lathe(P().to(.285, 0).up(.86).to(.27, .88).to(0, .87), 18))
-    for z in (.01, .29, .58, .85): b.merge(K.lathe(P(.285, z).to(.295, z).up(.025).to(.285, z + .025), 18))
-    return [(g, M[mat]), (b, M['phone_dark'])]
+    """A drum or barrel, 0.88 high so they stack two high. Blue and black ones are moulded plastic (HDPE), as most of
+    the photographs show (EFTA00002474, 2471, 2595, 2321): rounded chimes, two moulded rib bands, two bung caps in the
+    top; or open-head with a lid and a lever-lock ring, a white lid with a handle on blue (EFTA00002400), a red lid on
+    black (EFTA00002595). Red and yellow ones are steel with rolling hoops, or open-head with a clamped lid."""
+    import soft_d as SD
+    g, b, c, l = K.Geo(), K.Geo(), K.Geo(), K.Geo()
+    plastic = mat in ('plastic_blue', 'phone_dark'); form = K.pick('closed', 'open', 'closed' if plastic else 'open')
+    body = SD.mat('hdpe_blue') if mat == 'plastic_blue' else SD.mat('hdpe_black') if mat == 'phone_dark' else M[mat]
+    if plastic:
+        R, H = .29, (.88 if form == 'closed' else .85)        # an open-head one is shorter by its lid, so they still stack
+        pr = P().to(R - .03, 0).to(R - .008, .006).to(R, .03).up(.17).to(R - .01, .21).to(R - .01, .25).to(R, .26).up(.36).to(R - .01, .63).to(R - .01, .67).to(R, .68).up(.16).to(R - .008, H - .012).to(R - .03, H)
+        if form == 'closed':
+            g.merge(K.lathe(pr.to(R - .04, H).to(R - .045, H - .012).to(0, H - .012), 40))
+            g.merge(K.lathe(P(R - .045, H - .012).to(R - .03, H + .004).to(R - .02, H + .004).to(R - .035, H - .02), 40))        # the top chime
+            for x in (-.15, .15): c.merge(K.lathe(P().to(.035, 0).up(.016).to(.03, .02).to(0, .02), 18), T((x, .05, H - .012))); c.merge(K.Geo().box(-.008, .008, -.026, .026, .02, .03), T((x, .05, H - .012)))
+            return [(g, body), (c, body)]
+        g.merge(K.lathe(pr.to(R - .012, H).to(R - .012, .04).to(0, .04), 40))
+        lid_m = SD.mat('plastic_white') if mat == 'plastic_blue' and K.VIDX != 2 else SD.mat('plastic_red') if mat == 'phone_dark' else SD.mat('hdpe_black')
+        l.merge(K.lathe(P().to(R + .008, H - .01).up(.026).to(R - .02, H + .022).to(0, H + .024), 40))
+        b.merge(K.lathe(P(R + .008, H - .016).to(R + .016, H - .012).up(.026).to(R + .008, H + .018), 40))           # the lever-lock ring
+        b.merge(K.Geo().box(R + .01, R + .04, -.02, .02, H - .02, H + .02)); b.merge(K.Geo().box(R + .035, R + .045, -.1, .02, H - .01, H + .01))
+        if mat == 'plastic_blue': l.merge(O.tube([(-.1, 0, H + .022), (-.08, 0, H + .032), (.08, 0, H + .032), (.1, 0, H + .022)], [.006] * 4, 8))
+        return [(g, body), (l, lid_m), (b, M['steel'] if mat == 'plastic_blue' else SD.mat('steel_dark'))]
+    g.merge(K.lathe(P().to(.285, 0).up(.86).to(.27, .88).to(0, .87), 36))
+    for z in (.01, .29, .58, .85): b.merge(K.lathe(P(.285, z).to(.295, z).up(.025).to(.285, z + .025), 36))
+    if form == 'open':                         # a clamped lid and its bolt ring
+        l.merge(K.lathe(P(0, .87).to(.292, .87).up(.012).to(.27, .885).to(0, .885), 36)); b.merge(K.lathe(P(.29, .862).to(.3, .866).up(.014).to(.29, .884), 36))
+        b.merge(K.Geo().box(.295, .32, -.015, .015, .86, .89))
+    else:
+        for x in (-.15, .15): c.merge(K.lathe(P(0, .87).to(.03, .87).up(.012).to(0, .882), 16), T((x, .05, 0)))
+    return [(g, body), (b, M['phone_dark']), (l, body), (c, M['steel'])]
 
 
 def mop(M, kind='mop'):

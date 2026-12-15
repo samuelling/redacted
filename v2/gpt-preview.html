@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>REDACTED</title>
+<title>REDACTED — Architecture of Absence</title>
 <meta name="description" content="An installation in a virtual White House: the objects in the DOJ's Epstein files, one for each photograph that shows them. The people are redacted.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -96,7 +96,7 @@
 
 <div id="intro" class="screen" role="dialog" aria-labelledby="intro-title" hidden>
   <div class="inner">
-    <h1 id="intro-title">RE<span class="bar">DAC</span>TED</h1>
+    <h1 id="intro-title">RE<span class="bar">DAC</span>TED</h1><p style="letter-spacing:.2em;color:#d2a948">II / THE ARCHITECTURE OF ABSENCE</p><p>A second exhibition: enter a monumental register of the things that remain. Switch back to the original house at any time.</p>
     <p>The Department of Justice released the Epstein files with the people blacked out. What is left is the ground they stood on: telephones, cardboard boxes, sofas, towels, a dental chair.</p>
     <p>Here that ground is installed in the White House at night: on the State Floor, in the rooms beneath it, and out on the North Lawn. Each work holds one object for every photograph the FBI took in the searches that plainly shows one, and nobody. Click any object to see the file it came from, at justice.gov. What stands or hangs in your way gives when you walk into it. M shows a plan of the floor you are on. The rooms have sound: a cello, a music box, synthesizers, steel pan, a playground, voices.</p>
     <p class="small"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> hurries · click the room and the mouse looks · click an object for its source · <kbd>Esc</kbd> frees the mouse · arrows turn and look · <kbd>C</kbd> crouches · the wheel zooms. On a phone: the thumbstick lands under your left thumb and walks (past its rim hurries), a drag anywhere else looks, a tap on an object opens its source.</p>
@@ -495,7 +495,7 @@ document.body.append(register);
 const registerStyle = document.createElement('style');
 registerStyle.textContent = '#archive-register{box-sizing:border-box;width:min(760px,94vw);max-height:86dvh;background:#f4f1e8;color:#16140f;border:0;padding:clamp(16px,4vw,36px);font:13px/1.6 var(--mono);box-shadow:0 20px 100px #0008}#archive-register::backdrop{background:#050504d9}#archive-register header{display:flex;justify-content:space-between;align-items:start;border-bottom:3px solid #16140f}#archive-register h2{font:700 clamp(28px,5vw,48px)/1.1 var(--display);margin:8px 0 18px}#archive-register input{box-sizing:border-box;width:100%;background:white;color:#16140f;border:1px solid #16140f;padding:12px;font:inherit}#archive-register output{display:block;padding:12px 0;color:#6d665a}#archive-register section{display:grid;gap:0}#archive-register button{font:inherit;cursor:pointer;background:transparent;color:inherit;border:0}#archive-register section button{text-align:left;border-top:1px solid #cfc9ba;padding:12px 4px;display:grid;grid-template-columns:1fr auto;gap:8px}#archive-register section button:hover,#archive-register section button:focus-visible{background:#e3ddcd;outline:2px solid #16140f;outline-offset:-2px}#archive-register small{letter-spacing:.12em}#archive-toggle{position:fixed;z-index:9;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 4.8rem);background:#08090cbb;color:#cfc9ba;border:1px solid #cfc9ba66;padding:.55rem .7rem;font:600 .6rem var(--mono);letter-spacing:.18em;cursor:pointer}';
 document.head.append(registerStyle);
-const registerRows = Object.entries(GAL).filter(([k])=>!k.startsWith('_')).flatMap(([k,L])=>L.filter(q=>Array.isArray(q)&&/^EFTA\d+$/i.test(q[0])).map(([e,d])=>({k,e,d})));
+const registerRows = Object.entries(GAL).filter(([k,L])=>!k.startsWith('_')&&Array.isArray(L)).flatMap(([k,L])=>L.filter(q=>Array.isArray(q)&&/^EFTA\d+$/i.test(q[0])).map(([e,d])=>({k,e,d})));
 const registerInput = register.querySelector('input'), registerList = register.querySelector('section');
 function renderRegister(){
   const tokens=registerInput.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -946,6 +946,60 @@ soundLabel(); window.__sound = () => sound && ({ state: sound.ctx.state, cue: so
 
 // ------------------------------------------------------------------ frame
 const clock = new THREE.Clock(); let avgMs = 16.7, refresh = 16.7, sinceRes = 0;
+// Architecture of Absence: an independent, procedural exhibition, based only on reviewed object metadata.
+const absence = new THREE.Scene();
+absence.background = new THREE.Color(0x08090b);
+absence.fog = new THREE.FogExp2(0x08090b,.024);
+const ac = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);
+const ag = new THREE.Group(); absence.add(ag);
+const mat = (c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const stone=mat(0xaaa398), black=mat(0x08090a,.42), floorMat=mat(0x252729,.28,.2), brass=mat(0xa88749,.4,.55);
+function slab(w,h,d,x,y,z,material){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);ag.add(o);return o;}
+slab(24,.3,100,0,-.2,-35,floorMat);
+slab(24,.3,100,0,10,-35,stone);
+for(const side of [-1,1]){
+  slab(.6,10,100,side*12,5,-35,stone);
+  for(let i=0;i<13;i++){
+    const z=10-i*7;
+    slab(1.1,8.8,1.1,side*10,4.4,z,stone);
+    slab(1.7,.35,1.7,side*10,.2,z,stone);
+    slab(1.7,.4,1.7,side*10,8.8,z,stone);
+  }
+}
+const strip=new THREE.MeshBasicMaterial({color:0xe8d9ba});
+for(let i=0;i<13;i++){const z=10-i*7;slab(16,.06,.10,0,9.75,z,strip);}
+absence.add(new THREE.HemisphereLight(0xded9ce,0x343740,1.5));
+for(let i=0;i<6;i++){const l=new THREE.PointLight(0xffe6bd,180,25,2);l.position.set(0,8,9-i*15);absence.add(l);}
+const categories=Object.entries(GAL).filter(([k,v])=>!k.startsWith('_')&&Array.isArray(v)&&v.length).sort((a,b)=>b[1].length-a[1].length);
+const total=categories.reduce((n,[k,v])=>n+v.length,0);
+const stations=categories.slice(0,24);
+function plaque(k,n){const c=document.createElement('canvas');c.width=768;c.height=256;const g=c.getContext('2d');g.fillStyle='#e7e0d0';g.fillRect(0,0,768,256);g.fillStyle='#151515';g.font='24px monospace';g.fillText('REDACTED / OBJECT REGISTER',32,45);g.fillRect(32,62,704,4);g.font='bold 35px monospace';const label=k.replace(/_/g,' ').toUpperCase();g.fillText(label.slice(0,32),32,124,704);g.font='24px monospace';g.fillText(n.toLocaleString()+' INDEXED ENTRIES',32,180);g.fillRect(32,202,Math.min(704,40+Math.log2(n+1)*55),18);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshBasicMaterial({map:t});}
+stations.forEach(([k,v],i)=>{
+ const side=i%2===0?-1:1,z=5-Math.floor(i/2)*6.6;
+ const height=2.2+Math.min(5,Math.log2(v.length+1)*.55);
+ slab(3.4,height,2.0,side*5.7,height/2,z,black);
+ slab(3.5,.12,2.1,side*5.7,.06,z,brass);
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(2.9,.97),plaque(k,v.length));p.position.set(side*5.7,1.45,z+1.012);ag.add(p);
+});
+// Central suspended blackout, a void rather than a representation of any person.
+slab(7.4,6.7,1.2,0,5.7,-76,black);
+slab(8,.08,.12,0,1.9,-75.35,strip);
+const ui=document.createElement('div');ui.id='absence-ui';ui.hidden=true;
+ui.innerHTML='<div class="absence-head"><small>REDACTED / II</small><h1>THE ARCHITECTURE<br>OF ABSENCE</h1><p class="absence-count"></p></div><div class="absence-bottom"><div class="absence-station"></div><div class="absence-controls"><button data-a="prev">←</button><button data-a="next">→</button><button data-a="record">REGISTER</button><button data-a="house">ENTER HOUSE</button></div><input type="range" min="0" max="100" value="0" aria-label="Position along the archive"></div>';
+document.body.append(ui);
+const ast=document.createElement('style');ast.textContent='#absence-ui{position:fixed;inset:0;z-index:12;pointer-events:none;color:#eee8dc;font-family:var(--mono);background:radial-gradient(ellipse at center,transparent 40%,#0008 100%)}.absence-head{position:absolute;top:5vh;left:5vw;text-shadow:0 2px 20px #000}.absence-head small{letter-spacing:.3em;font-size:10px}.absence-head h1{font:600 clamp(22px,4vw,56px)/.95 var(--display);letter-spacing:.02em;margin:12px 0}.absence-head p{font-size:11px;max-width:300px}.absence-bottom{position:absolute;bottom:5vh;left:5vw;right:5vw;pointer-events:auto;display:grid;gap:12px}.absence-station{font-size:12px;letter-spacing:.12em;text-shadow:0 1px 8px #000}.absence-controls{display:flex;gap:8px;flex-wrap:wrap}.absence-controls button,#absence-return{background:#111e;border:1px solid #d0b680;color:#eee8dc;padding:12px 16px;font:11px var(--mono);cursor:pointer}.absence-bottom input{width:100%;accent-color:#d0b680}#absence-return{position:fixed;top:12px;left:12px;z-index:11}';document.head.append(ast);
+ui.querySelector('.absence-count').textContent=total.toLocaleString()+' indexed entries / '+categories.length+' object categories. Monument heights follow a logarithmic count scale.';
+const back=document.createElement('button');back.id='absence-return';back.textContent='ABSENCE / II';back.hidden=true;document.body.append(back);
+let absenceOn=false, targetA=0, currentA=0;
+const rangeA=ui.querySelector('input');
+function setA(v){targetA=Math.max(0,Math.min(100,v));rangeA.value=targetA;const i=Math.min(stations.length-1,Math.floor(targetA/100*stations.length));const item=stations[i];ui.querySelector('.absence-station').textContent=item?String(i+1).padStart(2,'0')+' / '+item[0].replace(/_/g,' ').toUpperCase()+' · '+item[1].length+' entries':'THE REGISTER IS EMPTY';}
+function openA(){absenceOn=true;ui.hidden=false;back.hidden=true;keys.clear();if(document.pointerLockElement)document.exitPointerLock();setA(targetA);}
+function closeA(){absenceOn=false;ui.hidden=true;back.hidden=false;keys.clear();}
+rangeA.addEventListener('input',()=>setA(+rangeA.value));
+ui.addEventListener('click',e=>{const a=e.target.dataset.a;if(a==='prev')setA(targetA-8);if(a==='next')setA(targetA+8);if(a==='house')closeA();if(a==='record'){closeA();renderRegister();register.showModal();registerInput.focus();}});
+ui.addEventListener('keydown',e=>e.stopPropagation());
+back.addEventListener('click',openA);
+$('begin').addEventListener('click',openA);
 function frame() {
   const rawDt = clock.getDelta(), dt = Math.min(rawDt, .05);
   const K = (c) => keys.has(c), J = walk.stick, ease = (v, to, rate) => v + (to - v) * (1 - Math.exp(-rate * dt)), tiny = (v) => (Math.abs(v) < .004 ? 0 : v);
@@ -974,7 +1028,7 @@ function frame() {
     }
   }
   lampFrame(dt); dynFrame(dt); spinFrame(dt); figFrame(dt); theaterFrame(dt); hangFrame(); liftFrame(); if (mapOpen) { if (mapShown !== cur) { mapShown = cur; drawMap(); } mapDot(); }
-  updateLabels(); WIND.value = clock.elapsedTime; if (sky.visible) SKY.update(clock.elapsedTime, camera); if (GRASS && outdoor.visible) GRASS.update(clock.elapsedTime, camera); renderer.render(scene, camera); requestAnimationFrame(frame);
+  updateLabels(); WIND.value = clock.elapsedTime; if (sky.visible) SKY.update(clock.elapsedTime, camera); if (GRASS && outdoor.visible) GRASS.update(clock.elapsedTime, camera); if(absenceOn){currentA+=(targetA-currentA)*Math.min(1,dt*3);ac.aspect=innerWidth/innerHeight;ac.updateProjectionMatrix();ac.position.set(0,1.75,13-currentA*.79);ac.lookAt(0,2.6,ac.position.z-15);renderer.render(absence,ac);}else renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 figuresLoad(); $('begin').disabled = false; status('Enter the house');
 $('begin').addEventListener('click', () => { $('intro').hidden = true; started = true; document.body.classList.add('walking'); $('mapbtn').hidden = false; $('sndbtn').hidden = false; soundStart(); grabMouse(); hint(coarse ? 'Left thumb walks · drag to look · tap an object' : 'Click the room and the mouse looks · W A S D walks · click an object for its source'); });

@@ -510,9 +510,11 @@ function renderRegister(){
   }
 }
 registerInput.addEventListener('input',renderRegister);
+// Text entry in the register must not trigger walking, map, lifts or projector shortcuts.
+register.addEventListener('keydown', e => e.stopPropagation());
 register.querySelector('header button').addEventListener('click',()=>register.close());
 const registerToggle=document.createElement('button');registerToggle.id='archive-toggle';registerToggle.textContent='REGISTER';registerToggle.hidden=true;document.body.append(registerToggle);
-registerToggle.addEventListener('click',()=>{if(document.pointerLockElement)document.exitPointerLock();renderRegister();register.showModal();registerInput.focus();});
+registerToggle.addEventListener('click',()=>{keys.clear();if(document.pointerLockElement)document.exitPointerLock();renderRegister();register.showModal();registerInput.focus();});
 $('begin').addEventListener('click',()=>{registerToggle.hidden=false;});
 function drawPhoto() {
   const L = GAL[gal.key], [e, d] = L[gal.i]; $('info-photo').src = `${DATA}photos/${e}.jpg`; $('info-file').textContent = e; $('info-n').textContent = `${gal.i + 1} of ${L.length} looked at and shown`;

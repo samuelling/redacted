@@ -487,6 +487,33 @@ const ds = (v) => { const m = /(\d+)/.exec(String(v)); return m ? m[1] : ''; };
 // the page, and only these are linked to. A click on an object shows its photograph; the arrows step through the rest.
 const GAL = await fetch(DATA + 'gallery.json').then((r) => r.ok ? r.json() : {}).catch(() => ({})), galAt = new Map(); let gal = null;
 for (const [k, L] of Object.entries(GAL)) L.forEach(([e], i) => { if (!galAt.has(e) || k[0] !== '_') galAt.set(e, [k, i]); });
+// Experimental archive register: text-only index of the already audited gallery.
+const register = document.createElement('dialog');
+register.id = 'archive-register';
+register.innerHTML = '<header><div><small>REDACTED / FINDING AID</small><h2>Register of things</h2></div><button type="button" aria-label="Close register">×</button></header><p>One record is not one person. These entries index the existing reviewed object photographs, not the people in the case.</p><input type="search" aria-label="Search the register" placeholder="Object, EFTA number, data set…"><output aria-live="polite"></output><section aria-label="Matching records"></section>';
+document.body.append(register);
+const registerStyle = document.createElement('style');
+registerStyle.textContent = '#archive-register{box-sizing:border-box;width:min(760px,94vw);max-height:86dvh;background:#f4f1e8;color:#16140f;border:0;padding:clamp(16px,4vw,36px);font:13px/1.6 var(--mono);box-shadow:0 20px 100px #0008}#archive-register::backdrop{background:#050504d9}#archive-register header{display:flex;justify-content:space-between;align-items:start;border-bottom:3px solid #16140f}#archive-register h2{font:700 clamp(28px,5vw,48px)/1.1 var(--display);margin:8px 0 18px}#archive-register input{box-sizing:border-box;width:100%;background:white;color:#16140f;border:1px solid #16140f;padding:12px;font:inherit}#archive-register output{display:block;padding:12px 0;color:#6d665a}#archive-register section{display:grid;gap:0}#archive-register button{font:inherit;cursor:pointer;background:transparent;color:inherit;border:0}#archive-register section button{text-align:left;border-top:1px solid #cfc9ba;padding:12px 4px;display:grid;grid-template-columns:1fr auto;gap:8px}#archive-register section button:hover,#archive-register section button:focus-visible{background:#e3ddcd;outline:2px solid #16140f;outline-offset:-2px}#archive-register small{letter-spacing:.12em}#archive-toggle{position:fixed;z-index:9;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 4.8rem);background:#08090cbb;color:#cfc9ba;border:1px solid #cfc9ba66;padding:.55rem .7rem;font:600 .6rem var(--mono);letter-spacing:.18em;cursor:pointer}';
+document.head.append(registerStyle);
+const registerRows = Object.entries(GAL).filter(([k])=>!k.startsWith('_')).flatMap(([k,L])=>L.filter(q=>Array.isArray(q)&&/^EFTA\d+$/i.test(q[0])).map(([e,d])=>({k,e,d})));
+const registerInput = register.querySelector('input'), registerList = register.querySelector('section');
+function renderRegister(){
+  const tokens=registerInput.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const rows=registerRows.filter(({k,e,d})=>tokens.every(t=>(k.replace(/_/g,' ')+' '+e+' data set '+ds(d)).toLowerCase().includes(t)));
+  register.querySelector('output').textContent=rows.length.toLocaleString()+' indexed entries · '+new Set(rows.map(r=>r.e)).size.toLocaleString()+' distinct files'+(rows.length>150?' · first 150 shown; refine your search':'');
+  registerList.replaceChildren();
+  for(const {k,e,d} of rows.slice(0,150)){
+    const b=document.createElement('button'), a=document.createElement('span'), n=document.createElement('span');
+    a.textContent=k.replace(/_/g,' ');n.textContent=e+' / DS '+ds(d);b.append(a,n);
+    b.addEventListener('click',()=>{register.close();$('info-kind').textContent='Register · '+k.replace(/_/g,' ');$('info-text').textContent='An indexed photograph from the existing reviewed gallery. The category describes an object, not a person or an allegation.';$('info-link').parentElement.hidden=false;$('info-age').hidden=false;$('info-link').textContent='Open the file at justice.gov ↗';$('info').hidden=false;showPhoto(e,k);});
+    registerList.append(b);
+  }
+}
+registerInput.addEventListener('input',renderRegister);
+register.querySelector('header button').addEventListener('click',()=>register.close());
+const registerToggle=document.createElement('button');registerToggle.id='archive-toggle';registerToggle.textContent='REGISTER';registerToggle.hidden=true;document.body.append(registerToggle);
+registerToggle.addEventListener('click',()=>{if(document.pointerLockElement)document.exitPointerLock();renderRegister();register.showModal();registerInput.focus();});
+$('begin').addEventListener('click',()=>{registerToggle.hidden=false;});
 function drawPhoto() {
   const L = GAL[gal.key], [e, d] = L[gal.i]; $('info-photo').src = `${DATA}photos/${e}.jpg`; $('info-file').textContent = e; $('info-n').textContent = `${gal.i + 1} of ${L.length} looked at and shown`;
   $('info-link').href = `https://www.justice.gov/epstein/files/DataSet%20${ds(d)}/${e}.pdf`; $('info-prev').hidden = $('info-next').hidden = L.length < 2;
@@ -507,7 +534,7 @@ function pick(nx, ny) {
   const seen = pickables.filter((m) => m.visible && (!m.parent || m.parent.visible)), hit = ray.intersectObjects(TH.on ? seen.concat(TH.screens.map((S) => S.mesh)) : seen, false)[0];
   if (hit && hit.object.userData.screen) {                         // a projection: the slide on the wall right now
     const sl = hit.object.userData.screen.slide; if (!sl) return closeInfo();
-    showPhoto(null); $('info-kind').textContent = `In Camera · ${sl.held ? 'withheld' : 'photograph'}`; $('info-file').textContent = sl.f;
+    showPhoto(null); $('info-link').parentElement.hidden = false; $('info-age').hidden = false; $('info-kind').textContent = `In Camera · ${sl.held ? 'withheld' : 'photograph'}`; $('info-file').textContent = sl.f;
     $('info-text').textContent = sl.held ? 'This piece does not show this photograph. Its description mentions a person.' : `A photograph taken in the searches, in Data Set ${sl.ds} of the release, shown as the Department of Justice published it.`;
     $('info-link').href = `https://www.justice.gov/epstein/files/DataSet%20${sl.ds}/${sl.f}.pdf`; $('info-link').textContent = 'Open the file at justice.gov ↗'; $('info').hidden = false;
     if (document.pointerLockElement) document.exitPointerLock(); return true;

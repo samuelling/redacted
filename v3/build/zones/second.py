@@ -81,5 +81,6 @@ pk = WORK / 'zones/personal.pkl'; J = dict(n=N, pitch=P, z=Z, hw=HW)
 sc.extra.update(repeat=J, stair=1); sc.glow((nx_ + .06, ny_ + .05, lz + .4), (1, .7, .4), .0); sc.walkbox(-P / 2 - 1, -1, P / 2 + 1, HW - .02); sc.walkbox(DX - DW / 2 + .02, HW - .3, DX + DW / 2 - .02, Y0 + .4); sc.walkbox(X[0] + WT / 2, Y0 + .02, X[1] - WT / 2, Y1 - .22); sc.blockbox(tx - tw / 2, ty - tl / 2, tx + tw / 2, ty + tl / 2 + .3); sc.blockbox(nx_ - .25, ny_ - .22, 2, Y1); sc.blockbox(CX - .22, CY - .24, CX + .22, CY + .3)
 _nav = sc.nav; sc.nav = lambda: _nav(cell=.05, body=.17)
 if pk.exists() and '--bare' not in sys.argv: exec(open(pathlib.Path(__file__).with_name('second_things.py')).read())
-from lib import seam; sc.retouch = lambda E, D: seam.close(sc, E, D, 'c', DX - P / 2, DX + P / 2)
+from lib import seam, materials as mt_; [mt_.MATS[k].update(tile=t) for k, t in dict(ceiling=P / 2, cream_silk=P / 3, trim=P / 3, red_carpet=P / 4).items()]          # patterns that come round again with the doors
+sc.retouch_v = lambda: seam.close_vtx(sc, 'c', DX - P / 2, DX + P / 2); sc.retouch = lambda E, D: seam.close(sc, E, D, 'c', DX - P / 2, DX + P / 2)
 sc.spawn = [0, 0, Z, -math.pi / 2]; sc.finish(spp=48 if DRAFT else 256, vspp=128 if DRAFT else 640, ispp=144 if DRAFT else 400)

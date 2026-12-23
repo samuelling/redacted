@@ -181,7 +181,7 @@ class Scene:
 
     # ---- out
     def finish(s, bake=True, quality=90, **opt):
-        s.light(**opt); B = Blob(); out = s.out; J = dict(name=s.name, exposure=s.exposure, rooms=s.rooms, spawn=s.spawn, air=s.air, sky=s.sky[:3] if any(map(any, s.sky[:3])) else None)
+        s.light(**opt); (getattr(s, 'retouch_v', None) or (lambda: None))(); B = Blob(); out = s.out; J = dict(name=s.name, exposure=s.exposure, rooms=s.rooms, spawn=s.spawn, air=s.air, sky=s.sky[:3] if any(map(any, s.sky[:3])) else None)
         V = [p.V for p in s.lmp + s.vtp]; lo = np.min([v.min(0) for v in V], 0) if V else np.zeros(3); hi = np.max([v.max(0) for v in V], 0) if V else np.ones(3); st = max((hi - lo).max() / 65535, 1 / 2048); J['q'] = [*map(float, lo), float(st)]; qp = lambda v: np.clip(np.round((v - lo) / st), 0, 65535).astype('<u2'); used = set(); ch = []
         if s.vtp: vl = s.vlight; J['vscale'] = vs = float(max(np.percentile(vl[:, :3].max(1), 99.8), 1e-3))
         o = 0; groups = {}

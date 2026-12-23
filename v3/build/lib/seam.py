@@ -16,3 +16,15 @@ def close(sc, E, D, tag, x0, x1, reach=1.25, band=.10):
     with warnings.catch_warnings():
         warnings.simplefilter('ignore'); A, B, a, b = look(ends[0], 1), look(ends[1], 1), look(ends[0], 2), look(ends[1], 2)
     ok = np.isfinite(A).all(1) & np.isfinite(B).all(1); g = np.clip(np.where(ok[:, None], (A - B) / 2, 0), -.8, .8); q = np.where(ok[:, None], (a - b) / 2, 0); s = lambda d: (lambda t: t * t * (3 - 2 * t))(np.clip(1 - d / reach, 0, 1)); w = (s(np.abs(P[:, 0] - x1)) - s(np.abs(P[:, 0] - x0)))[:, None]; E[r, c] = np.exp(L + g * w); D[r, c] = G + q * w; print(f'  seam: the ends differed by {np.abs(np.exp(2 * g[ok]) - 1).mean() * 100:.0f} per cent on average; {ok.mean():.2f} of {len(r)} texels put right'); return E, D
+def close_vtx(sc, tag, x0, x1, reach=1.25):
+    """The same for light held at the corners of narrow pieces: mouldings, borders."""
+    o = 0; K, S = [], []
+    for p in sc.vtp:
+        n = len(p.V)
+        if p.tag == tag: K.append(np.arange(o, o + n)); S.append(p)
+        o += n
+    k = np.concatenate(K); P = np.concatenate([p.V for p in S]); N = np.concatenate([p.N for p in S]); m_ = np.concatenate([np.full(len(p.V), hash(p.mat) % 997) for p in S]); L = np.log(np.maximum(sc.vlight[k, :3], 1e-6)); G = sc.vlight[k, 3:]; key = np.c_[P[:, 1:], N * .08, m_]; at = []
+    for x in (x0, x1): i = np.flatnonzero(np.abs(P[:, 0] - x) < .02); at.append((cKDTree(key[i]), i))
+    out = []
+    for t, i in at: d, j = t.query(key); out.append((d < .012, i[j]))
+    ok = out[0][0] & out[1][0]; a, b = out[0][1], out[1][1]; g = np.where(ok[:, None], (L[a] - L[b]) / 2, 0); q = np.where(ok[:, None], (G[a] - G[b]) / 2, 0); s = lambda d: (lambda t: t * t * (3 - 2 * t))(np.clip(1 - d / reach, 0, 1)); w = (s(np.abs(P[:, 0] - x1)) - s(np.abs(P[:, 0] - x0)))[:, None]; sc.vlight[k, :3] = np.exp(L + g * w); sc.vlight[k, 3:] = G + q * w; print(f'  seam: mouldings, {ok.mean():.2f} of {len(k)} corners; the ends differed by {np.abs(np.exp(2 * g[ok]) - 1).mean() * 100:.0f} per cent')

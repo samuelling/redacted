@@ -1,7 +1,7 @@
 """A box of tissues with a camera in it, and a clock that is one. Every clock in the house has stopped at the minute the recording does not have."""
 import math, numpy as np
 from .mesh import *; from .materials import M
-M('tissuecard', 'damask', .30, (.60, .72, .82), .62, nrm=.10); M('lens', None, 1, (.010, .010, .014), .05, coat=1.0)
+M('tissuecard', 'damask', .30, (1.75, 2.10, 2.40), .62, nrm=.10); M('lens', None, 1, (.010, .010, .014), .05, coat=1.0)
 MIN, HOUR = math.radians(59 * 6), math.radians((11 + 59 / 60) * 30); W, D, H = .115, .06, .072; CX, CZ = -.088, .044
 def _oval(a, b, n, p=2.4): t = np.arange(n) * math.tau / n; return np.c_[a * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** (2 / p), b * np.sign(np.sin(t)) * np.abs(np.sin(t)) ** (2 / p)]
 def _ply(nu, nv, s=0.0, k=1.0, back=0.0):

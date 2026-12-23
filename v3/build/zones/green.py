@@ -9,10 +9,8 @@ def stock(id_, x, y, a, z=0): L, s, m = SH.add(idx[id_]); k = 'st_' + id_; (k in
 for id_, x, y, a in (('ph_sofa_02', 7.15, -7.4, -math.pi / 2), ('ph_ArmChair_01', 7.0, -4.9, -2.3), ('ph_modern_arm_chair_01', 11.6, -6.3, 1.5), ('ph_ArmChair_01', 11.7, -8.3, 1.9), ('ph_coffee_table_round_01', 8.35, -7.4, 0), ('ph_side_table_01', 7.0, -9.1, 0), ('ph_side_table_tall_01', 11.9, -7.3, 0), ('ph_ClassicNightstand_01', 11.9, -4.9, math.pi / 2)):
     if id_ in idx: stock(id_, x, y, a)
 sc.out.mkdir(parents=True, exist_ok=True); SH.write(sc.out / 'things'); sc.extra['atlas'] = 'green/things'; _j.dump({k: {a: v[a] for a in ('name', 'user', 'lic', 'url')} for k, v in SH.credits.items()}, open(sc.out / 'credits.json', 'w'))
-def tissue_box(far=0):
-    tb = [box(-.115, -.06, 0, .115, .06, .072, 'tissuebox', .004 if far == 0 else 0)]; n = ((9, 6), (3, 2), (1, 1))[far]; g = grid(lambda u, v: ((u - .5) * .085 * (1 + .9 * v), (np.sin(u * 7) * .016 + .012 * np.sin(v * 5)) * (.3 + v), .070 + v * (.085 + .018 * np.sin(u * 5 + 1))), *n, 'tissue', uv=False); g.UV = None; tb.append(smooth(g, 70)); r = (.0060, .0068, .0076)[far]; tb.append(sphere(r, 8, 6, 'ledfloat').move(-.09, .0615, .052) if far == 0 else box(-.09 - r, .0605, .052 - r, -.09 + r, .064, .052 + r, 'ledfloat', skip='yzZxX')); return merged(tb)
-def clock(far=0): return merged([lathe([(0, 0), (.13, 0), (.15, .012), (.15, .035), (.135, .042), (.128, .034), (0, .034)], 28 if far == 0 else 10, 'chrome').rot('x', -math.pi / 2), lathe([(0, .0345), (.128, .0345)], 28 if far == 0 else 10, 'clockface').flip().rot('x', -math.pi / 2), box(-.004, .036, -.01, .004, .038, .075, 'label'), box(-.01, .0365, -.004, .105, .0385, .004, 'label'), box(-.007, .036, -.077, .007, .040, -.063, 'ledfloat', skip='yzZxX')])
-sc.kind('tissue', tissue_box(), [tissue_box(1), tissue_box(2)], dist=(3.0, 6.5)); sc.kind('clock', clock(), [clock(1)], dist=(4,)); n = 0; ROW = .305
+from lib import hidden
+sc.kind('tissue', merged(hidden.tissues(0)), [merged(hidden.tissues(k)) for k in (1, 2, 3)], dist=(1.3, 3.0, 6.5)); sc.kind('clock', merged(hidden.clock(0)), [merged(hidden.clock(k)) for k in (1, 2)], dist=(1.8, 5)); n = 0; ROW = .305
 for e, (a, b) in enumerate(E):
     L = float(np.linalg.norm(np.array(b) - np.array(a)))
     for r in range(15):

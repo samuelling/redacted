@@ -151,6 +151,18 @@ def drape(w, h, depth=.10, folds=7, mat='drape_red', gather=0.0, seed=0, nu=None
     p = grid(f, nu, nv, mat, bake='vtx', uv=False); p.UV = None; return smooth(p, 80)
 
 
+def curtain(w, h, depth=.08, folds=12, mat='drape_red', seed=0, per=10, nv=26, tie=None, gather=.68):
+    """A drawn curtain, w wide, z = h down to 0, hanging at y = 0 to 2 depths, facing -y: pinched at the head, folds of uneven width that wander and open towards the hem. tie: the height of a cord that draws it to its x = 0 side."""
+    rng = np.random.default_rng(seed); W_ = rng.lognormal(0, .30, folds); W_ /= W_.sum(); C = np.r_[0, np.cumsum(W_)]; A = rng.uniform(.55, 1.0, folds + 1); nk = 5; Dk = np.cumsum(rng.normal(0, .010, (nk, folds + 1)), 0); Dk -= Dk[0]; Dk[:, [0, -1]] = 0; Ak = 1 + np.cumsum(rng.normal(0, .09, (nk, folds + 1)), 0); nu = folds * per
+    def f(u, v):
+        t = 1 - v; k = np.clip(t * (nk - 1), 0, nk - 1.001); i = k.astype(int); q = k - i; q = q * q * (3 - 2 * q); s = np.interp(u, np.linspace(0, 1, folds + 1), np.arange(folds + 1)); j = np.clip(s.astype(int), 0, folds - 1); r = s - j; mix = lambda K: (K[i, j] * (1 - q) + K[i + 1, j] * q) * (1 - r) + (K[i, j + 1] * (1 - q) + K[i + 1, j + 1] * q) * r
+        x = C[j] * (1 - r) + C[j + 1] * r + mix(Dk); g = (A[j] * (1 - r) + A[j + 1] * r) * np.clip(mix(Ak), .6, 1.4); head = np.minimum(1, .34 + t * 9); a = r * math.tau; am = depth * .5 * g * head * (1 + .22 * t ** 2); y = am * (1 - np.cos(a)) + .010 * np.sin(2.3 * a + 5 * t) * t; x = x * w + .34 * am * np.sin(2 * a) * np.minimum(1, t * 6) + .12 * am * np.sin(a)
+        z = h * v; y = y + .004 * np.sin(u * 31 + t * 4) * t
+        if tie: e = (z - tie) / (h - tie); g = np.where(e > 0, 1 - gather * np.exp(-(np.maximum(e, 0) / .34) ** 1.6), 1 - gather + gather * .46 * np.clip(-e * (h - tie) / tie, 0, 1) ** .7); x = x * g; y = y * (1 + .55 * (1 - g)) + .05 * np.exp(-((z - tie * .72) / (tie * .34)) ** 2) * u; z = z - .10 * u ** 1.4 * np.exp(-((z - tie * 1.05) / .34) ** 2) * (z > .02)
+        return x, y, z
+    p = grid(f, nu, nv, mat, bake='vtx', uv=False); p.UV = None; return smooth(p, 80)
+
+
 def swag(w, drop, mat='drape_red', depth=.16, folds=5, nu=26, nv=22):
     """A festoon hung between two points w apart."""
     def f(u, v):
@@ -173,7 +185,7 @@ def window(w=1.5, sill=.5, head=4.2, mat='trim', swagm='drape_red', panes=(3, 6)
     b(-w / 2 - .22, -.02, sill - .06, w / 2 + .22, .07, sill); out += surround(w, head, .17, .05, mat, hood=True, z0=sill)
     if drapes:
         W = w + .62; top = head + .42; out.append(box(-W / 2 - .06, .06, top - .02, W / 2 + .06, .30, top + .10, 'gold', .02, bake='vtx'))
-        for s in (-1, 1): d = drape(.52, top - .02, .13, 5, swagm, gather=.45, seed=int(s + 3), sway=0); d.move(0, .10, .02); d.V[:, 0] = d.V[:, 0] * -s + s * (W / 2); (s > 0) and d.flip(); smooth(d, 80); out.append(d); t = lathe([(.0, 0), (.02, 0), (.026, .02), (.02, .04), (0, .04)], 10, 'gold_silk', bake='vtx'); out.append(tube([(s * (W / 2 - .02), .10, top * .37), (s * (W / 2 - .12), .30, top * .355), (s * (W / 2 - .30), .20, top * .37)], .017, 8, 'gold_silk', bake='vtx'))
+        for s in (-1, 1): d = curtain(.60, top - .02, .11, 7, swagm, seed=int(s + 3), per=9, nv=34, tie=top * .36); d.move(0, 0, .02); d.V = np.c_[d.V[:, 0] * -s + s * (W / 2), .26 - d.V[:, 1], d.V[:, 2]]; (face_normals(d.V, d.F)[:, 1].sum() < 0) and d.flip(); d.N = None; smooth(d, 80); out.append(d); q = np.array([(-.012, .05), (-.022, .16), (-.004, .262), (.05, .290), (.12, .290), (.178, .268), (.206, .19), (.200, .08), (.185, .03)]); k_ = np.linspace(0, 8, 33); q = np.c_[np.interp(k_, range(9), q[:, 0]), np.interp(k_, range(9), q[:, 1])]; q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4; zt = top * .36 + .02; out += [tube([(s * (W / 2 - a), b, zt + dz - .05 * math.sin(math.pi * i / 32)) for i, (a, b) in enumerate(q)], .0085, 7, 'gold_silk', bake='vtx') for dz in (-.009, .009)]; ta = lathe([(0, 0), (.004, -.004), (.013, -.022), (.013, -.036), (.008, -.046), (.017, -.062), (.021, -.15), (.017, -.19), (0, -.19)], 12, 'gold_silk', bake='vtx').move(s * (W / 2 - .085), .305, zt - .055); out.append(ta)
         k = 2 if w > 1.2 else 1
         for i in range(k): c = (i - (k - 1) / 2) * W / k; g = swag(W / k * 1.08, .52, swagm).move(c, .16, top); out.append(g); u = np.linspace(0, 1, 27); s = 2 * u - 1; cc = 1 - s ** 2; out.append(fringe(np.c_[c + s * W / k * .54, .16 + .16 * cc * .5, top - .52 * cc - .05 * (1 - cc)]))
     return out

@@ -10,10 +10,9 @@ sc.add(polygon([rect(cx - 1.9, cy - 1.9, cx + 1.9, cy + 1.9)], .006, 'tiles')); 
 # the faces
 kinds = []
 for s in range(6):
-    m = faces.shell(s); L = [simplify(m, t) for t in (900, 260, 90)]; P = []
-    for q in L: q = weld(q, 1e-5); q.F = q.F[:, ::-1]; P.append(smooth(q, 180))      # hollow side is the side that is seen
-    if s == 0: print('face', [len(p.F) for p in P], P[0].V.min(0).round(3), P[0].V.max(0).round(3))
-    sc.kind(f'face{s}', [P[0]], [[P[1]], [P[2]]], dist=(3.2, 8)); kinds.append(f'face{s}')
+    inn, rim, out = (weld(q, 1e-6) for q in faces.cast(s)); S = lambda q, t, a=180: smooth(weld(simplify(q, t), 1e-6) if t else q, a); L = [[S(inn, 0), S(rim, 0, 55), S(out, 900)], [S(inn, 900), S(rim, 0, 55), S(out, 260)], [S(inn, 260), S(rim, 160, 70), S(out, 90)], [S(inn, 90), S(rim, 60, 70)]]
+    if s == 0: print('face', [sum(len(p.F) for p in q) for q in L], L[0][0].V.min(0).round(3), L[0][0].V.max(0).round(3))
+    sc.kind(f'face{s}', L[0], L[1:], dist=(1.7, 3.6, 8)); kinds.append(f'face{s}')
 n = 0
 for (a, b), gaps in zip(E, ([], [], [(dh[0] - .3, dh[1] + .3, 0, 3.75)], [(4.3 - 1.15, 4.3 + 1.15, 0, 1.75)])):
     L = float(np.linalg.norm(np.array(b) - np.array(a))); nx = int((L - .5) / .262); z = 1.30
@@ -21,7 +20,7 @@ for (a, b), gaps in zip(E, ([], [], [(dh[0] - .3, dh[1] + .3, 0, 3.75)], [(4.3 -
         for i in range(nx - (r % 2)):
             s = L / 2 + (i - (nx - 1 - (r % 2)) / 2) * .262 + rng.normal(0, .010); zz = z + rng.normal(0, .012)
             if any(g[0] - .13 < s < g[1] + .13 and zz - .15 < g[3] for g in gaps): continue
-            k = rng.uniform(.90, 1.12); sc.put(kinds[int(rng.integers(6))], wall_m(a, b, s, zz, .118) @ mat4(rotm('y', rng.normal(0, .045)) * k), tint=tuple(rng.uniform(.86, 1) * np.array([1, .985, .95]))); n += 1
+            k = rng.uniform(.90, 1.12); sc.put(kinds[int(rng.integers(6))], wall_m(a, b, s, zz, .086) @ mat4(rotm('y', rng.normal(0, .045)) * k), tint=tuple(rng.uniform(.86, 1) * np.array([1, .985, .95]))); n += 1
         z += .325
 print('faces', n)
 sc.spot((cx + .02, cy - .37, 1.90), (0, .10, -1), (17, 16.2, 14.6), 44, 68, r=.08, glow=.010); sc.add(sphere(.05, 10, 8, 'safelight', bake='vtx').move(X0 + .5, Y1 - .5, H - .75)); sc.add(sphere(.05, 10, 8, 'safelight', bake='vtx').move(X1 - .5, Y0 + .5, H - .75)); [sc.lamp((x, y, H - .75), (6.5, .30, .10), r=.05, glow=.006) for x, y in ((X0 + .5, Y1 - .5), (X1 - .5, Y0 + .5))]

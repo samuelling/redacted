@@ -22,7 +22,7 @@ dome = lathe([(0, H - .125), (.06, H - .118), (.105, H - .09), (.125, H - .045),
 A(sliced(box(DX - DW / 2 - .02, HW - .012, 0, DX + DW / 2 + .02, Y0 + .012, .009, 'walnut', .004), .12), 'c', bake='vtx')          # a saddle under each door
 # ---- the room
 X = (-P / 2, P / 2); o = rect(X[0] + WT / 2, Y0, X[1] - WT / 2, Y1); W_ = P - WT; sD = DX - o[0][0]; A(shell(o, HR, holes={0: [(sD - DW / 2, sD + DW / 2, 0, DH)]}, floor='carpet_beige', wallm='pink_wall', cornice=small_crown(.9), dentils=False, baseh=.13, depth=0), 'r', 'bedroom'); A(place(surround(DW, DH, .11, .03, hood=False), o[0], o[1], sD), 'r', 'bedroom')
-leaf = door(DW - .03, DH - .02, 'trim', gold=False, t=.042); leaf = [smooth(sliced(p, .16), 32) if len(p.F) < 400 else p for p in leaf]; [setattr(p, 'bake', 'vtx') for p in leaf]; [p.rot('z', math.radians(97)).move(DX - DW / 2 + .02, Y0 + .02, 0) for p in leaf]; A(leaf, 'r', 'bedroom')
+leaf = door(DW - .03, DH - .02, 'trim', gold=False, t=.042); leaf = [smooth(sliced(p, .055), 32) if len(p.F) < 400 else p for p in leaf]; [setattr(p, 'bake', 'vtx') for p in leaf]; [p.rot('z', math.radians(97)).move(DX - DW / 2 + .02, Y0 + .02, 0) for p in leaf]; A(leaf, 'r', 'bedroom')
 def soft(w, d, h, mat, r=.03, n=10, puff=.015, seed=0):
     """An upholstered or folded block with soft sides."""
     b = box(-w / 2, -d / 2, 0, w / 2, d / 2, h, mat, r); q = sliced(b, max(w, d) / n); rng = np.random.default_rng(seed); u, v = q.V[:, 0] / (w / 2), q.V[:, 1] / (d / 2); t = q.V[:, 2] / h; q.V[:, 2] += puff * t * (1 - u ** 4) * (1 - v ** 4); q.V[:, :2] *= 1 + (.012 * np.sin(q.V[:, 2] / h * math.pi))[:, None]; q.V += rng.normal(0, .0008, q.V.shape); q.bake = 'vtx'; return smooth(q, 60)
@@ -41,8 +41,11 @@ rt = lathe([(0, 0), (.03, .002), (.056, .008), (.060, .03), (.060, .37), (.056, 
 # beside it: tissues, a clock, a lamp, oil
 nx_, ny_ = 1.36, Y1 - .42; A([soft(.46, .40, .03, 'walnut', .006, 4, 0).move(nx_, ny_, .56), box(nx_ - .19, ny_ - .17, .28, nx_ + .19, ny_ + .17, .31, 'walnut', .004, bake='vtx')], 'n', 'bedroom'); [A(tube([(nx_ + sx * .19, ny_ + sy * .165, 0), (nx_ + sx * .19, ny_ + sy * .165, .565)], .016, 7, 'walnut', bake='vtx'), 'n', 'bedroom') for sx in (-1, 1) for sy in (-1, 1)]
 lz = .59; lamp = [lathe([(0, 0), (.075, 0), (.078, .012), (.05, .022), (.022, .05), (.055, .13), (.066, .18), (.045, .24), (.014, .28), (.012, .34), (0, .34)], 20, 'porcelain', bake='vtx', angle=50), lathe([(.165, .30), (.105, .50)], 26, 'shade', bake='vtx'), lathe([(.103, .50), (.163, .30)], 26, 'shade', bake='vtx')]; [p.move(nx_ + .06, ny_ + .05, lz) for p in lamp]; A(lamp, 'n', 'bedroom')
-tb = [box(-.115, -.06, 0, .115, .06, .072, 'tissuebox', .004, bake='vtx')]; g = grid(lambda u, v: ((u - .5) * .085 * (1 + .9 * v), (np.sin(u * 7) * .016 + .012 * np.sin(v * 5)) * (.3 + v), .070 + v * (.085 + .018 * np.sin(u * 5 + 1))), 12, 8, 'tissue', uv=False, bake='vtx'); g.UV = None; tb.append(smooth(g, 70)); tb.append(sphere(.0032, 8, 6, 'led').move(-.1, -.0615, .058)); [p.rot('z', .22).move(nx_ - .10, ny_ - .06, lz) for p in tb]; A(tb, 'n', 'bedroom')
-ck = [lathe([(0, 0), (.046, 0), (.05, .004), (.05, .034), (.046, .038), (0, .038)], 22, 'chrome', bake='vtx'), lathe([(0, .0385), (.043, .0385)], 22, 'clockface', bake='vtx').flip(), box(-.0016, -.004, .0392, .0016, .024, .0402, 'label', bake='vtx'), box(-.004, -.0014, .0394, .034, .0014, .0404, 'label', bake='vtx'), sphere(.0026, 6, 5, 'led').move(.0, -.034, .0395)]; [p.rot('x', math.pi / 2 * .94).rot('z', math.pi + .35).move(nx_ + .10, ny_ - .155, lz + .05) for p in ck]; A([smooth(p, 40) for p in ck], 'n', 'bedroom')
+from lib import hidden          # both turned to the table
+tb = hidden.tissues(0, -1); [p.rot('z', -.40).move(nx_ - .095, ny_ - .06, lz) for p in tb]; [setattr(p, 'bake', 'vtx') for p in tb]; A(tb, 'n', 'bedroom')
+ck = hidden.clock(0) + [box(-.05, -.02, -.156, .05, .05, -.140, 'chrome', .004)]
+for p in ck: p.V = p.V * .345; p.rot('x', .10).rot('z', math.pi - .50).move(nx_ + .115, ny_ - .150, lz + .053); p.bake = 'vtx'
+A(ck, 'n', 'bedroom')
 [A(lathe([(0, 0), (r, 0), (r, h * .68), (r * .4, h * .8), (r * .4, h), (0, h)], 14, m, bake='vtx').move(nx_ - .17 + dx, ny_ + .11, lz), 'n', 'bedroom') for r, h, dx, m in ((.024, .15, 0, 'oil'), (.02, .12, .055, 'plastic_white'))]
 # the chair, facing the door
 CX, CY = -1.02, Y0 + 2.35
@@ -52,7 +55,7 @@ def side_chair():
     return q
 ch = side_chair(); [p.rot('z', math.pi + .16).move(CX, CY, 0) for p in ch]; A(ch, 'n', 'bedroom')
 A(place([q for q in picture(.62, .80, 'gold', .07)], o[1], o[2], 2.45, 1.62, .008), 'n', 'bedroom')
-for sg, w0 in ((0, 1.62), (1, 1.62)): d = drape(w0, 2.55, .075, 12, 'drape_pink', seed=sg, nv=10); d.move(X[0] + .07 + sg * 1.63, Y1 - .17, .02); A(smooth(d.flip(), 80), 'r', 'bedroom')
+for sg, w0 in ((0, 1.62), (1, 1.62)): d = curtain(w0, 2.55, .13, 12, 'drape_pink', seed=sg + 3); d.move(X[0] + .07 + sg * 1.63, Y1 - .19, .02); A(d, 'r', 'bedroom')
 A(tube([(X[0] + .08, Y1 - .11, 2.60), (X[1] - .08, Y1 - .11, 2.60)], .014, 8, 'brass', bake='vtx'), 'r', 'bedroom')
 # far away: only this much
 X = (DX - P / 2, DX + P / 2); fv = [flat(quad((X[1], HW, .92), (X[0], HW, .92), (X[0], HW, H), (X[1], HW, H), 'cream_silk')), flat(quad((X[1], HW, 0), (X[0], HW, 0), (X[0], HW, .92), (X[1], HW, .92), 'trim')), flat(quad((X[0], 0, 0), (X[1], 0, 0), (X[1], HW, 0), (X[0], HW, 0), 'red_carpet')), flat(quad((X[0], HW, H), (X[1], HW, H), (X[1], 0, H), (X[0], 0, H), 'ceiling')), flat(quad((DX + DW / 2, HW - .012, 0), (DX - DW / 2, HW - .012, 0), (DX - DW / 2, HW - .012, DH), (DX + DW / 2, HW - .012, DH), 'glowdoor'))]
@@ -76,4 +79,5 @@ pk = WORK / 'zones/personal.pkl'; J = dict(n=N, pitch=P, z=Z, hw=HW)
 sc.extra.update(repeat=J, stair=1); sc.glow((nx_ + .06, ny_ + .05, lz + .4), (1, .7, .4), .0); sc.walkbox(-P / 2 - 1, -1, P / 2 + 1, HW - .02); sc.walkbox(DX - DW / 2 + .02, HW - .3, DX + DW / 2 - .02, Y0 + .4); sc.walkbox(X[0] + WT / 2, Y0 + .02, X[1] - WT / 2, Y1 - .22); sc.blockbox(tx - tw / 2, ty - tl / 2, tx + tw / 2, ty + tl / 2 + .3); sc.blockbox(nx_ - .25, ny_ - .22, 2, Y1); sc.blockbox(CX - .22, CY - .24, CX + .22, CY + .3)
 _nav = sc.nav; sc.nav = lambda: _nav(cell=.05, body=.17)
 if pk.exists() and '--bare' not in sys.argv: exec(open(pathlib.Path(__file__).with_name('second_things.py')).read())
+from lib import seam; sc.retouch = lambda E: seam.close(sc, E, 'c', DX - P / 2, DX + P / 2)
 sc.spawn = [0, 0, Z, -math.pi / 2]; sc.finish(spp=48 if DRAFT else 256, vspp=128 if DRAFT else 640, ispp=144 if DRAFT else 400)

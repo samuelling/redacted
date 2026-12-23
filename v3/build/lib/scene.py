@@ -45,9 +45,9 @@ class Blob:
     def write(s, path): raw = b''.join(s.parts); open(path, 'wb').write(gzip.compress(raw, 9, mtime=0)); return len(raw)
 
 
-def write_sheets(tmp, out, W, H, sc=None):
+def write_sheets(tmp, out, W, H, sc=None, retouch=None):
     """The light as two pictures. Brightness (fourth root) goes in green and is kept exactly: squeezed the usual way, dark walls came out in coloured squares. Red and blue hold how far those colours lean from green. The second picture is the direction the light comes from."""
-    E = np.fromfile(tmp / 'lm0.E.f32', '<f4').reshape(H, W, 3); D = np.fromfile(tmp / 'lm0.D.f32', '<f4').reshape(H, W, 3); sc = sc or float(max(np.percentile(E.max(2)[E.max(2) > 0], 99.9), 1e-3)); rng = np.random.default_rng(1); w = np.array([.2126, .7152, .0722], np.float32)
+    E = np.fromfile(tmp / 'lm0.E.f32', '<f4').reshape(H, W, 3); D = np.fromfile(tmp / 'lm0.D.f32', '<f4').reshape(H, W, 3); E = retouch(E.copy()) if retouch else E; sc = sc or float(max(np.percentile(E.max(2)[E.max(2) > 0], 99.9), 1e-3)); rng = np.random.default_rng(1); w = np.array([.2126, .7152, .0722], np.float32)
     def light(E):
         T = np.maximum(E, 0) / sc; T = T / np.maximum(T.max(2, keepdims=True), 1); L = T @ w; C = T / np.maximum(L, 1e-7)[:, :, None]; C[L < 1e-6] = 1; C = np.sqrt(C / np.maximum(C.sum(2, keepdims=True), 1e-6)); lean = lambda c: np.clip((C[:, :, c] - C[:, :, 1]) * 127.5 + 128, 0, 255).astype(np.uint8)
         return cv2.merge([lean(2), np.clip(L ** .25 * 255 + rng.random(L.shape, np.float32), 0, 255).astype(np.uint8), lean(0)])
@@ -247,4 +247,4 @@ class Scene:
         A.write(s.out / 'heap_a.bin'); F.write(s.out / 'heap_b.bin'); J['heap']['da'] = A.dir; J['heap']['db'] = F.dir; print(f"  heap: {len(P)} shown of {len(ks)} kinds, {len(b)} patches; {(s.out / 'heap_a.bin').stat().st_size / 1e6:.1f} + {(s.out / 'heap_b.bin').stat().st_size / 1e6:.1f} MB", flush=True)
 
     def sheets(s, quality=0):
-        W, H = s.lmsize; return write_sheets(s.tmp, s.out, W, H)
+        W, H = s.lmsize; return write_sheets(s.tmp, s.out, W, H, retouch=getattr(s, 'retouch', None))

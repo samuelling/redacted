@@ -1,6 +1,7 @@
 // Every lit surface: light comes from the bake (sheet, vertex or prop), shine from the room's own reflection.
 import * as THREE from 'three';
 import { GLSL as OWN } from './print_glsl.js';
+import { GLSL as NET } from './drape.js';
 
 export const U = {                          // shared by every surface
   uTime: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, 0, 0) }, uAirK: { value: new THREE.Vector4(.12, 0, 0, 0) }, uFlat: { value: 0 }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEye: { value: new THREE.Vector3() }, uClip: { value: -1e6 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTorch: { value: new THREE.Vector4(0, 0, 0, 0) }, uTorchD: { value: new THREE.Vector3(0, 1, 0) }, uFly: { value: new THREE.Vector4(24, 24, 6, -1) }, uWind: { value: new THREE.Vector3(.5, -1.5, .06) }, uField: { value: new THREE.Vector4(-188.4, 13, 2731783, 0) }, uVig: { value: new THREE.Vector4(0, 0, 1, 1) }, uVig2: { value: new THREE.Vector4(0, 0, 1, 0) }, uNE: { value: new THREE.Vector3(.1, .1, .1) }, uND: { value: new THREE.Vector3(0, 0, .4) }, uVeil: { value: null }, uVeilR: { value: new THREE.Vector4(0, 0, 1, 1) }, tGround: { value: null }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) },
@@ -43,6 +44,9 @@ ${OCT}
 #if !defined(LM)
 vec3 unrgbm(vec4 c, float s){ return c.rgb * c.rgb * (c.a * c.a * s); }
 #endif
+#ifdef DRAPE
+${NET}
+#endif
 #if defined(FLY) || defined(NEARSHEET)
 uniform float uTime; uniform vec4 uFly, uField; uniform vec3 uWind, uEye;
 #ifdef NEARSHEET
@@ -55,7 +59,11 @@ void main(){
 #ifdef INST
   vI = iid;
 #endif
-  vec3 p = uQ.xyz + position * uQ.w, n = unoct(normal); vO = p; vON = n; vTint = vec4(1., 1., 1., 0.);
+  vec3 p = uQ.xyz + position * uQ.w, n = unoct(normal);
+#ifdef DRAPE
+  drape(uv, p, n);
+#endif
+  vO = p; vON = n; vTint = vec4(1., 1., 1., 0.);
 #if defined(INST)
   int i = int(iid) * 4; ivec2 q = ivec2(i & 1023, i >> 10); vec4 a = texelFetch(tX, q, 0), b = texelFetch(tX, q + ivec2(1, 0), 0), c = texelFetch(tX, q + ivec2(2, 0), 0); int j = int(iid) * 4; ivec2 r = ivec2(j & 1023, j >> 10); vec4 e = texelFetch(tL, r, 0), d = texelFetch(tL, r + ivec2(1, 0), 0); vTint = texelFetch(tL, r + ivec2(2, 0), 0); vec4 k = texelFetch(tL, r + ivec2(3, 0), 0); vBlack = k.g; vTint.rgb *= vTint.rgb;
 #ifdef FLY
@@ -243,9 +251,6 @@ void main(){
     float bk = vBk;
 #else
     float bk = 1.;
-#endif
-#ifdef UNDER
-    back = !back;
 #endif
     vec2 p = vUV; vec2 px = dFdx(vUV), py = dFdy(vUV); uint L = layout_(h); float t = 1.;
 #ifdef WITHHELD

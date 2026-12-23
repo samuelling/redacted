@@ -32,7 +32,8 @@ kbd { font: 700 .85em var(--type); border: 1px solid #55534b; padding: .05em .35
 #cross { position: fixed; left: 50%; top: 50%; width: 14px; height: 3px; margin: -1px 0 0 -7px; background: #fff; mix-blend-mode: difference; z-index: 5; pointer-events: none; }
 #stick { position: fixed; z-index: 6; width: 104px; height: 104px; margin: -52px 0 0 -52px; border: 1px solid rgba(236,234,226,.5); border-radius: 50%; opacity: 0; transition: opacity .2s; pointer-events: none; } #stick.on { opacity: 1; } #stick i { position: absolute; left: 34px; top: 34px; width: 36px; height: 36px; border-radius: 50%; background: rgba(236,234,226,.75); }
 #wait { position: fixed; z-index: 8; left: 50%; top: 50%; width: min(16rem, 60vw); height: 10px; transform: translate(-50%, -50%); background: #2a2925; } #wait-n { height: 100%; background: var(--paper); transform-origin: 0 50%; transform: scaleX(0); transition: transform .3s; }
-@media (max-width: 640px) { .panel { left: 14px; width: auto; top: auto; bottom: max(14px, env(safe-area-inset-bottom)); max-height: 72dvh; } #intro { background: rgba(0,0,0,.84); } #bar { right: 14px; } #bar button { padding: 0 .7rem; flex: 1 1 auto; } #credits-all { columns: 1; } #title { bottom: max(70px, calc(env(safe-area-inset-bottom) + 66px)); } }
+@media (pointer: coarse) { .keys { display: none; } } @media (pointer: fine) { .thumbs { display: none; } }
+@media (max-width: 640px) { #intro .inner { margin-left: 0; } .panel { left: 14px; width: auto; top: auto; bottom: max(14px, env(safe-area-inset-bottom)); max-height: 72dvh; } #intro { background: rgba(0,0,0,.84); } #bar { right: 14px; } #bar button { padding: 0 .7rem; flex: 1 1 auto; } #credits-all { columns: 1; } #title { bottom: max(70px, calc(env(safe-area-inset-bottom) + 66px)); } }
 @media (prefers-reduced-motion: reduce) { #title, #note, #intro { transition: none; } }
 </style>
 </head>
@@ -59,7 +60,8 @@ kbd { font: 700 .85em var(--type); border: 1px solid #55534b; padding: .05em .35
     <p>The Department of Justice released the Epstein files with the people blacked out. What is left is paper, furniture and towels.</p>
     <p>Here it has been delivered to the White House, as near as can be one for one: a sheet for every file number, a reader for every reviewer, a door for each of more than a thousand victims. What you walk away from turns black.</p>
     <p><button class="go" id="begin" disabled>Loading</button></p>
-    <p class="small"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walks and <kbd>Shift</kbd> hurries. Click, and the mouse looks; <kbd>Esc</kbd> lets it go. <kbd>I</kbd> tells you what is true about the room you are in. <kbd>M</kbd> lists the rooms. On a phone, the left thumb walks and a drag looks.</p>
+    <p class="small keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walks and <kbd>Shift</kbd> hurries. Click, and the mouse looks; <kbd>Esc</kbd> lets it go. <kbd>I</kbd> tells you what is true about the room you are in. <kbd>M</kbd> lists the rooms.</p>
+    <p class="small thumbs">The left thumb walks and a drag looks. “About this room” tells you what is true about the room you are in.</p>
     <p class="small">There is a camera flash in the Red Room, once every nine seconds. “Flash on” turns it off.</p>
     <details id="cr"><summary>Credits</summary>
       <p class="small">The Entrance Hall, the outside of the house and the Oval Office are built on SketchUp models supplied by the artist. Bodies and clothes: MakeHuman, CC0. Their movements: the Carnegie Mellon University Graphics Lab Motion Capture Database. Surfaces: Poly Haven and ambientCG, CC0. File numbers: kabasshouse/epstein-data, CC BY 4.0. Sound: made in the browser, except the cello section of the Versilian Studios Chamber Orchestra 2 Community Edition, “Children in Playground” by acollier123 and “Overtone singing, G” from BigSoundBank, all CC0.</p>

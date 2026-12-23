@@ -140,7 +140,7 @@ for i in range(6): fig(al[(i * 5 + 1) % 8], ('walk2', 'walk4', 'walk3')[i % 3], 
 for i in range(9): fig(al[(i * 5 + 2) % 8], 'carry2' if i % 2 else 'carry1', 0, 0, 0, on=2, s=round((i + rng.uniform(-.25, .25)) / 9, 3) % 1, held='box', sp=.9 + .05 * (i % 3))
 for i in range(6): fig(al[(i * 7 + 3) % 8], ('walk4', 'walk2', 'walk3')[i % 3], 0, 0, 0, on=3, s=round((i + rng.uniform(-.3, .3)) / 6, 3) % 1)
 for i in range(10): fig(women[(i * 2) % 5], ('walk2', 'walk3', 'walk4')[i % 3], 0, 0, 0, on=4, s=round((i + rng.uniform(-.12, .12)) / 10, 3) % 1, sp=.62)
-for b, c, x, y, r in (('m_suit', 'stand2', -5.1, 8.6, -1.9), ('m_heavy', 'phone', 5.3, 5.2, 1.2), ('f_coat', 'wait4', 4.7, 5.7, -2.2), ('f_maid', 'wipe', -3.35, YS + .62, math.pi), ('m_service', 'pick', 2.6, 8.8, .8), ('f_wavy', 'tidy', -2.7, 9.4, 2.2), ('m_suit', 'stand1', 7.9, 1.9, .9), ('f_slacks', 'wait2', -8.4, 1.9, -2.4), ('m_suit', 'stand3', 12.2, -2.0, 1.3), ('m_heavy', 'stand2', 12.2, 1.6, 1.8)): fig(b, c, x, y, r)
+for b, c, x, y, r in (('m_suit', 'stand2', -5.1, 8.6, -1.9), ('m_heavy', 'phone', 5.3, 5.2, 1.2), ('f_coat', 'wait4', 4.7, 5.7, -2.2), ('f_maid', 'wipe', -3.35, YS + .62, math.pi), ('m_service', 'pick', 3.95, 10.5, -.6), ('f_wavy', 'tidy', -2.7, 9.4, 2.2), ('m_suit', 'stand1', 7.9, 1.9, .9), ('f_slacks', 'wait2', -8.4, 1.9, -2.4), ('m_suit', 'stand3', 12.2, -2.0, 1.3), ('m_heavy', 'stand2', 12.2, 1.6, 1.8)): fig(b, c, x, y, r)
 sc.extra['floorz'] = 0.0
 if DRAFT:
     k = collections.Counter()

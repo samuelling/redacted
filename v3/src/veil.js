@@ -3,9 +3,21 @@ import * as THREE from 'three';
 import { U } from './surface.js';
 import { image, texture } from './zone.js';
 
+// Outside, and in the pile, there are too many things to mark one by one: a map of the ground is kept instead, and a sheet or a chair goes black when its patch has gone far enough.
+export const MAPS = { lawn_n: [-64, 13, 128, 128], east: [12, -44, 90, 90] }; const N = 256, maps = {};
+class Map_ {
+  constructor(r) { this.r = r; this.d = new Uint8Array(N * N); this.m = new Float32Array(N * N).fill(1e9); this.t = 0; const t = this.tex = new THREE.DataTexture(this.d, N, N, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; }
+  use() { const [x, y, w, h] = this.r; U.uVeil.value = this.tex; U.uVeilR.value.set(x, y, 1 / w, 1 / h); }
+  step(dt, me) {
+    this.t += dt; if (this.t < .12) return; const T = this.t; this.t = 0; const [x0, y0, w, h] = this.r, cx = w / N, cy = h / N, hx = -Math.sin(me.yaw), hy = Math.cos(me.yaw), R = 36, i0 = Math.max(0, Math.floor((me.p.x - R - x0) / cx)), i1 = Math.min(N - 1, Math.floor((me.p.x + R - x0) / cx)), j0 = Math.max(0, Math.floor((me.p.y - R - y0) / cy)), j1 = Math.min(N - 1, Math.floor((me.p.y + R - y0) / cy)); let hit = false;
+    for (let j = j0; j <= j1; j++) { const dy = y0 + (j + .5) * cy - me.p.y; for (let i = i0; i <= i1; i++) { const dx = x0 + (i + .5) * cx - me.p.x, d2 = dx * dx + dy * dy; if (d2 > R * R) continue; const k = j * N + i, d = Math.sqrt(d2); if (d < this.m[k]) { this.m[k] = d; continue; } if (this.d[k] === 255 || d < this.m[k] + 3 || d < 2.2 || dx * hx + dy * hy > -.08 * d) continue; this.d[k] = Math.min(255, this.d[k] + T * 150 * (.5 + Math.random())); hit = true; } }
+    if (hit) this.tex.needsUpdate = true;
+  }
+}
+export const veilMap = z => MAPS[z.name] ? maps[z.name] ||= new Map_(MAPS[z.name]) : null;
 let clock = 0; const SKIP = /^(tree|lamp|st_)/;
 export function veil(z, dt, me) {
-  clock += dt; if (clock < .3) return; clock = 0; if (!z?.props?.length || z.J.outdoor || z.J.nv) return; const hx = -Math.sin(me.yaw), hy = Math.cos(me.yaw), R = z.J.repeat; let hit = false;
+  if (z) veilMap(z)?.step(dt, me); clock += dt; if (clock < .3) return; clock = 0; if (!z?.props?.length || z.J.outdoor || z.J.nv) return; const hx = -Math.sin(me.yaw), hy = Math.cos(me.yaw), R = z.J.repeat; let hit = false;
   for (const P of z.props) {
     if (SKIP.test(P.name) || P.n < 5) continue; const all = P.name === 'photo', n = all ? P.n : Math.min(60, Math.ceil(P.n * .016));
     for (let k = 0; k < n; k++) { const i = P.base + (all ? k : Math.random() * P.n | 0), o = i * 16; if (z.L[o + 13]) continue; const dx = z.X[o + 3] - me.p.x, dy = z.X[o + 7] - me.p.y, dz = z.X[o + 11] - me.p.z, d = Math.hypot(dx, dy); if (d < (all ? 1.1 : 2.4) || d > (all ? 9 : 17) || Math.abs(dz) > 7) continue; if ((dx * hx + dy * hy) / d > (all ? -.05 : -.2)) continue; if (all) { if (!(z.seen ||= new Uint8Array(P.n))[k]) continue; } z.L[o + 13] = 255; hit = true; }

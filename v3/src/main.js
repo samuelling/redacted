@@ -6,7 +6,7 @@ import { People, Crowd, route } from './people.js';
 import { Sheets, sky, hash4 } from './outdoor.js';
 import { Heap } from './heap.js';
 import { tape, drawClock, custom, nightVision, live, splice, NV } from './rooms.js';
-import { veil, Focus } from './veil.js';
+import { veil, veilMap, Focus } from './veil.js';
 import { TEXT, NAMES } from './texts.js';
 import { Sound } from '../../v2/sound.js';
 import { Sfx } from './sfx.js';
@@ -58,7 +58,7 @@ function draw(rt = null) {
   planes(cam, pl); U.uEye.value.copy(cam.position); for (const z of vis) { tris += z.cull(pl, cam.position, S.detail); if (z.crowd) tris += z.crowd.cull(pl, cam.position, S.detail); if (z.black) { const x = (z.exit + .5) * z.J.repeat.pitch - .82; z.black.matrixWorld.makeRotationX(Math.PI / 2).setPosition(x, 1.40, z.J.repeat.z + 1.1); } }
   renderer.setRenderTarget(post.main); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, cam); lamps(); const L = post.last.uniforms; L.uEV.value = ev * (S.blank > 0 ? .02 : 1); L.uFade.value = S.fade; L.uGlitch.value = S.glitch; post.run(cam, rt); S.tris = renderer.info.render.triangles; S.calls = renderer.info.render.calls; return tris;
 }
-function settle(dt) { for (const z of zones.values()) if (z.live && z.group.visible) { z.sheets?.step(me.p); z.heap?.step(me.p, dt < 0 ? 1e9 : phone ? 4 : 6, S.detail); } { const r = zone?.roomAt(me.p) || room; if (r !== room) { const was = here(); room = r; if (started && here() !== was && was?.split('/')[0] === zone?.name) title(here()); } } const t = (room?.exposure || 1) * (zone?.J.exposure || 1); ev = dt < 0 ? t : ev + (t - ev) * Math.min(1, dt * 1.4); const a = zone?.J.air; if (a) { U.uAir.value.set(...a.c, a.k); U.uAirK.value.set(0, a.h || 0, a.z || 0, 0); } else U.uAir.value.set(0, 0, 0, 0); }
+function settle(dt) { for (const z of zones.values()) if (z.live && z.group.visible) { veilMap(z)?.use(); z.sheets?.step(me.p); z.heap?.step(me.p, dt < 0 ? 1e9 : phone ? 4 : 6, S.detail); } { const r = zone?.roomAt(me.p) || room; if (r !== room) { const was = here(); room = r; if (started && here() !== was && was?.split('/')[0] === zone?.name) title(here()); } } const t = (room?.exposure || 1) * (zone?.J.exposure || 1); ev = dt < 0 ? t : ev + (t - ev) * Math.min(1, dt * 1.4); const a = zone?.J.air; if (a) { U.uAir.value.set(...a.c, a.k); U.uAirK.value.set(0, a.h || 0, a.z || 0, 0); } else U.uAir.value.set(0, 0, 0, 0); }
 function tick(dt) { U.uTime.value += dt; tape.t += dt; drawClock(); const s = tape.t % tape.period; if (s >= tape.cut && (tape.t - dt) % tape.period < tape.cut) { splice(zones.values()); S.blank = .16; S.glitch = 1; sfx?.cut(); } S.blank = Math.max(0, S.blank - dt); S.glitch = Math.max(0, S.glitch - dt * 4); for (const z of zones.values()) if (z.live && z.group.visible) { z.crowd?.step(dt, me); live(z, dt, me, S); } if (started && !going) { veil(zone, dt, me); if (!phone) focus.step(dt, me); } }
 // ------------------------------------------------------------------ hands. As in Frisky and Ashland: W A S D walks, Shift hurries, arrows turn and look, C crouches, the wheel zooms; the mouse looks once the room has it. On a phone a stick comes up under the left thumb, a drag anywhere else looks, a tap acts.
 const keys = new Set(), held = () => document.pointerLockElement === canvas; let canGrab = !coarse, stick = null, drag = null;

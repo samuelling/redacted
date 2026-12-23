@@ -17,11 +17,13 @@ def east_end(eyes, y0, HB, top, GZ, off=(-.48, .44, 0)):
             e_ = abs(n[0]) > .9
             if any(math.hypot(c[0] - a, c[1] - b) < .4 and mm == m for a, b, mm in seen_) or (e_ and m == 'win_cold' and y0 - HB - .9 < c[1] < y0 + HB + .9) or (not e_ and c[1] < 12): continue
             seen_.append((c[0], c[1], m)); out += front.pane(c, (1, 0) if e_ else (0, 1), w, z0, z1, 'win_amber' if m == 'win_cold' and not e_ and c[0] < 13 else m, rows=rows)
+    A = np.concatenate(by['limestone']).reshape(-1, 3); A = A[np.abs(A[:, 0] - 25.162) < .004]; P = [A[np.argmin(np.abs(A[:, 1:] - q).max(1))] for q in ((6.0, .738), (6.39, .864), (6.39, 4.525), (7.772, 5.25), (6.0, 6.492))]; assert max(np.abs(a[1:] - q).max() for a, q in zip(P, ((6.0, .738), (6.39, .864), (6.39, 4.525), (7.772, 5.25), (6.0, 6.492)))) < .006
+    by['limestone'].append(np.array([[P[0], P[1], P[2]], [P[0], P[2], P[4]], [P[2], P[3], P[4]]]))          # plain wall where that window was, corner to corner with the wall round it
     by.pop('pane2', None); print('east end', len(seen_), 'windows', {m: sum(map(len, L)) for m, L in by.items()})
     for m, L in by.items():
         T = np.concatenate(L)
         for p in drawn.split(T, m, wide=.22, big=.25, cell=.9, target={'limestone': 46000}.get(m, 3000), ang=30): out.append(p)
-    e = y0 + HB; f = sliced(flat(quad((25.163, e, 0), (25.163, e + 1.54, 0), (25.163, e + 1.54, 6.37), (25.163, e, 6.37), 'limestone', bake='vtx')), .6); f.bake = 'vtx'; out.append(smooth(f, 20))          # and plain wall where it was
+    e = y0 + HB
     for a, b in ((-13.72, y0 - HB), (e, 13.72)):          # the foot of the wall, in courses
         for z0, z1, x in ((GZ - .5, -.62, 25.42), (-.6, -.14, 25.40), (-.12, .0, 25.46)):
             g = sliced(box(24.8, a, z0, x, b, z1, 'limestone', bevel=.012), .7); g.bake = 'vtx'; out.append(smooth(g, 30))

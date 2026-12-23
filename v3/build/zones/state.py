@@ -12,7 +12,7 @@ for m, c, t in pickle.load(open(WORK / 'zones/hall_model.pkl', 'rb')):
     q = t.mean(1); inchand = (m in ('crystal', 'brass', 'candle', 'trim', 'gold', 'bronze')) and len(t) and ((np.hypot(q[:, 0] - 0, q[:, 1] - 7.75) < 1.05) & (q[:, 2] > 2.0) & (q[:, 2] < 5.05)) | ((np.hypot(q[:, 0] - 9.6, q[:, 1] - 4.65) < .95) & (q[:, 2] > 2.0) & (q[:, 2] < 5.5))
     if np.any(inchand): G['chand'].append((m, t[inchand])); t = t[~inchand]
     if len(t): G[m].append((c, t))
-lim = {'trim': 120000, 'plaster': 16000, 'drape_red': 12000, 'gold_silk': 14000, 'iron': 30000, 'brass': 16000, 'mahogany': 14000, 'red_silk': 5000, 'bronze': 3000, 'crystal': 4000}
+lim = {'trim': 190000, 'plaster': 20000, 'drape_red': 26000, 'gold_silk': 34000, 'iron': 90000, 'brass': 100000, 'mahogany': 20000, 'red_silk': 8700, 'bronze': 7300, 'crystal': 16000}
 for m, L in G.items():
     if m == 'chand': continue
     byc = collections.defaultdict(list); [byc[c].append(t) for c, t in L]; tot = sum(len(t) for _, t in L)
@@ -21,7 +21,7 @@ for m, L in G.items():
         if m in lim and tot > lim[m]: tg = max(60, int(len(T) * lim[m] / tot))
         elif len(T) > 6000: tg = 9000 if 'Group#79' in c else 5000
         x = T.reshape(-1, 3).mean(0); room = 'stair' if x[0] > 6.95 else 'entrance'
-        for p in drawn.split(T, m, name=c, target=tg, force='vtx' if m in ('drape_red', 'gold_silk', 'iron', 'brass', 'mahogany', 'red_silk', 'gold') else None, ang=60 if m in ('drape_red', 'red_silk') else 32, cell=.45): sc.add(p, room)
+        for p in drawn.split(T, m, name=c, target=tg, force='vtx' if m in ('drape_red', 'gold_silk', 'iron', 'brass', 'mahogany', 'red_silk', 'gold') else None, ang=60 if m in ('drape_red', 'red_silk') else 50 if m in ('brass', 'gold', 'iron', 'bronze') else 32, cell=.45): sc.add(p, room)
 # ---- the Cross Hall
 E = [((X0, YS), (X1, YS)), ((X1, YS), (X1, YN)), ((X1, YN), (6.9, YN)), ((-7.1, YN), (X0, YN)), ((X0, YN), (X0, YS))]
 dS = [(-9.0, 1.5, 3.2), (0, 1.75, 3.35), (9.3, 1.5, 3.2)]; dE, dW = (-.0 - .2, 2.3, 3.5), (-.2, 2.0, 3.5)

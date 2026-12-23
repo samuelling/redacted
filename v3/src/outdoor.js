@@ -40,6 +40,6 @@ export function sky(low = [.040, .036, .040], high = [.004, .007, .016], star = 
       c += vec3(.95, .97, 1.) * smoothstep(.99990, .99996, dot(r, uMoon)) * t * 1.6 + vec3(.62, .74, 1.) * halo * t * .10;
       vec3 g = r * 300., i = floor(g); float s = h1(i); vec3 f = g - i - .5 - (vec3(h1(i + 3.), h1(i + 5.), h1(i + 8.)) - .5) * .5; float k = h1(i + 9.); c += uStar * step(.9962, s) * exp(-dot(f, f) * 34.) * (.12 + 1.5 * k * k * k) * (.8 + .2 * sin(uTime * (2. + 5. * k) + k * 90.)) * (1. - a) * smoothstep(.04, .35, e) * mix(vec3(1., .86, .72), vec3(.76, .86, 1.), h1(i + 14.));
       if (uGlow.w > 0.) { vec3 b = uGlow.xyz - uEye; float D = length(b), th = acos(clamp(dot(r, b / D), -1., 1.)); c += vec3(1., .80, .58) * uGlow.w * (.7 * exp(-th * th * D * D / 420.) + .3 * exp(-th * D / 34.)) * (.8 + .5 * a) * smoothstep(-.02, .05, r.z); }
-      if (r.z < 0.) c = uLow * .35; o = vec4(uFlat > .5 ? c : c / (1. + max(c.r, max(c.g, c.b))), 1.); }` });
+      if (r.z < 0.) c = uLow; o = vec4(uFlat > .5 ? c : c / (1. + max(c.r, max(c.g, c.b))), 1.); }` });
   const g = new THREE.BoxGeometry(2, 2, 2), o = new THREE.Mesh(g, m); m.side = THREE.BackSide; o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 10; return o;
 }

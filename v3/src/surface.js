@@ -97,7 +97,7 @@ void main(){
 const FRAG = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp samplerCube;
 in vec3 vW, vN, vO, vON; in vec4 vTint; out vec4 outC;
-uniform vec3 uEye, uTint, uEmit; uniform float uTile, uRough, uMetal, uNrm, uCoat, uSheen, uTime, uClip, uFlat, uProbeL, uTrans, uGain; uniform vec4 uAir, uAirK, uFlash, uTorch; uniform vec3 uTorchD, uFlashC, uRoomLo, uRoomHi, uProbe; uniform samplerCube uEnv; uniform float uEnvLod; uniform sampler2D uMirror; uniform float uMirrorOn, uMirrorZ; uniform vec2 uRes; uniform mat4 uMirrorM; uniform float uVoid;
+uniform float uHaze; uniform vec3 uEye, uTint, uEmit; uniform float uTile, uRough, uMetal, uNrm, uCoat, uSheen, uTime, uClip, uFlat, uProbeL, uTrans, uGain; uniform vec4 uAir, uAirK, uFlash, uTorch; uniform vec3 uTorchD, uFlashC, uRoomLo, uRoomHi, uProbe; uniform samplerCube uEnv; uniform float uEnvLod; uniform sampler2D uMirror; uniform float uMirrorOn, uMirrorZ; uniform vec2 uRes; uniform mat4 uMirrorM; uniform float uVoid;
 #ifdef REPEAT
 flat in vec4 vOff;
 #endif
@@ -298,7 +298,7 @@ void main(){
   CUSTOM_CALL
 #endif
   // the air in the room
-  if (uAir.w > 0.) { float h = uAirK.y > 0. ? exp(-max(min(vW.z, uEye.z) - uAirK.z, 0.) * uAirK.y) : 1.; float f = 1. - exp(-dist * uAir.w * h); col = mix(col, uAir.rgb, f); }
+  if (uAir.w > 0.) { float h = uAirK.y > 0. ? exp(-max(min(vW.z, uEye.z) - uAirK.z, 0.) * uAirK.y) : 1.; float f = (1. - exp(-max(dist - uAirK.w, 0.) * uAir.w * h)) * uHaze; col = mix(col, uAir.rgb, f); }
   outC = vec4(done(max(col, 0.)), 1.);
 }`;
 
@@ -307,6 +307,6 @@ export const BLACKCUBE = (() => { const t = new THREE.WebGLCubeRenderTarget(4, {
 
 export function surface(m, mode, tex, o = {}) {
   const d = { [mode]: '' }; const g = m.gild; if (m.tex && tex) d.TEX = ''; if (o.uv) d.OWNUV = ''; if (m.coat) d.COAT = ''; if (m.sheen) d.SHEEN = ''; if (m.floor && !o.phone) d.MIRRORF = ''; if (m.floor || m.breakup) d.BREAKUP = ''; if (o.ao) d.AO = ''; if (m.crystal) d.CRYSTAL = ''; if (o.repeat) d.REPEAT = ''; if (o.col) d.VCOL = ''; if (m.atlas) { delete d.TEX; d.ATLAS = ''; } if (o.defines) Object.assign(d, o.defines);
-  const u = { ...U, uQ: { value: new THREE.Vector4() }, uTint: { value: new THREE.Vector3(...(m.tint || [1, 1, 1])) }, uEmit: { value: new THREE.Vector3(...(m.emit || [0, 0, 0])) }, uTile: { value: m.tile || 1 }, uRough: { value: m.rough ?? 1 }, uMetal: { value: m.metal || 0 }, uNrm: { value: m.nrm ?? 1 }, uCoat: { value: m.coat || 0 }, uSheen: { value: m.sheen || 0 }, uTrans: { value: m.trans || 0 }, uGain: o.gain || { value: 1 }, uVoid: { value: m.void ? 1 : 0 }, uEnv: { value: BLACKCUBE }, uEnvLod: { value: 6 }, uProbeL: { value: .3 }, uRoomLo: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, uRoomHi: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, uProbe: { value: new THREE.Vector3() }, tA: { value: tex?.a || null }, tN: { value: tex?.n || null }, uLs: { value: 1 }, uLg: { value: 2.6 }, tE: { value: null }, tD: { value: null }, tX: { value: null }, tL: { value: null } };
+  const u = { ...U, uQ: { value: new THREE.Vector4() }, uHaze: { value: /obelisk|beacon/.test(o.name || '') ? .1 : 1 }, uTint: { value: new THREE.Vector3(...(m.tint || [1, 1, 1])) }, uEmit: { value: new THREE.Vector3(...(m.emit || [0, 0, 0])) }, uTile: { value: m.tile || 1 }, uRough: { value: m.rough ?? 1 }, uMetal: { value: m.metal || 0 }, uNrm: { value: m.nrm ?? 1 }, uCoat: { value: m.coat || 0 }, uSheen: { value: m.sheen || 0 }, uTrans: { value: m.trans || 0 }, uGain: o.gain || { value: 1 }, uVoid: { value: m.void ? 1 : 0 }, uEnv: { value: BLACKCUBE }, uEnvLod: { value: 6 }, uProbeL: { value: .3 }, uRoomLo: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, uRoomHi: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, uProbe: { value: new THREE.Vector3() }, tA: { value: tex?.a || null }, tN: { value: tex?.n || null }, uLs: { value: 1 }, uLg: { value: 2.6 }, tE: { value: null }, tD: { value: null }, tX: { value: null }, tL: { value: null } };
   const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, defines: d, vertexShader: VERT, fragmentShader: FRAG, side: m.trans || m.two ? THREE.DoubleSide : THREE.FrontSide, name: `${o.name || ''}/${mode}` }); return mat;
 }

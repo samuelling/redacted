@@ -59,14 +59,15 @@ sc.kind('lamp', lamp, [[p.copy() for p in lamp]], dist=(30,))
 for s_ in (-1, 1):
     for q in range(9): a = q / 8; x = s_ * (13 + 62 * a ** 1.15); y = 31 + 62 * a ** 1.5; z = float(hgt(np.array(x), np.array(y))); sc.put('lamp', mat4(None, (x, y, z)), room='lawn'); sc.lamp((x, y, z + 2.98), (20, 14.6, 8.6), r=.19, range=60, glow=.016); sc.blockdisc(x, y, .3)
 # ---- light on the house: eight hard lamps in the grass; a little moon
-for x, tx in ((-30, -20), (-21, -13), (-13.5, -5), (-9.5, 0), (9.5, 0), (13.5, 5), (21, 13), (30, 20)): z = float(hgt(np.array(x), np.array(37.0))) + .35; sc.spot((x, 37, z), (tx - x, 12.5 - 37, 8.5 - z), (330, 325, 300), 20, 46, r=.18, glow=.012)
-sc.lamp((0, 19.0, 6.2), (26, 17, 8.5), r=.35, range=40, glow=.02); sc.sun((.35, -.55, -.75), (.105, .118, .150), soft=.03); sc.sky = ((.010, .015, .028), (.036, .034, .040), (.01, .01, .012))
+for x, tx in ((-30, -20), (-21, -13), (-13.5, -5), (-9.5, 0), (9.5, 0), (13.5, 5), (21, 13), (30, 20)): z = float(hgt(np.array(x), np.array(37.0))) + .35; sc.spot((x, 37, z), (tx - x, 12.5 - 37, 8.5 - z), (170, 165, 150), 20, 46, r=.18, glow=.012)
+front.uplights(sc, [w for w in W1 if abs(w[0][0]) > 8.6], GZ, keep=lambda x, y: abs(x) > 9.2)
+sc.lamp((0, 19.0, 6.2), (26, 17, 8.5), r=.35, range=40, glow=.02); sc.extra['skyGlow'] = [0, 2, 7, 0.055]; sc.sun((.35, -.55, -.75), (.105, .118, .150), soft=.03); sc.sky = ((.010, .015, .028), (.036, .034, .040), (.01, .01, .012))
 # ---- paper on the steps and across the threshold
 st = 8; [sc.add(box(-4.4 - k * .0, 25.4, GZ - .3, 4.4 + k * .0, 26.0 + (k + 1) * .325, -(k + 1) * abs(GZ) / (st), 'limestone', .012, bake='lm' if k == 0 else 'vtx'), 'house') for k in range(st)]
 Fl = np.full((int(18.5 / .03), int(17.4 / .03)), GZ + .02, np.float32); Yf = 12.6 + np.arange(Fl.shape[0]) * .03; Fl[:] = np.where(Yf < 26.0, .012, np.minimum(-np.ceil((Yf - 26.0) / .325) * abs(GZ) / st, 0) * 1.0)[:, None]; Fl = np.maximum(Fl, GZ + .02); Df = Drift(-8.7, 12.6, 8.7, 31.1, floor=Fl)
 for _ in range(900 if DRAFT else 1700):
     y = 13.2 + 15.6 * rng.random() ** .8; x = rng.normal(0, 1.7 + .10 * y) if rng.random() < .7 else rng.uniform(-8.2, 8.2)
-    if abs(x) > 8.2 or (y > 26 and abs(x) > 4.3) or (abs(abs(x) - .9) < .55 and rng.random() < .6): continue
+    if abs(x) > 8.2 or (y > 24.4 and abs(x) > 4.25) or (abs(abs(x) - .9) < .55 and rng.random() < .6): continue
     M_ = Df.lay(x, y, rng.uniform(0, 6.28))
     if M_ is not None: sc.put(f'sheet{int(rng.choice(5, p=(.4, .22, .13, .12, .13)))}', M_, room='house', tint=(1, .985, .95))
 # ---- people

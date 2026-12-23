@@ -79,7 +79,7 @@ class Scene:
     def lamp(s, p, c, r=.04, range=60, glow=None, **k): s.lights.append(dict(type=0, p=p, c=c, r=r, range=range)); (glow is not None) and s.glow(p, c, glow, **k)
     def spot(s, p, d, c, a0, a1, r=.05, range=120, glow=None, **k): s.lights.append(dict(type=1, p=p, d=d, c=c, r=r, c0=math.cos(math.radians(a0)), c1=math.cos(math.radians(a1)), range=range)); (glow is not None) and s.glow(p, c, glow, d=d, a=a1, **k)
     def panel(s, p, u, v, c, range=60, **k): d = unit(np.cross(np.array(u, float), np.array(v, float))); s.lights.append(dict(type=2, p=p, u=u, v=v, d=d, c=c, r=0, range=range))
-    def sun(s, d, c, soft=.01): s.lights.append(dict(type=3, d=unit(np.array(d, float)), c=c, r=soft, range=1e9))
+    def sun(s, d, c, soft=.01): s.extra['moon'] = [round(float(-x), 4) for x in unit(np.array(d, float))]; s.lights.append(dict(type=3, d=unit(np.array(d, float)), c=c, r=soft, range=1e9))
     def glow(s, p, c, size, **k): m = max(c); s.glows.append(dict(p=[round(float(x), 3) for x in p], c=[round(float(x) / m, 3) for x in c], s=size, **{a: (list(map(float, b)) if hasattr(b, '__len__') and not isinstance(b, str) else b) for a, b in k.items()}))
     def grid(s, lo, hi, step): n = [max(2, int(math.ceil((b - a) / step)) + 1) for a, b in zip(lo, hi)]; s.grids.append((lo, [(b - a) / (k - 1) for a, b, k in zip(lo, hi, n)], n)); return len(s.grids) - 1
     def fig(self, b, c, x, y, r=0.0, z=0.0, ghost=True, frame=0, **k):

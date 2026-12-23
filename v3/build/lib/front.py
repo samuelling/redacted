@@ -18,3 +18,16 @@ def find(T, w=(1.35, 1.7), h=(2.7, 3.8), z=(.6, 10)):
         v = p.V[p.F[k]].reshape(-1, 3); lo, hi = v.min(0), v.max(0); ww = math.hypot(hi[0] - lo[0], hi[1] - lo[1]); n = fn[k].sum(0); n /= np.linalg.norm(n)
         if w[0] < ww < w[1] and h[0] < hi[2] - lo[2] < h[1] and abs(n[2]) < .1 and lo[2] > z[0] and hi[2] < z[1] and ar > .8 * ww * (hi[2] - lo[2]): out.append((((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2), n[:2], ww, lo[2], hi[2]))
     return out
+
+def uplights(sc, W, gz, off=1.65, aim=8.2, I=95, keep=lambda x, y: True, lift=.28, a0=13, a1=27):
+    """Small lamps in the ground close to the wall, one between every two windows, shining up it."""
+    G = {}
+    for c, n, *_ in W: n = np.array(n, float); n /= np.linalg.norm(n); G.setdefault((round(n[0], 1), round(n[1], 1), round(float(np.dot(c, n)) * 2)), []).append((float(np.dot(c, (n[1], -n[0]))), np.array(c, float), n))
+    k = 0
+    for L in G.values():
+        L.sort(key=lambda q: q[0]); t = [q[0] for q in L]; n = L[0][2]; d = np.array([n[1], -n[0]]); o = L[0][1] - d * t[0]
+        gap = min([b - a for a, b in zip(t, t[1:])], default=3.6); at = [t[0] - gap / 2] + [(a + b) / 2 for a, b in zip(t, t[1:]) if b - a < 6.5] + [t[-1] + gap / 2]
+        for s in at:
+            p = o + d * s + n * off
+            if keep(*p): sc.spot((p[0], p[1], gz + lift), (-n[0] * off, -n[1] * off, aim), (I, I * .94, I * .84), a0, a1, r=.07, range=26, glow=.003); k += 1
+    print('uplights', k)

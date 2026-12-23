@@ -47,9 +47,10 @@ for i, (x, y) in enumerate([(s * (62 + 7 * rng.random() + 30 * (j % 2)), -26 - j
     if abs(x) < 16 and y < -290: continue
     sc.put(f'tree{i % 3}', mat4(rotm('z', rng.uniform(0, 6.28)) * rng.uniform(.85, 1.2), (x, y, float(hgt(np.array(x), np.array(max(y, FY)))) - .15)), room='lawn'); sc.blockdisc(x, y, .6)
 # ---- light on the house
-for x, tx in ((-29, -24), (-20, -15), (-13, -7), (-8.0, -1.5), (8.0, 1.5), (13, 7), (20, 15), (29, 24)): sc.spot((x, -30.5, GZ + .35), (tx - x, 14.5 if abs(tx) > 9 else 9.5, 9.5), (300, 296, 276), 24, 50, r=.18, glow=.012); sc.blockdisc(x, -30.5, .3)
+for x, tx in ((-29, -24), (-20, -15), (-13, -7), (-8.0, -1.5), (8.0, 1.5), (13, 7), (20, 15), (29, 24)): sc.spot((x, -30.5, GZ + .35), (tx - x, 14.5 if abs(tx) > 9 else 9.5, 9.5), (165, 162, 150), 24, 50, r=.18, glow=.012); sc.blockdisc(x, -30.5, .3)
+front.uplights(sc, [w for w in W1 if abs(w[0][0]) > 8.6], GZ, aim=9.5, I=150, keep=lambda x, y: abs(x) > 8.4)
 for x in (-3.4, 3.4): sc.lamp((x, -18.6, GZ + 3.0), (7, 5.0, 2.8), r=.15, glow=.008)
-sc.sun((.30, .60, -.72), (.105, .118, .150), soft=.03); sc.sky = ((.010, .015, .028), (.036, .034, .040), (.01, .01, .012)); sc.extra['skyLow'] = [.050, .045, .050]
+sc.extra['skyGlow'] = [0, -2, 4, 0.055]; sc.sun((.30, .60, -.72), (.105, .118, .150), soft=.03); sc.sky = ((.010, .015, .028), (.036, .034, .040), (.01, .01, .012)); sc.extra['skyLow'] = [.050, .045, .050]
 # ---- 1,008
 SX, SY, C0, R0, NC, NR = 2.6, 3.4, -18.5 * 2.6, -34.0, 38, 28; mk('barlight', None, 1, (1, 1, 1), 1, 0, emit=(7.5, 7.7, 7.9), flags=2); W_ = (.40, .46, .52, .60); sc.held = {f'bar{k}': ([box(-w / 2, -.008, -.030, w / 2, .008, .030, 'barlight')], 'Hips', (0, .285, .095)) for k, w in enumerate(W_)}; n = 0
 for r in range(NR):

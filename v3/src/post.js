@@ -9,12 +9,12 @@ export const NL = 12;
 export class Post {
   constructor(renderer, q) {
     this.r = renderer; this.q = q; this.scene = new THREE.Scene(); this.cam = new THREE.Camera(); this.mesh = new THREE.Mesh(tri, null); this.mesh.frustumCulled = false; this.scene.add(this.mesh); this.scene.matrixWorldAutoUpdate = false;
-    this.air = pass(`uniform sampler2D tDepth; uniform mat4 uInv; uniform vec3 uEye; uniform vec4 uP[${NL}]; uniform vec4 uC[${NL}]; uniform vec4 uD[${NL}]; uniform int uN; uniform float uK;
-      void main(){ float d = textureLod(tDepth, v, 0.).r; vec4 p = uInv * vec4(v * 2. - 1., d * 2. - 1., 1.); p.xyz /= p.w; vec3 r = p.xyz - uEye; float L = min(length(r), 400.); r = normalize(r); vec3 s = vec3(0.);
+    this.air = pass(`uniform float uFar; uniform sampler2D tDepth; uniform mat4 uInv; uniform vec3 uEye; uniform vec4 uP[${NL}]; uniform vec4 uC[${NL}]; uniform vec4 uD[${NL}]; uniform int uN; uniform float uK;
+      void main(){ float d = textureLod(tDepth, v, 0.).r; vec4 p = uInv * vec4(v * 2. - 1., d * 2. - 1., 1.); p.xyz /= p.w; vec3 r = p.xyz - uEye; float L = d >= 1. ? uFar : min(length(r), 400.); r = normalize(r); vec3 s = vec3(0.);
         for (int i = 0; i < ${NL}; i++) { if (i >= uN) break; vec3 q = uP[i].xyz - uEye; float b = dot(q, r); float h = sqrt(max(dot(q, q) - b * b, uP[i].w * uP[i].w)); float I;
           if (uD[i].w < -1.) I = (atan((L - b) / h) - atan(-b / h)) / h; else { I = 0.; float t0 = max(b - 14., 0.), t1 = min(L, b + 14.); float st = (t1 - t0) / 10.; if (st > 0.) for (int k = 0; k < 10; k++) { float t = t0 + (float(k) + .5) * st; vec3 w = uEye + r * t - uP[i].xyz; float d2 = dot(w, w); float c = dot(w, uD[i].xyz) * inversesqrt(d2); I += smoothstep(uD[i].w, mix(uD[i].w, 1., .6), c) / (d2 + h * .1 + .3) * st; } }
           s += uC[i].rgb * uC[i].w * I; }
-        o = vec4(s * uK, 1.); }`, { tDepth: { value: null }, uInv: { value: new THREE.Matrix4() }, uEye: U.uEye, uP: { value: Array.from({ length: NL }, () => new THREE.Vector4()) }, uC: { value: Array.from({ length: NL }, () => new THREE.Vector4()) }, uD: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, 0, 0, -2)) }, uN: { value: 0 }, uK: { value: 1 } });
+        o = vec4(s * uK, 1.); }`, { tDepth: { value: null }, uInv: { value: new THREE.Matrix4() }, uEye: U.uEye, uP: { value: Array.from({ length: NL }, () => new THREE.Vector4()) }, uC: { value: Array.from({ length: NL }, () => new THREE.Vector4()) }, uD: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, 0, 0, -2)) }, uN: { value: 0 }, uK: { value: 1 }, uFar: { value: 400 } });
     // where things meet: how much of the open a point sees, looked for in the depth picture along three lines (after Jimenez and others, 2016), half size, then smoothed without crossing edges
     this.ao = pass(`uniform sampler2D tDepth; uniform vec2 uT; uniform vec2 uNF; uniform vec2 uHalf; const float PI = 3.14159265;
       float z(ivec2 p){ float d = texelFetch(tDepth, clamp(p, ivec2(0), textureSize(tDepth, 0) - 1), 0).r; return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); }

@@ -279,7 +279,7 @@ def write(B, C):
     J['frames'] = o; Q = np.concatenate(Q); P = np.concatenate(P); J['q'] = bl.put(np.round(Q.reshape(o, -1) * 32767).astype('<i2')); J['p'] = bl.put(np.round(P * 8192).astype('<i2')); hip = Ref(B).hip
     for b in B:
         jn = (b['J'] - [0, b['floor'], 0]) @ Zup.T; d = dict(name=b['name'], h=b['H'], hip=float((b['J'][0][1] - b['floor']) / hip), J=[[round(float(x), 5) for x in v] for v in jn], lods=[])
-        for q in b['lods']:
+        for q in ([b['fine']] if 'fine' in b else []) + b['lods']:
             V = (q.V - [0, b['floor'], 0]) @ Zup.T; lo = V.min(0); st = np.ptp(V, axis=0).max() / 65535; d['lods'].append(dict(q=[*map(float, lo), float(st)], v=bl.put(np.round((V - lo) / st).astype('<u2')), b=bl.put(q.idx), w=bl.put(q.w), i=bl.put(q.F.reshape(-1).astype('<u2'))))
         J['bodies'].append(d)
     raw = bl.write(OUT / 'people.bin'); J['bin'] = bl.dir; json.dump(J, open(OUT / 'people.json', 'w'), separators=(',', ':')); print('frames', o, {k: (c['n'], c['v']) for k, c in J['clips'].items()}, f"{raw / 1e6:.1f} MB -> {(OUT / 'people.bin').stat().st_size / 1e6:.2f}")

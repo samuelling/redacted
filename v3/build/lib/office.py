@@ -21,13 +21,34 @@ def spike(): return merged([turned([(0, 0), (.040, 0), (.044, .006), (.038, .013
 def towel(far=0, seed=0, mat='towel', w=.40, d=.29, h=.052):
     """Folded in three: a round fold in front (+y), loose edges behind."""
     r = np.random.default_rng(seed)
-    if far == 2: return [box(-w / 2, -d / 2, 0, w / 2, d / 2, h, mat, skip='z')]
-    if far == 1: q = [(-d / 2, .003), (d / 2 - h * .35, 0), (d / 2 - .004, h * .24), (d / 2, h * .5), (d / 2 - .004, h * .76), (d / 2 - h * .35, h), (-d / 2, h - .004)]
+    if far == 3: return [box(-w / 2, -d / 2, 0, w / 2, d / 2, h, mat, skip='z')]
+    if far == 2: q = [(-d / 2, .003), (d / 2 - h * .35, 0), (d / 2 - .004, h * .24), (d / 2, h * .5), (d / 2 - .004, h * .76), (d / 2 - h * .35, h), (-d / 2, h - .004)]
     else:
         q = [(-d / 2 + .004, .001)] + [(d / 2 - h / 2 + h / 2 * math.cos(a), h / 2 + h / 2 * math.sin(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, 9)] + [(-d / 2 + .010, h)]
         for i in range(3): z1 = h * (1 - i / 3); z0 = h * (1 - (i + 1) / 3); j = r.normal(0, .003); q += [(-d / 2 + .001 + j, z1 - .004), (-d / 2 - .001 + j, (z0 + z1) / 2), (-d / 2 + .001 + j, z0 + .004)] + ([(-d / 2 + .020, z0)] if i < 2 else [])
-    q = np.array(q); nx = 7 if far == 0 else 1; xs = np.linspace(-w / 2, w / 2, nx + 1); ph = r.uniform(0, 6, 3); R = np.array([np.c_[np.full(len(q), x), q[:, 0] + (.0025 * math.sin(x * 21 + ph[0]) if nx > 1 else 0), q[:, 1] * (1 + (.05 * math.sin(x * 13 + ph[1]) - .05 * (abs(x) / (w / 2)) ** 6 if nx > 1 else 0))] for x in xs])
-    n, m = R.shape[:2]; i = np.repeat(np.arange(n - 1), m); j = np.tile(np.arange(m), n - 1); a = i * m + j; b = i * m + (j + 1) % m; F = np.r_[np.c_[a, b, b + m], np.c_[a, b + m, a + m]]; import mapbox_earcut as ec; T = ec.triangulate_float64(q, np.array([m], np.uint32)).reshape(-1, 3).astype(int); T2 = T + (n - 1) * m; V = R.reshape(-1, 3); P = Part(V, F, mat); A = Part(V[:m], T, mat); B = Part(V[-m:], T, mat); fn = face_normals(A.V, A.F).sum(0); A = A if fn[0] < 0 else A.flip(); fn = face_normals(B.V, B.F).sum(0); B = B if fn[0] > 0 else B.flip(); c = V.mean(0); v = np.einsum('ij,ij->i', V[F[:, 0]] - c, face_normals(V, F)).sum(); P = P if v > 0 else P.flip(); return merged([smooth(join([P, A, B], mat), 42)])
+    q = np.array(q); nx = 7 if far < 2 else 1; xs = np.linspace(-w / 2, w / 2, nx + 1); ph = r.uniform(0, 6, 3); R = np.array([np.c_[np.full(len(q), x), q[:, 0] + (.0025 * math.sin(x * 21 + ph[0]) if nx > 1 else 0), q[:, 1] * (1 + (.05 * math.sin(x * 13 + ph[1]) - .05 * (abs(x) / (w / 2)) ** 6 if nx > 1 else 0))] for x in xs])
+    n, m = R.shape[:2]; i = np.repeat(np.arange(n - 1), m); j = np.tile(np.arange(m), n - 1); a = i * m + j; b = i * m + (j + 1) % m; F = np.r_[np.c_[a, b, b + m], np.c_[a, b + m, a + m]]; import mapbox_earcut as ec; T = ec.triangulate_float64(q, np.array([m], np.uint32)).reshape(-1, 3).astype(int); T2 = T + (n - 1) * m; V = R.reshape(-1, 3); P = Part(V, F, mat); A = Part(V[:m], T, mat); B = Part(V[-m:], T, mat); fn = face_normals(A.V, A.F).sum(0); A = A if fn[0] < 0 else A.flip(); fn = face_normals(B.V, B.F).sum(0); B = B if fn[0] > 0 else B.flip(); c = V.mean(0); v = np.einsum('ij,ij->i', V[F[:, 0]] - c, face_normals(V, F)).sum(); P = P if v > 0 else P.flip()
+    if far == 0: return merged([smooth(P, 42)] + [smooth(e, 62) for e in _layers(w, d, h, mat, ph, r)])
+    return merged([smooth(join([P, A, B], mat), 42)])
+def _layers(w, d, h, mat, ph, r, n=3):
+    """The two ends, where you can count how often it was folded: one inside the other, each a soft edge with a crease on either side."""
+    out = []; a = np.linspace(math.pi / 2, -math.pi / 2, 7); ys = np.linspace(-d / 2 + .003, d / 2 - h / 2, 4)[:-1]; H = h / 2
+    for s in (-1, 1):
+        x0 = s * w / 2; dy = .0025 * math.sin(x0 * 21 + ph[0]); kz = 1 + .05 * math.sin(x0 * 13 + ph[1]) - .05
+        for k in range(n):
+            R0, R1 = H * (1 - k / n), H * (1 - (k + 1) / n); rows = []; push = r.normal(0, .0016)
+            for t, x in ((0, 0 if k == 0 else -.0065), (.28, .0012 + push), (.72, .0012 + push), (1, -.0065)): rr = R0 + (R1 - R0) * t; rows.append(np.r_[np.c_[np.full(3, x0 + s * x), ys + dy, np.full(3, (H + rr) * kz)], np.c_[np.full(7, x0 + s * x), d / 2 - H + rr * np.cos(a) + dy, (H + rr * np.sin(a)) * kz], np.c_[np.full(3, x0 + s * x), ys[::-1] + dy, np.full(3, (H - rr) * kz)]])
+            V = np.concatenate(rows); m = len(rows[0]); F = [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1) for i in range(3) for j in range(m - 1)] + [(i * m + j, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(3) for j in range(m - 1)]; q = Part(V, np.array(F), mat); out.append(q if face_normals(q.V, q.F)[:, 0].sum() * s > 0 else q.flip())
+    return out
+def rolled(R=.06, L=.40, mat='towel', turns=4, seed=0):
+    """A towel rolled up, lying along x with its loose edge underneath; the ends show the roll."""
+    r = np.random.default_rng(seed); n = 22; T = turns * n; th = np.linspace(0, turns * math.tau, T + 1); t = R * .93 / turns; rad = lambda a: .006 + (R - .006) * a / (turns * math.tau); a1 = np.linspace((turns - 1) * math.tau, turns * math.tau, n + 1); a0 = -math.pi / 2; xs = np.linspace(-L / 2, L / 2, 12); soft = lambda x: 1 - .045 * (np.abs(x) / (L / 2)) ** 8 + .012 * np.sin(x * 23 + 1); V = np.concatenate([np.c_[np.full(n + 1, x), rad(a1) * soft(x) * np.cos(a1 + a0), rad(a1) * soft(x) * np.sin(a1 + a0)] for x in xs]); m = n + 1; F = [(i * m + j, (i + 1) * m + j + 1, i * m + j + 1) for i in range(11) for j in range(n)] + [(i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1) for i in range(11) for j in range(n)]; P = Part(V, np.array(F), mat); c = np.einsum('ij,ij->i', V[P.F[:, 0]] * [0, 1, 1], face_normals(P.V, P.F)).sum(); out = [P if c > 0 else P.flip()]
+    lip = np.concatenate([np.c_[np.full(4, x), np.linspace(rad(a1[-1]), rad(a1[0]), 4) * soft(x) * math.cos(a1[-1] + a0) + .003 * np.array([0, 1, 1, 0]), np.linspace(rad(a1[-1]), rad(a1[0]), 4) * soft(x) * math.sin(a1[-1] + a0)] for x in xs]); G = [(i * 4 + j, i * 4 + j + 1, (i + 1) * 4 + j + 1) for i in range(11) for j in range(3)] + [(i * 4 + j, (i + 1) * 4 + j + 1, (i + 1) * 4 + j) for i in range(11) for j in range(3)]; q = Part(lip, np.array(G), mat); out.append(q if face_normals(q.V, q.F)[:, 1].sum() > 0 else q.flip())
+    for s in (-1, 1):
+        rows = []
+        for f, x in ((0, -.007), (.2, .0004), (.5, .0026), (.8, .0004), (1, -.007)): rr = np.maximum(rad(th) - t * f, .0005) * (soft(L / 2) if True else 1); rows.append(np.c_[s * (L / 2 + x + .0012 * np.sin(th * .7 + s)), rr * np.cos(th + a0), rr * np.sin(th + a0)])
+        rows[0][-n - 1:, 0] = s * L / 2; V = np.concatenate(rows); m = T + 1; F = [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1) for i in range(4) for j in range(T)] + [(i * m + j, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(4) for j in range(T)]; q = Part(V, np.array(F), mat); out.append(q if face_normals(q.V, q.F)[:, 0].sum() * s > 0 else q.flip())
+    return [smooth(q, 62) for q in out]
 def washer(w=.72, h=.92, d=.70):
     """Faces +y. Returns the machine; the drum and what turns in it are apart."""
     c = np.array([0, d / 2, h * .50]); r = w * .33; P = [box(-w / 2, -d / 2, 0, w / 2, d / 2 - .035, h, 'enamel_white', .016, skip='Y'), box(-w / 2 + .02, d / 2 - .035, h * .845, w / 2 - .02, d / 2 - .030, h * .955, 'plastic_grey', .002), box(w * .08, d / 2 - .031, h * .868, w * .36, d / 2 - .028, h * .932, 'screen_off'), turned([(0, 0), (.026, 0), (.026, .016), (.022, .022), (0, .022)], 'chrome', 20).rot('x', -math.pi / 2).move(-w * .27, d / 2 - .031, h * .90)]

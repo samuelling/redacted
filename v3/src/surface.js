@@ -154,6 +154,13 @@ vec3 env(vec3 p, vec3 r, float rough){
 float ggx(float nh, float r){ float a = r * r, a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (3.1416 * d * d); }
 vec2 brdf(float r, float nv){ vec4 c0 = vec4(-1., -.0275, -.572, .022), c1 = vec4(1., .0425, 1.04, -.04), t = r * c0 + c1; float a = min(t.x * t.x, exp2(-9.28 * nv)) * t.x + t.y; return vec2(-1.04, 1.04) * a + t.zw; }
 vec3 done(vec3 c){ return uFlat > .5 ? min(c, vec3(60.)) : c / (1. + max(c.r, max(c.g, c.b))); }
+#ifdef NIGHT
+// out of the window: the lawn beyond it, from a picture taken close by and moved to suit where you stand (build/outside.py)
+uniform sampler2D tOut;
+vec3 outside(vec3 w, vec3 r, vec3 n){ bool south = n.y > 0.; float k = south ? (w.x < -36. ? 0. : w.x < 0. ? 1. : 2.) : (w.x < 13. ? 3. : 4.); vec4 C = south ? vec4(k < .5 ? -47. : k < 1.5 ? -26.5 : 19., -14., 1.7, -4.15) : w.x < 13. ? vec4(4.2, 13.7, 1.7, -.15) : vec4(19., 15., 1.7, -1.25);
+  float t = south ? 85. : 45.; if (r.z < -1e-3) t = min(t, (C.w - w.z) / r.z); vec3 X = w + r * max(t, 0.) - C.xyz; float s = south ? -1. : 1.; vec2 u = vec2(atan(X.x * s, X.y * s) / 2.61799 + .5, (.301069 - atan(X.z, length(X.xy))) / .981748), v = vec2(clamp(u.x, .002, .998), (k + clamp(u.y, .006, .994)) * .2);
+  vec3 c = texture(tOut, v).rgb; c = mix(c, textureLod(tOut, vec2(v.x, (k + .06) * .2), 5.).rgb, smoothstep(.05, -.10, u.y)); return pow(c, vec3(2.6)) * 4. * smoothstep(.99, .84, u.y); }
+#endif
 void main(){
   if (vW.z < uClip) discard;
   float black = uVoid;
@@ -293,7 +300,11 @@ void main(){
   col += E * uSheen * pow(1. - nv, 3.5) * mix(vec3(dot(alb, vec3(.33))), alb, .7) * 1.6;
 #endif
   
+#ifdef NIGHT
+  col += outside(vW, -V, Ng) * .92;
+#else
   col += uEmit;
+#endif
 #ifdef CUSTOM_CALL
   CUSTOM_CALL
 #endif

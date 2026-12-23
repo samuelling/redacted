@@ -17,10 +17,10 @@ Whatever has a number is shown at that number.
 | North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. One in fifty is black, the share of files a keyword count flagged for sexual language; those link to files at justice.gov |
 | Entrance Hall, Grand Staircase, Cross Hall | people carry boxes in and go back for more; women go up the stairs and none comes down |
 | State Dining Room | 504 people at table by candlelight, striking out lines together: the Department said more than 500 reviewers. The blessing on the mantel is struck out too |
-| East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through |
+| East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through to where the ballroom is going up |
 | Red Room | a dental chair under a work light and 983 hollow faces, which seem to turn as you pass |
 | Blue Room | 2,000 screens with no signal, for more than 2,000 videos, and one clock that skips a minute. When it does, everyone in the house has moved |
-| Green Room | dark. Tissue boxes to the ceiling, each with a red eye; one screen that shows you from behind, and who else is there |
+| Green Room | dark. Tissue boxes to the ceiling and clocks between them, each with a lens and a red eye; one screen that shows you from behind, and who else is there. Every clock in the house has stopped at 11:59, the minute the Blue Room skips |
 | Second Floor | 1,008 doors on the same room. What is on the chair changes |
 | Ground Floor | 647 of the search photographs, hung unsorted round blacked-out portraits; the message slips and 51 telephones; the laundry; a scenic paper whose people have been painted out, all but one |
 | South Lawn | two million black sheets, for the pages held back, and 1,008 women facing the house, each holding a light the shape of a redaction |
@@ -50,6 +50,11 @@ The files flagged for sexual language were counted by keyword; none was read or 
 3. The place is written to `v3/data/<place>/` and drawn by `v3/src` (three.js, bundled to
    `v3/app.js` by `v3/build.sh`). Places load as you come near their doors.
 
+`v3/build/tools/wincap.js` photographs the finished rooms from their own windows, and `v3/build/windows.py` hangs
+those pictures behind the panes outside, so what you see from the lawn is what is in there. `tools/outcap.js`
+and `outside.py` do the same the other way round: the windows of the State Dining Room, the East Room and
+the Entrance Hall show the lawn that is outside them, and who is standing on it.
+
 `people.py` makes the bodies and their movements, `pages.py` the 48 redacted page designs,
 `zuber.py` the scenic paper, `ground_pics.py` the message slips and photograph sheets.
 
@@ -57,7 +62,10 @@ The files flagged for sexual language were counted by keyword; none was read or 
     python v3/build/zones/red.py             # final light
     v3/build.sh                              # the viewer
 
-`v3/test.html` opens the viewer with a `window.__v3` handle for photographing places.
+The scripts in `v3/build/tools` (Node, playwright-core, a server on port 8765) look at the result: `shot.js` takes
+pictures from given places, `rand.js` from random ones, `walk.js` walks a route as a visitor would, `enter.js` goes
+through the gate and in, `ui.js` tries the controls on a phone. They open a local page, `v3/test.html`, which is
+`v3/index.html` without the gate and with a `window.__v3` handle. It is not published.
 
 ## Credits
 

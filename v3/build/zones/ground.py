@@ -116,7 +116,7 @@ sc.fig('f_slacks', 'strike', cx - 1.2, TY0 - .30, 0); sc.fig('m_suit', 'phone', 
 c = [smooth(p.rot('z', 0).move(cx - 1.2, TY0 - .30, 0), 40) for p in ballroom_chair('mahogany', 'vinyl_black')]; sc.add(c, 'messages', bake='vtx')
 # ------------------------------------------------------------------ the laundry
 LX0, LX1, LY0, LY1, LH = 2, 18, 3.2, 19.6, 6.4; o = rect(LX0, LY0, LX1, LY1); E = edges(o); lx = bays[6]; sc.add(shell(o, LH, holes={0: [(lx - LX0 - .8, lx - LX0 + .8, 0, 2.55)]}, floor='tiles', wallm='plaster_white', baseh=0, cornice=None, depth=LY0 - B_, reveal='plaster', ceiling='plaster_white'), 'laundry'); sc.add(polygon([rect(lx - .8, B_, lx + .8, LY0)], 0, 'marble_floor2'), 'laundry')
-for v in range(3): sc.kind(f'towel{v}', office.towel(0, v, 'towel' if v < 2 else 'towel_warm'), [office.towel(1, v, 'towel' if v < 2 else 'towel_warm'), office.towel(2, v, 'towel' if v < 2 else 'towel_warm')], dist=(2.6, 7.5), bake=[flat(quad((.205, .150, -.001), (-.205, .150, -.001), (-.205, .150, .053), (.205, .150, .053), 'towel', bake='none'))])
+for v in range(3): sc.kind(f'towel{v}', office.towel(0, v, 'towel' if v < 2 else 'towel_warm'), [office.towel(k, v, 'towel' if v < 2 else 'towel_warm') for k in (1, 2, 3)], dist=(1.1, 2.4, 7.5), bake=[flat(quad((.205, .150, -.001), (-.205, .150, -.001), (-.205, .150, .053), (.205, .150, .053), 'towel', bake='none'))])
 TH = .0535; nt = 0
 def tw(x, y, z, a): global nt; sc.put(f'towel{int(rng.integers(3))}', mat4(rotm('z', a + rng.normal(0, .022)) @ rotm('x', rng.normal(0, .006)), (x + rng.normal(0, .005), y + rng.normal(0, .005), z)), tint=tuple(rng.uniform(.93, 1.0) * np.array([1, rng.uniform(.985, 1), rng.uniform(.955, 1)])), room='laundry'); nt += 1
 def pier(px, py, h, nx=3, ny=3):

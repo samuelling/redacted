@@ -1,0 +1,11 @@
+"""What the rooms' own windows look out on: the two lawns, unrolled into five strips on one sheet: for the west and the east end of the State Dining Room, the East Room's south windows, the Entrance Hall, the East Room's north windows (tools/outcap.js takes the pictures)."""
+import math, pathlib, numpy as np, cv2
+W = pathlib.Path('/home/claude/work'); T = pathlib.Path(__file__).resolve().parents[1] / 'tex'; CW, CH, SPAN, EL0, EL1, FOV, PITCH = 2048, 768, 150, 17.25, -39.0, 64, -12
+GAIN = [1.25, 1.25, 1.25, 1.0, 1.0]; S = np.zeros((5 * CH, CW, 3), np.float32); az, el = np.meshgrid(np.radians((np.arange(CW) + .5) / CW * SPAN - SPAN / 2), np.radians(EL0 + (np.arange(CH) + .5) / CH * (EL1 - EL0))); k = 1 / (2 * math.tan(math.radians(FOV / 2))); cp, sp = math.cos(math.radians(PITCH)), math.sin(math.radians(PITCH))
+for n in range(5):
+    A, B = np.zeros((CH, CW, 3), np.float32), np.zeros((CH, CW, 1), np.float32)
+    for f in range(3):
+        a = np.fromfile(W / f'win/out_{n}_{f}.f16', '<f2').astype(np.float32); s = int(math.sqrt(len(a) / 4)); a = a.reshape(s, s, 4)[::-1, :, :3]; a = a / np.maximum(1 - a.max(2, keepdims=True), .012); h = az - math.radians((f - 1) * 60); x, y, z = np.sin(h) * np.cos(el), np.cos(h) * np.cos(el), np.sin(el); zc, yc = y * cp + z * sp, -y * sp + z * cp; ok = zc > .2; u = (.5 + x / np.maximum(zc, .2) * k) * s - .5; v = (.5 - yc / np.maximum(zc, .2) * k) * s - .5
+        w = np.clip((math.radians(31.5) - np.abs(h)) / math.radians(3), 0, 1)[:, :, None] * ok[:, :, None]; g = cv2.GaussianBlur(a.copy(), (0, 0), .45); A += cv2.remap(g, u.astype(np.float32), v.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) * w; B += w
+    A /= np.maximum(B, 1e-4); S[n * CH:n * CH + CH] = A * GAIN[n]; print(n, 'covered', (B > .5).mean().round(3), 'mean', A.mean((0, 1)).round(4), 'p99.9', np.percentile(A, 99.9).round(2))
+P = np.clip((np.maximum(S, 0) / 4) ** (1 / 2.6) * 255, 0, 255).astype(np.uint8)[:, :, ::-1]; cv2.imwrite(str(T / 'outside.webp'), P, [cv2.IMWRITE_WEBP_QUALITY, 82]); cv2.imwrite(str(T / 'outside_s.webp'), cv2.resize(P, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 80]); print(P.shape, [(T / f).stat().st_size // 1000 for f in ('outside.webp', 'outside_s.webp')], 'kB'); cv2.imwrite(str(W / 'shots/rr/outside.jpg'), P)

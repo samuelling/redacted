@@ -79,6 +79,7 @@ kbd { font: 700 .85em var(--type); border: 1px solid #55534b; padding: .05em .35
 <aside id="places" class="panel" hidden><button class="x" data-x aria-label="Close">×</button><h2>Rooms</h2><div id="places-list"></div></aside>
 <aside id="photo" class="panel" hidden><button class="x" data-x aria-label="Close">×</button><h2 id="photo-title"></h2><img id="photo-img" alt="The photograph, as the Department of Justice released it"><p id="photo-text"></p><p><a id="photo-link" target="_blank" rel="noopener">Open the file at justice.gov ↗</a></p></aside>
 <script>document.getElementById('cr').addEventListener('toggle', async e => { const b = document.getElementById('credits-all'); if (!e.target.open || b.dataset.on) return; b.dataset.on = 1; const L = new Map(); for (const z of ['east', 'second', 'green']) try { const j = await (await fetch(`data/${z}/credits.json`)).json(); for (const [k, v] of Object.entries(j)) L.set(k, v); } catch (_) {} b.replaceChildren(...[...L.values()].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(v => { const s = document.createElement('span'), a = Object.assign(document.createElement('a'), { textContent: v.name, href: v.url, target: '_blank', rel: 'noopener' }); s.append(a, ` by ${v.user}${v.lic === 'cc0' ? ', CC0' : ''}`); return s; })); });</script>
-<script type="module" src="app.js"></script>
+<script>window.__v = '?v=ef5ebb2a';</script>
+<script type="module" src="app.js?v=ef5ebb2a"></script>
 </body>
 </html>

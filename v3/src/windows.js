@@ -30,3 +30,5 @@ function make(z, c, m, g) {
   return mat ||= new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: { tW, tS, uEye: U.uEye, uTime: U.uTime, uFlat: U.uFlat, uAir: U.uAir, uAirK: U.uAirK, uRes: U.uRes } });
 }
 export const windows = Object.fromEntries(Object.keys(ROOM).filter(k => k !== 'dip').map(k => [k, { replace: make }]));
+// and from inside: the State Dining Room looks out on the women with their lights
+const tOut = { value: dark }; let sent = false; windows.night = { only: ['dining', 'east', 'state'], defines: { NIGHT: '' }, uniforms: { tOut }, need: q => { if (sent) return; sent = true; image(`${q.base}tex/outside${q.phone ? '_s' : ''}.webp${q.v}`).then(i => { tOut.value = texture(i, { aniso: 4 }); }).catch(() => {}); } };

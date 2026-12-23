@@ -1,7 +1,7 @@
 """The Blue Room: more than two thousand videos, no signal, one person watching."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib.props import *
-DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(2000); CX, CY, A_, B_, H = 0, -9.7, 4.75, 6.25, 5.6; sc = Scene('blue', density=14 if DRAFT else 26, exposure=1.5); sc.room('blue', (-A_, CY - B_, 0), (A_, CY + B_, H), probe=(0, -8.6, 1.5)); o = oval(CX, CY, A_, B_, 72); door = [i for i, (a, b) in enumerate(edges(o)) if abs((a[0] + b[0]) / 2) < .90 and a[1] > CY]; holes = {i: [(0, 9, 0, 3.3)] for i in door}
+DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(2000); CX, CY, A_, B_, H = 0, -9.7, 4.75, 6.25, 5.6; sc = Scene('blue', density=14 if DRAFT else 26, exposure=1.5); sc.room('blue', (-A_, CY - B_, 0), (A_, CY + B_, H), probe=(0, -11.9, 3.1)); o = oval(CX, CY, A_, B_, 72); door = [i for i, (a, b) in enumerate(edges(o)) if abs((a[0] + b[0]) / 2) < .90 and a[1] > CY]; holes = {i: [(0, 9, 0, 3.3)] for i in door}
 sc.add(shell(o, H, holes=holes, floor='parquet', wallm='blue_silk', dado=.95, cornice=crown(1.1), dentils=False, depth=.3)); sc.add([p for p in place(surround(1.75, 3.3, .2, .06), (1.2, CY + B_ - .05), (-1.2, CY + B_ - .05), 1.2)])
 sc.add(extrude(oval(0, CY - .3, 2.1, 2.9, 48), .0, .016, 'blue_silk'))
 def crt(w=.40, h=.34, d=.38, body='crt', bez=.028, screen='bluescreen', far=0, knobs=True):

@@ -1,0 +1,98 @@
+"""Every surface in the piece, once: how it looks in the viewer and how it treats light in the baker.
+
+tex: a scan in v3/tex; tile: metres it covers; tint: multiplies its colour; rough: multiplies its roughness; metal 0-1;
+nrm: depth of its relief; coat: a clear polish over it; emit: glow (rgb, same scale as light on a white wall);
+trans: share of light that comes out of the far side (paper, shades, sheers); flags as in bake.cpp.
+"""
+import json, pathlib
+MEANS = {}
+def means(path): MEANS.update(json.load(open(path)))
+MATS = {}
+def M(name, tex=None, tile=1.0, tint=(1, 1, 1), rough=1.0, metal=0.0, nrm=1.0, coat=0.0, emit=None, trans=0.0, flags=0, **k):
+    MATS[name] = dict(tex=tex, tile=tile, tint=list(tint), rough=rough, metal=metal, nrm=nrm, coat=coat, emit=list(emit) if emit else None, trans=trans, flags=flags, **k)
+
+# the house
+M('plaster', 'plaster', 2.4, (.93, .905, .85), .95, nrm=.35)
+M('plaster_white', 'plaster', 2.4, (.97, .955, .92), .95, nrm=.3)
+M('trim', 'stucco', 1.2, (.95, .925, .865), .55, nrm=.12)               # painted woodwork
+M('ceiling', 'plaster', 3.0, (.98, .965, .93), 1.0, nrm=.25)
+M('marble', 'marble', 2.0, (.95, .93, .9), .55, nrm=.2, coat=.6)
+M('marble_pink', 'pinkmarble', 1.6, (.86, .74, .68), .5, nrm=.2, coat=.6)
+M('marble_floor', 'marble', 2.3, (.93, .91, .87), .32, nrm=.15, coat=1.0, floor=1)
+M('marble_floor2', 'pinkmarble', 1.7, (.80, .64, .57), .34, nrm=.15, coat=1.0, floor=1)
+M('marble_black', 'blackmarble', 1.4, (.8, .8, .8), .3, nrm=.2, coat=1.0)
+M('parquet', 'parquet', 1.7, (.62, .47, .36), .62, nrm=.5, coat=.7, floor=1)
+M('parquet2', 'parquet2', 2.2, (.55, .42, .34), .6, nrm=.5, coat=.7, floor=1)
+M('mahogany', 'mahogany', 1.1, (.34, .19, .155), .55, nrm=.35, coat=.8)
+M('walnut', 'walnut', .9, (.36, .27, .22), .6, nrm=.4, coat=.5)
+M('oak', 'oak', 1.4, (.8, .72, .6), .8, nrm=.6)
+M('gold', None, 1, (1.0, .72, .32), .30, 1.0, nrm=0, gild=1)
+M('gold_dull', None, 1, (.85, .60, .28), .5, 1.0, nrm=0, gild=1)
+M('brass', None, 1, (.90, .68, .36), .26, 1.0)
+M('bronze', None, 1, (.36, .25, .16), .42, 1.0)
+M('iron', None, 1, (.045, .043, .04), .5, .4)
+M('chrome', None, 1, (.82, .83, .84), .12, 1.0)
+M('steel', 'metal', 1.0, (.62, .63, .64), .36, 1.0, nrm=0)
+M('red_carpet', 'velvet', .8, (.42, .026, .03), 1.0, nrm=.8, sheen=.6)
+M('gold_border', 'velvet', .8, (.62, .40, .10), 1.0, nrm=.8, sheen=.4)
+M('red_silk', 'damask', 1.5, (.52, .035, .04), .62, nrm=.7, sheen=.5)
+M('green_silk', 'damask', 1.5, (.07, .22, .11), .62, nrm=.7, sheen=.5)
+M('blue_silk', 'damask', 1.5, (.05, .10, .32), .62, nrm=.7, sheen=.5)
+M('gold_silk', 'damask', 1.5, (.72, .52, .22), .58, nrm=.7, sheen=.5)
+M('drape_red', 'velvet', .9, (.40, .018, .02), .9, nrm=.6, trans=.06, sheen=.7)
+M('drape_gold', 'damask', 1.1, (.68, .47, .17), .6, nrm=.6, trans=.1, sheen=.5)
+M('drape_blue', 'velvet', .9, (.04, .075, .24), .9, nrm=.6, trans=.06, sheen=.7)
+M('drape_green', 'velvet', .9, (.04, .15, .07), .9, nrm=.6, trans=.06, sheen=.7)
+M('sheer', 'poplin', .7, (.93, .93, .9), .9, nrm=.4, trans=.55)
+M('crystal', None, 1, (.9, .93, .96), .04, 0, flags=1, crystal=1)
+M('glass', None, 1, (.75, .82, .85), .03, 0, flags=1, glass=1)
+M('mirror', None, 1, (.86, .87, .86), .03, 1.0)
+M('night', None, 1, (.01, .012, .02), .05, 0, emit=(.012, .02, .045), nightglass=1)          # a window from inside, at night
+M('candle', None, 1, (.9, .87, .78), .6, 0, emit=(.9, .5, .2), flags=2)
+M('flame', None, 1, (1, .8, .5), 1, 0, emit=(26, 12, 3.6), flags=3)
+M('bulb', None, 1, (1, .9, .7), 1, 0, emit=(16, 10.5, 5.2), flags=3)
+M('shade', 'linen', .5, (.96, .90, .78), .9, nrm=.3, emit=(2.4, 1.62, .86), trans=.5, flags=3)
+M('tube_light', None, 1, (1, 1, 1), 1, 0, emit=(7.5, 8.2, 8.4), flags=3)
+# cloth and soft things
+M('linen_white', 'linen', .6, (.95, .94, .91), 1.0, nrm=.6, sheen=.3)
+M('sheet', 'poplin', .7, (.955, .95, .935), .95, nrm=.5, sheen=.25)
+M('towel', 'terry', .42, (.95, .945, .925), 1.0, nrm=1.3, sheen=.5)
+M('towel_blue', 'terry', .42, (.26, .40, .62), 1.0, nrm=1.3, sheen=.5)
+M('shag_yellow', 'shag', .55, (.86, .62, .12), 1.0, nrm=1.6, sheen=.4)
+M('carpet_beige', 'carpet', 1.1, (.78, .68, .54), 1.0, nrm=.7, sheen=.3)
+M('carpet_grey', 'carpet', 1.1, (.42, .41, .40), 1.0, nrm=.7, sheen=.2)
+M('vinyl_white', 'leather', .5, (.92, .91, .87), .5, nrm=.5, coat=.3)
+M('vinyl_orange', 'leather', .5, (.90, .36, .08), .45, nrm=.5, coat=.35)
+M('vinyl_black', 'leather', .5, (.035, .035, .037), .5, nrm=.5, coat=.3)
+M('vinyl_blue', 'leather', .5, (.42, .60, .72), .5, nrm=.5, coat=.3)
+M('leather_red', 'leather', .5, (.42, .03, .03), .5, nrm=.6, coat=.3)
+# made things
+M('plastic_white', None, 1, (.86, .86, .84), .38)
+M('plastic_grey', None, 1, (.40, .41, .42), .45)
+M('plastic_black', None, 1, (.022, .022, .024), .38)
+M('screen_off', None, 1, (.008, .009, .012), .08)
+M('paper', None, 1, (.90, .89, .85), .9, trans=.35)
+M('card', None, 1, (.52, .37, .23), .92)
+M('enamel_white', None, 1, (.90, .90, .88), .16, coat=1.0)
+M('porcelain', None, 1, (.92, .92, .90), .12, coat=1.0)
+M('concrete', 'concrete2', 2.6, (.95, .97, 1.0), 1.0, nrm=.8)
+M('concrete_wet', 'concrete', 2.6, (.6, .62, .66), .45, nrm=.6, coat=.5, floor=1)
+M('plywood', 'plywood', 1.4, (.95, .85, .7), .9, nrm=.5)
+M('rusty', 'rust', 1.3, (.7, .5, .4), .9, .3)
+M('steel_red', 'rust', 2.0, (.36, .10, .06), .8, .1, nrm=.5)
+M('limestone', 'stucco', 1.8, (.93, .915, .87), .85, nrm=.6)               # the house's painted sandstone, outside
+M('asphalt', 'asphalt', 2.4, (.8, .8, .83), 1.0, nrm=.9)
+M('grass', 'grass', 2.2, (.42, .5, .3), 1.0, nrm=1.0)
+M('linoleum', 'linoleum', 1.0, (.80, .79, .74), .35, nrm=.15, coat=.6, floor=1)
+M('tiles', 'tiles', 1.4, (.95, .97, .97), .4, nrm=.6, coat=.5)
+M('void', None, 1, (0, 0, 0), 1, void=1)
+
+
+def bake_values(name):
+    m = MATS[name]; a = MEANS.get(m['tex'], [1, 1, 1]) if m['tex'] else [1, 1, 1]; alb = [min(.92, x * t) for x, t in zip(a, m['tint'])]
+    if m['metal'] > .5: alb = [x * .75 for x in alb]
+    return alb, m['emit'] or [0, 0, 0], m['trans'], m['flags']
+
+
+def runtime(used):
+    return {k: {a: b for a, b in MATS[k].items() if b not in (None, 0, 0.0) or a in ('rough',)} for k in sorted(used)}

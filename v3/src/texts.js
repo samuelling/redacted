@@ -15,5 +15,5 @@ export const TEXT = {
   'ground/laundry': ['Towels', ['Of the search photographs that show no one, 95 show towels. These are more than that.'], []],
   'ground/oval': ['Views of North America', ['The Diplomatic Reception Room is hung with a scenic wallpaper of that name, printed by Jean Zuber in 1834. This is a new drawing in its manner. Its people have been painted out, all but one, and someone is seeing to her.'], []],
   lawn_s: ['What was withheld', ['The Department of Justice has acknowledged withholding at least two million more pages, citing reasons the law allows, such as protecting victims. They are the black sheets.', 'There are 1,008 women, one for each door upstairs, and each holds a light. In the released photographs and videos the Department blacked out every woman except Ghislaine Maxwell.'], [AP, AX]],
-  oval: ['Finished', ['The Oval Office, from a SketchUp model of the room. Nothing in it is left to do.'], []],
+  oval: ['Finished', ['The Oval Office, from a SketchUp model of the room. Here everything has been blacked out. One telephone is ringing.'], []],
 };

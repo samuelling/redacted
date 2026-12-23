@@ -14,21 +14,37 @@ for i in range(nb + 1):
 for y in (Y0 + .4, -3.6, 3.2, Y1 - .4): sc.add(place(pilaster(H - .95, .52, .13, 'trim'), *E[1], y - Y0)); sc.add(place(pilaster(H - .95, .52, .13, 'trim'), *E[3], Y1 - y))
 sc.add(place(surround(2.0, 3.5, .22, .07), *E[1], -.2 - Y0))
 # the mantel at the far end, its blessing struck out, and the picture over it
-sc.add(place(mantel(2.5, 1.62, 1.35, 1.05, .34), *E[3], Y1 + .2)); sc.add(place([q for q in picture(2.0, 2.75, 'gold', .24)], *E[3], Y1 + .2, 3.35, .02))
-def inscription():
-    """'May none but honest and wise men ever rule under this roof', cut in the mantel in small bars. What is struck out is the nouns and their adjectives."""
-    from PIL import ImageFont; f = None; w = lambda t: .0165 * sum(1.25 if c in 'mwMW' else .55 if c in 'iltr ' else 1 for c in t); words = [('MAY', 0), ('NONE', 0), ('BUT', 0), ('HONEST', 1), ('AND', 0), ('WISE', 1), ('MEN', 1), ('EVER', 0), ('RULE', 0), ('UNDER', 0), ('THIS', 0), ('ROOF', 0)]; return words
+MW, MH, OW, OH, MD = 3.10, 1.78, 1.50, 1.10, .42; FY = MD - .05
+def chimneypiece():
+    """The great white mantel: plinths, panelled piers, scrolled consoles, a deep frieze for the words, a dentilled shelf."""
+    m = 'marble'; w = MW / 2; o = []
+    for s_ in (-1, 1):
+        a, b = sorted((s_ * (OW / 2 + .02), s_ * (w - .06))); o += [box(a, 0, .15, b, MD - .08, MH - .50, m, .005), box(a - .035, 0, 0, b + .035, MD - .04, .15, m, .010), box(a - .012, 0, .15, b + .012, MD - .065, .175, m, .006)]; o.append(place(panel(b - a - .16, MH - .50 - .33, m, .016, .035), (0, 0), (1, 0), (a + b) / 2, .20 + (MH - .50 - .22) / 2, MD - .08))
+        sc_ = [(0, 0), (0, -.42), (.022, -.42), (.045, -.405), (.052, -.375), (.040, -.345), (.034, -.30), (.040, -.24), (.058, -.17), (.085, -.11), (.115, -.065), (.140, -.045), (.155, -.020), (.155, 0)]; x0, x1 = (a + b) / 2 - .085, (a + b) / 2 + .085; n = len(sc_); V = [(x, MD - .055 + y, MH - .135 + z) for x in (x0, x1) for y, z in sc_]; F = [(k, k + 1, n + k + 1) for k in range(n - 1)] + [(k, n + k + 1, n + k) for k in range(n - 1)]; q = smooth(Part(V, F, m, bake='vtx'), 40); c_ = q.V.mean(0) - [0, .08, 0]; (np.einsum('ij,ij->i', face_normals(q.V, q.F), q.V[q.F].mean(1) - c_).sum() < 0) and q.flip(); o.append(q)
+        for x, f_ in ((x0, -1), (x1, 1)): cp = polygon([[(y, z) for y, z in sc_]], 0, m, bake='vtx'); q = Part(np.c_[np.full(len(cp.V), x), MD - .055 + cp.V[:, 0], MH - .135 + cp.V[:, 1]], cp.F, m, bake='vtx'); q = flat(q); (q.N[:, 0].mean() * f_ < 0) and q.flip(); o.append(q)
+    o += [box(-w + .06, 0, OH + .10, w - .06, FY, MH - .13, m, .004), box(-OW / 2 - .02, 0, OH, OW / 2 + .02, MD - .08, OH + .10, m), box(-w - .10, 0, MH - .055, w + .10, MD + .16, MH, m, .012), quad((OW / 2, .062, 0), (-OW / 2, .062, 0), (-OW / 2, .062, OH), (OW / 2, .062, OH), 'marble_black'), box(-w - .15, 0, 0, w + .15, MD + .55, .028, 'marble_black', .005)]
+    for s_ in (-1, 1): o.append(quad(*((s_ * OW / 2, .012, 0), (s_ * OW / 2, .012, OH), (s_ * OW / 2, MD - .08, OH), (s_ * OW / 2, MD - .08, 0))[::s_], 'marble_black', bake='vtx'))
+    o.append(quad((-OW / 2, .012, OH), (OW / 2, .012, OH), (OW / 2, MD - .08, OH), (-OW / 2, MD - .08, OH), 'marble_black', bake='vtx')); pr = [(0, 0), (.016, .008), (.024, .030), *ogee(.024, .030, .085, .075), (.10, .078), (0, .078)]; x = w - .06; o += [facing(sweep(pr, [(-x, FY, MH - .133), (x, FY, MH - .133)], mat=m, bake='vtx', caps=False), (0, 1, 0))] + [facing(sweep(pr, [(s_ * x, 0, MH - .133), (s_ * x, FY, MH - .133)] if s_ < 0 else [(x, FY, MH - .133), (x, 0, MH - .133)], mat=m, bake='vtx', caps=False), (s_, 0, 0)) for s_ in (-1, 1)]; k = int(2 * x / .062); o += [box(-x + .02 + i * (2 * x - .04) / k, FY, MH - .172, -x + .02 + i * (2 * x - .04) / k + .034, FY + .026, MH - .134, m, skip='y', bake='vtx') for i in range(k)]; o.append(box(-x, FY, MH - .182, x, FY + .010, MH - .172, m, skip='y', bake='vtx'))
+    o.append(sweep(architrave(.10, .035), dense([(-OW / 2, MD - .08, 0), (-OW / 2, MD - .08, OH), (OW / 2, MD - .08, OH), (OW / 2, MD - .08, 0)], .3), mat=m, up=(0, 1, 0), bake='vtx', flip=True))
+    return o
+sc.add(place(chimneypiece(), *E[3], Y1 + .2)); sc.add(place([q for q in picture(2.0, 2.75, 'gold', .24)], *E[3], Y1 + .2, 3.45, .02))
+# John Adams's words, cut in the frieze as they are in the house, and struck out as they are not
+WORDS = ('I PRAY HEAVEN TO BESTOW THE BEST OF BLESSINGS ON THIS HOUSE', 'AND ALL THAT SHALL HEREAFTER INHABIT IT', 'MAY NONE BUT *HONEST AND *WISE *MEN EVER RULE UNDER THIS ROOF')
 import bpy
 def lettering(t, size):
-    c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = size; c.resolution_u = 3; c.font = bpy.data.fonts.load('/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf', check_existing=True); ob = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(ob); dg = bpy.context.evaluated_depsgraph_get(); me = ob.evaluated_get(dg).to_mesh(); p = from_blender(me, 'label', uv=False); bpy.data.objects.remove(ob); return p
-x = 0; L = []; size = .10
-for t, cut in inscription():
-    p = lettering(t, size); w = p.V[:, 0].max() - p.V[:, 0].min()
-    if cut: L.append(flat(box(x - .008, 0, -.012, x + w + .012, .003, size * .74, 'void')))
-    else: p.V = np.c_[p.V[:, 0] - p.V[:, 0].min() + x, np.full(len(p.V), .0015), p.V[:, 1]]; p.F = p.F[:, ::-1]; p.mat = 'label'; L.append(flat(p))
-    x += w + .042
-for p in L: p.V[:, 0] = -(p.V[:, 0] - x / 2 + .02); p.F = p.F[:, ::-1]; p.bake = 'vtx'; p.V[:, 1] += .34 - .05 + .003; smooth(p, 5)
-sc.add(place(L, *E[3], Y1 + .2, 1.62 - .30))
+    c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = size; c.resolution_u = 3; c.font = bpy.data.fonts.load('/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf', check_existing=True); ob = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(ob); dg = bpy.context.evaluated_depsgraph_get(); me = ob.evaluated_get(dg).to_mesh(); p = from_blender(me, 'label', uv=False); bpy.data.objects.remove(ob); return p
+size = .0655
+for row, line in enumerate(WORDS):
+    x = 0; L = []
+    for t in line.split():
+        cut = t[0] == '*'; p = lettering(t.strip('*'), size); w = p.V[:, 0].max() - p.V[:, 0].min()
+        if cut: L.append(flat(box(x - .006, 0, -.012, x + w + .009, .004, size * .74, 'void')))
+        else: p.V = np.c_[p.V[:, 0] - p.V[:, 0].min() + x, np.full(len(p.V), .0018), p.V[:, 1]]; p.F = p.F[:, ::-1]; p.mat = 'label'; L.append(flat(p))
+        x += w + .0225
+    for p in L: p.V[:, 0] = -(p.V[:, 0] - (x - .0225) / 2); p.F = p.F[:, ::-1]; p.bake = 'vtx'; p.V[:, 1] += FY + .001; smooth(p, 5)
+    sc.add(place(L, *E[3], Y1 + .2, MH - .272 - row * .088))
+# a picture light
+sc.spot((X0 + 4.3, -.2, H - .25), (-4.0, 0, -3.9), (15, 11.2, 7.0), 13, 24, r=.06)
 # three chandeliers, turned low
 for x in (-22, -35.7, -49.4): c, pts = chandelier(1.25, 1.9, 22, 2, metal='gold', sparse=1.2); sc.add([q.move(x, -.2, H) for q in c]); [sc.lamp((x + .9 * math.cos(a), -.2 + .9 * math.sin(a), H - 1.0), (1.3, .98, .62), r=.2, glow=.004) for a in np.arange(4) * math.tau / 4 + .4]
 # ---- the tables

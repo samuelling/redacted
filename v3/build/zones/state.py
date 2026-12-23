@@ -2,7 +2,7 @@
 import sys, pathlib, pickle; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib import drawn; from lib.props import *
 DRAFT = '--draft' in sys.argv
-sc = Scene('state', density=13 if DRAFT else 22, exposure=2.1); H = 5.32; X0, X1, YS, YN = -12.4, 13.1, -3.1, 3.5
+sc = Scene('state', density=13 if DRAFT else 22, exposure=2.6); H = 5.32; X0, X1, YS, YN = -12.4, 13.1, -3.1, 3.5
 sc.room('entrance', (-7.1, YN, 0), (6.9, 12.2, H), probe=(0, 7.6, 1.7)); sc.room('cross', (X0, YS, 0), (X1, YN, H), probe=(0, .1, 1.7)); sc.room('stair', (6.9, YN, -.2), (13.0, 12.2, 7.0), probe=(9.6, 7.0, 2.2))
 # ---- the model
 import collections

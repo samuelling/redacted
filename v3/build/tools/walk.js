@@ -1,5 +1,5 @@
 // node walk.js ROUTE.json [OUTDIR]   route: {start:[zone, at?], pts:[[x,y,"zone"|null, "shotname"?, "js"?]...]}. Walks with the drawing loop stopped; draws only where a shot is named.
-const { chromium } = require('playwright-core'); const fs = require('fs');
+const { chromium } = require('/home/claude/work/node/node_modules/playwright-core'); const fs = require('fs');
 (async () => { const [route, out] = process.argv.slice(2), R = JSON.parse(fs.readFileSync(route)); if (out) fs.mkdirSync(out, { recursive: true }); const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] }); const pg = await b.newPage({ viewport: { width: R.w || 960, height: R.h || 540 } }); pg.setDefaultTimeout(900000);
   pg.on('pageerror', e => console.log('!', String(e.stack || e).slice(0, 500))); pg.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) console.log('>', m.text().slice(0, 400)); });
   await pg.goto('http://localhost:8765/v3/test.html?test&scale=1' + (R.q || '')); await pg.waitForFunction('window.__ready');

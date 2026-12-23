@@ -1,5 +1,5 @@
 // node outcap.js  -> work/win/out_N_F.f16 : what is outside the windows, seen from just beyond the glass: three pictures 60 degrees apart
-const { chromium } = require('playwright-core'); const fs = require('fs'); fs.mkdirSync('win', { recursive: true });
+const { chromium } = require('/home/claude/work/node/node_modules/playwright-core'); const fs = require('fs'); fs.mkdirSync('win', { recursive: true });
 const V = [ ['lawn_s', -47, -14, 180], ['lawn_s', -26.5, -14, 180], ['lawn_s', 19, -14, 180], ['lawn_n', 4.2, 13.7, 0], ['lawn_n', 19, 15, 0] ];
 (async () => { const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] }), pg = await b.newPage({ viewport: { width: 1200, height: 1200 } }); pg.setDefaultTimeout(600000); pg.on('pageerror', e => console.log('!', String(e).slice(0, 300)));
   await pg.goto('http://localhost:8765/v3/test.html?test&scale=1&noao'); await pg.waitForFunction('window.__ready', null, { timeout: 120000 }); let was = ''; const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null;

@@ -55,6 +55,9 @@ those pictures behind the panes outside, so what you see from the lawn is what i
 and `outside.py` do the same the other way round: the windows of the State Dining Room, the East Room and
 the Entrance Hall show the lawn that is outside them, and who is standing on it.
 
+The figures take no light but they stop it: `src/shade.js` works out the shadow each one throws from the lamps
+near it and multiplies it into the picture.
+
 `people.py` makes the bodies and their movements, `pages.py` the 48 redacted page designs,
 `zuber.py` the scenic paper, `ground_pics.py` the message slips and photograph sheets.
 

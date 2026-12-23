@@ -40,6 +40,7 @@ M('green_silk', 'damask', 1.5, (.07, .22, .11), .62, nrm=.7, sheen=.5)
 M('blue_silk', 'damask', 1.5, (.05, .10, .32), .62, nrm=.7, sheen=.5)
 M('gold_silk', 'damask', 1.5, (.72, .52, .22), .58, nrm=.7, sheen=.5)
 M('drape_red', 'velvet', .9, (.40, .018, .02), .9, nrm=.6, trans=.06, sheen=.7)
+M('drape_lined', 'velvet', .9, (.40, .018, .02), .9, nrm=.6, sheen=.7)                 # the same, each side of the cloth a face of its own
 M('drape_gold', 'damask', 1.1, (.68, .47, .17), .6, nrm=.6, trans=.1, sheen=.5)
 M('drape_blue', 'velvet', .9, (.04, .075, .24), .9, nrm=.6, trans=.06, sheen=.7)
 M('drape_green', 'velvet', .9, (.04, .15, .07), .9, nrm=.6, trans=.06, sheen=.7)

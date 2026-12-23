@@ -15,7 +15,8 @@ for (m, c, _), (t, op, sh) in zip(G, P):
     if not len(t): continue
     t = (t.reshape(-1, 3) @ R.T + off).reshape(-1, 3, 3); parts.append((mat, c, t))
 er = np.random.default_rng(3); EYES = [(er.uniform(-6.6, 6.6), er.uniform(4, 12.2), er.uniform(.9, 1.8)) for _ in range(90)] + [(er.uniform(-12.2, 12.9), er.uniform(-2.9, 3.2), er.uniform(.9, 1.8)) for _ in range(90)] + [(er.uniform(7.3, 12.6), er.uniform(4, 10.8), er.uniform(1.0, 5.4)) for _ in range(50)]
-FLAT = {'trim', 'plaster', 'marble', 'marble_black', 'mahogany', 'marble_floor2', 'void', 'mirror', 'red_carpet', 'gold_border'}; parts = [(m, c, np.concatenate([t, t[b][:, ::-1]]) if m in FLAT else t0) for (m, c, t0), (t, b, sn) in zip(parts, drawn.sided([t for _, _, t in parts], EYES, share=.3))]
+FLAT = {'trim', 'plaster', 'marble', 'marble_black', 'mahogany', 'marble_floor2', 'void', 'mirror', 'red_carpet', 'gold_border'}; S_ = drawn.sided([t for _, _, t in parts], EYES, share=.3); CLOTH = {'drape_red', 'gold_silk'}
+parts = [(m, c, np.concatenate([t, t[b][:, ::-1]]) if m in FLAT else t if m in CLOTH else t0) for (m, c, t0), (t, b, sn) in zip(parts, S_)] + [(m, c + ' lining', t[b][:, ::-1]) for (m, c, _), (t, b, sn) in zip(parts, S_) if m in CLOTH and b.any()]          # cloth has a lining: where both sides can be seen, both are there
 print('triangles kept', seen, 'of', sum(len(t) for _, _, t in G)); pickle.dump(parts, open(OUT, 'wb'))
 import collections; k = collections.Counter()
 for m, c, t in parts: k[m] += len(t)

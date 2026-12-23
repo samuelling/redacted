@@ -1,9 +1,9 @@
-"""What is behind each window of the house, on one sheet: twelve rooms, each seen to the left, ahead and to the right from just inside the glass (work/wincap.js takes them); and a shadow for the curtains."""
+"""What is behind each window of the house, on one sheet: fourteen rooms, each seen to the left, ahead and to the right from just inside the glass (work/wincap.js takes them); and a shadow for the curtains."""
 import sys, math, pickle, pathlib, numpy as np, cv2
 W = pathlib.Path('/home/claude/work'); T = pathlib.Path(__file__).resolve().parents[1] / 'tex'; F, H, P = 192, 384, 16; CW, CH = 3 * F + 2 * P, H + 2 * P
-GAIN = [3.4] * 4 + [2.4, 2.4, 2.4, 2.2, 1.6, 1.6, 1.2, 2.6]          # brighter than they are inside: the eye is used to the dark
-A = np.zeros((3 * CH, 4 * CW, 3), np.float32)
-for n in range(12):
+GAIN = [3.4] * 4 + [2.4, 2.4, 2.4, 2.2, 1.6, 1.6, 1.2, 2.6, 2.6, 2.4]          # brighter than they are inside: the eye is used to the dark
+A = np.zeros((4 * CH, 4 * CW, 3), np.float32)
+for n in range(14):
     L = []
     for f in range(3):
         a = np.fromfile(W / f'win/{n}_{f}.f16', '<f2').astype(np.float32); s = int(math.sqrt(len(a) / 4)); a = a.reshape(s, s, 4)[::-1, :, :3]; a = a / np.maximum(1 - a.max(2, keepdims=True), .012); L.append(cv2.resize(a[:, s // 4:s - s // 4], (F, H), interpolation=cv2.INTER_AREA))

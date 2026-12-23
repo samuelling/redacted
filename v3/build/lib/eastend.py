@@ -21,7 +21,7 @@ def east_end(eyes, y0, HB, top, GZ, off=(-.48, .44, 0)):
     for m, L in by.items():
         T = np.concatenate(L)
         for p in drawn.split(T, m, wide=.22, big=.25, cell=.9, target={'limestone': 46000}.get(m, 3000), ang=30): out.append(p)
-    e = y0 + HB; f = sliced(flat(quad((25.135, e, 0), (25.135, e + 1.16, 0), (25.135, e + 1.16, 6.34), (25.135, e, 6.34), 'limestone', bake='vtx')), .6); f.bake = 'vtx'; out.append(smooth(f, 20))          # and plain wall where it was
+    e = y0 + HB; f = sliced(flat(quad((25.163, e, 0), (25.163, e + 1.54, 0), (25.163, e + 1.54, 6.37), (25.163, e, 6.37), 'limestone', bake='vtx')), .6); f.bake = 'vtx'; out.append(smooth(f, 20))          # and plain wall where it was
     for a, b in ((-13.72, y0 - HB), (e, 13.72)):          # the foot of the wall, in courses
         for z0, z1, x in ((GZ - .5, -.62, 25.42), (-.6, -.14, 25.40), (-.12, .0, 25.46)):
             g = sliced(box(24.8, a, z0, x, b, z1, 'limestone', bevel=.012), .7); g.bake = 'vtx'; out.append(smooth(g, 30))

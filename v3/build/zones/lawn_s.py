@@ -12,12 +12,14 @@ for m, c, t in drawn.load(WORK / 'skp/house_ext.npz'):
 O = drawn.orient([t for _, _, t in G], reach=8, rays=40, inside=2); R = np.array([[-1, 0, 0], [0, -1, 0], [0, 0, 1.0]]); byk = {}; DY, DZ = 5.2, -.99; ALL_ = []; er = np.random.default_rng(3)
 EYES = [(er.uniform(-58, 58), er.uniform(-60, -26.5), GZ + er.uniform(1.0, 1.8)) for _ in range(90)] + [(er.uniform(-58, 58), er.uniform(-168, -60), GZ + 1.6) for _ in range(30)] + [(er.uniform(-3.5, 3.5), er.uniform(-26, -17.2), GZ + er.uniform(.9, 1.7)) for _ in range(60)]
 for (m, c, _), (_, op, sh), (t, both, seen) in zip(G, O, drawn.sided([((t.reshape(-1, 3) + [87.5, 28.7, -7.4]) @ R.T).reshape(-1, 3, 3) + [0, DY, DZ] for t, _, _ in O], EYES)):
-    k_ = ((op > .03) | seen) & (t[:, :, 1].min(1) < 9) & (t[:, :, 2].max(1) > GZ + .05); t, both = t[k_], both[k_]; ALL_.append((m, t[t[:, :, 1].min(1) < -6])); t = np.concatenate([t, t[both][:, ::-1]]); q = t.mean(1); t = drawn.cut(t, (-.70, -16.1, GZ + .02), (.78, -14.9, GZ + 2.52)); q = t.mean(1); t = t[~((np.abs(q[:, 0]) > 5.0) & (q[:, 1] < -20.95) & (q[:, 2] < GZ + 1.9))]; n_ = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); t = t[~((t[:, :, 1].min(1) < -16) & (t[:, :, 2].max(1) < GZ + 1.9) & (np.abs(n_[:, 2]) > 2.0) & (np.abs(t[:, :, 0]).max(1) > 9))]; t = t[~(np.abs(t[:, :, 0]).min(1) > 25.2)]; byk.setdefault(m, []).append(t)
+    k_ = ((op > .03) | seen) & (t[:, :, 1].min(1) < 9) & (t[:, :, 2].max(1) > GZ + .05); t, both = t[k_], both[k_]; ALL_.append((m, t[t[:, :, 1].min(1) < -6])); t = np.concatenate([t, t[both][:, ::-1]]); q = t.mean(1); t = drawn.cut(t, (-.70, -16.1, GZ + .02), (.78, -14.9, GZ + 2.52)); q = t.mean(1); t = t[~((np.abs(q[:, 0]) > 5.0) & (q[:, 1] < -20.95) & (q[:, 2] < GZ + 1.9))]; n_ = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); t = t[~((t[:, :, 1].min(1) < -16) & (t[:, :, 2].max(1) < GZ + 1.9) & (((np.abs(n_[:, 2]) > 2.0) & (np.abs(t[:, :, 0]).max(1) > 9)) | (np.abs(t[:, :, 0]).max(1) > 20)))];          # what is left of the garden walls
+    t = t[~(np.abs(t[:, :, 0]).min(1) > 25.2)]; byk.setdefault(m, []).append(t)
 # ---- each window shows the room behind it: supper, the red room, the blue, the one with the lights off, the floodlit one; and upstairs all the same
 W1 = front.find(np.concatenate([t for m, t in ALL_ if m == 'limestone']), z=(-.6, 4.2)); W1 += [((s * 18.72 + .03, -13.37 + DY), (0, -1), 1.52, -.13, 3.53) for s in (-1, 1)]; W2 = front.find(np.concatenate([t for m, t in ALL_ if m == 'pane2']), z=(5, 9.5)); W1 += [((-.08, -11.345), (0, -1), 1.52, .02, 3.66), ((-3.768, -9.564), (-.77, -.638), 1.52, .02, 3.66), ((-6.53, -8.14), (0, -1), 1.52, .02, 3.66), ((6.56, -8.14), (0, -1), 1.52, .02, 3.66)]; W2 += [((-3.62, -9.71), (-.77, -.64), 1.54, 5.88, 8.83)]; print('windows', len(W1), len(W2))
 room = lambda x: 'win_amber' if x < -13 else 'win_red' if x < -5.3 else 'win_blue' if x < 5.3 else 'win_dark' if x < 13 else 'win_cold'
 for c, n, w, z0, z1 in W1: n = np.array(n) if n[1] < 0 else -np.array(n); sc.add(front.pane(c, n, w, z0, z1, room(c[0])), 'house')
 for c, n, w, z0, z1 in W2: n = np.array(n) if n[1] < 0 else -np.array(n); sc.add(front.pane(c, n, w, z0, z1, 'win_same', rows=4), 'house')
+for x in (10.65, 14.75, 18.84, 22.91): sc.add(front.pane((-x, -8.46), (0, -1), 1.52, -4.01, -2.18, 'win_slips', rows=4), 'house'); sc.add(front.pane((x, -8.46), (0, -1), 1.52, -4.01, -2.18, 'win_towels', rows=4), 'house')          # the messages and the laundry
 byk.pop('pane2', None); tot = 0
 for m, L in byk.items():
     T = np.concatenate(L)
@@ -48,7 +50,7 @@ for i, (x, y) in enumerate([(s * (62 + 7 * rng.random() + 30 * (j % 2)), -26 - j
     sc.put(f'tree{i % 3}', mat4(rotm('z', rng.uniform(0, 6.28)) * rng.uniform(.85, 1.2), (x, y, float(hgt(np.array(x), np.array(max(y, FY)))) - .15)), room='lawn'); sc.blockdisc(x, y, .6)
 # ---- light on the house
 for x, tx in ((-29, -24), (-20, -15), (-13, -7), (-8.0, -1.5), (8.0, 1.5), (13, 7), (20, 15), (29, 24)): sc.spot((x, -30.5, GZ + .35), (tx - x, 14.5 if abs(tx) > 9 else 9.5, 9.5), (165, 162, 150), 24, 50, r=.18, glow=.012); sc.blockdisc(x, -30.5, .3)
-front.uplights(sc, [w for w in W1 if abs(w[0][0]) > 8.6], GZ, aim=11.0, I=125, keep=lambda x, y: abs(x) > 8.4)
+front.uplights(sc, [w for w in W1 if abs(w[0][0]) > 8.6], GZ, aim=11.0, I=150, a0=7, a1=19, keep=lambda x, y: abs(x) > 8.4)
 for x in (-3.4, 3.4): sc.lamp((x, -18.6, GZ + 3.0), (7, 5.0, 2.8), r=.15, glow=.008)
 sc.extra['skyGlow'] = [0, -2, 4, 0.055]; sc.sun((.30, .60, -.72), (.105, .118, .150), soft=.03); sc.sky = ((.010, .015, .028), (.036, .034, .040), (.01, .01, .012)); sc.extra['skyLow'] = [.050, .045, .050]
 # ---- 1,008

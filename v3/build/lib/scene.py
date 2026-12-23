@@ -45,6 +45,16 @@ class Blob:
     def write(s, path): raw = b''.join(s.parts); open(path, 'wb').write(gzip.compress(raw, 9, mtime=0)); return len(raw)
 
 
+def write_sheets(tmp, out, W, H, sc=None):
+    """The light as two pictures. Brightness (fourth root) goes in green and is kept exactly: squeezed the usual way, dark walls came out in coloured squares. Red and blue hold how far those colours lean from green. The second picture is the direction the light comes from."""
+    E = np.fromfile(tmp / 'lm0.E.f32', '<f4').reshape(H, W, 3); D = np.fromfile(tmp / 'lm0.D.f32', '<f4').reshape(H, W, 3); sc = sc or float(max(np.percentile(E.max(2)[E.max(2) > 0], 99.9), 1e-3)); rng = np.random.default_rng(1); w = np.array([.2126, .7152, .0722], np.float32)
+    def light(E):
+        T = np.maximum(E, 0) / sc; T = T / np.maximum(T.max(2, keepdims=True), 1); L = T @ w; C = T / np.maximum(L, 1e-7)[:, :, None]; C[L < 1e-6] = 1; C = np.sqrt(C / np.maximum(C.sum(2, keepdims=True), 1e-6)); lean = lambda c: np.clip((C[:, :, c] - C[:, :, 1]) * 127.5 + 128, 0, 255).astype(np.uint8)
+        return cv2.merge([lean(2), np.clip(L ** .25 * 255 + rng.random(L.shape, np.float32), 0, 255).astype(np.uint8), lean(0)])
+    way = lambda D: np.clip(D * 127.5 + 127.5 + rng.random(D.shape, np.float32), 0, 255).astype(np.uint8)[:, :, ::-1]; half = lambda a: cv2.resize(a, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+    for n, i, q in (('lm', light(E), 101), ('lm_s', light(half(E)), 101), ('lmd', way(D), 94), ('lmd_s', way(half(D)), 92)): cv2.imwrite(str(out / f'{n}.webp'), i, [cv2.IMWRITE_WEBP_QUALITY, q])
+    return dict(w=W, h=H, scale=sc, g=4)
+
 class Scene:
     def __init__(s, name, density=22, sky=None, exposure=1.0, air=None):
         s.name, s.density, s.exposure = name, density, exposure; s.parts, s.rooms, s.kinds, s.inst, s.lights, s.grids = [], [], {}, {}, [], []; s.sky = sky or ((0, 0, 0), (0, 0, 0), (0, 0, 0)); s.walks, s.blocks, s.figs, s.links, s.doors, s.glows, s.cues, s.extra, s.blockers = [], [], [], [], [], [], [], {}, []; s.air = air; s.out = ROOT / 'data' / name; s.ghosts = {}; s.expand = None; s.spawn = [0, 0, 0, 0]; s.t0 = time.time()
@@ -149,7 +159,7 @@ class Scene:
         for c in s.sky[:3]: f.write(struct.pack('<3f', *c))
         f.write(struct.pack('<I', 1 if lm else 0)); lm and f.write(struct.pack('<2I', *s.lmsize)); f.write(struct.pack('<I', len(s.grids)))
         for o, d, n3 in s.grids: f.write(struct.pack('<6f3I', *o, *d, *n3))
-        f.close(); o = dict(spp=64, vspp=256, ispp=400, pspp=1024, bounces=4); o.update(opt); tag = hashlib.sha1(open(path, 'rb').read() + repr(sorted(o.items())).encode() + open(BAKE, 'rb').read()).hexdigest(); done = tmp / 'done'
+        f.close(); o = dict(spp=64, vspp=256, ispp=400, pspp=1024, bounces=4); any(k['heap'] is not None for k in s.kinds.values()) and o.update(cspp=64); o.update(opt); tag = hashlib.sha1(open(path, 'rb').read() + repr(sorted(o.items())).encode() + open(BAKE, 'rb').read()).hexdigest(); done = tmp / 'done'
         if not (done.exists() and done.read_text() == tag):
             t = time.time(); r = subprocess.run([str(BAKE), str(path), str(tmp)] + [f'{k}={v}' for k, v in o.items()], capture_output=True, text=True)
             if r.returncode: print(r.stdout[-800:], r.stderr[-800:]); sys.exit('bake failed')
@@ -189,7 +199,7 @@ class Scene:
         if s.kin:
             il = np.fromfile(s.tmp / 'inst.f32', '<f4').reshape(-1, 12); il = s.expand(s, il) if s.expand else il; J['iscale'] = is_ = float(max(np.percentile(il[:, :3].max(1), 99.8), 1e-3)) if len(il) else 1.0; J['kinds'] = {}; o = 0
             for k in s.kin:
-                if s.kinds[k]['heap'] is not None: s.heap_out = getattr(s, 'heap_out', []); s.heap_out.append((k, il[o:o + len(s.inst[k])])); o += len(s.inst[k]); continue
+                if s.kinds[k]['heap'] is not None: s.heap_out = getattr(s, 'heap_out', []); g8 = np.fromfile(s.tmp / 'inst8.f32', '<f4').reshape(-1, 8) if not s.heap_out else g8; s.heap_out.append((k, il[o:o + len(s.inst[k])], g8[o:o + len(s.inst[k])])); o += len(s.inst[k]); continue
                 K = s.kinds[k]; L = s.inst[k]; n = len(L); M = np.stack([x[0][:3] for x in L]); T = M[:, :, 3]; A3 = M[:, :, :3]; sc3 = np.linalg.norm(A3, axis=1); det = np.linalg.det(A3) < 0; sc3[det, 0] *= -1; R = A3 / sc3[:, None, :]; E = il[o:o + n]; o += n
                 # neighbours together: sort along a curve so culling can work in runs
                 g = ((T - T.min(0)) / max(np.ptp(T, axis=0).max(), 1e-3) * 1023).astype(np.int64); key = sum(((g[:, a] >> b) & 1) << (3 * b + a) for a in range(3) for b in range(10)); od = np.argsort(key, kind='stable'); T, R, sc3, E = T[od], R[od], sc3[od], E[od]; tint = np.array([L[i][1] for i in od], float); rm = np.array([L[i][2] for i in od], np.uint8); sd = np.array([L[i][3] for i in od]); L0 = E[:, :3]; lum = np.array([.2126, .7152, .0722]); D = np.stack([E[:, 3:6] @ lum, E[:, 6:9] @ lum, E[:, 9:12] @ lum], 1) / np.maximum(L0 @ lum, 1e-5)[:, None]; ln = np.linalg.norm(D, axis=1, keepdims=True); D = D / np.maximum(ln, 1)
@@ -221,20 +231,20 @@ class Scene:
 
     def write_heap(s, J):
         """Thousands of different things in one pile: coarse shapes and places first, fine shapes and pictures to follow."""
-        A, F = Blob(), Blob(); ks = []; P, R, S, K, E, D, T = [], [], [], [], [], [], []; scale = float(max(np.percentile(np.concatenate([e[:, :3].max(1) for _, e in s.heap_out]), 99.5), 1e-3)); lum = np.array([.2126, .7152, .0722])
-        for i, (k, e) in enumerate(s.heap_out):
+        A, F = Blob(), Blob(); ks = []; P, R, S, K, E, D, T, G8 = [], [], [], [], [], [], [], []; lum = np.array([.2126, .7152, .0722]); W_ = []
+        for k, e, g in s.heap_out: m = np.maximum(np.maximum(g.max(1), e[:, :3] @ lum), 1e-6); c = e[:, :3] / np.maximum(e[:, :3] @ lum, 1e-7)[:, None]; W_.append((np.clip(c, 0, 4.5) * m[:, None], np.sqrt(np.clip(g / m[:, None], 0, 1))))          # colour of the light and its brightest corner; the other corners as shares of that
+        scale = float(max(np.percentile(np.concatenate([w.max(1) for w, _ in W_]), 99.5), 1e-3))
+        for i, (k, e, _) in enumerate(s.heap_out):
             h = s.kinds[k]['heap']; d = dict(sheet=h['sheet'], rough=round(h['rough'], 2), lods=[])
             for li, p in enumerate(h['lods']):
                 tx = p.UV is not None and len(h['lods']) == 3 and li == 0; B = F if tx else A; lo = p.V.min(0); st = max(np.ptp(p.V, axis=0).max() / 65535, 1e-7); q = dict(q=[*map(float, lo), float(st)], p=B.put(np.round((p.V - lo) / st).astype('<u2')), n=B.put(oct16(p.N)), i=B.put(p.F.reshape(-1).astype('<u2')))
+                if tx and getattr(p, 'SAO', None) is not None: q['o'] = B.put(p.SAO)
                 if tx: q['uv'] = B.put(np.clip(np.round(p.UV * 65535), 0, 65535).astype('<u2'))
                 else: q['c'] = B.put(p.COL.astype(np.uint8))
                 d['lods'].append(q)
-            ks.append(d); L = s.inst[k]; M = np.stack([x[0][:3] for x in L]); sc3 = np.linalg.norm(M[:, :, 0], axis=1); P.append(M[:, :, 3]); R.append(quat(M[:, :, :3] / sc3[:, None, None])); S.append(sc3); K.append(np.full(len(L), i)); l = e[:, :3] @ lum; dv = np.stack([e[:, 3:6] @ lum, e[:, 6:9] @ lum, e[:, 9:12] @ lum], 1) / np.maximum(l, 1e-5)[:, None]; E.append(rgbm(e[:, :3], scale)); D.append(np.clip(np.round(dv * 127), -127, 127).astype(np.int8)); T.append(np.array([x[1] for x in L], float))
-        P, R, S, K, E, D, T = map(np.concatenate, (P, R, S, K, E, D, T)); c = 2.0; g = np.floor(P[:, :2] / c).astype(int); g -= g.min(0); od = np.lexsort((K, g[:, 0], g[:, 1])); P, R, S, K, E, D, T, g = (x[od] for x in (P, R, S, K, E, D, T, g)); lo = P.min(0); st = float(np.ptp(P, axis=0).max() / 65535); cell = g[:, 1] * (g[:, 0].max() + 1) + g[:, 0]; b = np.flatnonzero(np.r_[True, cell[1:] != cell[:-1]]); J['heap'] = dict(n=len(P), kinds=ks, q=[*map(float, lo), st], p=A.put(np.round((P - lo) / st).astype('<u2')), r=A.put(np.round(R * 32767).astype('<i2')), s=A.put(np.round(S * 4096).astype('<u2')), k=A.put(K.astype('<u2')), e=A.put(E), d=A.put(D), t=A.put(np.clip(np.round(np.sqrt(np.clip(T, 0, 1)) * 255), 0, 255).astype(np.uint8)), cells=b.tolist(), scale=scale, sheets=s.heap_sheets)
+            ks.append(d); L = s.inst[k]; M = np.stack([x[0][:3] for x in L]); sc3 = np.linalg.norm(M[:, :, 0], axis=1); P.append(M[:, :, 3]); R.append(quat(M[:, :, :3] / sc3[:, None, None])); S.append(sc3); K.append(np.full(len(L), i)); l = e[:, :3] @ lum; dv = np.stack([e[:, 3:6] @ lum, e[:, 6:9] @ lum, e[:, 9:12] @ lum], 1) / np.maximum(l, 1e-5)[:, None]; E.append(rgbm(W_[i][0], scale)); G8.append(np.round(W_[i][1] * 255).astype(np.uint8)); D.append(np.clip(np.round(dv * 127), -127, 127).astype(np.int8)); T.append(np.array([x[1] for x in L], float))
+        P, R, S, K, E, D, T, G8 = map(np.concatenate, (P, R, S, K, E, D, T, G8)); c = 2.0; g = np.floor(P[:, :2] / c).astype(int); g -= g.min(0); od = np.lexsort((K, g[:, 0], g[:, 1])); P, R, S, K, E, D, T, G8, g = (x[od] for x in (P, R, S, K, E, D, T, G8, g)); lo = P.min(0); st = float(np.ptp(P, axis=0).max() / 65535); cell = g[:, 1] * (g[:, 0].max() + 1) + g[:, 0]; b = np.flatnonzero(np.r_[True, cell[1:] != cell[:-1]]); J['heap'] = dict(n=len(P), kinds=ks, q=[*map(float, lo), st], p=A.put(np.round((P - lo) / st).astype('<u2')), r=A.put(np.round(R * 32767).astype('<i2')), s=A.put(np.round(S * 4096).astype('<u2')), k=A.put(K.astype('<u2')), e=A.put(E), d=A.put(D), g=A.put(G8), t=A.put(np.clip(np.round(np.sqrt(np.clip(T, 0, 1)) * 255), 0, 255).astype(np.uint8)), cells=b.tolist(), scale=scale, sheets=s.heap_sheets)
         A.write(s.out / 'heap_a.bin'); F.write(s.out / 'heap_b.bin'); J['heap']['da'] = A.dir; J['heap']['db'] = F.dir; print(f"  heap: {len(P)} shown of {len(ks)} kinds, {len(b)} patches; {(s.out / 'heap_a.bin').stat().st_size / 1e6:.1f} + {(s.out / 'heap_b.bin').stat().st_size / 1e6:.1f} MB", flush=True)
 
-    def sheets(s, quality):
-        W, H = s.lmsize; E = np.fromfile(s.tmp / 'lm0.E.f32', '<f4').reshape(H, W, 3); D = np.fromfile(s.tmp / 'lm0.D.f32', '<f4').reshape(H, W, 3); sc = float(max(np.percentile(E.max(2)[E.max(2) > 0], 99.9), 1e-3)); g = 2.6; rng = np.random.default_rng(1); e8 = np.clip((np.clip(E / sc, 0, 1) ** (1 / g)) * 255 + rng.random(E.shape, np.float32), 0, 255).astype(np.uint8); d8 = np.clip(D * 127.5 + 127.5 + rng.random(D.shape, np.float32) - .0, 0, 255).astype(np.uint8)
-        cv2.imwrite(str(s.out / 'lm.webp'), e8[:, :, ::-1], [cv2.IMWRITE_WEBP_QUALITY, quality]); cv2.imwrite(str(s.out / 'lmd.webp'), d8[:, :, ::-1], [cv2.IMWRITE_WEBP_QUALITY, quality - 6])
-        for n, a in (('lm', e8), ('lmd', d8)): cv2.imwrite(str(s.out / f'{n}_s.webp'), cv2.resize(a, (W // 2, H // 2), interpolation=cv2.INTER_AREA)[:, :, ::-1], [cv2.IMWRITE_WEBP_QUALITY, quality - 4])
-        return dict(w=W, h=H, scale=sc, g=g)
+    def sheets(s, quality=0):
+        W, H = s.lmsize; return write_sheets(s.tmp, s.out, W, H)

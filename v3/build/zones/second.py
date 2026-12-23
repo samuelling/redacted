@@ -9,18 +9,19 @@ DX, DW, DH = -.82, .90, 2.16; C = []                       # C: (parts, room, ta
 def A(parts, tag, room='cell', **k):
     parts = parts if isinstance(parts, (list, tuple)) else [parts]; [C.append((p, room, tag)) for p in parts]; [setattr(p, 'bake', k['bake']) for p in parts if 'bake' in k]; return parts
 # ---- half of the corridor
-X = (-P / 2, P / 2); A(flat(quad((X[0], 0, 0), (X[1], 0, 0), (X[1], HW, 0), (X[0], HW, 0), 'red_carpet')), 'c'); A(box(X[0], HW - .30, 0, X[1], HW - .20, .004, 'gold_border', skip='xXz', bake='vtx'), 'c'); A(flat(quad((X[0], HW, H), (X[1], HW, H), (X[1], 0, H), (X[0], 0, H), 'ceiling')), 'c')
+X = (DX - P / 2, DX + P / 2); A(flat(quad((X[0], 0, 0), (X[1], 0, 0), (X[1], HW, 0), (X[0], HW, 0), 'red_carpet')), 'c'); A(box(X[0], HW - .30, 0, X[1], HW - .20, .004, 'gold_border', skip='xXz', bake='vtx'), 'c'); A(flat(quad((X[0], HW, H), (X[1], HW, H), (X[1], 0, H), (X[0], 0, H), 'ceiling')), 'c')
 a, b = (X[1], HW), (X[0], HW); s = X[1] - DX; hole = [(s - DW / 2, s + DW / 2, 0, DH)]
 A(wall(a, b, 0, H, hole, [(.92, 'trim'), (H, 'cream_silk')], depth=WT), 'c')
 for pr, z, m, gaps in ((base(.20), 0, 'trim', 1), (chair(1.2), .90, 'trim', 1), (small_crown(1.1), H - .176, 'trim', 0)):
-    L = [(0, s - DW / 2 - .13), (s + DW / 2 + .13, P)] if gaps else [(0, P)]; [A(along(pr, [(X[1] - u, HW), (X[1] - v, HW)], False, z, m, caps=False), 'c') for u, v in L]
+    L = [(0, s - DW / 2 - .13), (s + DW / 2 + .13, P)] if gaps else [(0, P)]; [A(along(pr, [(X[1] - u, HW), (X[1] - v, HW)], False, z, m, caps=bool(gaps)), 'c') for u, v in L]
 A(place(surround(DW, DH, .13, .035, hood=False), a, b, s), 'c')
 for x, w in ((.72, 1.55),): A(place(panel(w, .52, 'trim', .012, .035), a, b, X[1] - x, .53), 'c')
 # a name on every door, blacked out
 npx = DX + DW / 2 + .36; A(place([box(-.15, 0, -.042, .15, .012, .042, 'brass', .004, bake='vtx'), box(-.132, .012, -.026, .132, .0145, .026, 'void', bake='vtx')], a, b, X[1] - npx, 1.56), 'c')
 dome = lathe([(0, H - .125), (.06, H - .118), (.105, H - .09), (.125, H - .045), (.125, H - .03)], 24, 'domeglass', bake='vtx', a0=0, a1=math.pi, angle=70); A(dome, 'c'); A(lathe([(.125, H - .034), (.145, H - .03), (.15, H - .012), (.15, H)], 24, 'brass', bake='vtx', a0=0, a1=math.pi), 'c')
+A(sliced(box(DX - DW / 2 - .02, HW - .012, 0, DX + DW / 2 + .02, Y0 + .012, .009, 'walnut', .004), .12), 'c', bake='vtx')          # a saddle under each door
 # ---- the room
-o = rect(X[0] + WT / 2, Y0, X[1] - WT / 2, Y1); W_ = P - WT; sD = DX - o[0][0]; A(shell(o, HR, holes={0: [(sD - DW / 2, sD + DW / 2, 0, DH)]}, floor='carpet_beige', wallm='pink_wall', cornice=small_crown(.9), dentils=False, baseh=.13, depth=0), 'r', 'bedroom'); A(place(surround(DW, DH, .11, .03, hood=False), o[0], o[1], sD), 'r', 'bedroom')
+X = (-P / 2, P / 2); o = rect(X[0] + WT / 2, Y0, X[1] - WT / 2, Y1); W_ = P - WT; sD = DX - o[0][0]; A(shell(o, HR, holes={0: [(sD - DW / 2, sD + DW / 2, 0, DH)]}, floor='carpet_beige', wallm='pink_wall', cornice=small_crown(.9), dentils=False, baseh=.13, depth=0), 'r', 'bedroom'); A(place(surround(DW, DH, .11, .03, hood=False), o[0], o[1], sD), 'r', 'bedroom')
 leaf = door(DW - .03, DH - .02, 'trim', gold=False, t=.042); leaf = [smooth(sliced(p, .16), 32) if len(p.F) < 400 else p for p in leaf]; [setattr(p, 'bake', 'vtx') for p in leaf]; [p.rot('z', math.radians(97)).move(DX - DW / 2 + .02, Y0 + .02, 0) for p in leaf]; A(leaf, 'r', 'bedroom')
 def soft(w, d, h, mat, r=.03, n=10, puff=.015, seed=0):
     """An upholstered or folded block with soft sides."""
@@ -54,10 +55,11 @@ A(place([q for q in picture(.62, .80, 'gold', .07)], o[1], o[2], 2.45, 1.62, .00
 for sg, w0 in ((0, 1.62), (1, 1.62)): d = drape(w0, 2.55, .075, 12, 'drape_pink', seed=sg, nv=10); d.move(X[0] + .07 + sg * 1.63, Y1 - .17, .02); A(smooth(d.flip(), 80), 'r', 'bedroom')
 A(tube([(X[0] + .08, Y1 - .11, 2.60), (X[1] - .08, Y1 - .11, 2.60)], .014, 8, 'brass', bake='vtx'), 'r', 'bedroom')
 # far away: only this much
-fv = [flat(quad((X[1], HW, .92), (X[0], HW, .92), (X[0], HW, H), (X[1], HW, H), 'cream_silk')), flat(quad((X[1], HW, 0), (X[0], HW, 0), (X[0], HW, .92), (X[1], HW, .92), 'trim')), flat(quad((X[0], 0, 0), (X[1], 0, 0), (X[1], HW, 0), (X[0], HW, 0), 'red_carpet')), flat(quad((X[0], HW, H), (X[1], HW, H), (X[1], 0, H), (X[0], 0, H), 'ceiling')), flat(quad((DX + DW / 2, HW - .012, 0), (DX - DW / 2, HW - .012, 0), (DX - DW / 2, HW - .012, DH), (DX + DW / 2, HW - .012, DH), 'glowdoor'))]
+X = (DX - P / 2, DX + P / 2); fv = [flat(quad((X[1], HW, .92), (X[0], HW, .92), (X[0], HW, H), (X[1], HW, H), 'cream_silk')), flat(quad((X[1], HW, 0), (X[0], HW, 0), (X[0], HW, .92), (X[1], HW, .92), 'trim')), flat(quad((X[0], 0, 0), (X[1], 0, 0), (X[1], HW, 0), (X[0], HW, 0), 'red_carpet')), flat(quad((X[0], HW, H), (X[1], HW, H), (X[1], 0, H), (X[0], 0, H), 'ceiling')), flat(quad((DX + DW / 2, HW - .012, 0), (DX - DW / 2, HW - .012, 0), (DX - DW / 2, HW - .012, DH), (DX + DW / 2, HW - .012, DH), 'glowdoor'))]
 from lib.materials import M as mk
 mk('glowdoor', None, 1, (.86, .60, .50), 1, 0, emit=(.10, .058, .036), flags=4)
 for p in fv: p.farv = 1
+X = (-P / 2, P / 2)
 # ---- into the scene: this cell drawn, its neighbours only there to throw their light and shade
 tagd = {}
 for p, r, t in C:

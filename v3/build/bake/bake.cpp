@@ -184,7 +184,7 @@ static void save(const string& fn, const void* p, size_t n) { FILE* f = fopen(fn
 
 int main(int argc, char** argv) {
   std::map<string, string> K; for (int i = 3; i < argc; i++) { string s = argv[i]; size_t e = s.find('='); if (e != string::npos) K[s.substr(0, e)] = s.substr(e + 1); }
-  auto num = [&](const char* k, float d) { return K.count(k) ? (float)atof(K[k].c_str()) : d; }; int spp = (int)num("spp", 64), vspp = (int)num("vspp", 256), ispp = (int)num("ispp", 576), pspp = (int)num("pspp", 1024); BOUNCES = (int)num("bounces", 4); CLAMP = num("clamp", 40); bool dn = num("denoise", 1) > 0; string out = argv[2]; omp_set_num_threads((int)num("threads", 2));
+  auto num = [&](const char* k, float d) { return K.count(k) ? (float)atof(K[k].c_str()) : d; }; int spp = (int)num("spp", 64), vspp = (int)num("vspp", 256), ispp = (int)num("ispp", 576), pspp = (int)num("pspp", 1024), cspp = (int)num("cspp", 0); BOUNCES = (int)num("bounces", 4); CLAMP = num("clamp", 40); bool dn = num("denoise", 1) > 0; string out = argv[2]; omp_set_num_threads((int)num("threads", 2));
   load(argv[1]); build(); buildLightGrid(); double t0 = omp_get_wtime(); oidn::DeviceRef od; if (dn && !atlases.empty()) { od = oidn::newDevice(oidn::DeviceType::CPU); od.commit(); }
   // lightmaps
   for (size_t A = 0; A < atlases.size(); A++) {
@@ -232,9 +232,11 @@ int main(int argc, char** argv) {
         off += m.nv; }
       save(out + "/vertex.f32", R.data(), R.size() * 4); fprintf(stderr, "  %zu vertices  %.0fs\n", total, omp_get_wtime() - t0); } }
   // instances
-  { vector<uint32_t> L; for (size_t i = 0; i < insts.size(); i++) if (insts[i].mode == 3) L.push_back(i); if (!L.empty()) { vector<float> R(L.size() * 12);
+  { vector<uint32_t> L; for (size_t i = 0; i < insts.size(); i++) if (insts[i].mode == 3) L.push_back(i); if (!L.empty()) { vector<float> R(L.size() * 12), G(cspp ? L.size() * 8 : 0);
 #pragma omp parallel for schedule(dynamic, 16)
-      for (long k = 0; k < (long)L.size(); k++) { const Inst& in = insts[L[k]]; const Mesh& m = meshes[in.mesh]; V lo(1e9f), hi(-1e9f); for (auto& p : m.P) { lo = V(min(lo.x, p.x), min(lo.y, p.y), min(lo.z, p.z)); hi = V(max(hi.x, p.x), max(hi.y, p.y), max(hi.z, p.z)); } Rng r(k + 1, 31337); gatherSH(xfp(in.m, (lo + hi) * .5f), ispp, r, L[k], EPS, &R[k * 12]); }
+      for (long k = 0; k < (long)L.size(); k++) { const Inst& in = insts[L[k]]; const Mesh& m = meshes[in.mesh]; V lo(1e9f), hi(-1e9f); for (auto& p : m.P) { lo = V(min(lo.x, p.x), min(lo.y, p.y), min(lo.z, p.z)); hi = V(max(hi.x, p.x), max(hi.y, p.y), max(hi.z, p.z)); } Rng r(k + 1, 31337); gatherSH(xfp(in.m, (lo + hi) * .5f), ispp, r, L[k], EPS, &R[k * 12]);
+        if (cspp) for (int c = 0; c < 8; c++) { float q[12]; V u((c & 1 ? .43f : -.43f) * (hi.x - lo.x), (c & 2 ? .43f : -.43f) * (hi.y - lo.y), (c & 4 ? .43f : -.43f) * (hi.z - lo.z)); gatherSH(xfp(in.m, (lo + hi) * .5f + u), cspp, r, L[k], EPS, q); G[k * 8 + c] = lum(V(q[0], q[1], q[2])); } }
+      if (cspp) save(out + "/inst8.f32", G.data(), G.size() * 4);          // how bright it is at each corner of the thing: dark where others press on it
       save(out + "/inst.f32", R.data(), R.size() * 4); fprintf(stderr, "  %zu loose things  %.0fs\n", L.size(), omp_get_wtime() - t0); } }
   // probes
   for (size_t g = 0; g < grids.size(); g++) { const Grid& G = grids[g]; size_t n = (size_t)G.n[0] * G.n[1] * G.n[2]; vector<float> R(n * 12); vector<uint8_t> ok(n);

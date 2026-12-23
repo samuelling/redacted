@@ -251,7 +251,7 @@ void main(){
   // light that was worked out beforehand
   vec3 E, D; 
 #if defined(LM)
-  { vec3 e = texture(tE, vL).rgb; E = pow(e, vec3(uLg)) * uLs; D = texture(tD, vL).rgb * 2. - 1.; }
+  { vec3 e = texture(tE, vL).rgb; if (uLg > 3.5) { float dr = e.r * 2. - 1.004, db = e.b * 2. - 1.004, s = dr + db, a = (sqrt(max(0., s * s - 3. * (dr * dr + db * db - 1.))) - s) / 3.; vec3 c = max(vec3(a + dr, a, a + db), 0.); c *= c; e.g *= e.g; E = c * (e.g * e.g / max(dot(c, vec3(.2126, .7152, .0722)), 1e-4)) * uLs; } else E = pow(e, vec3(uLg)) * uLs; D = texture(tD, vL).rgb * 2. - 1.; }
 #else
   E = vE; D = vD;
 #endif

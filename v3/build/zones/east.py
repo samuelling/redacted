@@ -25,6 +25,7 @@ for i, u in enumerate(use):
     if u in near: L, size, m = sheets_[0].add(meta[u][0])
     else: t_ = stocklib.Sheet(); L, size, m = t_.add(meta[u][0]); L = L[1:]; sheets_[0].credits.update(t_.credits)
     LODS.append(L); info.append((u, meta[u][1], float(size.max()), float(np.load(meta[u][0])['rm'][0])))
+from lib.selfao import selfao; ao_ = selfao([p for L in LODS for p in L]); print('creases', np.percentile(ao_, [5, 50, 95]))
 def poses(p):
     """Ways a thing will lie: on the larger faces of its hull."""
     import trimesh

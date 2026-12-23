@@ -14,7 +14,7 @@ Whatever has a number is shown at that number.
 
 | Where | What is there |
 |---|---|
-| North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. One in fifty is black, the share of files a keyword count flagged for sexual language; those link to files at justice.gov |
+| North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. Click one for the file it is a page of. One in fifty is black, the share of files a keyword count flagged for sexual language |
 | Entrance Hall, Grand Staircase, Cross Hall | people carry boxes in and go back for more; women go up the stairs and none comes down |
 | State Dining Room | 504 people at table by candlelight, striking out lines together: the Department said more than 500 reviewers. The blessing on the mantel is struck out too |
 | East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through to where the ballroom is going up |
@@ -30,11 +30,33 @@ What you walk away from turns black.
 
 `v3/src/texts.js` holds the wall text and its sources.
 
+## What opens
+
+Everything does. Click (or tap) a sheet and you get the file its number belongs to; click a thing and you get a
+photograph from the searches with one in it, or a sentence somebody wrote about one. Each comes with its number and a
+link to the file at justice.gov. `F` or the Files button lists what is in the room, and opens any file by its number.
+
+- **The numbers.** Every number from EFTA00000001 to EFTA02731783 is one page of one file. Where a file's length is
+  known it ends just where the next one starts, in all but 25 of 549,043 cases, so each sheet can say which file it is,
+  which page of it, and which data set to look in. `v3/data/files/<n>.gz` holds this for 4,096 numbers at a time.
+- **The words.** What is shown of a file is how it begins, put through a sieve (`v3/build/files/sieve.py`): about seven
+  thousand ordinary words are let through when they are written as ordinary words, with small numbers, dates and some
+  makers' names. Everything else is struck out, so no name gets through, including those the Department left in. These
+  beginnings were not read one by one.
+- **The things.** 162 kinds of thing, from towels to typewriters, each with the search photographs that show one and
+  a few sentences from the files that mention one: 1,585 sentences, all of them read before they were used
+  (`keep.json`). The East Room's models are matched to them by what they are.
+- **What is held back.** Files a keyword count flagged for sexual language are black, with the link. Files with words
+  about children, victims, violence or death are struck out whole, with the link. Photographs nobody has looked at here,
+  and pages on which no words could be read, are neither shown nor linked. None of these files' text was read.
+
+`flags.py`, `case.py`, `index.py` and `pack.py` in `v3/build/files` make all this from the text of the release.
+`src/pick.js` finds what is under the crosshair, `src/things.js` says what it is, and `src/files.js` shows it.
+
 ## What is not shown
 
 Nothing graphic, no likenesses, no children. The only photographs are the 647 in
 `v2/data/gallery.json`, each looked at before it was used, with no one in any of them.
-The files flagged for sexual language were counted by keyword; none was read or is quoted.
 
 ## How v3 is built
 
@@ -67,7 +89,7 @@ near it and multiplies it into the picture.
 
 The scripts in `v3/build/tools` (Node, playwright-core, a server on port 8765) look at the result: `shot.js` takes
 pictures from given places, `rand.js` from random ones, `walk.js` walks a route as a visitor would, `enter.js` goes
-through the gate and in, `ui.js` tries the controls on a phone. They open a local page, `v3/test.html`, which is
+through the gate and in, `ui.js` and `phone.js` try the controls on a phone, and `files.js` asks every room what is under a grid of points. They open a local page, `v3/test.html`, which is
 `v3/index.html` without the gate and with a `window.__v3` handle. It is not published.
 
 ## Credits
@@ -77,7 +99,8 @@ clothes (CC0), [ambientCG](https://ambientcg.com) surfaces (CC0), and household 
 (CC BY 4.0 unless marked), listed by name on the opening screen from `v3/data/*/credits.json`.
 
 Data: [kabasshouse/epstein-data](https://huggingface.co/datasets/kabasshouse/epstein-data)
-(CC-BY-4.0), OCR and scene descriptions of the DOJ's Epstein Files Transparency Act release.
+(CC-BY-4.0), OCR and scene descriptions of the DOJ's Epstein Files Transparency Act release. The beginnings and
+sentences shown here are cut from it, with names and most else struck out.
 
 Architecture: built in code (`v2/blender/kit.py`, `house.py`) to the Historic American
 Buildings Survey measured drawings of the White House,

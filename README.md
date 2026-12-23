@@ -76,7 +76,8 @@ Nothing graphic, no likenesses, no children. The only photographs are the 647 in
    `heap.cpp` drops the East Room's 180,000 things; `phys/settle.mjs` (Rapier) lets the ones
    beside the path fall again as solid bodies, so that they lean on each other; `seen.cpp`
    keeps for drawing only what a visitor can see from the path. `sides.cpp` turns every face of
-   the SketchUp models the way it is looked at.
+   the SketchUp models the way it is looked at. `lib/under.py` mends the light pictures afterwards: it carries the
+   light on under floors laid flush on other floors, and takes stray colour out of the dark.
 3. The place is written to `v3/data/<place>/` and drawn by `v3/src` (three.js, bundled to
    `v3/app.js` by `v3/build.sh`). Places load as you come near their doors.
 

@@ -13,7 +13,7 @@ import gzip, hashlib, json, math, os, pathlib, struct, subprocess, sys, time
 import cv2, numpy as np
 from . import materials as MT
 from .mesh import Part, join, smooth, unit, face_normals, mat4, rotm
-from . import cast
+from . import cast, under
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]; WORK = pathlib.Path(os.environ.get('REDACTED_WORK', '/home/claude/work')); BAKE = WORK / 'bake' / 'bake'
 MT.means(ROOT / 'tex' / 'means.json')
@@ -47,12 +47,12 @@ class Blob:
 
 def write_sheets(tmp, out, W, H, sc=None, retouch=None):
     """The light as two pictures. Brightness (fourth root) goes in green and is kept exactly: squeezed the usual way, dark walls came out in coloured squares. Red and blue hold how far those colours lean from green. The second picture is the direction the light comes from."""
-    E = np.fromfile(tmp / 'lm0.E.f32', '<f4').reshape(H, W, 3); D = np.fromfile(tmp / 'lm0.D.f32', '<f4').reshape(H, W, 3); E, D = retouch(E.copy(), D.copy()) if retouch else (E, D); sc = sc or float(max(np.percentile(E.max(2)[E.max(2) > 0], 99.9), 1e-3)); rng = np.random.default_rng(1); w = np.array([.2126, .7152, .0722], np.float32)
-    def light(E):
-        T = np.maximum(E, 0) / sc; T = T / np.maximum(T.max(2, keepdims=True), 1); L = T @ w; C = T / np.maximum(L, 1e-7)[:, :, None]; C[L < 1e-6] = 1; C = np.sqrt(C / np.maximum(C.sum(2, keepdims=True), 1e-6)); lean = lambda c: np.clip((C[:, :, c] - C[:, :, 1]) * 127.5 + 128, 0, 255).astype(np.uint8)
+    E = np.fromfile(tmp / 'lm0.E.f32', '<f4').reshape(H, W, 3); D = np.fromfile(tmp / 'lm0.D.f32', '<f4').reshape(H, W, 3); E, D = retouch(E.copy(), D.copy()) if retouch else (E, D); sc = sc or float(max(np.percentile(E.max(2)[E.max(2) > 0], 99.9), 1e-3)); rng = np.random.default_rng(1); w = np.array([.2126, .7152, .0722], np.float32); lab = under.labels(np.fromfile(tmp / 'lm0.cov', np.uint8).reshape(H, W))
+    def light(E, lab):
+        T = np.maximum(E, 0) / sc; T = T / np.maximum(T.max(2, keepdims=True), 1); L = T @ w; C = T / np.maximum(L, 1e-7)[:, :, None]; C[L < 1e-6] = 1; C = under.plain(L, C, lab); C = np.sqrt(C / np.maximum(C.sum(2, keepdims=True), 1e-6)); lean = lambda c: np.clip((C[:, :, c] - C[:, :, 1]) * 127.5 + 128, 0, 255).astype(np.uint8)
         return cv2.merge([lean(2), np.clip(L ** .25 * 255 + rng.random(L.shape, np.float32), 0, 255).astype(np.uint8), lean(0)])
     way = lambda D: np.clip(D * 127.5 + 127.5 + rng.random(D.shape, np.float32), 0, 255).astype(np.uint8)[:, :, ::-1]; half = lambda a: cv2.resize(a, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
-    for n, i, q in (('lm', light(E), 101), ('lm_s', light(half(E)), 101), ('lmd', way(D), 94), ('lmd_s', way(half(D)), 92)): cv2.imwrite(str(out / f'{n}.webp'), i, [cv2.IMWRITE_WEBP_QUALITY, q])
+    for n, i, q in (('lm', light(E, lab), 101), ('lm_s', light(half(E), lab[:H // 2 * 2:2, :W // 2 * 2:2]), 101), ('lmd', way(D), 94), ('lmd_s', way(half(D)), 92)): cv2.imwrite(str(out / f'{n}.webp'), i, [cv2.IMWRITE_WEBP_QUALITY, q])
     return dict(w=W, h=H, scale=sc, g=4)
 
 class Scene:

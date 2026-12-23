@@ -60,7 +60,7 @@ for s_ in (-1, 1):
     for q in range(9): a = q / 8; x = s_ * (13 + 62 * a ** 1.15); y = 31 + 62 * a ** 1.5; z = float(hgt(np.array(x), np.array(y))); sc.put('lamp', mat4(None, (x, y, z)), room='lawn'); sc.lamp((x, y, z + 2.98), (20, 14.6, 8.6), r=.19, range=60, glow=.016); sc.blockdisc(x, y, .3)
 # ---- light on the house: eight hard lamps in the grass; a little moon
 for x, tx in ((-30, -20), (-21, -13), (-13.5, -5), (-9.5, 0), (9.5, 0), (13.5, 5), (21, 13), (30, 20)): z = float(hgt(np.array(x), np.array(37.0))) + .35; sc.spot((x, 37, z), (tx - x, 12.5 - 37, 8.5 - z), (170, 165, 150), 20, 46, r=.18, glow=.012)
-front.uplights(sc, [w for w in W1 if abs(w[0][0]) > 8.6], GZ, I=190, keep=lambda x, y: abs(x) > 9.2)
+front.uplights(sc, [w for w in W1 if abs(w[0][0]) > 8.6], GZ, aim=11.0, I=130, a0=7, a1=21, keep=lambda x, y: abs(x) > 9.2)
 sc.lamp((0, 19.0, 6.2), (26, 17, 8.5), r=.35, range=40, glow=.02); sc.extra['skyGlow'] = [0, 2, 7, 0.055]; sc.sun((.35, -.55, -.75), (.105, .118, .150), soft=.03); sc.sky = ((.010, .015, .028), (.036, .034, .040), (.01, .01, .012))
 # ---- paper on the steps and across the threshold
 st = 8; [sc.add(box(-4.4 - k * .0, 25.4, GZ - .3, 4.4 + k * .0, 26.0 + (k + 1) * .325, -(k + 1) * abs(GZ) / (st), 'limestone', .012, bake='lm' if k == 0 else 'vtx'), 'house') for k in range(st)]
@@ -93,4 +93,4 @@ _nav = sc.nav
 def nav():
     r = _nav(cell=.25, body=.25); return r
 sc.nav = nav; sc.extra['ground'] = dict(o=[-60, FY], s=[120, 120], n=256); sc.out.mkdir(parents=True, exist_ok=True); g8.tofile(sc.out / 'ground.f32')
-sc.finish(spp=32 if DRAFT else 224, vspp=96 if DRAFT else 640, ispp=64 if DRAFT else 196)
+sc.outdoors(soft=True); sc.finish(spp=32 if DRAFT else 224, vspp=96 if DRAFT else 640, ispp=64 if DRAFT else 196)

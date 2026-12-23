@@ -1,5 +1,5 @@
 """Surfaces: scans from Poly Haven and ambientCG (both CC0), reworked into two small images each.
-    python3 textures.py CACHE OUT            writes OUT/{1k,512}/<name>_a.webp (colour) and _n.webp (normal x, normal y, roughness)
+    python3 textures.py CACHE OUT [name...]  writes OUT/{1k,512}/<name>_a.webp (colour) and _n.webp (normal x, normal y, roughness)
 Some are made neutral so a room can tint them; the mean colour of each goes to OUT/means.json for the light baker."""
 import json, sys, urllib.request, pathlib
 import cv2, numpy as np
@@ -12,8 +12,9 @@ T = dict(
     linen=('rough_linen', dict(neutral=1, gain=1.0, level=.8)), poplin=('stretch_poplin', dict(neutral=1, gain=1.0, level=.84)), terry=('terry_cloth', dict(neutral=1, gain=1.0, level=.84)), fleece=('polar_fleece', dict(neutral=1, gain=1.2, level=.62)),
     leather=('leather_white', dict(neutral=1, gain=1.2, level=.72)), denim=('denim_fabric', {}),
     concrete=('concrete_floor_02', {}), concrete2=('brushed_concrete', {}), asphalt=('asphalt_02', {}), grass=('leafy_grass', {}), gravel=('gravel_road', {}), slabs=('concrete_pavers', {}), linoleum=('old_linoleum_flooring_01', dict(neutral=1, gain=.8, level=.7)),
-    mahogany=('sapele_veneer', {}), walnut=('black_walnut_veneer_01', {}), oak=('wood_table', {}), plywood=('plywood', {}), planks=('wood_planks', {}), rust=('rusty_metal_02', {}), metal=('metal_plate', dict(neutral=1, gain=1.0, level=.6)), tiles=('long_white_tiles', {}), brick=('painted_brick', dict(neutral=1, gain=1.0, level=.8)), bark=('bark_brown_02', {}), soil=('brown_mud_leaves_01', {}),
+    mahogany=('sapele_veneer', {}), walnut=('black_walnut_veneer_01', {}), oak=('wood_table', {}), plywood=('plywood', {}), planks=('wood_planks', {}), rust=('rusty_metal_02', {}), metal=('metal_plate', dict(neutral=1, gain=1.0, level=.6)), tiles=('long_white_tiles', {}), brick=('painted_brick', dict(neutral=1, gain=1.0, level=.8)), bark=('bark_brown_02', {}), soil=('brown_mud_leaves_01', {}), mud=('brown_mud_03', {}), tracks=('aerial_mud_1', {}),
 )
+if sys.argv[3:]: T = {k: v for k, v in T.items() if k in sys.argv[3:]}
 def acg(scan):
     import io, zipfile
     f = CACHE / f'{scan}_1K.zip'
@@ -46,4 +47,5 @@ for name, (scan, o) in T.items():
     n8 = np.dstack([rr, n[:, :, 1], n[:, :, 2]])          # stored BGR: blue = roughness, green = normal y, red = normal x
     for d, s in (('1k', 1024), ('512', 512)):
         (OUT / d).mkdir(parents=True, exist_ok=True); cv2.imwrite(str(OUT / d / f'{name}_a.webp'), cv2.resize(a8, (s, s), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 80]); cv2.imwrite(str(OUT / d / f'{name}_n.webp'), cv2.resize(n8, (s, s), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 84])
+if sys.argv[3:]: means = {**json.load(open(OUT / 'means.json')), **means}
 json.dump({k: [round(x, 4) for x in v] for k, v in means.items()}, open(OUT / 'means.json', 'w')); print(len(means), 'surfaces')

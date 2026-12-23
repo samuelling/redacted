@@ -179,6 +179,14 @@ class Scene:
             E[o:o + n] = x; o += n
         s.vlight = E
 
+    def outdoors(s, lo=-1e9, soft=False):
+        """The lamps a figure outdoors throws its shadows from (x beyond lo): the viewer works the shadows out from these. soft: also for those who stand still, where the baked light is too coarse to hold a shadow."""
+        lum = lambda c: float(np.dot(c, (.2126, .7152, .0722))); L = [l for l in s.lights if l['type'] < 2 and l['p'][0] > lo and not (l['type'] == 1 and abs(np.linalg.norm(l['d']) - 1) < 1e-3)]; sun = [l for l in s.lights if l['type'] == 3]
+        s.extra.update(lamps=[[*(round(float(x), 2) for x in l['p']), round(lum(l['c']), 2), 0 if l['range'] > 119 else float(l['range']), round(float(l['r']), 3)] for l in L], amb=round(math.pi * (.5 * lum(s.sky[0]) + .5 * lum(s.sky[1])) * 1.25, 4))
+        if sun: s.extra['moonE'] = round(lum(sun[0]['c']), 4)
+        if lo > -1e8: s.extra['lampsFrom'] = lo
+        if soft: s.extra['soft'] = 1
+
     # ---- out
     def finish(s, bake=True, quality=90, **opt):
         s.light(**opt); (getattr(s, 'retouch_v', None) or (lambda: None))(); B = Blob(); out = s.out; J = dict(name=s.name, exposure=s.exposure, rooms=s.rooms, spawn=s.spawn, air=s.air, sky=s.sky[:3] if any(map(any, s.sky[:3])) else None)

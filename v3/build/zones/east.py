@@ -136,4 +136,4 @@ for i in range(len(TR) - 1):
     a, b = TR[i], TR[i + 1]; d = unit(b - a); nn = np.array([-d[1], d[0]]) * wid; e = d * .3; z0, z1 = zg(a[0]), zg(b[0]); sc.walk([a - nn - e, b - nn + e, b + nn + e, a + nn - e], z0, z1, (tuple(a), tuple(b)))
 sc.walk([(48 + 6.4 * math.cos(t), 34 + 6.4 * math.sin(t)) for t in np.linspace(0, math.tau, 24, endpoint=False)], zg(48)); sc.walkbox(12.7, -1.2, 14.5, .8, 0)
 sc.extra.update(outdoor=1, floorz=None); sc.spawn = [14.2, -.2, 0, -math.pi / 2]
-sc.finish(spp=24 if DRAFT else 256, vspp=64 if DRAFT else 256, ispp=64 if DRAFT else 144, bounces=3)
+sc.outdoors(25.3); sc.finish(spp=24 if DRAFT else 256, vspp=64 if DRAFT else 256, ispp=64 if DRAFT else 144, bounces=3)

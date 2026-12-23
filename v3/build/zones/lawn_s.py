@@ -50,7 +50,7 @@ for i, (x, y) in enumerate([(s * (62 + 7 * rng.random() + 30 * (j % 2)), -26 - j
     sc.put(f'tree{i % 3}', mat4(rotm('z', rng.uniform(0, 6.28)) * rng.uniform(.85, 1.2), (x, y, float(hgt(np.array(x), np.array(max(y, FY)))) - .15)), room='lawn'); sc.blockdisc(x, y, .6)
 # ---- light on the house
 for x, tx in ((-29, -24), (-20, -15), (-13, -7), (-8.0, -1.5), (8.0, 1.5), (13, 7), (20, 15), (29, 24)): sc.spot((x, -30.5, GZ + .35), (tx - x, 14.5 if abs(tx) > 9 else 9.5, 9.5), (165, 162, 150), 24, 50, r=.18, glow=.012); sc.blockdisc(x, -30.5, .3)
-front.uplights(sc, [w for w in W1 if abs(w[0][0]) > 8.6], GZ, aim=11.0, I=150, a0=7, a1=21, keep=lambda x, y: abs(x) > 8.4); [l.update(d=unit(np.array(l['d'], float))) for l in sc.lights if l['range'] == 26]          # a narrow beam only if its direction is of unit length
+front.uplights(sc, [w for w in W1 if abs(w[0][0]) > 8.6], GZ, aim=11.0, I=150, a0=7, a1=21, keep=lambda x, y: abs(x) > 8.4)
 for x in (-3.4, 3.4): sc.lamp((x, -18.6, GZ + 3.0), (7, 5.0, 2.8), r=.15, glow=.008)
 sc.extra['skyGlow'] = [0, -2, 4, 0.055]; sc.sun((.30, .60, -.72), (.105, .118, .150), soft=.03); sc.sky = ((.010, .015, .028), (.036, .034, .040), (.01, .01, .012)); sc.extra['skyLow'] = [.050, .045, .050]
 # ---- 1,008
@@ -62,4 +62,4 @@ for r in range(NR):
 print('women', n); sc.extra['vigil'] = [C0, R0, SX, SY, NC, NR, 1.03, .285]; sc.grid((-60, -140, -4.5), (60, -20, 1), 8.0)
 sc.walk([(-58, -26.2), (58, -26.2), (58, -168), (-58, -168)], GZ); sc.walk([(-3.6, -16.3), (3.6, -16.3), (3.9, -26.4), (-3.9, -26.4)], GZ); sc.walkbox(-.70, -16.9, .78, -15.2, GZ)
 sc.extra.update(near=1, outdoor=1, field=[FX, FY, N, 0], withheld=1, gz=GZ); sc.spawn = [0, -139.5, GZ, 0]; _nav = sc.nav; sc.nav = lambda: _nav(cell=.25, body=.25)
-sc.finish(spp=32 if DRAFT else 224, vspp=96 if DRAFT else 640, ispp=64 if DRAFT else 196)
+sc.outdoors(soft=True); sc.finish(spp=32 if DRAFT else 224, vspp=96 if DRAFT else 640, ispp=64 if DRAFT else 196)

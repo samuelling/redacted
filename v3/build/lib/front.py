@@ -29,5 +29,5 @@ def uplights(sc, W, gz, off=1.65, aim=8.2, I=95, keep=lambda x, y: True, lift=.2
         gap = min([b - a for a, b in zip(t, t[1:])], default=3.6); at = [t[0] - gap / 2] + [(a + b) / 2 for a, b in zip(t, t[1:]) if b - a < 6.5] + [t[-1] + gap / 2]
         for s in at:
             p = o + d * s + n * off
-            if keep(*p): sc.spot((p[0], p[1], gz + lift), (-n[0] * off, -n[1] * off, aim), (I, I * .94, I * .84), a0, a1, r=.07, range=26, glow=.003); k += 1
+            if keep(*p): d_ = np.array([-n[0] * off, -n[1] * off, aim]); sc.spot((p[0], p[1], gz + lift), d_ / np.linalg.norm(d_), (I, I * .94, I * .84), a0, a1, r=.07, range=26, glow=.003); k += 1          # of unit length, or the beam is no beam
     print('uplights', k)

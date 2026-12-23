@@ -1,0 +1,11 @@
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from lib.scene import *; from lib.mesh import *
+sc = Scene('_test', density=16); sc.room('a', (0, 0, 0), (8, 6, 4))
+b = box(0, 0, 0, 8, 6, 4, 'plaster'); b.flip(); b = flat(b); sc.add(b)
+sc.add(box(2, 2, 0, 3, 3, 1.6, 'red_silk', bevel=.02)); sc.add(sphere(.6, 32, 20, 'gold', bake='vtx').move(5, 3, .6))
+sc.kind('ball', [sphere(.1, 16, 10, 'marble')], [sphere(.1, 8, 5, 'marble')])
+rng = np.random.default_rng(1)
+for i in range(200): sc.put('ball', mat4(t=(rng.uniform(.3, 7.7), rng.uniform(.3, 5.7), .1)))
+sc.lamp((4, 3, 3.4), (18, 13, 8), r=.06, glow=.5); sc.walkbox(0, 0, 8, 6); sc.blockbox(2, 2, 3, 3)
+sc.finish(spp=32, vspp=64, ispp=64)
+E = np.fromfile(sc.tmp / 'lm0.E.f32', '<f4'); print('E mean', E[E > 0].mean(), 'max', E.max()); v = np.fromfile(sc.tmp / 'vertex.f32', '<f4').reshape(-1, 6); print('vertex', v[:, :3].mean(0), np.abs(v[:, 3:]).max()); q = np.fromfile(sc.tmp / 'inst.f32', '<f4').reshape(-1, 12); print('inst', q.mean(0).round(3))

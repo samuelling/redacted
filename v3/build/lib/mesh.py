@@ -235,3 +235,28 @@ def from_blender(me, mat='plaster', uv=True, angle=None):
     if uv and me.uv_layers.active:
         U = np.empty(len(me.loops) * 2, np.float32); me.uv_layers.active.data.foreach_get('uv', U); U = U.reshape(-1, 2)[L]; K = np.c_[T, np.round(U * 65536).astype(np.int64)]; _, f, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); return Part(V[T[f]], inv.reshape(-1, 3), mat, UV=U[f])
     return Part(V, T.reshape(-1, 3), mat)
+
+
+def slice_axis(T, ax, cell):
+    """Cut triangles (n,3,3) by the planes ax = k * cell. Neighbours are cut at the same points, so no cracks."""
+    c = T[:, :, ax]; o = np.argsort(c, 1, kind='stable'); S = np.take_along_axis(T, o[:, :, None], 1); a, b, d = S[:, 0], S[:, 1], S[:, 2]; ta, tb, td = a[:, ax], b[:, ax], d[:, ax]; k0 = np.floor(ta / cell + 1e-5).astype(int) + 1; k1 = np.ceil(td / cell - 1e-5).astype(int) - 1; n = np.maximum(0, k1 - k0 + 1); q = n > 0
+    if not q.any(): return T
+    T0 = T[~q]; a, b, d, ta, tb, td, k0, n = (v[q] for v in (a, b, d, ta, tb, td, k0, n)); fn = np.cross(T[q][:, 1] - T[q][:, 0], T[q][:, 2] - T[q][:, 0]); m = n + 1; idx = np.repeat(np.arange(len(n)), m); st = np.repeat(np.cumsum(np.r_[0, m[:-1]]), m); i = np.arange(len(idx)) - st
+    def level(j):
+        t = np.where(j == 0, ta[idx], np.where(j == n[idx] + 1, td[idx], (k0[idx] + j - 1) * cell)); u = ((t - ta[idx]) / (td - ta)[idx])[:, None]; P = a[idx] + (d - a)[idx] * u; lo = t <= tb[idx]; e1 = np.maximum((tb - ta)[idx], 1e-12); e2 = np.maximum((td - tb)[idx], 1e-12); Q = np.where(lo[:, None], a[idx] + (b - a)[idx] * np.clip((t - ta[idx]) / e1, 0, 1)[:, None], b[idx] + (d - b)[idx] * np.clip((t - tb[idx]) / e2, 0, 1)[:, None]); P = np.where((j == 0)[:, None], a[idx], np.where((j == n[idx] + 1)[:, None], d[idx], P)); Q = np.where((j == 0)[:, None], np.where((tb == ta)[idx][:, None], b[idx], a[idx]), np.where((j == n[idx] + 1)[:, None], np.where((tb == td)[idx][:, None], b[idx], d[idx]), Q)); return t, P, Q
+    t0, P0, Q0 = level(i); t1, P1, Q1 = level(i + 1); B = b[idx]; inb = (tb[idx] > t0 + 1e-9) & (tb[idx] < t1 - 1e-9); out = [np.stack([P0, P1, Q1], 1), np.stack([P0, Q1, np.where(inb[:, None], B, Q0)], 1), np.stack([P0, B, Q0], 1)[inb]]; ix = [idx, idx, idx[inb]]; R = np.concatenate(out); ix = np.concatenate(ix); g = np.cross(R[:, 1] - R[:, 0], R[:, 2] - R[:, 0]); ok = (g * g).sum(1) > 1e-20; R, g, ix = R[ok], g[ok], ix[ok]; f = (g * fn[ix]).sum(1) < 0; R[f] = R[f][:, ::-1]; return np.concatenate([T0, R])
+
+
+def sliced(p, cell=.5, axes=(0, 1, 2), eps=1e-5):
+    """The same surface with a vertex at least every `cell` metres along each axis (normals are lost; smooth it after)."""
+    T = p.V[p.F]
+    for ax in axes: T = slice_axis(T, ax, cell)
+    return weld(Part(T.reshape(-1, 3), np.arange(len(T) * 3).reshape(-1, 3), p.mat, bake=p.bake, name=p.name), eps)
+
+
+def dense(path, step=.4, closed=False):
+    """A path with extra points so nothing on it is longer than step."""
+    P = np.asarray(path, float); n = len(P); out = []
+    for i in range(n if closed else n - 1): a, b = P[i], P[(i + 1) % n]; k = max(1, int(math.ceil(np.linalg.norm(b - a) / step))); out += [a + (b - a) * j / k for j in range(k)]
+    if not closed: out.append(P[-1])
+    return np.array(out)

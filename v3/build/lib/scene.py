@@ -1,0 +1,189 @@
+"""A zone: gather its parts, props, lamps and people; light it with bake.cpp; write it out for the viewer.
+
+    sc = Scene('state', density=22)
+    sc.room('cross', (x0, y0, z0), (x1, y1, z1))
+    sc.add(part, room='cross')                          architecture and furniture that is there once
+    sc.kind('chair', [part, ...], lods=[...])           things there are many of
+    sc.put('chair', M, tint=(1, 1, 1))
+    sc.lamp((x, y, z), (r, g, b), r=.05)
+    sc.walk([...]); sc.block(...)
+    sc.finish()
+"""
+import gzip, hashlib, json, math, os, pathlib, struct, subprocess, sys, time
+import cv2, numpy as np
+from . import materials as MT
+from .mesh import Part, join, smooth, unit, face_normals, mat4, rotm
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]; WORK = pathlib.Path(os.environ.get('REDACTED_WORK', '/home/claude/work')); BAKE = WORK / 'bake' / 'bake'
+MT.means(ROOT / 'tex' / 'means.json')
+
+
+def oct16(n):
+    n = unit(np.asarray(n, float)); d = np.abs(n).sum(1, keepdims=True); p = n[:, :2] / np.where(d < 1e-9, 1, d); neg = n[:, 2] < 0; q = p.copy(); q[neg] = (1 - np.abs(p[neg][:, ::-1])) * np.where(p[neg] >= 0, 1, -1); return np.clip(np.round(q * 32767), -32767, 32767).astype('<i2')
+
+
+def rgbm(e, scale):
+    """Light as four bytes: colour over its brightest channel, and the root of that channel."""
+    e = np.maximum(np.asarray(e, float), 0) / scale; m = np.clip(e.max(1), 1e-6, 1); a = np.ceil(np.sqrt(m) * 255); c = e / (a[:, None] / 255) ** 2; return np.c_[np.clip(np.round(np.sqrt(np.clip(c, 0, 1)) * 255), 0, 255), a].astype(np.uint8)
+
+
+def quat(R):
+    """Unit quaternions (x y z w) of (n,3,3) rotations."""
+    m = R; t = np.stack([1 + m[:, 0, 0] - m[:, 1, 1] - m[:, 2, 2], 1 - m[:, 0, 0] + m[:, 1, 1] - m[:, 2, 2], 1 - m[:, 0, 0] - m[:, 1, 1] + m[:, 2, 2], 1 + m[:, 0, 0] + m[:, 1, 1] + m[:, 2, 2]], 1); k = t.argmax(1); q = np.empty((len(m), 4)); a = lambda i, j: m[:, i, j]
+    C = np.stack([np.stack([t[:, 0], a(1, 0) + a(0, 1), a(0, 2) + a(2, 0), a(2, 1) - a(1, 2)], 1), np.stack([a(1, 0) + a(0, 1), t[:, 1], a(2, 1) + a(1, 2), a(0, 2) - a(2, 0)], 1), np.stack([a(0, 2) + a(2, 0), a(2, 1) + a(1, 2), t[:, 2], a(1, 0) - a(0, 1)], 1), np.stack([a(2, 1) - a(1, 2), a(0, 2) - a(2, 0), a(1, 0) - a(0, 1), t[:, 3]], 1)], 1); q = C[np.arange(len(m)), k]; return unit(q)
+
+
+class Blob:
+    """All arrays of a zone in one file, sorted into byte planes so gzip can do its work."""
+    def __init__(s): s.parts, s.dir, s.o = [], [], 0
+    def put(s, a, delta=True):
+        a = np.ascontiguousarray(a); n = a.shape[0]; w = 1 if a.ndim == 1 else a.shape[1]; t = a.dtype.str; b = a.reshape(n, w); isz = a.dtype.itemsize
+        if delta and a.dtype.kind in 'iu' and n: u = b.astype('<u%d' % isz) if a.dtype.kind == 'u' else b.view('<u%d' % isz); d = u.copy(); d[1:] = u[1:] - u[:-1]; sg = d.view('<i%d' % isz); z = ((sg << 1) ^ (sg >> (isz * 8 - 1))).view('<u%d' % isz); raw = z
+        else: raw = b; delta = False
+        by = np.frombuffer(raw.tobytes(), np.uint8).reshape(n, w * isz).T.tobytes() if n else b''; i = len(s.dir); s.dir.append([s.o, n, w, t[1:], 1 if delta else 0]); s.parts.append(by); s.o += len(by); return i
+    def write(s, path): raw = b''.join(s.parts); open(path, 'wb').write(gzip.compress(raw, 9, mtime=0)); return len(raw)
+
+
+class Scene:
+    def __init__(s, name, density=22, sky=None, exposure=1.0, air=None):
+        s.name, s.density, s.exposure = name, density, exposure; s.parts, s.rooms, s.kinds, s.inst, s.lights, s.grids = [], [], {}, {}, [], []; s.sky = sky or ((0, 0, 0), (0, 0, 0), (0, 0, 0)); s.walks, s.blocks, s.figs, s.links, s.doors, s.glows, s.cues, s.extra, s.blockers = [], [], [], [], [], [], [], {}, []; s.air = air; s.out = ROOT / 'data' / name; s.spawn = [0, 0, 0, 0]; s.t0 = time.time()
+
+    # ---- what is in it
+    def room(s, name, lo, hi, probe=None, exposure=None, **k): s.rooms.append(dict(name=name, lo=list(map(float, lo)), hi=list(map(float, hi)), probe=list(probe) if probe else [(a + b) / 2 for a, b in zip(lo[:2], hi[:2])] + [min(hi[2] - .5, lo[2] + 1.8)], **({'exposure': exposure} if exposure else {}), **k)); return len(s.rooms) - 1
+    def rid(s, room): return room if isinstance(room, int) else next((i for i, r in enumerate(s.rooms) if r['name'] == room), 0)
+    def add(s, part, room=0, bake=None, mat=None, scale=1.0, tag=None):
+        for p in (part if isinstance(part, (list, tuple)) else [part]):
+            if not len(p.F): continue
+            if mat: p.mat = mat
+            if bake: p.bake = bake
+            if p.N is None: smooth(p)
+            p.room = s.rid(room); p.lms = scale; p.tag = tag; s.parts.append(p)
+        return part
+    def kind(s, name, parts, lods=(), dist=(9, 26), bake=None, far=1e9, own=False):
+        """parts: finest model. lods: coarser ones, shown past dist[i] metres. own: bakes light per vertex per copy (few, large things)."""
+        L = [[p if p.N is not None else smooth(p) for p in (l if isinstance(l, (list, tuple)) else [l])] for l in (parts, *lods)]; V = np.concatenate([p.V for p in L[0]]); c = (V.min(0) + V.max(0)) / 2; r = float(np.linalg.norm(V - c, axis=1).max()); s.kinds[name] = dict(lods=L, c=c, r=r, dist=list(dist)[:len(L) - 1], bake=bake, far=far, own=own); s.inst.setdefault(name, []); return name
+    def put(s, kind, M, tint=(1, 1, 1), room=0, seed=None): s.inst[kind].append((np.asarray(M, float), tint, s.rid(room), seed if seed is not None else (len(s.inst[kind]) * 0.61803398875) % 1.0))
+    def putmany(s, kind, Ms, tints=None, room=0):
+        Ms = np.asarray(Ms, float); r = s.rid(room); [s.inst[kind].append((Ms[i], (1, 1, 1) if tints is None else tuple(tints[i]), r, (i * 0.61803398875) % 1.0)) for i in range(len(Ms))]
+    def lamp(s, p, c, r=.04, range=60, glow=None, **k): s.lights.append(dict(type=0, p=p, c=c, r=r, range=range)); (glow is not None) and s.glow(p, c, glow, **k)
+    def spot(s, p, d, c, a0, a1, r=.05, range=120, glow=None, **k): s.lights.append(dict(type=1, p=p, d=d, c=c, r=r, c0=math.cos(math.radians(a0)), c1=math.cos(math.radians(a1)), range=range)); (glow is not None) and s.glow(p, c, glow, d=d, a=a1, **k)
+    def panel(s, p, u, v, c, range=60, **k): d = unit(np.cross(np.array(u, float), np.array(v, float))); s.lights.append(dict(type=2, p=p, u=u, v=v, d=d, c=c, r=0, range=range))
+    def sun(s, d, c, soft=.01): s.lights.append(dict(type=3, d=unit(np.array(d, float)), c=c, r=soft, range=1e9))
+    def glow(s, p, c, size, **k): m = max(c); s.glows.append(dict(p=[round(float(x), 3) for x in p], c=[round(float(x) / m, 3) for x in c], s=size, **{a: (list(map(float, b)) if hasattr(b, '__len__') and not isinstance(b, str) else b) for a, b in k.items()}))
+    def grid(s, lo, hi, step): n = [max(2, int(math.ceil((b - a) / step)) + 1) for a, b in zip(lo, hi)]; s.grids.append((lo, [(b - a) / (k - 1) for a, b, k in zip(lo, hi, n)], n)); return len(s.grids) - 1
+    def blocker(s, part): s.blockers.append(part)                       # throws a shadow, is not drawn by the zone (people)
+
+    # ---- where you can walk
+    def walk(s, poly, z=0.0, z1=None, axis=None): s.walks.append((np.asarray(poly, float), z, z1, axis))       # a floor; with z1 and axis ((x,y),(x,y)) a slope between two points
+    def walkbox(s, x0, y0, x1, y1, z=0.0): s.walk([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z)
+    def block(s, poly): s.blocks.append(np.asarray(poly, float))
+    def blockbox(s, x0, y0, x1, y1): s.block([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    def blockdisc(s, x, y, r, n=12): s.block([(x + r * math.cos(i * math.tau / n), y + r * math.sin(i * math.tau / n)) for i in range(n)])
+    def nav(s, cell=.1, body=.22):
+        P = np.concatenate([w[0] for w in s.walks]); lo = P.min(0) - .5; hi = P.max(0) + .5; W, H = (np.ceil((hi - lo) / cell)).astype(int); ok = np.zeros((H, W), np.uint8); zz = np.zeros((H, W), np.float32); yy, xx = np.mgrid[0:H, 0:W]; X = lo[0] + (xx + .5) * cell; Y = lo[1] + (yy + .5) * cell; pt = lambda q: np.round((q - lo) / cell * 16 - 8).astype(np.int32).reshape(-1, 1, 2)
+        for poly, z, z1, ax in s.walks:
+            m = np.zeros_like(ok); cv2.fillPoly(m, [pt(poly)], 255, cv2.LINE_8, 4); h = np.full((H, W), z, np.float32)
+            if z1 is not None: a, b = map(np.asarray, ax); d = (b - a).astype(float); t = np.clip(((X - a[0]) * d[0] + (Y - a[1]) * d[1]) / (d @ d), 0, 1); h = (z + (z1 - z) * t).astype(np.float32)
+            up = (m > 0) & ((ok == 0) | (h > zz)); zz[up] = h[up]; ok[m > 0] = 255
+        for b in s.blocks: cv2.fillPoly(ok, [pt(b)], 0, cv2.LINE_8, 4)
+        k = int(round(body / cell)) * 2 + 1; ok = cv2.erode(ok, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)), borderValue=0); z0 = float(zz.min()); z1 = float(zz.max()); q = np.round((zz - z0) / max(z1 - z0, 1e-6) * 65535).astype(np.uint16); cv2.imwrite(str(s.out / 'nav.png'), np.dstack([(q & 255).astype(np.uint8), (q >> 8).astype(np.uint8), ok])); s.navmask = ok; return dict(o=[float(lo[0]), float(lo[1])], cell=cell, w=int(W), h=int(H), z=[z0, z1])
+
+    # ---- light
+    def _mats(s):
+        names = sorted({p.mat for p in s.parts + s.blockers} | {p.mat for k in s.kinds.values() for l in k['lods'] for p in l}); return names, {n: i for i, n in enumerate(names)}
+    def _mesh(s, f, parts, ids, uv=None):
+        n = sum(len(p.V) for p in parts); m = sum(len(p.F) for p in parts); f.write(struct.pack('<3I', n, m, 1 if uv is not None else 0)); f.write(np.concatenate([p.V for p in parts]).astype('<f4').tobytes()); f.write(np.concatenate([p.N for p in parts]).astype('<f4').tobytes())
+        if uv is not None: f.write(uv.astype('<f4').tobytes())
+        o = 0; I = []; M = []
+        for p in parts: I.append(p.F + o); o += len(p.V); M.append(np.full(len(p.F), ids[p.mat], '<u2'))
+        f.write(np.concatenate(I).astype('<u4').tobytes()); f.write(np.concatenate(M).tobytes()); m % 2 and f.write(b'\0\0')
+
+    def light(s, **opt):
+        s.out.mkdir(parents=True, exist_ok=True); tmp = WORK / 'zones' / s.name; tmp.mkdir(parents=True, exist_ok=True); lm = [p for p in s.parts if p.bake == 'lm']; vt = [p for p in s.parts if p.bake == 'vtx']; no = [p for p in s.parts if p.bake == 'none'] + s.blockers; names, ids = s._mats()
+        # one sheet of light for the big surfaces
+        s.lmsize = None
+        if lm:
+            import xatlas
+            at = xatlas.Atlas()
+            for p in lm: at.add_mesh((p.V * p.lms).astype(np.float32), p.F.astype(np.uint32), p.N.astype(np.float32))
+            co = xatlas.ChartOptions(); co.max_iterations = 1; co.normal_seam_weight = 4.0; co.max_cost = 2.0; po = xatlas.PackOptions(); po.texels_per_unit = s.density; po.padding = 3; po.bilinear = True; po.create_image = False; po.max_chart_size = 2040; at.generate(chart_options=co, pack_options=po)
+            for i, p in enumerate(lm): vm, idx, uv = at[i]; p.V, p.N = p.V[vm], p.N[vm]; p.UV = None if p.UV is None else p.UV[vm]; p.F = idx.astype(np.int64).reshape(-1, 3); p.LUV = uv
+            s.lmsize = (at.width, at.height); print(f'  light sheet {at.width} x {at.height}, {at.chart_count} charts, {len(lm)} parts, {sum(len(p.F) for p in lm)} tris', flush=True)
+        path = tmp / 'scene.bin'; f = open(path, 'wb'); f.write(struct.pack('<2I', 0x44455233, len(names)))
+        for n in names: a, e, t, fl = MT.bake_values(n); f.write(struct.pack('<7fI', *a, *e, t, fl))
+        kin = [k for k in s.kinds if s.inst[k]]; meshes = [bool(lm), bool(vt), bool(no)]; f.write(struct.pack('<I', sum(meshes) + len(kin))); mi = {}
+        if lm: mi['lm'] = len(mi); s._mesh(f, lm, ids, np.concatenate([p.LUV for p in lm]))
+        if vt: mi['vt'] = len(mi); s._mesh(f, vt, ids)
+        if no: mi['no'] = len(mi); s._mesh(f, no, ids)
+        for k in kin: mi['k:' + k] = len(mi); L = s.kinds[k]['lods']; s._mesh(f, s.kinds[k]['bake'] or L[min(1, len(L) - 1)], ids)
+        I34 = np.eye(4)[:3].astype('<f4'); st = np.array([1, 1, 0, 0], '<f4').tobytes(); head = []
+        for key, mode in (('lm', 1), ('vt', 2), ('no', 0)):
+            if key in mi: head.append(struct.pack('<4I', mi[key], mode, 0, 0) + I34.tobytes() + st)
+        n = len(head) + sum(len(s.inst[k]) for k in kin); f.write(struct.pack('<I', n)); f.write(b''.join(head))
+        for k in kin:
+            L = s.inst[k]; a = np.zeros(len(L), [('h', '<u4', 4), ('m', '<f4', 12), ('s', '<f4', 4)]); a['h'] = [mi['k:' + k], 3, 0, 0]; a['m'] = np.stack([x[0][:3].reshape(-1) for x in L]); a['s'] = [1, 1, 0, 0]; f.write(a.tobytes())
+        f.write(struct.pack('<I', len(s.lights))); z3 = (0, 0, 0)
+        for l in s.lights: f.write(struct.pack('<I15f4f', l['type'], *l.get('p', z3), *l.get('d', (0, 0, -1)), *l.get('u', z3), *l.get('v', z3), *l['c'], l.get('r', 0), l.get('c0', 0), l.get('c1', 0), l.get('range', 60)))
+        for c in s.sky[:3]: f.write(struct.pack('<3f', *c))
+        f.write(struct.pack('<I', 1 if lm else 0)); lm and f.write(struct.pack('<2I', *s.lmsize)); f.write(struct.pack('<I', len(s.grids)))
+        for o, d, n3 in s.grids: f.write(struct.pack('<6f3I', *o, *d, *n3))
+        f.close(); o = dict(spp=64, vspp=256, ispp=400, pspp=1024, bounces=4); o.update(opt); tag = hashlib.sha1(open(path, 'rb').read() + repr(sorted(o.items())).encode() + open(BAKE, 'rb').read()).hexdigest(); done = tmp / 'done'
+        if not (done.exists() and done.read_text() == tag):
+            t = time.time(); r = subprocess.run([str(BAKE), str(path), str(tmp)] + [f'{k}={v}' for k, v in o.items()], capture_output=True, text=True)
+            if r.returncode: print(r.stdout[-800:], r.stderr[-800:]); sys.exit('bake failed')
+            print('  ' + (r.stdout.strip().splitlines() or [''])[-1], f'[{time.time() - t:.0f} s]', flush=True); done.write_text(tag)
+        else: print('  light unchanged', flush=True)
+        s.tmp, s.lmp, s.vtp, s.kin = tmp, lm, vt, kin
+
+    # ---- out
+    def finish(s, bake=True, quality=90, **opt):
+        s.light(**opt); B = Blob(); out = s.out; J = dict(name=s.name, exposure=s.exposure, rooms=s.rooms, spawn=s.spawn, air=s.air, sky=s.sky[:3] if any(map(any, s.sky[:3])) else None)
+        V = [p.V for p in s.lmp + s.vtp]; lo = np.min([v.min(0) for v in V], 0) if V else np.zeros(3); hi = np.max([v.max(0) for v in V], 0) if V else np.ones(3); st = max((hi - lo).max() / 65535, 1 / 2048); J['q'] = [*map(float, lo), float(st)]; qp = lambda v: np.clip(np.round((v - lo) / st), 0, 65535).astype('<u2'); used = set(); ch = []
+        if s.vtp: vl = np.fromfile(s.tmp / 'vertex.f32', '<f4').reshape(-1, 6); J['vscale'] = vs = float(max(np.percentile(vl[:, :3].max(1), 99.8), 1e-3))
+        o = 0; groups = {}
+        for p in s.lmp: groups.setdefault((0, p.room, p.mat, p.tag or ''), []).append((p, None))
+        for p in s.vtp: groups.setdefault((1, p.room, p.mat, p.tag or ''), []).append((p, vl[o:o + len(p.V)])); o += len(p.V)
+        for (mode, room, mat, tag), L in sorted(groups.items(), key=lambda g: g[0]):
+            v = np.concatenate([p.V for p, _ in L]); n = np.concatenate([p.N for p, _ in L]); k = 0; F = []
+            for p, _ in L: F.append(p.F + k); k += len(p.V)
+            F = np.concatenate(F); uvs = MT.MATS[mat].get('uv'); used.add(mat); c = dict(mat=mat, room=room, p=B.put(qp(v)), n=B.put(oct16(n)), i=B.put(F.reshape(-1).astype('<u4')), lo=[round(float(x), 3) for x in v.min(0)], hi=[round(float(x), 3) for x in v.max(0)]); tag and c.update(tag=tag)
+            if uvs: c['uv'] = B.put(np.concatenate([p.UV if p.UV is not None else np.zeros((len(p.V), 2)) for p, _ in L]).astype('<f4'))
+            if mode == 0: c['l'] = B.put(np.clip(np.round(np.concatenate([p.LUV for p, _ in L]) * 65535), 0, 65535).astype('<u2'))
+            else: E = np.concatenate([e for _, e in L]); c['e'] = B.put(rgbm(E[:, :3], vs)); c['d'] = B.put(np.clip(np.round(E[:, 3:6] * 127), -127, 127).astype(np.int8))
+            ch.append(c)
+        J['chunks'] = ch
+        if s.kin:
+            il = np.fromfile(s.tmp / 'inst.f32', '<f4').reshape(-1, 12); J['iscale'] = is_ = float(max(np.percentile(il[:, :3].max(1), 99.8), 1e-3)) if len(il) else 1.0; J['kinds'] = {}; o = 0
+            for k in s.kin:
+                K = s.kinds[k]; L = s.inst[k]; n = len(L); M = np.stack([x[0][:3] for x in L]); T = M[:, :, 3]; A3 = M[:, :, :3]; sc3 = np.linalg.norm(A3, axis=1); det = np.linalg.det(A3) < 0; sc3[det, 0] *= -1; R = A3 / sc3[:, None, :]; E = il[o:o + n]; o += n
+                # neighbours together: sort along a curve so culling can work in runs
+                g = ((T - T.min(0)) / max(np.ptp(T, axis=0).max(), 1e-3) * 1023).astype(np.int64); key = sum(((g[:, a] >> b) & 1) << (3 * b + a) for a in range(3) for b in range(10)); od = np.argsort(key, kind='stable'); T, R, sc3, E = T[od], R[od], sc3[od], E[od]; tint = np.array([L[i][1] for i in od], float); rm = np.array([L[i][2] for i in od], np.uint8); sd = np.array([L[i][3] for i in od]); L0 = E[:, :3]; lum = np.array([.2126, .7152, .0722]); D = np.stack([E[:, 3:6] @ lum, E[:, 6:9] @ lum, E[:, 9:12] @ lum], 1) / np.maximum(L0 @ lum, 1e-5)[:, None]; ln = np.linalg.norm(D, axis=1, keepdims=True); D = D / np.maximum(ln, 1)
+                tl, th = T.min(0), T.max(0); ts = max((th - tl).max() / 65535, 1e-5); lods = []
+                for l in K['lods']:
+                    g2 = []
+                    for p in l:
+                        used.add(p.mat); pl, ph = p.V.min(0), p.V.max(0); ps = max((ph - pl).max() / 65535, 1e-7); d = dict(mat=p.mat, p=B.put(np.round((p.V - pl) / ps).astype('<u2')), q=[*map(float, pl), float(ps)], n=B.put(oct16(p.N)), i=B.put(p.F.reshape(-1).astype('<u4' if len(p.V) > 65535 else '<u2')))
+                        if p.UV is not None and MT.MATS[p.mat].get('uv'): d['uv'] = B.put(p.UV.astype('<f4'))
+                        if getattr(p, 'AO', None) is not None: d['ao'] = B.put(np.clip(np.round(p.AO * 255), 0, 255).astype(np.uint8))
+                        g2.append(d)
+                    lods.append(g2)
+                J['kinds'][k] = dict(n=n, c=[float(x) for x in K['c']], r=K['r'], dist=K['dist'], far=min(K['far'], 1e6), lods=lods, tq=[*map(float, tl), float(ts)], t=B.put(np.round((T - tl) / ts).astype('<u2')), r4=B.put(np.round(quat(R) * 32767).astype('<i2')), s=B.put(np.round(sc3 * 4096).astype('<i2')), e=B.put(rgbm(L0, is_)), d=B.put(np.clip(np.round(D * 127), -127, 127).astype(np.int8)), c4=B.put(np.c_[np.clip(np.round(np.sqrt(np.clip(tint, 0, 1)) * 255), 0, 255), np.round(sd * 255)].astype(np.uint8)), rm=B.put(rm))
+        if s.lmp: J['lm'] = s.sheets(quality)
+        if s.grids:
+            J['grids'] = []
+            for i, (g0, gd, gn) in enumerate(s.grids): a = np.fromfile(s.tmp / f'probe{i}.f32', '<f4').reshape(-1, 12); J['grids'].append(dict(o=list(map(float, g0)), d=list(map(float, gd)), n=gn, sh=B.put(a.astype('<f4'), False)))
+        if getattr(s, 'held', None):
+            J['held'] = {}
+            for k, (parts, bone, off) in s.held.items():
+                L = []
+                for p in parts: lo_ = p.V.min(0); st_ = max(np.ptp(p.V, axis=0).max() / 65535, 1e-7); a, e, *_ = MT.bake_values(p.mat); L.append(dict(q=[*map(float, lo_), float(st_)], color=[round(x, 3) for x in a], emit=e, p=B.put(np.round((p.V - lo_) / st_).astype('<u2')), n=B.put(oct16(p.N)), i=B.put(p.F.reshape(-1).astype('<u2'))))
+                J['held'][k] = dict(bone=bone, off=list(off), parts=L)
+        if s.walks: J['nav'] = s.nav()
+        J.update(mats=MT.runtime(used), figs=s.figs, links=s.links, doors=s.doors, glows=s.glows, cues=s.cues, **s.extra); raw = B.write(out / 'zone.bin'); J['bin'] = B.dir; json.dump(J, open(out / 'zone.json', 'w'), separators=(',', ':'), default=float)
+        sz = lambda f: os.path.getsize(out / f) / 1e6; tri = sum(len(p.F) for p in s.lmp + s.vtp); it = sum(len(s.inst[k]) for k in s.kin); print(f"  {s.name}: {tri} tris, {it} props of {len(s.kin)} kinds, {len(s.lights)} lamps; {raw / 1e6:.1f} MB packed to {sz('zone.bin'):.1f}, all {sum(f.stat().st_size for f in out.iterdir()) / 1e6:.1f} MB; {time.time() - s.t0:.0f} s", flush=True)
+
+    def sheets(s, quality):
+        W, H = s.lmsize; E = np.fromfile(s.tmp / 'lm0.E.f32', '<f4').reshape(H, W, 3); D = np.fromfile(s.tmp / 'lm0.D.f32', '<f4').reshape(H, W, 3); sc = float(max(np.percentile(E.max(2)[E.max(2) > 0], 99.9), 1e-3)); g = 2.6; rng = np.random.default_rng(1); e8 = np.clip((np.clip(E / sc, 0, 1) ** (1 / g)) * 255 + rng.random(E.shape, np.float32), 0, 255).astype(np.uint8); d8 = np.clip(D * 127.5 + 127.5 + rng.random(D.shape, np.float32) - .0, 0, 255).astype(np.uint8)
+        cv2.imwrite(str(s.out / 'lm.webp'), e8[:, :, ::-1], [cv2.IMWRITE_WEBP_QUALITY, quality]); cv2.imwrite(str(s.out / 'lmd.webp'), d8[:, :, ::-1], [cv2.IMWRITE_WEBP_QUALITY, quality - 6])
+        for n, a in (('lm', e8), ('lmd', d8)): cv2.imwrite(str(s.out / f'{n}_s.webp'), cv2.resize(a, (W // 2, H // 2), interpolation=cv2.INTER_AREA)[:, :, ::-1], [cv2.IMWRITE_WEBP_QUALITY, quality - 4])
+        return dict(w=W, h=H, scale=sc, g=g)

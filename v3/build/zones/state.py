@@ -1,0 +1,149 @@
+"""Entrance Hall, Cross Hall and Grand Staircase: the way in. Hall and stair from Sam's model; the Cross Hall built to meet it."""
+import sys, pathlib, pickle; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib import drawn; from lib.props import *
+DRAFT = '--draft' in sys.argv
+sc = Scene('state', density=13 if DRAFT else 22, exposure=1.0); H = 5.32; X0, X1, YS, YN = -12.4, 13.1, -3.1, 3.5
+sc.room('entrance', (-7.1, YN, 0), (6.9, 12.2, H), probe=(0, 7.6, 1.7)); sc.room('cross', (X0, YS, 0), (X1, YN, H), probe=(0, .1, 1.7)); sc.room('stair', (6.9, YN, -.2), (13.0, 12.2, 7.0), probe=(9.6, 7.0, 2.2))
+# ---- the model
+import collections
+G = collections.defaultdict(list); skip = 0
+for m, c, t in pickle.load(open(WORK / 'zones/hall_model.pkl', 'rb')):
+    q = t.mean(1); inchand = (m in ('crystal', 'brass', 'candle', 'trim', 'gold', 'bronze')) and len(t) and ((np.hypot(q[:, 0] - 0, q[:, 1] - 7.75) < 1.05) & (q[:, 2] > 2.0) & (q[:, 2] < 5.05)) | ((np.hypot(q[:, 0] - 9.6, q[:, 1] - 4.65) < .95) & (q[:, 2] > 2.0) & (q[:, 2] < 5.5))
+    if np.any(inchand): G['chand'].append((m, t[inchand])); t = t[~inchand]
+    if len(t): G[m].append((c, t))
+lim = {'drape_red': 12000, 'gold_silk': 14000, 'iron': 30000, 'brass': 16000, 'mahogany': 14000, 'red_silk': 5000, 'bronze': 3000, 'crystal': 4000}
+for m, L in G.items():
+    if m == 'chand': continue
+    byc = collections.defaultdict(list); [byc[c].append(t) for c, t in L]; tot = sum(len(t) for _, t in L)
+    for c, T in byc.items():
+        T = np.concatenate(T); tg = None
+        if m in lim and tot > lim[m]: tg = max(60, int(len(T) * lim[m] / tot))
+        elif len(T) > 6000: tg = 9000 if 'Group#79' in c else 5000
+        x = T.reshape(-1, 3).mean(0); room = 'stair' if x[0] > 6.95 else 'entrance'
+        for p in drawn.split(T, m, name=c, target=tg, force='vtx' if m in ('drape_red', 'gold_silk', 'iron', 'brass', 'mahogany', 'red_silk', 'gold') else None, ang=60 if m in ('drape_red', 'red_silk') else 32, cell=.45): sc.add(p, room)
+# ---- the Cross Hall
+E = [((X0, YS), (X1, YS)), ((X1, YS), (X1, YN)), ((X1, YN), (6.9, YN)), ((-7.1, YN), (X0, YN)), ((X0, YN), (X0, YS))]
+dS = [(-9.0, 1.5, 3.2), (0, 1.75, 3.35), (9.3, 1.5, 3.2)]; dE, dW = (-.0 - .2, 2.3, 3.5), (-.2, 2.0, 3.5)
+hS = [(x - X0 - w / 2, x - X0 + w / 2, 0, h) for x, w, h in dS]; hE = [(dE[0] - YS - dE[1] / 2, dE[0] - YS + dE[1] / 2, 0, dE[2])]; hW = [(YN - dW[0] - dW[1] / 2, YN - dW[0] + dW[1] / 2, 0, dW[2])]; stair_gap = [(X1 - 10.95, X1 - 8.15, 0, 4.4)]
+wm = 'plaster'; A = lambda parts, r='cross', **k: sc.add(parts, r, **k)
+for (a, b), hs in zip(E, (hS, hE, stair_gap, [], hW)): A(wall(a, b, 0, H, hs, [(H, wm)], depth=.34))
+A(polygon([rect(X0, YS, X1, YN)], 0, 'marble_floor')); A(polygon([rect(X0, YS, X1, YN)], H, 'ceiling', False))
+# a floor of pink and white squares set cornerwise, as in the hall
+s = .52; V, F, W2, F2 = [], [], [], []
+from math import sqrt
+def diamonds():
+    P = []
+    for i in range(-40, 41):
+        for j in range(-40, 41):
+            if (i + j) % 2 or i % 2: continue
+            cx, cy = i * s / sqrt(2), j * s / sqrt(2) + .2; P.append((cx, cy))
+    return P
+import cv2
+def clip(poly, x0, y0, x1, y1):
+    for ax, v, sg in ((0, x0, 1), (0, x1, -1), (1, y0, 1), (1, y1, -1)):
+        out = []; n = len(poly)
+        for k in range(n):
+            p, q = poly[k], poly[(k + 1) % n]; a, b = (p[ax] - v) * sg, (q[ax] - v) * sg
+            if a >= 0: out.append(p)
+            if a * b < 0: t = a / (a - b); out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+        poly = out
+        if not poly: return poly
+    return poly
+tiles = []; h2 = s / sqrt(2)
+for cx, cy in diamonds():
+    q = clip([(cx - h2 * .985, cy), (cx, cy - h2 * .985), (cx + h2 * .985, cy), (cx, cy + h2 * .985)], X0 + .3, YS + .3, X1 - .3, YN - .3)
+    if len(q) > 2: tiles.append(q)
+V, F = [], []
+for q in tiles: o = len(V); V += [(x, y, .0015) for x, y in q]; F += [(o, o + i, o + i + 1) for i in range(1, len(q) - 1)]
+A(Part(V, F, 'marble_floor2', N=np.tile([0, 0, 1.0], (len(V), 1)), bake='vtx'))
+# the long red carpet with its gold border
+cw = 2.3; cy = -.2; A(box(X0 + .02, cy - cw / 2, .0, X1 - .02, cy + cw / 2, .016, 'red_carpet', .006, bake='lm')); [A(box(X0 + .02, cy + sg * (cw / 2 - .13) - .045, .012, X1 - .02, cy + sg * (cw / 2 - .13) + .045, .0185, 'gold_border', .002, bake='vtx')) for sg in (-1, 1)]
+# base, cornice, pilasters, doorcases
+B = base(.24)
+for (a, b), hs in zip(E, (hS, hE, stair_gap, [], hW)):
+    d = unit(np.array(b, float) - np.array(a, float)); L = float(np.linalg.norm(np.array(b) - np.array(a))); s0 = 0
+    for g in sorted(hs) + [(L, L, 0, 0)]:
+        aw = .24 if g[1] > g[0] else 0
+        if g[0] - aw - s0 > .05: A(along(B, [np.array(a) + d * s0, np.array(a) + d * (g[0] - aw)], False, 0, 'marble_black'))
+        s0 = g[1] + aw
+    for g in hs:
+        if hs is stair_gap: A([q for q in place(surround(g[1] - g[0], g[3], .22, .06, hood=False), a, b, (g[0] + g[1]) / 2)]); continue
+        A(place(surround(g[1] - g[0], g[3], .22, .07), a, b, (g[0] + g[1]) / 2))
+Cn = crown(1.25); ch = Cn[:, 1].max(); ring = rect(X0, YS, X1, YN); A(along(Cn, ring, True, H - ch, 'trim')); A(blocks(ring, H - ch, Cn, 'trim')); fr = np.array([(0, 0), (.04, 0), (.04, .04), (.055, .05), (.055, .09), (0, .09)]); A(along(fr, ring, True, H - ch - .52, 'trim'))
+for x in (-10.9, -7.0, -4.6, -1.75, 1.75, 4.6, 7.4, 11.2): A(place(pilaster(H - ch - .5, .46, .11, 'marble'), *E[0], x - X0))
+for y in (YS + .5, YN - .75): A(place(pilaster(H - ch - .5, .46, .11, 'marble'), *E[1], y - YS)); A(place(pilaster(H - ch - .5, .46, .11, 'marble'), *E[4], YN - y))
+for x in (12.3, 7.5): A(place(pilaster(H - ch - .5, .46, .11, 'marble'), *E[2], X1 - x))
+for x in (-7.6, -11.9): A(place(pilaster(H - ch - .5, .46, .11, 'marble'), *E[3], -7.1 - x))
+# the screen of columns and the beam they carry
+hb = 4.42; col = column(hb, .30, 'marble')
+for x in (-5.75, -4.75, -1.62, 1.62, 4.75, 5.75): A([q.copy().move(x, YN - .02, 0) for q in col])
+A([box(-7.1, YN - .28, hb, 6.9, YN + .24, H, 'trim', skip='Z')])
+# the ceiling: a long panelled field
+for x0, x1 in ((X0 + 1.1, -4.1), (-3.6, 3.6), (4.1, X1 - 1.1)): A(along(small_crown(1.1) * [1, -1] if False else np.array([(0, 0), (.05, 0), (.07, .03), (.10, .035), (.12, .07), (0, .07)]), rect(x0, YS + 1.1, x1, YN - 1.1), True, H - .07, 'trim'))
+# tall glasses and settees between the doors; pictures with nothing in them
+for x in (-4.6 + 1.42 - .0, 4.6 - 1.42 + .0): pass
+for x, w, h in ((-5.8, 1.3, 1.9), (5.8, 1.3, 1.9), (-3.18, 1.25, 1.75), (3.18, 1.25, 1.75)): A(place(picture(w, h, 'gold', .15), *E[0], x - X0, 2.35, .012))
+for x in (-9.75,): A(place(picture(1.4, 2.1, 'gold', .16), *E[3], -7.1 - x, 2.4, .012))
+# ---- lights
+ch1, pts = chandelier(.62, 1.35, 14, 2); lamps = [((0, 7.75, 5.05), 1.25, 1.5), ((-6.2, .2, H), 1.0, 2.2), ((6.2, .2, H), 1.0, 2.2), ((9.6, 4.65, 5.55), 1.0, 2.0)]
+if G['chand']:
+    byc = collections.defaultdict(list); [byc[m].append(t[t.mean(1)[:, 0] < 5]) for m, t in G['chand']]
+    model_ch = []
+    for m, T in byc.items():
+        T = np.concatenate(T)
+        if len(T): p = weld(Part(T.reshape(-1, 3) - [0, 7.75, 5.05], np.arange(len(T) * 3).reshape(-1, 3), m)); p = simplify(p, {'crystal': 26000, 'brass': 9000}.get(m, 2500)); p.bake = 'vtx'; model_ch.append(smooth(p, 30))
+    0 and print('model chandelier', [(p.mat, len(p.F), p.V.min(0).round(2), p.V.max(0).round(2)) for p in model_ch])
+for i, (at, k, w) in enumerate(lamps):
+    room = 'entrance' if i == 0 else 'stair' if i == 3 else 'cross'
+    parts = model_ch if i in (0, 3) else ch1; sc.add([q.copy().move(*at) for q in parts], room)
+    R = .42 if i in (0, 3) else .5; z = at[2] - 1.35 * .52
+    for a in range(6): c, s_ = math.cos(a * math.tau / 6), math.sin(a * math.tau / 6); sc.lamp((at[0] + R * c, at[1] + R * s_, z), tuple(w * v for v in (1.0, .80, .56)), r=.09, glow=.0045)
+sc.spot((2.5, 27, 8.5), (-.05, -1, -.30), (980, 1230, 1650), 34, 52, r=.35)                                            # floodlight off the lawn, through the fanlight and the tall windows
+# ---- what has come in
+rng = np.random.default_rng(3); sheets(sc); cartons(sc); D = Drift(-7.6, YS, 7.4, 12.6)
+def drift(n, pos, tilt=.0, curl=(.45, .2, .12, .11, .12)):
+    k = 0
+    while k < n:
+        x, y = pos(); 
+        if not (-6.9 < x < 6.7 and YS + .15 < y < 12.05) or (abs(y - (YN - .02)) < .5 and any(abs(x - c) < .55 for c in (-5.75, -4.75, -1.62, 1.62, 4.75, 5.75))): continue
+        if (abs(x) < .95 and y < 10.4 and rng.random() < .82) or (abs(y + .2) < 1.0 and rng.random() < .86): continue                          # where people walk
+        if x > 6.0 and 4.5 < y < 10.5 and rng.random() < .9: continue
+        hh = D.H[int((y - D.o[1]) / D.c), int((x - D.o[0]) / D.c)]
+        if hh > max(.05, .50 - .16 * math.hypot(x, max(0, 12.0 - y) * 1.0)): k += .02; continue
+        yaw = rng.uniform(0, math.tau); M = D.lay(x, y, yaw)
+        if M is not None:
+            if rng.random() < .12: M = M @ mat4(rotm('x', math.pi), (0, 0, .004))
+            sc.put(f'sheet{rng.choice(5, p=curl)}', M, tint=(1, rng.uniform(.96, 1), rng.uniform(.88, 1)), room='entrance' if y > YN else 'cross')
+        k += 1
+def fan():
+    d = abs(rng.gamma(1.5, 1.9)); a = rng.normal(0, .66) - math.pi / 2; return .0 + d * math.cos(a) * 1.35 + rng.normal(0, .4), 12.05 + d * math.sin(a)
+drift(2600 if not DRAFT else 1500, fan); drift(500, lambda: (rng.uniform(-6.9, 6.7), rng.uniform(YS + .2, 12))); drift(420, lambda: (rng.choice([-1, 1]) * (6.75 - abs(rng.normal(0, .5))), rng.uniform(4, 11.8)))
+def stack(x, y, yaw, n, jit=.02):
+    z = 0
+    for i in range(n): a = yaw + rng.normal(0, .035); M = mat4(rotm('z', a), (x + rng.normal(0, jit), y + rng.normal(0, jit), z)); sc.put('carton' if rng.random() < .8 else 'carton2', M, tint=(1, rng.uniform(.95, 1), rng.uniform(.86, 1)), room='entrance' if y > YN else 'cross'); z += .270
+for i in range(9): stack(-6.62 + (i % 2) * .0, 4.35 + i * .37 + (0 if i < 5 else 2.6), -math.pi / 2, int(rng.integers(2, 6)))
+for i in range(5): stack(-6.18, 4.5 + i * .39, -math.pi / 2 + rng.normal(0, .1), int(rng.integers(1, 4)))
+for i in range(7): stack(-3.9 + i * .47, 11.75 - (i % 3 == 0) * .05, math.pi, int(rng.integers(2, 6))) if not -1.6 < -3.9 + i * .47 < 1.6 else None
+for i in range(6): stack(2.1 + i * .47, 11.72, math.pi, int(rng.integers(1, 6)))
+for x in (-10.4, -9.95, -9.5, 7.9, 8.35, 11.7, 12.15): stack(x, YN - .35, math.pi, int(rng.integers(2, 6)))
+for x in (-11.7, -11.2, 5.0, 5.45, 5.9, 11.9, 12.35): stack(x, YS + .32, 0, int(rng.integers(1, 6)))
+# ---- who is here
+sc.grid((X0, YS, .1), (X1, 12.2, 4.0), .9)
+sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05)))
+P1 = [(0, 12.5), (0, 9.5), (-.3, 4.2), (-.6, .9), (-2.4, -.35), (-13.2, -.3)]; P2 = [(-13.2, .25), (-3, .35), (.5, 1.1), (.75, 4.2), (.6, 9.5), (.45, 12.6)]; P3 = [(.1, 12.5), (.2, 9), (.5, 4.0), (1.2, .7), (3.2, -.25), (13.9, -.3)]; P4 = [(13.9, .15), (4, .3), (1.6, 1.3), (1.0, 4.4), (.9, 9), (.7, 12.6)]
+sc.extra['paths'] = [dict(pts=p, loop=False) for p in (P1, P2, P3, P4)]; fig = lambda b, c, x, y, r, **k: sc.figs.append(dict(b=b, c=c, p=[round(float(x), 3), round(float(y), 3), 0], r=round(float(r), 3), **k))
+men, women = ['m_suit', 'm_heavy', 'm_service'], ['f_slacks', 'f_maid', 'f_dress', 'f_coat', 'f_wavy']; al = men + women
+for i in range(9): fig(al[(i * 3) % 8], 'carry2' if i % 3 else 'carry1', 0, 0, 0, on=0, s=round((i + rng.uniform(-.25, .25)) / 9, 3) % 1, held='box', sp=.92 + .06 * (i % 3))
+for i in range(6): fig(al[(i * 5 + 1) % 8], ('walk2', 'walk4', 'walk3')[i % 3], 0, 0, 0, on=1, s=round((i + rng.uniform(-.3, .3)) / 6, 3) % 1)
+for i in range(9): fig(al[(i * 5 + 2) % 8], 'carry2' if i % 2 else 'carry1', 0, 0, 0, on=2, s=round((i + rng.uniform(-.25, .25)) / 9, 3) % 1, held='box', sp=.9 + .05 * (i % 3))
+for i in range(6): fig(al[(i * 7 + 3) % 8], ('walk4', 'walk2', 'walk3')[i % 3], 0, 0, 0, on=3, s=round((i + rng.uniform(-.3, .3)) / 6, 3) % 1)
+for b, c, x, y, r in (('m_suit', 'stand2', -5.1, 8.6, -1.9), ('m_heavy', 'phone', 5.3, 5.2, 1.2), ('f_coat', 'wait4', 4.7, 5.7, -2.2), ('f_maid', 'wipe', -3.35, YS + .62, math.pi), ('m_service', 'pick', 2.6, 8.8, .8), ('f_wavy', 'tidy', -2.7, 9.4, 2.2), ('m_suit', 'stand1', 7.9, 1.9, .9), ('f_slacks', 'wait2', -8.4, 1.9, -2.4), ('m_suit', 'stand3', 12.2, -2.0, 1.3), ('m_heavy', 'stand2', 12.2, 1.6, 1.8)): fig(b, c, x, y, r)
+sc.extra['floorz'] = 0.0
+if DRAFT:
+    k = collections.Counter()
+    for p in sc.parts: k[p.mat, p.bake] += len(p.F)
+    print(k.most_common(14))
+sc.walkbox(X0, YS, X1, YN); sc.walkbox(-7.1, YN - .1, 6.9, 12.2); sc.walkbox(X0 - .6, dW[0] - dW[1] / 2, X0 + .1, dW[0] + dW[1] / 2); sc.walkbox(X1 - .1, dE[0] - dE[1] / 2, X1 + .6, dE[0] + dE[1] / 2)
+[sc.walkbox(x - w / 2, YS - .6, x + w / 2, YS + .1) for x, w, _ in dS]; [sc.blockdisc(x, YN - .02, .36) for x in (-5.75, -4.75, -1.62, 1.62, 4.75, 5.75)]
+sc.spawn = [0, 11.2, 0, math.pi]
+sc.finish(spp=32 if DRAFT else 128, vspp=96 if DRAFT else 384)

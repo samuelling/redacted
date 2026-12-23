@@ -12,14 +12,14 @@ def M(name, tex=None, tile=1.0, tint=(1, 1, 1), rough=1.0, metal=0.0, nrm=1.0, c
     MATS[name] = dict(tex=tex, tile=tile, tint=list(tint), rough=rough, metal=metal, nrm=nrm, coat=coat, emit=list(emit) if emit else None, trans=trans, flags=flags, **k)
 
 # the house
-M('plaster', 'plaster', 2.4, (.93, .905, .85), .95, nrm=.35)
+M('plaster', 'stucco', 1.6, (.98, .955, .90), .95, nrm=.22)
 M('plaster_white', 'plaster', 2.4, (.97, .955, .92), .95, nrm=.3)
-M('trim', 'stucco', 1.2, (.95, .925, .865), .55, nrm=.12)               # painted woodwork
+M('trim', 'stucco', 1.2, (.98, .97, .94), .55, nrm=.12)               # painted woodwork
 M('ceiling', 'plaster', 3.0, (.98, .965, .93), 1.0, nrm=.25)
 M('marble', 'marble', 2.0, (.95, .93, .9), .55, nrm=.2, coat=.6)
 M('marble_pink', 'pinkmarble', 1.6, (.86, .74, .68), .5, nrm=.2, coat=.6)
 M('marble_floor', 'marble', 2.3, (.93, .91, .87), .32, nrm=.15, coat=1.0, floor=1)
-M('marble_floor2', 'pinkmarble', 1.7, (.80, .64, .57), .34, nrm=.15, coat=1.0, floor=1)
+M('marble_floor2', 'pinkmarble', 1.7, (.72, .66, .63), .34, nrm=.15, coat=1.0, floor=1)
 M('marble_black', 'blackmarble', 1.4, (.8, .8, .8), .3, nrm=.2, coat=1.0)
 M('parquet', 'parquet', 1.7, (.62, .47, .36), .62, nrm=.5, coat=.7, floor=1)
 M('parquet2', 'parquet2', 2.2, (.55, .42, .34), .6, nrm=.5, coat=.7, floor=1)
@@ -47,7 +47,7 @@ M('sheer', 'poplin', .7, (.93, .93, .9), .9, nrm=.4, trans=.55)
 M('crystal', None, 1, (.9, .93, .96), .04, 0, flags=1, crystal=1)
 M('glass', None, 1, (.75, .82, .85), .03, 0, flags=1, glass=1)
 M('mirror', None, 1, (.86, .87, .86), .03, 1.0)
-M('night', None, 1, (.01, .012, .02), .05, 0, emit=(.012, .02, .045), nightglass=1)          # a window from inside, at night
+M('night', None, 1, (.01, .012, .02), .05, 0, emit=(.014, .021, .040), flags=1)          # a window from inside, at night
 M('candle', None, 1, (.9, .87, .78), .6, 0, emit=(.9, .5, .2), flags=2)
 M('flame', None, 1, (1, .8, .5), 1, 0, emit=(26, 12, 3.6), flags=3)
 M('bulb', None, 1, (1, .9, .7), 1, 0, emit=(16, 10.5, 5.2), flags=3)
@@ -96,3 +96,7 @@ def bake_values(name):
 
 def runtime(used):
     return {k: {a: b for a, b in MATS[k].items() if b not in (None, 0, 0.0) or a in ('rough',)} for k in sorted(used)}
+M('page', None, 1, (.93, .92, .885), .85, trans=.35, uv=1)
+M('boxcard', None, 1, (.72, .70, .66), .9)
+M('boxcard2', None, 1, (.50, .36, .23), .92)
+M('label', None, 1, (.02, .02, .02), .6)

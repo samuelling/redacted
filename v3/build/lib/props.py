@@ -16,7 +16,7 @@ def sheet(kind=0, nu=5, nv=7, seed=0):
         if kind == 3: z = .050 * np.abs(v - .5) + .004 * np.sin(u * 5 + a)                                                                     # once folded
         if kind == 4: z = .020 * np.sin(u * 5.2 + a) * np.sin(v * 4.4 + b) + .013 * np.sin(u * 11 + c) * np.sin(v * 8 + a)                     # crumpled and opened
         return x, y, z
-    p = grid(f, nu, nv, 'page', bake='vtx'); p.V[:, 2] -= p.V[:, 2].min(); return smooth(p, 80)
+    p = grid(f, nu, nv, 'page', bake='vtx'); p.F = p.F[:, [0, 2, 1]]; p.V[:, 2] -= p.V[:, 2].min(); return smooth(p, 80)
 def sheets(sc, far=60): return [sc.kind(f'sheet{k}', [sheet(k, *((5, 6) if k < 4 else (8, 10)), seed=k)], [sheet(k, 2, 3, seed=k), sheet(0, 1, 1, seed=k)], dist=(5, 14), far=far) for k in range(5)]
 
 def carton(w=.40, d=.32, h=.265, mat='boxcard', lid=True, label=True, open_=False):

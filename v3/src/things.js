@@ -18,7 +18,7 @@ function sort(z, k, c, P) {
   return k;
 }
 export const numberAt = id => (id * 1571 + 90210) % F.LAST + 1, isBlack = i => hash4(i)[3] * 653.7 % 1 < .02;
-const pageNo = i => { let h = (Math.imul(i, 2654435761) + 7) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489917) >>> 0; h ^= h >>> 16; return (h >>> 0) % F.LAST + 1; };
+export const pageNo = i => { let h = (Math.imul(i, 2654435761) + 7) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489917) >>> 0; h ^= h >>> 16; return (h >>> 0) % F.LAST + 1; };
 function field(z, P) { const g = z.J.gz ?? -1.2; if (!z.J.near || P.z > g + .30 || P.z < g - .7) return null; const A = U.uField.value, ci = Math.floor((P.x - A.x) / .2), cj = Math.floor((P.y - A.y) / .26); let top = -1, id = -1, by = -1, nd = .2; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = ci + i, b = cj + j; if (a < 0 || b < 0 || a >= 1884) continue; const ix = b * 1884 + a; if (ix >= A.z) continue; const h = hash4(ix), an = (h[0] - .5) * 6.28, dx = P.x - A.x - (a + .5 + (h[1] - .5) * .75) * .2, dy = P.y - A.y - (b + .5 + (h[2] - .5) * .75) * .26, u = (dx * Math.cos(an) + dy * Math.sin(an)) / .2159, v = (-dx * Math.sin(an) + dy * Math.cos(an)) / .2794; const e = Math.max(Math.abs(u) * .2159, Math.abs(v) * .2794); if (e < nd) { nd = e; by = ix; } if (Math.abs(u) < .5 && Math.abs(v) < .5 && h[3] > top) { top = h[3]; id = ix; } } if (id < 0) id = by; return id < 0 ? null : z.J.withheld ? { k: 'withheld_', id } : { k: 'field_', id }; }
 // { k: a word, or one of the few with a card of their own; i: which one of them }
 export function thingAt(zones, P) {

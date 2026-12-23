@@ -73,9 +73,9 @@ kbd { font: 700 .85em var(--type); border: 1px solid #55534b; padding: .05em .35
     <h1 id="intro-h">RE<i>DAC</i>TED</h1>
     <p>The Department of Justice released the Epstein files with the people blacked out. What is left is paper, furniture and towels.</p>
     <p>Here it has been delivered to the White House, as near as can be one for one: a sheet for every file number, a reader for every reviewer, a door for each of more than a thousand victims. What you walk away from turns black.</p>
-    <p>Everything opens. Click a sheet, a towel or a telephone and you get a file from the release with that number, or with one of those in it, and a link to it at justice.gov. Names are struck out here.</p>
+    <p>Everything opens. Look down, and the sheets at your feet carry their own words. Click one, or a towel or a telephone, and you get a file from the release with that number, or with one of those in it, and a link to it at justice.gov. Names are struck out here.</p>
     <p><button class="go" id="begin" disabled>Loading</button></p>
-    <p class="small keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walks and <kbd>Shift</kbd> hurries. Click, and the mouse looks; <kbd>Esc</kbd> lets it go. Then click on a thing to open its file. <kbd>F</kbd> lists the files in the room, <kbd>I</kbd> tells you what is true about it, and <kbd>M</kbd> lists the rooms.</p>
+    <p class="small keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walks and <kbd>Shift</kbd> hurries. Click, and the mouse looks and the wheel zooms; <kbd>Esc</kbd> lets it go. Then click on a thing to open its file. <kbd>F</kbd> lists the files in the room, <kbd>I</kbd> tells you what is true about it, and <kbd>M</kbd> lists the rooms.</p>
     <p class="small thumbs">The left thumb walks, a drag looks, and a tap opens the file. “Files” lists what is in the room, and “About” tells you what is true about it.</p>
     <p class="small">There is a camera flash in the Red Room, once every nine seconds. “Flash on” turns it off.</p>
     <details id="cr"><summary>Credits</summary>
@@ -96,7 +96,7 @@ kbd { font: 700 .85em var(--type); border: 1px solid #55534b; padding: .05em .35
 <aside id="file" class="panel" hidden><button class="x" data-x aria-label="Close">×</button><p class="room" id="file-what"></p><h2 id="file-no"></h2><div id="file-body"></div><p id="file-text"></p><p class="links"><a id="file-link" target="_blank" rel="noopener"></a></p><div id="file-step" hidden><button id="file-prev" aria-label="The one before">‹</button><span id="file-at" aria-live="polite"></span><button id="file-next" aria-label="The next one">›</button></div><p class="fine" id="file-age">The Department asks your age before it shows a file.</p></aside>
 <aside id="files" class="panel" hidden><button class="x" data-x aria-label="Close">×</button><p class="room" id="files-room"></p><h2>Files</h2><form id="files-form" novalidate><label for="files-n">Any file, by its number, 1 to 2,731,783<input id="files-n" inputmode="numeric" autocomplete="off" placeholder="EFTA"></label><button>Open</button></form><div id="files-list"></div><p id="files-none" hidden>Nothing in this room opens a file.</p></aside>
 <script>document.getElementById('cr').addEventListener('toggle', async e => { const b = document.getElementById('credits-all'); if (!e.target.open || b.dataset.on) return; b.dataset.on = 1; const L = new Map(); for (const z of ['east', 'second', 'green']) try { const j = await (await fetch(`data/${z}/credits.json`)).json(); for (const [k, v] of Object.entries(j)) L.set(k, v); } catch (_) {} b.replaceChildren(...[...L.values()].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(v => { const s = document.createElement('span'), a = Object.assign(document.createElement('a'), { textContent: v.name, href: v.url, target: '_blank', rel: 'noopener' }); s.append(a, ` by ${v.user}${v.lic === 'cc0' ? ', CC0' : ''}`); return s; })); });</script>
-<script>window.__v = '?v=b3e45292';</script>
-<script type="module" src="app.js?v=b3e45292"></script>
+<script>window.__v = '?v=c1d5d2f6';</script>
+<script type="module" src="app.js?v=c1d5d2f6"></script>
 </body>
 </html>

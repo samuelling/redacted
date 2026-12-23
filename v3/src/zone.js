@@ -1,6 +1,7 @@
 // A zone: one file of shapes and light, drawn as rooms, with its props culled and coarsened by distance.
 import * as THREE from 'three';
 import { surface, U, BLACKCUBE } from './surface.js';
+import { keyOf } from './print.js';
 
 const T = { u1: Uint8Array, i1: Int8Array, u2: Uint16Array, i2: Int16Array, u4: Uint32Array, i4: Int32Array, f4: Float32Array };
 export function unpack(raw, [o, n, w, t, dl]) {
@@ -43,6 +44,7 @@ export class Zone {
   makeProps(J, A, tex, byRoom) {
     const ks = Object.entries(J.kinds); let N = 0; for (const [, K] of ks) { K.base = N; N += K.n; } const rows = Math.max(1, Math.ceil(N * 4 / 1024)), X = new Float32Array(1024 * rows * 4), L = new Uint8Array(1024 * rows * 4); this.X = X; this.L = L; this.N = N;
     const tX = this.tX = new THREE.DataTexture(X, 1024, rows, THREE.RGBAFormat, THREE.FloatType), tL = this.tL = new THREE.DataTexture(L, 1024, rows, THREE.RGBAFormat, THREE.UnsignedByteType);
+    const under = n => !J.up && /^sheet\d$/.test(n);          // loose sheets were first modelled with their print on the side that lies on the floor
     for (const [name, K] of ks) {
       const t = A(K.t), r = A(K.r4), s = A(K.s), e = A(K.e), d = A(K.d), c4 = A(K.c4), rm = A(K.rm), P = { name, K, n: K.n, base: K.base, cl: null, lods: [], on: true }; const cs = K.n <= 512 ? 1 : K.n <= 4096 ? 8 : 48, nc = Math.ceil(K.n / cs), cl = P.cl = new Float32Array(nc * 4);
       for (let i = 0; i < K.n; i++) {
@@ -56,7 +58,7 @@ export class Zone {
         const ids = new THREE.InstancedBufferAttribute(new Uint32Array(K.n), 1); ids.setUsage(THREE.DynamicDrawUsage); const lod = { ids, n: 0, meshes: [] };
         for (const p of parts) {
           const m = J.mats[p.mat], g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pad4(A(p.p), Uint16Array), 4)); g.setAttribute('normal', new THREE.BufferAttribute(A(p.n), 2, true)); g.setIndex(new THREE.BufferAttribute(A(p.i), 1)); if (p.uv !== undefined) g.setAttribute('uv', new THREE.BufferAttribute(A(p.uv), 2)); if (p.col !== undefined) g.setAttribute('col', new THREE.BufferAttribute(pad4(A(p.col), Uint8Array), 4, true)); if (p.ao !== undefined) g.setAttribute('ao', new THREE.BufferAttribute(A(p.ao), 1, true)); g.setAttribute('iid', ids); g.instanceCount = 0;
-          const custom = this.q.custom?.[name + '/' + p.mat] || this.q.custom?.[p.mat] || this.pics[p.mat]; const mat = surface(m, 'INST', tex[m.tex], { uv: p.uv !== undefined, ao: p.ao !== undefined, col: p.col !== undefined, phone: this.q.phone, gain: this.gain, name: name + '/' + p.mat, defines: custom?.defines }); mat.uniforms.uQ.value.set(...p.q); mat.uniforms.tX.value = tX; mat.uniforms.tL.value = tL; mat.uniforms.uLs.value = J.iscale; byRoom(mat, room); custom?.uniforms && Object.assign(mat.uniforms, custom.uniforms);
+          const custom = this.q.custom?.[name + '/' + p.mat] || this.q.custom?.[p.mat] || this.pics[p.mat]; const mat = surface(m, 'INST', tex[m.tex], { uv: p.uv !== undefined, ao: p.ao !== undefined, col: p.col !== undefined, phone: this.q.phone, gain: this.gain, name: name + '/' + p.mat, defines: under(name) && custom?.defines ? { ...custom.defines, UNDER: '' } : custom?.defines }); mat.uniforms.uQ.value.set(...p.q); mat.uniforms.tX.value = tX; mat.uniforms.tL.value = tL; mat.uniforms.uLs.value = J.iscale; byRoom(mat, room); custom?.uniforms && Object.assign(mat.uniforms, custom.uniforms); if (custom?.defines && 'PAGE' in custom.defines) mat.uniforms.uPageKey = { value: keyOf(this) };
           const o = new THREE.Mesh(g, mat); o.frustumCulled = false; o.matrixAutoUpdate = false; o.visible = false; o.name = name; this.group.add(o); lod.meshes.push(o);
         }
         P.lods.push(lod);

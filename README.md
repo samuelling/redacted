@@ -43,6 +43,14 @@ link to the file at justice.gov. `F` or the Files button lists what is in the ro
   thousand ordinary words are let through when they are written as ordinary words, with small numbers, dates and some
   makers' names. Everything else is struck out, so no name gets through, including those the Department left in. These
   beginnings were not read one by one.
+- **The print.** Near you, the sheets on the lawn, in the Entrance Hall and in the State Dining Room carry the words of
+  their own page, through the same sieve (`v3/build/files/sheets.py`: 616,101 sheets of the lawn, all those in reach of
+  a visitor, and 9,344 in the house). The text of a file is not divided by page in the data, so a page's words are cut
+  from the place in the text where that page should fall. A page struck whole is in a file that a keyword count set
+  aside; a black rectangle stands for a picture; an empty page had nothing that could be read. `v3/src/print.js` keeps
+  the 230 sheets nearest to where you look in a small table of letters and the card sets the type, so it stays sharp
+  however close you get. Farther off, the print is only the look of print. Stand still and look down, and you bend to
+  read.
 - **The things.** 162 kinds of thing, from towels to typewriters, each with the search photographs that show one and
   a few sentences from the files that mention one: 1,585 sentences, all of them read before they were used
   (`keep.json`). The East Room's models are matched to them by what they are.

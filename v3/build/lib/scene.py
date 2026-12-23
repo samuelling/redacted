@@ -234,7 +234,7 @@ class Scene:
                 for p in parts: lo_ = p.V.min(0); st_ = max(np.ptp(p.V, axis=0).max() / 65535, 1e-7); a, e, *_ = MT.bake_values(p.mat); L.append(dict(q=[*map(float, lo_), float(st_)], color=[round(x, 3) for x in a], emit=e, p=B.put(np.round((p.V - lo_) / st_).astype('<u2')), n=B.put(oct16(p.N)), i=B.put(p.F.reshape(-1).astype('<u2'))))
                 J['held'][k] = dict(bone=bone, off=list(off), parts=L, fix=fix[0] if fix else 0)
         if s.walks: J['nav'] = s.nav()
-        J.update(mats=MT.runtime(used), figs=s.figs, links=s.links, doors=s.doors, glows=s.glows, cues=s.cues, **s.extra); raw = B.write(out / 'zone.bin'); J['bin'] = B.dir; json.dump(J, open(out / 'zone.json', 'w'), separators=(',', ':'), default=float)
+        J.update(up=1, mats=MT.runtime(used), figs=s.figs, links=s.links, doors=s.doors, glows=s.glows, cues=s.cues, **s.extra); raw = B.write(out / 'zone.bin'); J['bin'] = B.dir; json.dump(J, open(out / 'zone.json', 'w'), separators=(',', ':'), default=float)
         sz = lambda f: os.path.getsize(out / f) / 1e6; tri = sum(len(p.F) for p in s.lmp + s.vtp); it = sum(len(s.inst[k]) for k in s.kin); print(f"  {s.name}: {tri} tris, {it} props of {len(s.kin)} kinds, {len(s.lights)} lamps; {raw / 1e6:.1f} MB packed to {sz('zone.bin'):.1f}, all {sum(f.stat().st_size for f in out.iterdir()) / 1e6:.1f} MB; {time.time() - s.t0:.0f} s", flush=True)
 
     def write_heap(s, J):

@@ -1,5 +1,6 @@
 // Every lit surface: light comes from the bake (sheet, vertex or prop), shine from the room's own reflection.
 import * as THREE from 'three';
+import { GLSL as OWN } from './print_glsl.js';
 
 export const U = {                          // shared by every surface
   uTime: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, 0, 0) }, uAirK: { value: new THREE.Vector4(.12, 0, 0, 0) }, uFlat: { value: 0 }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEye: { value: new THREE.Vector3() }, uClip: { value: -1e6 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTorch: { value: new THREE.Vector4(0, 0, 0, 0) }, uTorchD: { value: new THREE.Vector3(0, 1, 0) }, uFly: { value: new THREE.Vector4(24, 24, 6, -1) }, uWind: { value: new THREE.Vector3(.5, -1.5, .06) }, uField: { value: new THREE.Vector4(-188.4, 13, 2731783, 0) }, uVig: { value: new THREE.Vector4(0, 0, 1, 1) }, uVig2: { value: new THREE.Vector4(0, 0, 1, 0) }, uNE: { value: new THREE.Vector3(.1, .1, .1) }, uND: { value: new THREE.Vector3(0, 0, .4) }, uVeil: { value: null }, uVeilR: { value: new THREE.Vector4(0, 0, 1, 1) }, tGround: { value: null }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) },
@@ -122,6 +123,7 @@ flat in float vBk;
 #endif
 #endif
 #if defined(FIELD) || defined(PAGE)
+${OWN}
 uint layout_(uint h){ uint L = (h >> 7) % 48u; bool d = (L >= 14u && L <= 19u) || (L >= 24u && L <= 26u) || L >= 45u || L == 32u; return d && ((h >> 20) & 3u) != 0u ? (h >> 9) % 14u : L; }
 #endif
 #ifdef FIELD
@@ -214,6 +216,9 @@ void main(){
     float shade = 1.; if (cover > .5 && foot < .012) for (int k = 0; k < 9; k++) { ivec2 c = c0 + ivec2(k % 3 - 1, k / 3 - 1); if (c.x < 0 || c.y < 0 || c.x >= 1884) continue; uint ix = uint(c.y) * 1884u + uint(c.x); if (ix >= uint(uField.z)) continue; vec4 h = cell4(ix); if (h.w <= top) continue; float a = (h.x - .5) * 6.28, cs = cos(a), sn = sin(a); vec2 d = p - (uField.xy + (vec2(c) + .5 + (h.yz - .5) * .75) * vec2(.2, .26)), l = abs(vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs)) - vec2(.2159, .2794) * .5; float e = length(max(l, 0.)); shade = min(shade, .42 + .58 * smoothstep(0., .022, e)); }
     if (cover < .5) { alb = vec3(.052, .056, .036); rough = 1.; } else {
       uint h = id * 2654435761u + 77u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16; uint L = layout_(h); vec2 uv = vec2(q.x + .5, .5 - q.y); vec2 dx = vec2(px.x * ca + px.y * sa, px.x * sa - px.y * ca) / vec2(.2159, .2794), dy = vec2(py.x * ca + py.y * sa, py.x * sa - py.y * ca) / vec2(.2159, .2794); vec2 k = vec2(.125, 662. / 4096.), o = vec2(float(L % 8u) * .125, (float(L / 8u) * 682. + 10.) / 4096.); bool face = (h & 1023u) > 150u; float t = face ? textureGrad(tPages, o + clamp(uv, .004, .996) * k, dx * k, dy * k).r : .88;
+#ifndef WITHHELD
+      if (face) t = own(id, uv, dx, dy, t);
+#endif
 #ifdef WITHHELD
       { vec2 e = abs(uv - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .05 : .86; face = true; }
 #else
@@ -239,13 +244,20 @@ void main(){
 #else
     float bk = 1.;
 #endif
+#ifdef UNDER
+    back = !back;
+#endif
     vec2 p = vUV; vec2 px = dFdx(vUV), py = dFdy(vUV); uint L = layout_(h); float t = 1.;
 #ifdef WITHHELD
     back = false;
 #else
     if (bk < -.5) back = false;
 #endif
-    if (!back) { vec2 k = vec2(.125, 662. / 4096.), o = vec2(float(L % 8u) * .125, (float(L / 8u) * 682. + 10.) / 4096.); vec2 q = clamp(p, .004, .996); t = textureGrad(tPages, o + q * k, px * k, py * k).r; vec2 s = (p - vec2(.735, .952)) / vec2(.0165, .0185); float w = max(length(px), length(py)) / .0165; if (w < 1.2 && s.y > 0. && s.y < 1. && s.x > 0. && s.x < 12.) { int c = int(s.x); int g = c < 4 ? 10 + c : 0; if (c >= 4) { uint v = id; for (int i = 11; i > c; i--) v /= 10u; g = int(v % 10u); } t = min(t, textureGrad(tStamp, vec2((float(g) + fract(s.x)) / 14., s.y), px / vec2(.0165 * 14., .0185), py / vec2(.0165 * 14., .0185)).r); } t = t * t * (.97 + .03 * t);
+    if (!back) { vec2 k = vec2(.125, 662. / 4096.), o = vec2(float(L % 8u) * .125, (float(L / 8u) * 682. + 10.) / 4096.); vec2 q = clamp(p, .004, .996); t = textureGrad(tPages, o + q * k, px * k, py * k).r;
+#ifndef WITHHELD
+      t = own(uPageKey + vI, p, px, py, t);
+#endif
+      vec2 s = (p - vec2(.735, .952)) / vec2(.0165, .0185); float w = max(length(px), length(py)) / .0165; if (w < 1.2 && s.y > 0. && s.y < 1. && s.x > 0. && s.x < 12.) { int c = int(s.x); int g = c < 4 ? 10 + c : 0; if (c >= 4) { uint v = id; for (int i = 11; i > c; i--) v /= 10u; g = int(v % 10u); } t = min(t, textureGrad(tStamp, vec2((float(g) + fract(s.x)) / 14., s.y), px / vec2(.0165 * 14., .0185), py / vec2(.0165 * 14., .0185)).r); } t = t * t * (.97 + .03 * t);
 #ifdef WITHHELD
       { vec2 e = abs(p - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .004 : .74; }
 #else

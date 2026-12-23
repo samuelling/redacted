@@ -38,7 +38,7 @@ def wall(a, b, z0, z1, holes=(), bands=None, mat='plaster', depth=.35, reveal='t
         for h in holes:
             s0, s1, w0, w1 = h[:4]; q = [(P(s0, w0), P(s0, w0, depth), P(s0, w1, depth), P(s0, w1)), (P(s1, w0, depth), P(s1, w0), P(s1, w1), P(s1, w1, depth)), (P(s0, w1), P(s0, w1, depth), P(s1, w1, depth), P(s1, w1))]
             if w0 > z0 + .01: q.append((P(s0, w0, depth), P(s0, w0), P(s1, w0), P(s1, w0, depth)))
-            for k in q: out.append(flat(quad(*k, mat=reveal)))
+            for k in q: out.append(flat(quad(*k[::-1], mat=reveal)))
     return out
 
 

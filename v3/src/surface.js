@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export const U = {                          // shared by every surface
-  uTime: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, 0, 0) }, uAirK: { value: new THREE.Vector4(.12, 0, 0, 0) }, uFlat: { value: 0 }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEye: { value: new THREE.Vector3() }, uClip: { value: -1e6 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTorch: { value: new THREE.Vector4(0, 0, 0, 0) }, uTorchD: { value: new THREE.Vector3(0, 1, 0) },
+  uTime: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, 0, 0) }, uAirK: { value: new THREE.Vector4(.12, 0, 0, 0) }, uFlat: { value: 0 }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEye: { value: new THREE.Vector3() }, uClip: { value: -1e6 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTorch: { value: new THREE.Vector4(0, 0, 0, 0) }, uTorchD: { value: new THREE.Vector3(0, 1, 0) }, uFly: { value: new THREE.Vector4(24, 24, 6, -1) }, uWind: { value: new THREE.Vector3(.5, -1.5, .06) }, uField: { value: new THREE.Vector4(-188.4, 13, 0, 0) }, uNE: { value: new THREE.Vector3(.1, .1, .1) }, uND: { value: new THREE.Vector3(0, 0, .4) }, tGround: { value: null }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) },
 };
 export const LIGHT = /* glsl */`
 float shape(float c, float r){ r = min(r, .92); float a = (1. - r) / (1. + r), p = 1. + 2. * r; return a + (1. - a) * (p + 1.) * pow(clamp(.5 + .5 * c, 0., 1.), p); }
@@ -19,12 +19,18 @@ in vec3 position; in vec2 normal;
 in vec2 uv; out vec2 vUV;
 #endif
 out vec3 vW, vN, vO, vON; out vec4 vTint;
+#ifdef REPEAT
+in vec4 off; flat out vec4 vOff;
+#endif
+#ifdef VCOL
+in vec3 col;
+#endif
 #if defined(LM)
 in vec2 luv; out vec2 vL;
 #elif defined(VTX)
 in vec4 lite; in vec3 ldir; out vec3 vE, vD; uniform float uLs;
 #else
-in uint iid; uniform sampler2D tX, tL; uniform float uLs; out vec3 vE, vD; flat out float vBlack; flat out uint vI;
+in uint iid; uniform vec3 uNE, uND; uniform sampler2D tX, tL; uniform float uLs; out vec3 vE, vD; flat out float vBlack; flat out uint vI;
 #ifdef AO
 in float ao; out float vAO;
 #endif
@@ -33,8 +39,10 @@ ${OCT}
 #if !defined(LM)
 vec3 unrgbm(vec4 c, float s){ return c.rgb * c.rgb * (c.a * c.a * s); }
 #endif
-#ifdef DEFORM
-uniform float uTime; DEFORM
+#if defined(FLY) || defined(NEARSHEET)
+uniform float uTime; uniform vec4 uFly, uField; uniform vec3 uWind, uEye;
+vec4 cell4(uint i){ uint a = i * 747796405u + 2891336453u; a = ((a >> ((a >> 28u) + 4u)) ^ a) * 277803737u; a = (a >> 22u) ^ a; uint b = a * 1664525u + 1013904223u; b ^= b >> 16; b *= 2246822519u; b ^= b >> 13; return vec4(float(a & 65535u), float(a >> 16), float(b & 65535u), float(b >> 16)) / 65535.; }
+uniform sampler2D tGround; uniform vec4 uGr; float ground(vec2 p){ vec2 q = (p - uGr.xy) / uGr.zw; return texture(tGround, q).r; }
 #endif
 void main(){
 #ifdef INST
@@ -43,10 +51,21 @@ void main(){
   vec3 p = uQ.xyz + position * uQ.w, n = unoct(normal); vO = p; vON = n; vTint = vec4(1., 1., 1., 0.);
 #if defined(INST)
   int i = int(iid) * 4; ivec2 q = ivec2(i & 1023, i >> 10); vec4 a = texelFetch(tX, q, 0), b = texelFetch(tX, q + ivec2(1, 0), 0), c = texelFetch(tX, q + ivec2(2, 0), 0); int j = int(iid) * 4; ivec2 r = ivec2(j & 1023, j >> 10); vec4 e = texelFetch(tL, r, 0), d = texelFetch(tL, r + ivec2(1, 0), 0); vTint = texelFetch(tL, r + ivec2(2, 0), 0); vec4 k = texelFetch(tL, r + ivec2(3, 0), 0); vBlack = k.g; vTint.rgb *= vTint.rgb;
+#ifdef FLY
+  { float r = vTint.a, t = uTime; vec3 B = uFly.xyz * 2., P0 = vec3(a.w, b.w, c.w); float w = .6 + .8 * fract(r * 7.7); vec3 q = P0 + uWind * t * w + vec3(sin(t * .7 * w + r * 40.) * .9, cos(t * .5 * w + r * 60.) * .9, sin(t * .9 * w + r * 90.) * .5); vec3 o = vec3(uEye.xy, uFly.w + uFly.z); q = mod(q - o + uFly.xyz, B) - uFly.xyz + o; float x = t * (1.2 + 2.6 * fract(r * 3.1)) * (r > .5 ? 1. : -1.) + r * 50., y = t * (.7 + 1.7 * fract(r * 5.3)) + r * 80.; float cx = cos(x), sx = sin(x), cy = cos(y), sy = sin(y); float cz = cos(r * 100.), sz = sin(r * 100.); mat3 m = mat3(cz, sz, 0., -sz, cz, 0., 0., 0., 1.) * mat3(1., 0., 0., 0., cx, sx, 0., -sx, cx) * mat3(cy, 0., -sy, 0., 1., 0., sy, 0., cy); m = transpose(m); float z = smoothstep(.9, 2.4, length(q - uEye)) * (.75 + .5 * fract(r * 13.)); a = vec4(m[0] * z, q.x); b = vec4(m[1] * z, q.y); c = vec4(m[2] * z, q.z); }
+#endif
+#ifdef NEARSHEET
+  { uint ix = iid; vec4 h = cell4(ix); vec2 o = uField.xy + (vec2(float(ix % 1884u), float(ix / 1884u)) + .5 + (h.yz - .5) * .75) * vec2(.2, .26); float d = length(o - uEye.xy), k = 1. - smoothstep(8., 14., d), an = (h.x - .5) * 6.28, cs = cos(an), sn = sin(an), st = fract(h.w * 91.7), s2 = fract(h.y * 57.3); a = vec4(cs, -sn, 0., o.x); b = vec4(sn, cs, 0., o.y); vec2 c2 = p.xy / vec2(.108, .14); float cx = c2.x * cos(s2 * 6.28) + c2.y * sin(s2 * 6.28); p.z = k * (max(cx - .1, 0.) * max(cx - .1, 0.) * (.03 + .075 * st) + .006 * sin(c2.y * 3. + st * 9.) + .012 * s2); n = normalize(vec3(-k * 2. * max(cx - .1, 0.) * (.03 + .075 * st) * vec2(cos(s2 * 6.28), sin(s2 * 6.28)) / vec2(.108, .14), 1.)); c = vec4(0., 0., 1., ground(o) + .004 + h.w * .022 * k); vTint = vec4(1., 1., 1., h.x); vBlack = 0.; }
+#endif
 #ifdef DEFORM_CALL
   DEFORM_CALL
 #endif
-  vec3 s = vec3(length(vec3(a.x, b.x, c.x)), length(vec3(a.y, b.y, c.y)), length(vec3(a.z, b.z, c.z))); vO = p * s; vec4 P = vec4(p, 1.); p = vec3(dot(a, P), dot(b, P), dot(c, P)); vec3 m = n / (s * s); n = normalize(vec3(dot(a.xyz, m), dot(b.xyz, m), dot(c.xyz, m))); vE = unrgbm(e, uLs); vD = d.xyz * 2. - 1.;
+  vec3 s = vec3(length(vec3(a.x, b.x, c.x)), length(vec3(a.y, b.y, c.y)), length(vec3(a.z, b.z, c.z))); vO = p * s; vec4 P = vec4(p, 1.); p = vec3(dot(a, P), dot(b, P), dot(c, P)); vec3 m = n / (s * s); n = normalize(vec3(dot(a.xyz, m), dot(b.xyz, m), dot(c.xyz, m)));
+#ifdef UNILIT
+  vE = uNE; vD = uND;
+#else
+  vE = unrgbm(e, uLs); vD = d.xyz * 2. - 1.;
+#endif
 #ifdef AO
   vAO = ao;
 #endif
@@ -54,6 +73,12 @@ void main(){
   vE = unrgbm(lite, uLs); vD = ldir;
 #else
   vL = luv;
+#endif
+#ifdef REPEAT
+  p.xy *= off.w; n.xy *= off.w; p += off.xyz; vO = p; vON = n; vOff = off;
+#endif
+#ifdef VCOL
+  vTint.rgb *= col * col;
 #endif
 #ifdef OWNUV
   vUV = uv;
@@ -64,7 +89,10 @@ const FRAG = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp samplerCube;
 in vec3 vW, vN, vO, vON; in vec4 vTint; out vec4 outC;
 uniform vec3 uEye, uTint, uEmit; uniform float uTile, uRough, uMetal, uNrm, uCoat, uSheen, uTime, uClip, uFlat, uProbeL, uTrans, uGain; uniform vec4 uAir, uAirK, uFlash, uTorch; uniform vec3 uTorchD, uFlashC, uRoomLo, uRoomHi, uProbe; uniform samplerCube uEnv; uniform float uEnvLod; uniform sampler2D uMirror; uniform float uMirrorOn, uMirrorZ; uniform vec2 uRes; uniform mat4 uMirrorM; uniform float uVoid;
-#ifdef TEX
+#ifdef REPEAT
+flat in vec4 vOff;
+#endif
+#if defined(TEX) || defined(ATLAS)
 uniform sampler2D tA, tN;
 #endif
 #ifdef OWNUV
@@ -78,6 +106,12 @@ in vec3 vE, vD;
 #ifdef INST
 flat in float vBlack; flat in uint vI;
 #endif
+#if defined(FIELD) || defined(PAGE)
+uint layout_(uint h){ uint L = (h >> 7) % 48u; bool d = (L >= 14u && L <= 19u) || (L >= 24u && L <= 26u) || L >= 45u || L == 32u; return d && ((h >> 20) & 3u) != 0u ? (h >> 9) % 14u : L; }
+#endif
+#ifdef FIELD
+uniform sampler2D tPages, tStamp; uniform vec4 uField; vec4 cell4(uint i){ uint a = i * 747796405u + 2891336453u; a = ((a >> ((a >> 28u) + 4u)) ^ a) * 277803737u; a = (a >> 22u) ^ a; uint b = a * 1664525u + 1013904223u; b ^= b >> 16; b *= 2246822519u; b ^= b >> 13; return vec4(float(a & 65535u), float(a >> 16), float(b & 65535u), float(b >> 16)) / 65535.; }
+#endif
 #ifdef PAGE
 uniform sampler2D tPages, tStamp; uniform float uPageSeed, uPageMin;
 #endif
@@ -90,7 +124,11 @@ CUSTOM
 #endif
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p){ vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
-vec3 env(vec3 p, vec3 r, float rough){ vec3 ir = 1. / (abs(r) + 1e-5) * sign(r + 1e-6); vec3 a = (uRoomHi - p) * ir, b = (uRoomLo - p) * ir; vec3 m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.); vec3 d = p + r * t - uProbe; return textureLod(uEnv, d, clamp(sqrt(rough) * uEnvLod, 0., uEnvLod)).rgb; }
+vec3 env(vec3 p, vec3 r, float rough){
+#ifdef REPEAT
+  p -= vOff.xyz; p.xy *= vOff.w; r.xy *= vOff.w;
+#endif
+  vec3 ir = 1. / (abs(r) + 1e-5) * sign(r + 1e-6); vec3 a = (uRoomHi - p) * ir, b = (uRoomLo - p) * ir; vec3 m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.); vec3 d = p + r * t - uProbe; return textureLod(uEnv, d, clamp(sqrt(rough) * uEnvLod, 0., uEnvLod)).rgb; }
 float ggx(float nh, float r){ float a = r * r, a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (3.1416 * d * d); }
 vec2 brdf(float r, float nv){ vec4 c0 = vec4(-1., -.0275, -.572, .022), c1 = vec4(1., .0425, 1.04, -.04), t = r * c0 + c1; float a = min(t.x * t.x, exp2(-9.28 * nv)) * t.x + t.y; return vec2(-1.04, 1.04) * a + t.zw; }
 vec3 done(vec3 c){ return uFlat > .5 ? min(c, vec3(60.)) : c / (1. + max(c.r, max(c.g, c.b))); }
@@ -126,8 +164,26 @@ void main(){
 #endif
   alb *= ta * ta * mix(vec3(1.), ta, .2); rough = clamp(rough * tn.b * 1.15 + rough * .12, .03, 1.); vec2 b2 = (tn.rg * 2. - 1.) * uNrm; N = normalize(Ng + T * b2.x + B * b2.y);
 #endif
+#ifdef ATLAS
+  { vec3 ta = texture(tA, vUV, -.4).rgb; alb *= ta * ta * mix(vec3(1.), ta, .2); }
+#endif
+#ifdef FIELD
+  { // one sheet to a cell, one cell to a file number; the ones on top hide the ones beneath
+    vec2 p = vW.xy, px = dFdx(vW.xy), py = dFdy(vW.xy); float foot = max(length(px), length(py)); vec2 g = (p - uField.xy) / vec2(.2, .26); ivec2 c0 = ivec2(floor(g)); float top = -1.; vec2 q = vec2(0.); float ca = 1., sa = 0.; uint id = 0u; vec4 H = vec4(0.); float cover = 0.;
+    for (int k = 0; k < 9; k++) { ivec2 c = c0 + ivec2(k % 3 - 1, k / 3 - 1); if (c.x < 0 || c.y < 0 || c.x >= 1884) continue; uint ix = uint(c.y) * 1884u + uint(c.x); if (ix >= 2731783u) continue; vec4 h = cell4(ix); if (fract(h.w * 17.3) < .20 && length(uField.xy + (vec2(c) + .5 + (h.yz - .5) * .75) * vec2(.2, .26) - uEye.xy) < 13.5) continue; float a = (h.x - .5) * 6.28, cs = cos(a), sn = sin(a); vec2 o = uField.xy + (vec2(c) + .5 + (h.yz - .5) * .75) * vec2(.2, .26), d = p - o, l = vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs) / vec2(.2159, .2794); if (abs(l.x) < .5 && abs(l.y) < .5 && h.w > top) { top = h.w; q = l; ca = cs; sa = sn; id = ix; H = h; cover = 1.; } }
+    float shade = 1.; if (cover > .5 && foot < .012) for (int k = 0; k < 9; k++) { ivec2 c = c0 + ivec2(k % 3 - 1, k / 3 - 1); if (c.x < 0 || c.y < 0 || c.x >= 1884) continue; uint ix = uint(c.y) * 1884u + uint(c.x); if (ix >= 2731783u) continue; vec4 h = cell4(ix); if (h.w <= top) continue; float a = (h.x - .5) * 6.28, cs = cos(a), sn = sin(a); vec2 d = p - (uField.xy + (vec2(c) + .5 + (h.yz - .5) * .75) * vec2(.2, .26)), l = abs(vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs)) - vec2(.2159, .2794) * .5; float e = length(max(l, 0.)); shade = min(shade, .42 + .58 * smoothstep(0., .022, e)); }
+    if (cover < .5) { alb = vec3(.052, .056, .036); rough = 1.; } else {
+      uint h = id * 2654435761u + 77u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16; uint L = layout_(h); vec2 uv = vec2(q.x + .5, .5 - q.y); vec2 dx = vec2(px.x * ca + px.y * sa, px.x * sa - px.y * ca) / vec2(.2159, .2794), dy = vec2(py.x * ca + py.y * sa, py.x * sa - py.y * ca) / vec2(.2159, .2794); vec2 k = vec2(.125, 662. / 4096.), o = vec2(float(L % 8u) * .125, (float(L / 8u) * 682. + 10.) / 4096.); bool face = (h & 1023u) > 150u; float t = face ? textureGrad(tPages, o + clamp(uv, .004, .996) * k, dx * k, dy * k).r : .88;
+      if (face && foot < .004) { uint num = (id * 1571u + 90210u) % 2731783u + 1u; vec2 s = (uv - vec2(.735, .952)) / vec2(.0165, .0185); if (s.y > 0. && s.y < 1. && s.x > 0. && s.x < 12.) { int c = int(s.x), g2 = c < 4 ? 10 + c : 0; if (c >= 4) { uint v = num; for (int i = 11; i > c; i--) v /= 10u; g2 = int(v % 10u); } t = min(t, textureGrad(tStamp, vec2((float(g2) + fract(s.x)) / 14., s.y), dx / vec2(.0165 * 14., .0185), dy / vec2(.0165 * 14., .0185)).r); } }
+      float av = smoothstep(.10, .5, foot); t = mix(t * t, .72, av); alb = vec3(.93, .92, .885) * t * shade; vec2 tl = (H.yz - .5) * .55 + q * (H.x - .5) * .9; tl *= mix(1., .35, av); N = normalize(Ng + vec3(tl.x * ca - tl.y * sa, tl.x * sa + tl.y * ca, 0.)); rough = .85; }
+  }
+#endif
 #ifdef PAGE
-  { uint h = vI * 2654435761u + uint(uPageSeed); h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16; uint id = h % 2731783u + 1u; vec2 p = vUV; vec2 px = dFdx(vUV), py = dFdy(vUV); uint L = (h >> 7) % 48u; float t = 1.;
+  { uint h = vI * 2654435761u + uint(uPageSeed); h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16; uint id = h % 2731783u + 1u;
+#ifdef NEARSHEET
+    id = (vI * 1571u + 90210u) % 2731783u + 1u;
+#endif
+    vec2 p = vUV; vec2 px = dFdx(vUV), py = dFdy(vUV); uint L = layout_(h); float t = 1.;
     if (!back) { vec2 k = vec2(.125, 662. / 4096.), o = vec2(float(L % 8u) * .125, (float(L / 8u) * 682. + 10.) / 4096.); vec2 q = clamp(p, .004, .996); t = textureGrad(tPages, o + q * k, px * k, py * k).r; vec2 s = (p - vec2(.735, .952)) / vec2(.0165, .0185); float w = max(length(px), length(py)) / .0165; if (w < 1.2 && s.y > 0. && s.y < 1. && s.x > 0. && s.x < 12.) { int c = int(s.x); int g = c < 4 ? 10 + c : 0; if (c >= 4) { uint v = id; for (int i = 11; i > c; i--) v /= 10u; g = int(v % 10u); } t = min(t, textureGrad(tStamp, vec2((float(g) + fract(s.x)) / 14., s.y), px / vec2(.0165 * 14., .0185), py / vec2(.0165 * 14., .0185)).r); } t = t * t * (.97 + .03 * t); }
     else t = .86; alb *= t; rough = mix(.45, .9, t); }
 #endif
@@ -138,6 +194,9 @@ void main(){
   { vec3 e = texture(tE, vL).rgb; E = pow(e, vec3(uLg)) * uLs; D = texture(tD, vL).rgb * 2. - 1.; }
 #else
   E = vE; D = vD;
+#endif
+#ifdef REPEAT
+  D.xy *= vOff.w;
 #endif
   float r = length(D); vec3 L = r > 1e-3 ? D / r : Ng;
 #if defined(INST)
@@ -151,7 +210,7 @@ void main(){
   E *= uGain; float lum = dot(E, vec3(.3, .6, .1));
   if (uFlash.w > .001) { vec3 l = uFlash.xyz - vW; float d2 = dot(l, l); l *= inversesqrt(d2); E += uFlashC * uFlash.w * (max(dot(N, l), 0.) * .8 + .2) / (d2 + .4); }
   if (uTorch.w > .001) { vec3 l = uTorch.xyz - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float c = dot(-l, uTorchD); E += vec3(1., .93, .8) * uTorch.w * max(dot(N, l), 0.) * smoothstep(.80, .97, c) * (.35 + .65 * smoothstep(.93, .99, c)) / (d2 + .3); }
-  vec3 F0 = mix(vec3(.04), alb, uMetal), diff = alb * (1. - uMetal); vec3 col = diff * E;
+  vec3 F0 = mix(vec3(.04), alb, uMetal), diff = alb * (1. - uMetal); vec3 col = diff * E + alb * uMetal * E * .42;
 #ifdef CRYSTAL
   { vec3 r1 = refract(-V, N, .66), r2 = refract(-V, normalize(N + .35 * r1), .72); vec3 a = env(vW, r1, .02), b = env(vW, r2, .02), c = env(vW, reflect(-V, N), .02); float F = .06 + .94 * pow(1. - nv, 4.); outC = vec4(done(mix(vec3(a.r, mix(a.g, b.g, .5), b.b) * .8, c, F) + E * .12), 1.); return; }
 #endif
@@ -183,7 +242,7 @@ const dummy = (r, g, b, a = 255) => { const t = new THREE.DataTexture(new Uint8A
 export const BLACKCUBE = (() => { const t = new THREE.WebGLCubeRenderTarget(4, { type: THREE.HalfFloatType }); return t.texture; })();
 
 export function surface(m, mode, tex, o = {}) {
-  const d = { [mode]: '' }; const g = m.gild; if (m.tex && tex) d.TEX = ''; if (o.uv) d.OWNUV = ''; if (m.coat) d.COAT = ''; if (m.sheen) d.SHEEN = ''; if (m.floor && !o.phone) d.MIRRORF = ''; if (m.floor || m.breakup) d.BREAKUP = ''; if (o.ao) d.AO = ''; if (m.crystal) d.CRYSTAL = ''; if (o.defines) Object.assign(d, o.defines);
+  const d = { [mode]: '' }; const g = m.gild; if (m.tex && tex) d.TEX = ''; if (o.uv) d.OWNUV = ''; if (m.coat) d.COAT = ''; if (m.sheen) d.SHEEN = ''; if (m.floor && !o.phone) d.MIRRORF = ''; if (m.floor || m.breakup) d.BREAKUP = ''; if (o.ao) d.AO = ''; if (m.crystal) d.CRYSTAL = ''; if (o.repeat) d.REPEAT = ''; if (o.col) d.VCOL = ''; if (m.atlas) { delete d.TEX; d.ATLAS = ''; } if (o.defines) Object.assign(d, o.defines);
   const u = { ...U, uQ: { value: new THREE.Vector4() }, uTint: { value: new THREE.Vector3(...(m.tint || [1, 1, 1])) }, uEmit: { value: new THREE.Vector3(...(m.emit || [0, 0, 0])) }, uTile: { value: m.tile || 1 }, uRough: { value: m.rough ?? 1 }, uMetal: { value: m.metal || 0 }, uNrm: { value: m.nrm ?? 1 }, uCoat: { value: m.coat || 0 }, uSheen: { value: m.sheen || 0 }, uTrans: { value: m.trans || 0 }, uGain: o.gain || { value: 1 }, uVoid: { value: m.void ? 1 : 0 }, uEnv: { value: BLACKCUBE }, uEnvLod: { value: 6 }, uProbeL: { value: .3 }, uRoomLo: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, uRoomHi: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, uProbe: { value: new THREE.Vector3() }, tA: { value: tex?.a || null }, tN: { value: tex?.n || null }, uLs: { value: 1 }, uLg: { value: 2.6 }, tE: { value: null }, tD: { value: null }, tX: { value: null }, tL: { value: null } };
   const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, defines: d, vertexShader: VERT, fragmentShader: FRAG, side: m.trans || m.two ? THREE.DoubleSide : THREE.FrontSide, name: `${o.name || ''}/${mode}` }); return mat;
 }

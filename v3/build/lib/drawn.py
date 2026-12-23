@@ -39,3 +39,13 @@ def split(tris, mat, name='', wide=.12, big=.05, ang=32, target=None, cell=.4, f
         if bake == 'vtx' and cell: q = sliced(q, cell); q.bake = bake
         out.append(smooth(q, ang))
     return out
+
+
+def cut(T, lo, hi):
+    """Take a box-shaped bite out of triangles."""
+    from .mesh import slice_axis
+    lo, hi = np.asarray(lo, float), np.asarray(hi, float); near = ((T.min(1) < hi) & (T.max(1) > lo)).all(1); N = T[near]
+    for ax in range(3):
+        for v in (lo[ax], hi[ax]):
+            N = N.copy(); N[:, :, ax] -= v; big = np.abs(N[:, :, ax]).max() * 4 + 1 if len(N) else 1; N = slice_axis(N, ax, big) if len(N) else N; N = N.copy(); N[:, :, ax] += v
+    c = N.mean(1); return np.concatenate([T[~near], N[~((c > lo) & (c < hi)).all(1)]])

@@ -1,0 +1,77 @@
+"""The State Dining Room, stretched until 504 can sit down to it: the review."""
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib.props import *; from lib import cast
+DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(504)
+X1, X0, Y0, Y1, H = -12.75, -58.6, -8.4, 8.0, 6.3; sc = Scene('dining', density=9 if DRAFT else 17, exposure=2.0); sc.room('dining', (X0, Y0, 0), (X1, Y1, H), probe=(-24, -.2, 2.4)); sc.room('far', (X0, Y0, 0), (-40, Y1, H), probe=(-50, -.2, 2.4))
+o = rect(X0, Y0, X1, Y1); B = 5.6; nb = 8; wx = [X0 + .53 + B / 2 + i * B for i in range(nb)]; win = [(x - X0 - .8, x - X0 + .8, .55, 4.65) for x in wx]; door = [(-.2 - Y0 - 1.0, -.2 - Y0 + 1.0, 0, 3.5)]
+holes = {0: win, 1: door}; sc.add(shell(o, H, holes=holes, floor='parquet', wallm='trim', dado=.95, cornice=crown(1.35), depth=.4))
+E = edges(o)
+for i, x in enumerate(wx):
+    w = window(1.6, .55, 4.65, swagm='drape_gold'); sc.add(place(w, *E[0], x - X0))
+    if abs(x - wx[-1]) < 99: sc.add(place(panel(3.0, 3.0, 'trim', .035, .09), *E[2], X1 - x, 2.75)); sc.add(place(picture(1.5, 2.1, 'gold', .17), *E[2], X1 - x, 2.75, .02))
+for i in range(nb + 1):
+    x = min(max(X0 + .53 + i * B, X0 + .3), X1 - .3); sc.add(place(pilaster(H - .95, .52, .13, 'trim'), *E[0], x - X0)); sc.add(place(pilaster(H - .95, .52, .13, 'trim'), *E[2], X1 - x))
+for y in (Y0 + .4, -3.6, 3.2, Y1 - .4): sc.add(place(pilaster(H - .95, .52, .13, 'trim'), *E[1], y - Y0)); sc.add(place(pilaster(H - .95, .52, .13, 'trim'), *E[3], Y1 - y))
+sc.add(place(surround(2.0, 3.5, .22, .07), *E[1], -.2 - Y0))
+# the mantel at the far end, its blessing struck out, and the picture over it
+sc.add(place(mantel(2.5, 1.62, 1.35, 1.05, .34), *E[3], Y1 + .2)); sc.add(place([q for q in picture(2.0, 2.75, 'gold', .24)], *E[3], Y1 + .2, 3.35, .02))
+def inscription():
+    """'May none but honest and wise men ever rule under this roof', cut in the mantel in small bars. What is struck out is the nouns and their adjectives."""
+    from PIL import ImageFont; f = None; w = lambda t: .0165 * sum(1.25 if c in 'mwMW' else .55 if c in 'iltr ' else 1 for c in t); words = [('MAY', 0), ('NONE', 0), ('BUT', 0), ('HONEST', 1), ('AND', 0), ('WISE', 1), ('MEN', 1), ('EVER', 0), ('RULE', 0), ('UNDER', 0), ('THIS', 0), ('ROOF', 0)]; return words
+import bpy
+def lettering(t, size):
+    c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = size; c.resolution_u = 3; c.font = bpy.data.fonts.load('/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf', check_existing=True); ob = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(ob); dg = bpy.context.evaluated_depsgraph_get(); me = ob.evaluated_get(dg).to_mesh(); p = from_blender(me, 'label', uv=False); bpy.data.objects.remove(ob); return p
+x = 0; L = []; size = .10
+for t, cut in inscription():
+    p = lettering(t, size); w = p.V[:, 0].max() - p.V[:, 0].min()
+    if cut: L.append(flat(box(x - .008, 0, -.012, x + w + .012, .003, size * .74, 'void')))
+    else: p.V = np.c_[p.V[:, 0] - p.V[:, 0].min() + x, np.full(len(p.V), .0015), p.V[:, 1]]; p.F = p.F[:, ::-1]; p.mat = 'label'; L.append(flat(p))
+    x += w + .042
+for p in L: p.V[:, 0] = -(p.V[:, 0] - x / 2 + .02); p.F = p.F[:, ::-1]; p.bake = 'vtx'; p.V[:, 1] += .34 - .05 + .003; smooth(p, 5)
+sc.add(place(L, *E[3], Y1 + .2, 1.62 - .30))
+# three chandeliers, turned low
+for x in (-22, -35.7, -49.4): c, pts = chandelier(1.25, 1.9, 22, 2, metal='gold', sparse=1.2); sc.add([q.move(x, -.2, H) for q in c]); [sc.lamp((x + .9 * math.cos(a), -.2 + .9 * math.sin(a), H - 1.0), (1.3, .98, .62), r=.2, glow=.004) for a in np.arange(4) * math.tau / 4 + .4]
+# ---- the tables
+N = 63; P = .62; TL = N * P + .5; xc = X1 - 3.6 - TL / 2; ys = [-.2 + d for d in (-5.7, -1.9, 1.9, 5.7)]
+sc.kind('chair', ballroom_chair(), [ballroom_chair(far=1), ballroom_chair(far=2)], dist=(5, 14)); sc.kind('place', setting(), [setting(1), setting(2)], dist=(4.5, 13)); c0, fl = candelabrum(); sc.kind('candles', c0, [candelabrum(far=1)[0], candelabrum(far=2)[0]], dist=(6, 18)); sheets(sc); cartons(sc); sc.kind('ream', ream(), [ream()], dist=(9,)); lag = []
+for ti, y in enumerate(ys):
+    sc.add([q.move(xc, y, 0) for q in clothed_table(TL, 1.35, seed=ti)]); sc.blockbox(xc - TL / 2 - .05, y - 1.05, xc + TL / 2 + .05, y + 1.05)
+    for i in range(18):
+        x = xc - TL / 2 + .9 + i * (TL - 1.8) / 17; a = rng.normal(0, .06); sc.put('candles', mat4(rotm('z', a), (x, y, .76))); sc.lamp((x, y, .76 + .47), (.92, .56, .26), r=.05, range=14, glow=.0022)
+    for k in range(N):
+        x = xc + (k - (N - 1) / 2) * P
+        for side in (-1, 1):
+            r = 0 if side < 0 else math.pi; R = rotm('z', r + rng.normal(0, .02)); py = y + side * .88; b = cast.ALL[int(rng.integers(8))]; j = rng.normal(0, .012)
+            sc.put('chair', mat4(R, (x + j, py + side * .02, 0)), tint=(1, 1, 1)); sc.put('place', mat4(R, (x, y + side * .47, .76))); clip = 'strike' if rng.random() < .8 else 'strike2'
+            sc.fig(b, clip, x + j, py, r, ph=round(((k * .012 + ti * .05) % 1), 4), k=round(.97 + .05 * rng.random(), 3), frame=20 * int(rng.integers(3)))
+            f = lambda dx, dy, dz, a, kind='sheet0': sc.put(kind, mat4(R @ rotm('z', a), np.array([x, y + side * .47, .76]) + rotm('z', r) @ np.array([dx, dy, dz])), tint=(1, .985, .95), seed=rng.random())
+            f(.0, -.02, .021, rng.normal(0, .05)); n = int(rng.integers(1, 5)); [f(-.20 + rng.normal(0, .012), .25 + rng.normal(0, .02), .002 + .0012 * q, rng.normal(0, .12), f'sheet{int(rng.integers(3))}') for q in range(n)]
+            if rng.random() < .55: sc.put('ream', mat4(R @ rotm('z', rng.normal(0, .08)) @ np.diag([1, 1, rng.uniform(.5, 3.2)]), np.array([x, y + side * .47, .76]) + rotm('z', r) @ np.array([.12, .30, 0])))
+# what has been done lies under the tables' ends and along the walls
+D = Drift(X0, Y0, X1, Y1)
+for i in range(700 if DRAFT else 1900):
+    t = rng.random()
+    if t < .55: x, y = rng.uniform(xc - TL / 2, xc + TL / 2), ys[int(rng.integers(4))] + rng.choice([-1, 1]) * rng.uniform(1.15, 1.75)
+    elif t < .8: x, y = xc - TL / 2 - rng.uniform(.1, 2.3), rng.uniform(Y0 + .4, Y1 - .4)
+    else: x, y = rng.uniform(X0 + .4, X1 - .4), rng.choice([Y0 + rng.uniform(.3, .8), Y1 - rng.uniform(.3, .8)])
+    M = D.lay(x, y, rng.uniform(0, math.tau)); M is not None and sc.put(f'sheet{int(rng.choice(5, p=(.45, .2, .12, .11, .12)))}', M, tint=(1, .985, .95))
+def stack(x, y, yaw, n):
+    for i in range(n): sc.put('carton' if rng.random() < .85 else 'carton2', mat4(rotm('z', yaw + rng.normal(0, .04)), (x + rng.normal(0, .02), y + rng.normal(0, .02), i * .270)), tint=(1, .98, .92))
+for i, x in enumerate(np.arange(X0 + 1.2, X1 - 1, .47)):
+    k = (x - X0 - .53) % B
+    if not .5 < k < B - .5: continue
+    if rng.random() < .82: stack(x, Y1 - .33, 0, int(rng.integers(1, 6)))
+    if 1.9 < k < 3.7 and rng.random() < .3: continue
+    if rng.random() < .55 and not 1.7 < k < 3.9: stack(x, Y0 + .33, math.pi, int(rng.integers(1, 5)))
+# the staff
+sc.grid((X0, Y0, .2), (X1, Y1, 4.4), 1.5); sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05)))
+a = [(xc + (TL / 2 + .9), ys[i] + 1.9) for i in range(3)]; b_ = [(xc - (TL / 2 + .9), ys[i] + 1.9) for i in range(3)]; L0, L1 = xc - TL / 2 - .9, xc + TL / 2 + .9; ym = -.2
+sc.extra['paths'] = [dict(pts=[(-11.5, ym), (L1, ym), (L0, ym), (L0, ym + 3.8), (L1, ym + 3.8), (L1 + .9, ym + .5), (-11.5, ym + .4)], loop=False), dict(pts=[(-11.5, ym - .3), (L1 + .8, ym - .5), (L1, ym - 3.8), (L0, ym - 3.8), (L0, Y0 + .9), (L1, Y0 + .9), (L1 + 1.2, ym - 1), (-11.5, ym - .5)], loop=False)]
+for p in (0, 1):
+    for i in range(9): sc.fig(cast.ALL[(i * 3 + p) % 8], 'carry2' if i % 3 else 'walk2', 0, 0, 0, ghost=False, on=p, s=round((i + rng.uniform(-.2, .2)) / 9, 3) % 1, sp=.8 + .06 * (i % 3), **({'held': 'box'} if i % 3 else {}))
+for x, y, r in ((-14.0, 1.6, 1.7), (-14.0, -2.2, 1.45), (L0 - 1.0, 3.3, -1.5), (L0 - 1.0, -3.7, -1.7), (-30, Y1 - .95, math.pi), (-44, Y1 - .95, math.pi), (-26, Y0 + .95, 0), (-48, Y0 + .95, 0)): sc.fig('m_suit' if y > 0 else 'm_heavy', 'stand0', x, y, r)
+# moonlight off the lawn through the south windows
+sc.sun((.32, 1, -.62), (.10, .15, .26), soft=.02)
+sc.walkbox(X0 + .05, Y0, X1, Y1); sc.walkbox(X1 - .05, -1.2, X1 + .5, .8); sc.extra['floorz'] = 0.0; sc.spawn = [-13.6, -.2, 0, math.pi / 2]
+print('seated', sum(f['c'].startswith('strike') for f in sc.figs))
+sc.finish(spp=24 if DRAFT else 96, vspp=64 if DRAFT else 256, ispp=96 if DRAFT else 256)

@@ -13,6 +13,7 @@ import gzip, hashlib, json, math, os, pathlib, struct, subprocess, sys, time
 import cv2, numpy as np
 from . import materials as MT
 from .mesh import Part, join, smooth, unit, face_normals, mat4, rotm
+from . import cast
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]; WORK = pathlib.Path(os.environ.get('REDACTED_WORK', '/home/claude/work')); BAKE = WORK / 'bake' / 'bake'
 MT.means(ROOT / 'tex' / 'means.json')
@@ -46,7 +47,7 @@ class Blob:
 
 class Scene:
     def __init__(s, name, density=22, sky=None, exposure=1.0, air=None):
-        s.name, s.density, s.exposure = name, density, exposure; s.parts, s.rooms, s.kinds, s.inst, s.lights, s.grids = [], [], {}, {}, [], []; s.sky = sky or ((0, 0, 0), (0, 0, 0), (0, 0, 0)); s.walks, s.blocks, s.figs, s.links, s.doors, s.glows, s.cues, s.extra, s.blockers = [], [], [], [], [], [], [], {}, []; s.air = air; s.out = ROOT / 'data' / name; s.spawn = [0, 0, 0, 0]; s.t0 = time.time()
+        s.name, s.density, s.exposure = name, density, exposure; s.parts, s.rooms, s.kinds, s.inst, s.lights, s.grids = [], [], {}, {}, [], []; s.sky = sky or ((0, 0, 0), (0, 0, 0), (0, 0, 0)); s.walks, s.blocks, s.figs, s.links, s.doors, s.glows, s.cues, s.extra, s.blockers = [], [], [], [], [], [], [], {}, []; s.air = air; s.out = ROOT / 'data' / name; s.ghosts = {}; s.expand = None; s.spawn = [0, 0, 0, 0]; s.t0 = time.time()
 
     # ---- what is in it
     def room(s, name, lo, hi, probe=None, exposure=None, **k): s.rooms.append(dict(name=name, lo=list(map(float, lo)), hi=list(map(float, hi)), probe=list(probe) if probe else [(a + b) / 2 for a, b in zip(lo[:2], hi[:2])] + [min(hi[2] - .5, lo[2] + 1.8)], **({'exposure': exposure} if exposure else {}), **k)); return len(s.rooms) - 1
@@ -71,6 +72,13 @@ class Scene:
     def sun(s, d, c, soft=.01): s.lights.append(dict(type=3, d=unit(np.array(d, float)), c=c, r=soft, range=1e9))
     def glow(s, p, c, size, **k): m = max(c); s.glows.append(dict(p=[round(float(x), 3) for x in p], c=[round(float(x) / m, 3) for x in c], s=size, **{a: (list(map(float, b)) if hasattr(b, '__len__') and not isinstance(b, str) else b) for a, b in k.items()}))
     def grid(s, lo, hi, step): n = [max(2, int(math.ceil((b - a) / step)) + 1) for a, b in zip(lo, hi)]; s.grids.append((lo, [(b - a) / (k - 1) for a, b, k in zip(lo, hi, n)], n)); return len(s.grids) - 1
+    def fig(self, b, c, x, y, r=0.0, z=0.0, ghost=True, frame=0, **k):
+        """One person: body, motion, place, heading (0 faces +y). ghost: they throw a shadow in the bake."""
+        self.figs.append(dict(b=b, c=c, p=[round(float(x), 3), round(float(y), 3), round(float(z), 3)], r=round(float(r), 3), **k))
+        if ghost:
+            g = f'{b}/{c}/{frame}'
+            if g not in self.ghosts: self.ghosts[g] = (cast.posed(b, c, frame), [])
+            self.ghosts[g][1].append(mat4(rotm('z', r) * k.get('k', 1), (x, y, z)))
     def blocker(s, part): s.blockers.append(part)                       # throws a shadow, is not drawn by the zone (people)
 
     # ---- where you can walk
@@ -90,7 +98,7 @@ class Scene:
 
     # ---- light
     def _mats(s):
-        names = sorted({p.mat for p in s.parts + s.blockers} | {p.mat for k in s.kinds.values() for l in k['lods'] for p in l}); return names, {n: i for i, n in enumerate(names)}
+        names = sorted({p.mat for p in s.parts + s.blockers + [q for g in s.ghosts.values() for q in (g[0] if isinstance(g[0], list) else [g[0]])]} | {p.mat for k in s.kinds.values() for l in (*k['lods'], k['bake'] or []) for p in l}); return names, {n: i for i, n in enumerate(names)}
     def _mesh(s, f, parts, ids, uv=None):
         n = sum(len(p.V) for p in parts); m = sum(len(p.F) for p in parts); f.write(struct.pack('<3I', n, m, 1 if uv is not None else 0)); f.write(np.concatenate([p.V for p in parts]).astype('<f4').tobytes()); f.write(np.concatenate([p.N for p in parts]).astype('<f4').tobytes())
         if uv is not None: f.write(uv.astype('<f4').tobytes())
@@ -111,15 +119,17 @@ class Scene:
             s.lmsize = (at.width, at.height); print(f'  light sheet {at.width} x {at.height}, {at.chart_count} charts, {len(lm)} parts, {sum(len(p.F) for p in lm)} tris', flush=True)
         path = tmp / 'scene.bin'; f = open(path, 'wb'); f.write(struct.pack('<2I', 0x44455233, len(names)))
         for n in names: a, e, t, fl = MT.bake_values(n); f.write(struct.pack('<7fI', *a, *e, t, fl))
-        kin = [k for k in s.kinds if s.inst[k]]; meshes = [bool(lm), bool(vt), bool(no)]; f.write(struct.pack('<I', sum(meshes) + len(kin))); mi = {}
+        kin = [k for k in s.kinds if s.inst[k]]; meshes = [bool(lm), bool(vt), bool(no)]; f.write(struct.pack('<I', sum(meshes) + len(kin) + len(s.ghosts))); mi = {}
         if lm: mi['lm'] = len(mi); s._mesh(f, lm, ids, np.concatenate([p.LUV for p in lm]))
         if vt: mi['vt'] = len(mi); s._mesh(f, vt, ids)
         if no: mi['no'] = len(mi); s._mesh(f, no, ids)
         for k in kin: mi['k:' + k] = len(mi); L = s.kinds[k]['lods']; s._mesh(f, s.kinds[k]['bake'] or L[min(1, len(L) - 1)], ids)
+        for k, (p, _) in s.ghosts.items(): mi['g:' + k] = len(mi); s._mesh(f, p if isinstance(p, list) else [p], ids)
         I34 = np.eye(4)[:3].astype('<f4'); st = np.array([1, 1, 0, 0], '<f4').tobytes(); head = []
         for key, mode in (('lm', 1), ('vt', 2), ('no', 0)):
             if key in mi: head.append(struct.pack('<4I', mi[key], mode, 0, 0) + I34.tobytes() + st)
-        n = len(head) + sum(len(s.inst[k]) for k in kin); f.write(struct.pack('<I', n)); f.write(b''.join(head))
+        n = len(head) + sum(len(s.inst[k]) for k in kin) + sum(len(g[1]) for g in s.ghosts.values()); f.write(struct.pack('<I', n)); f.write(b''.join(head))
+        for k, (_, Ms) in s.ghosts.items(): a = np.zeros(len(Ms), [('h', '<u4', 4), ('m', '<f4', 12), ('s', '<f4', 4)]); a['h'] = [mi['g:' + k], 0, 0, 0]; a['m'] = np.stack([m[:3].reshape(-1) for m in Ms]); a['s'] = [1, 1, 0, 0]; f.write(a.tobytes())
         for k in kin:
             L = s.inst[k]; a = np.zeros(len(L), [('h', '<u4', 4), ('m', '<f4', 12), ('s', '<f4', 4)]); a['h'] = [mi['k:' + k], 3, 0, 0]; a['m'] = np.stack([x[0][:3].reshape(-1) for x in L]); a['s'] = [1, 1, 0, 0]; f.write(a.tobytes())
         f.write(struct.pack('<I', len(s.lights))); z3 = (0, 0, 0)
@@ -133,13 +143,25 @@ class Scene:
             if r.returncode: print(r.stdout[-800:], r.stderr[-800:]); sys.exit('bake failed')
             print('  ' + (r.stdout.strip().splitlines() or [''])[-1], f'[{time.time() - t:.0f} s]', flush=True); done.write_text(tag)
         else: print('  light unchanged', flush=True)
-        s.tmp, s.lmp, s.vtp, s.kin = tmp, lm, vt, kin
+        s.tmp, s.lmp, s.vtp, s.kin = tmp, lm, vt, kin; s.calm()
+
+    def calm(s, rounds=3):
+        """Takes the grain out of light held per vertex: neighbours that face the same way share a little."""
+        s.vlight = None
+        if not s.vtp: return
+        from scipy.sparse import coo_matrix
+        E = np.fromfile(s.tmp / 'vertex.f32', '<f4').reshape(-1, 6).copy(); o = 0
+        for p in s.vtp:
+            n = len(p.V); F = p.F; e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); L = np.linalg.norm(p.V[e[:, 0]] - p.V[e[:, 1]], axis=1); w = np.clip(((p.N[e[:, 0]] * p.N[e[:, 1]]).sum(1) - .55) / .45, 0, 1) * np.clip(1.2 - L / .7, .05, 1); A = coo_matrix((np.r_[w, w], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr(); d = np.asarray(A.sum(1)); x = E[o:o + n].astype(float)
+            for _ in range(rounds): x = x * .5 + .5 * np.where(d > 1e-6, (A @ x) / np.maximum(d, 1e-6), x)
+            E[o:o + n] = x; o += n
+        s.vlight = E
 
     # ---- out
     def finish(s, bake=True, quality=90, **opt):
         s.light(**opt); B = Blob(); out = s.out; J = dict(name=s.name, exposure=s.exposure, rooms=s.rooms, spawn=s.spawn, air=s.air, sky=s.sky[:3] if any(map(any, s.sky[:3])) else None)
         V = [p.V for p in s.lmp + s.vtp]; lo = np.min([v.min(0) for v in V], 0) if V else np.zeros(3); hi = np.max([v.max(0) for v in V], 0) if V else np.ones(3); st = max((hi - lo).max() / 65535, 1 / 2048); J['q'] = [*map(float, lo), float(st)]; qp = lambda v: np.clip(np.round((v - lo) / st), 0, 65535).astype('<u2'); used = set(); ch = []
-        if s.vtp: vl = np.fromfile(s.tmp / 'vertex.f32', '<f4').reshape(-1, 6); J['vscale'] = vs = float(max(np.percentile(vl[:, :3].max(1), 99.8), 1e-3))
+        if s.vtp: vl = s.vlight; J['vscale'] = vs = float(max(np.percentile(vl[:, :3].max(1), 99.8), 1e-3))
         o = 0; groups = {}
         for p in s.lmp: groups.setdefault((0, p.room, p.mat, p.tag or ''), []).append((p, None))
         for p in s.vtp: groups.setdefault((1, p.room, p.mat, p.tag or ''), []).append((p, vl[o:o + len(p.V)])); o += len(p.V)
@@ -153,7 +175,7 @@ class Scene:
             ch.append(c)
         J['chunks'] = ch
         if s.kin:
-            il = np.fromfile(s.tmp / 'inst.f32', '<f4').reshape(-1, 12); J['iscale'] = is_ = float(max(np.percentile(il[:, :3].max(1), 99.8), 1e-3)) if len(il) else 1.0; J['kinds'] = {}; o = 0
+            il = np.fromfile(s.tmp / 'inst.f32', '<f4').reshape(-1, 12); il = s.expand(s, il) if s.expand else il; J['iscale'] = is_ = float(max(np.percentile(il[:, :3].max(1), 99.8), 1e-3)) if len(il) else 1.0; J['kinds'] = {}; o = 0
             for k in s.kin:
                 K = s.kinds[k]; L = s.inst[k]; n = len(L); M = np.stack([x[0][:3] for x in L]); T = M[:, :, 3]; A3 = M[:, :, :3]; sc3 = np.linalg.norm(A3, axis=1); det = np.linalg.det(A3) < 0; sc3[det, 0] *= -1; R = A3 / sc3[:, None, :]; E = il[o:o + n]; o += n
                 # neighbours together: sort along a curve so culling can work in runs
@@ -164,6 +186,7 @@ class Scene:
                     for p in l:
                         used.add(p.mat); pl, ph = p.V.min(0), p.V.max(0); ps = max((ph - pl).max() / 65535, 1e-7); d = dict(mat=p.mat, p=B.put(np.round((p.V - pl) / ps).astype('<u2')), q=[*map(float, pl), float(ps)], n=B.put(oct16(p.N)), i=B.put(p.F.reshape(-1).astype('<u4' if len(p.V) > 65535 else '<u2')))
                         if p.UV is not None and MT.MATS[p.mat].get('uv'): d['uv'] = B.put(p.UV.astype('<f4'))
+                        if getattr(p, 'COL', None) is not None: d['col'] = B.put(p.COL.astype(np.uint8))
                         if getattr(p, 'AO', None) is not None: d['ao'] = B.put(np.clip(np.round(p.AO * 255), 0, 255).astype(np.uint8))
                         g2.append(d)
                     lods.append(g2)
@@ -174,10 +197,10 @@ class Scene:
             for i, (g0, gd, gn) in enumerate(s.grids): a = np.fromfile(s.tmp / f'probe{i}.f32', '<f4').reshape(-1, 12); J['grids'].append(dict(o=list(map(float, g0)), d=list(map(float, gd)), n=gn, sh=B.put(a.astype('<f4'), False)))
         if getattr(s, 'held', None):
             J['held'] = {}
-            for k, (parts, bone, off) in s.held.items():
+            for k, (parts, bone, off, *fix) in s.held.items():
                 L = []
                 for p in parts: lo_ = p.V.min(0); st_ = max(np.ptp(p.V, axis=0).max() / 65535, 1e-7); a, e, *_ = MT.bake_values(p.mat); L.append(dict(q=[*map(float, lo_), float(st_)], color=[round(x, 3) for x in a], emit=e, p=B.put(np.round((p.V - lo_) / st_).astype('<u2')), n=B.put(oct16(p.N)), i=B.put(p.F.reshape(-1).astype('<u2'))))
-                J['held'][k] = dict(bone=bone, off=list(off), parts=L)
+                J['held'][k] = dict(bone=bone, off=list(off), parts=L, fix=fix[0] if fix else 0)
         if s.walks: J['nav'] = s.nav()
         J.update(mats=MT.runtime(used), figs=s.figs, links=s.links, doors=s.doors, glows=s.glows, cues=s.cues, **s.extra); raw = B.write(out / 'zone.bin'); J['bin'] = B.dir; json.dump(J, open(out / 'zone.json', 'w'), separators=(',', ':'), default=float)
         sz = lambda f: os.path.getsize(out / f) / 1e6; tri = sum(len(p.F) for p in s.lmp + s.vtp); it = sum(len(s.inst[k]) for k in s.kin); print(f"  {s.name}: {tri} tris, {it} props of {len(s.kin)} kinds, {len(s.lights)} lamps; {raw / 1e6:.1f} MB packed to {sz('zone.bin'):.1f}, all {sum(f.stat().st_size for f in out.iterdir()) / 1e6:.1f} MB; {time.time() - s.t0:.0f} s", flush=True)

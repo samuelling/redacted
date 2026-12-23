@@ -1,0 +1,86 @@
+"""The North Lawn: one sheet for every file number, EFTA00000001 to EFTA02731783, as far as they go."""
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import cv2
+from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib.props import *; from lib import cast, drawn, trees
+DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(1600); NW, N = 1884, 2731783; FX, FY = -188.4, 13.0; DEP = math.ceil(N / NW) * .26; GZ = -1.22
+sc = Scene('lawn_n', density=6 if DRAFT else 9, exposure=2.4); sc.room('lawn', (-400, 13, -4), (400, 600, 60), probe=(0, 60, 6)); sc.room('house', (-40, -10, -4), (40, 40, 40), probe=(0, 30, 4))
+# ---- the house, from Sam's exterior model: only what the north can see
+MAP = {'_Shingles-Asphalt01_': 'roof', '[Asphalt_New]': None, '_Paver Diagonal_': 'limestone', 'untitled2': 'window', 'untitled1': 'window', '[Translucent_Glass_Blue]': 'window', 'Blue': 'window', '[Color_008]': 'iron', '[Color_002]': 'limestone', '_Concrete-rough_': 'limestone', 'red': None}
+G = []
+for m, c, t in drawn.load(WORK / 'skp/house_ext.npz'):
+    mt = MAP.get(m, 'limestone')
+    if mt is None: continue
+    if len(t): G.append((mt, c, t))
+O = drawn.orient([t for _, _, t in G], reach=8, rays=40, inside=2); R = np.array([[-1, 0, 0], [0, -1, 0], [0, 0, 1.0]]); byk = {}
+for (m, c, _), (t, op, sh) in zip(G, O):
+    t = t[(op > .03) & (t[:, :, 1].min(1) < -27)]; t = (t.reshape(-1, 3) + [87.5, 28.7, -7.4]) @ R.T; t = t.reshape(-1, 3, 3); t = t[t[:, :, 2].max(1) > GZ - .3]; t = drawn.cut(t, (-1.02, 11.5, .02), (1.02, 16.5, 3.05)); t = drawn.cut(t, (-1.95, 24.4, .015), (1.95, 27.5, 1.6)); byk.setdefault(m, []).append(t)
+tot = 0
+for m, L in byk.items():
+    T = np.concatenate(L)
+    if m == 'window':
+        w_ = weld(Part(T.reshape(-1, 3), np.arange(len(T) * 3).reshape(-1, 3), 'night'), 2e-3); l_ = drawn.patches(w_.V, w_.F); T = w_.V[w_.F]; c = T.mean(1); cz = np.bincount(l_, c[:, 2]) / np.bincount(l_); r_ = rng.random(l_.max() + 1); kind = np.where((cz > -.5) & (cz < 5.2), 0, np.where(r_ < .34, 0, np.where(r_ < .62, 1, 2)))
+        for q, nm in enumerate(('window_lit', 'window_dim', 'night')):
+            s_ = kind[l_] == q
+            if s_.any(): sc.add([p for p in drawn.split(T[s_], nm, force='vtx', cell=0)], 'house')
+        continue
+    for p in drawn.split(T, m, wide=.22, big=.25, cell=.9, target=60000 if m == 'limestone' else None, ang=30): sc.add(p, 'house'); tot += len(p.F)
+print('house', tot)
+# ---- the ground: nearly flat, heaped where the wind has put it
+gx, gy = 120, 120; X = np.linspace(FX, -FX, gx); Y = np.linspace(FY, FY + DEP, gy); XX, YY = np.meshgrid(X, Y); 
+trees_at = [(-38, 34), (36, 30), (-62, 58), (58, 66), (-26, 74), (30, 92), (-84, 100), (88, 40), (-108, 52), (104, 104), (-50, 128), (52, 140), (-128, 140), (134, 70), (0, 168), (-86, 188), (92, 196), (-20, 236), (40, 260), (-140, 230), (148, 180), (-60, 300), (70, 330), (-6, 360)]
+def hgt(x, y):
+    z = GZ + .10 * np.sin(x * .045 + 1) * np.sin(y * .038 + 2) + .05 * np.sin(x * .13) * np.sin(y * .11 + 1) + .035 * np.sin(x * .41 + y * .2) * np.sin(y * .37)
+    z = z + .34 * np.exp(-(((np.abs(x) - 9) / 8.0) ** 2 + ((y - 24) / 3.0) ** 2)) + .5 * np.exp(-((y - 13.3) / 1.6) ** 2)
+    for tx, ty in trees_at: d = np.hypot(x - tx, y - ty - .8); z = z + .30 * np.exp(-(d / 2.2) ** 2)
+    return z
+Z = hgt(XX, YY); i = np.arange((gx - 1) * (gy - 1)); a = (i // (gx - 1)) * gx + i % (gx - 1); F = np.r_[np.c_[a, a + 1, a + gx + 1], np.c_[a, a + gx + 1, a + gx]]; field = smooth(Part(np.c_[XX.ravel(), YY.ravel(), Z.ravel()], F, 'paperfield', bake='lm', name='field'), 90); sc.add(field, 'lawn', scale=(2.2 if DRAFT else 3.4) / sc.density, tag='paperfield')
+sc.add(Part([(-700, 12, GZ - .3), (700, 12, GZ - .3), (700, 900, GZ - .3), (-700, 900, GZ - .3)], [(0, 1, 2), (0, 2, 3)], 'asphalt', bake='vtx'), 'lawn'); g8 = hgt(*np.meshgrid(np.linspace(-60, 60, 256), np.linspace(FY, FY + 120, 256))).astype('<f4')
+# ---- trees, lamps
+tips = {}
+for k in range(3): L, tp = trees.bare(k + 2, 17 + k * 2.5, .50 + .06 * k, .42 + .05 * k); sc.kind(f'tree{k}', L[0], L[1:], dist=(26, 85)); tips[k] = tp
+sheets(sc, far=70)
+for i, (x, y) in enumerate(trees_at + [(rng.uniform(-330, 330), rng.uniform(395, 470)) for _ in range(46)] + [(s * rng.uniform(196, 300), rng.uniform(0, 400)) for s in (-1, 1) for _ in range(34)]):
+    k = i % 3; s_ = rng.uniform(.85, 1.2); a = rng.uniform(0, 6.28); z = float(hgt(np.array(x), np.array(y))) - .1 if i < len(trees_at) else GZ - .3; M = mat4(rotm('z', a) * s_, (x, y, z)); sc.put(f'tree{k}', M, room='lawn')
+    if i < 12:
+        for t in tips[k][rng.choice(len(tips[k]), 46, replace=False)]: q = (M @ np.r_[t, 1])[:3]; sc.put(f'sheet{int(rng.choice([1, 2, 4]))}', mat4(rotm('z', rng.uniform(0, 6.28)) @ rotm('x', rng.uniform(.6, 2.4)), q), room='lawn', tint=(1, .985, .95))
+    if i < len(trees_at): sc.blockdisc(x, y, .65)
+lamp = [lathe([(0, 0), (.20, 0), (.20, .12), (.13, .20), (.075, .32), (.06, .9), (.055, 2.55), (.085, 2.62), (.05, 2.70), (.12, 2.80), (0, 2.8)], 12, 'iron', angle=30, bake='vtx'), sphere(.19, 14, 10, 'bulb').move(0, 0, 2.98)]; lamp[1].mat = 'lampglobe'
+from lib.materials import M as mk
+mk('lampglobe', None, 1, (1, .9, .75), .6, 0, emit=(5.2, 3.7, 2.1), flags=3); sc.kind('lamp', lamp, [[p.copy() for p in lamp]], dist=(30,))
+for s_ in (-1, 1):
+    for q in range(9): a = q / 8; x = s_ * (13 + 62 * a ** 1.15); y = 31 + 62 * a ** 1.5; z = float(hgt(np.array(x), np.array(y))); sc.put('lamp', mat4(None, (x, y, z)), room='lawn'); sc.lamp((x, y, z + 2.98), (20, 14.6, 8.6), r=.19, range=60, glow=.016); sc.blockdisc(x, y, .3)
+# ---- light on the house: eight hard lamps in the grass; a little moon
+for x, tx in ((-30, -20), (-21, -13), (-13.5, -5), (-9.5, 0), (9.5, 0), (13.5, 5), (21, 13), (30, 20)): z = float(hgt(np.array(x), np.array(37.0))) + .35; sc.spot((x, 37, z), (tx - x, 12.5 - 37, 8.5 - z), (330, 325, 300), 20, 46, r=.18, glow=.012)
+sc.lamp((0, 19.0, 6.2), (26, 17, 8.5), r=.35, range=40, glow=.02); sc.sun((.35, -.55, -.75), (.105, .118, .150), soft=.03); sc.sky = ((.010, .015, .028), (.036, .034, .040), (.01, .01, .012))
+# ---- paper on the steps and across the threshold
+st = 8; [sc.add(box(-4.4 - k * .0, 25.4, GZ - .3, 4.4 + k * .0, 26.0 + (k + 1) * .325, -(k + 1) * abs(GZ) / (st), 'limestone', .012, bake='lm' if k == 0 else 'vtx'), 'house') for k in range(st)]
+Fl = np.full((int(18.5 / .03), int(17.4 / .03)), GZ + .02, np.float32); Yf = 12.6 + np.arange(Fl.shape[0]) * .03; Fl[:] = np.where(Yf < 26.0, .012, np.minimum(-np.ceil((Yf - 26.0) / .325) * abs(GZ) / st, 0) * 1.0)[:, None]; Fl = np.maximum(Fl, GZ + .02); Df = Drift(-8.7, 12.6, 8.7, 31.1, floor=Fl)
+for _ in range(900 if DRAFT else 1700):
+    y = 13.2 + 15.6 * rng.random() ** .8; x = rng.normal(0, 1.7 + .10 * y) if rng.random() < .7 else rng.uniform(-8.2, 8.2)
+    if abs(x) > 8.2 or (y > 26 and abs(x) > 4.3) or (abs(abs(x) - .9) < .55 and rng.random() < .6): continue
+    M_ = Df.lay(x, y, rng.uniform(0, 6.28))
+    if M_ is not None: sc.put(f'sheet{int(rng.choice(5, p=(.4, .22, .13, .12, .13)))}', M_, room='house', tint=(1, .985, .95))
+# ---- people
+paths = [[(-96, 104), (-58, 70), (-22, 42), (-4.2, 31), (-1.0, 26), (-.8, 20.5), (-.6, 13.2)], [(.7, 13.2), (.9, 20.5), (1.2, 26), (6, 32), (26, 46), (62, 78), (100, 112)], [(98, 96), (56, 62), (22, 38), (4, 29.5), (.35, 25.5), (.1, 20.5), (0, 13.2)], [(-1.2, 13.2), (-1.4, 20.5), (-2.2, 26), (-9, 34), (-30, 52), (-64, 84), (-102, 118)]]
+def lift(x, y):
+    """The front steps and the portico floor."""
+    if abs(x) < 9 and y < 28.7: return 0.0 if y < 26.0 else GZ * min(1, (y - 26.0) / 2.6)
+    return float(hgt(np.array(x), np.array(y))) + .01
+P3 = []
+for p in paths: q = dense(np.array(p, float), 1.0); P3.append([(round(float(x), 2), round(float(y), 2), round(lift(x, y), 3)) for x, y in q])
+sc.extra['paths'] = [dict(pts=p, loop=False) for p in P3]; sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05))); sc.grid((-110, 14, -1), (110, 120, 5), 6.0)
+for pi in range(4):
+    n = 46
+    for i in range(n): full = pi in (0, 2); sc.fig(cast.ALL[int(rng.integers(8))], ('carry2', 'carry1', 'carry2')[i % 3] if full else ('walk2', 'walk4', 'walk3')[i % 3], 0, 0, 0, ghost=False, on=pi, s=round((i + rng.uniform(-.3, .3)) / n, 4) % 1, sp=.92, **({'held': 'box'} if full else {}))
+for i in range(120):
+    a = rng.uniform(-1.25, 1.25); d = 26 + 130 * rng.random() ** .8; x, y = d * math.sin(a) * 1.3, 24 + d * math.cos(a)
+    if min(np.hypot(x - tx, y - ty) for tx, ty in trees_at) < 1.5 or abs(x) < 3.5: continue
+    face = math.atan2(x, -(y - 13)) if rng.random() < .8 else rng.uniform(0, 6.28); sc.fig(cast.ALL[int(rng.integers(8))], str(rng.choice(['stand0', 'stand0', 'stand1', 'stand2', 'wait2', 'wait4', 'pick'])), x, y, math.pi - math.atan2(x, y - 13) if rng.random() < .8 else face, z=float(hgt(np.array(x), np.array(y)))); 
+# ---- walking
+sc.walk([(-95, 28.4), (95, 28.4), (95, 190), (-95, 190)], GZ); sc.walkbox(-8.2, 16.0, 8.2, 26.1, 0); sc.walkbox(-.95, 12.3, .95, 16.2, 0); sc.walk([(-4.3, 26.0), (4.3, 26.0), (4.3, 28.6), (-4.3, 28.6)], 0, GZ, ((0, 26.0), (0, 28.6))); [sc.blockdisc(x, 23.3, .75) for x in (-7.2, -2.7, 2.7, 7.2)]
+sc.extra.update(fly=420, near=1, outdoor=1); sc.spawn = [4, 82, GZ, math.pi]
+_nav = sc.nav
+def nav():
+    r = _nav(cell=.25, body=.25); return r
+sc.nav = nav; sc.extra['ground'] = dict(o=[-60, FY], s=[120, 120], n=256); sc.out.mkdir(parents=True, exist_ok=True); g8.tofile(sc.out / 'ground.f32')
+sc.finish(spp=32 if DRAFT else 96, vspp=64 if DRAFT else 192, ispp=64 if DRAFT else 144)

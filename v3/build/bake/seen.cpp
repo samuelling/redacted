@@ -1,0 +1,19 @@
+// Which things can be seen from where a visitor can stand.  seen in.bin out.bin
+//  in : u32 nk, ni, ne, nr, nb; kinds nk*{ u32 nv, nt; V nv*3f; T nt*3u }; instances ni*{ u32 kind; f32 p3, q4 }; eyes ne*3f; boxes nb*6f (walls: lo, hi)
+//  out: ni * u32 rays that ended on it
+#include <embree4/rtcore.h>
+#include <cstdio>
+#include <cstdlib>
+#include <cmath>
+#include <vector>
+#include <cstdint>
+#include <thread>
+#include <atomic>
+template <class X> static void rd(FILE* f, X* p, size_t n) { if (n && fread(p, sizeof(X), n, f) != n) { fprintf(stderr, "short\n"); exit(2); } }
+int main(int, char** a) {
+  FILE* f = fopen(a[1], "rb"); uint32_t h[5]; rd(f, h, 5); RTCDevice dev = rtcNewDevice("threads=2"); std::vector<RTCScene> K(h[0]); auto tri = [&](const float* V, uint32_t nv, const uint32_t* T, uint32_t nt) { RTCGeometry g = rtcNewGeometry(dev, RTC_GEOMETRY_TYPE_TRIANGLE); float* v = (float*)rtcSetNewGeometryBuffer(g, RTC_BUFFER_TYPE_VERTEX, 0, RTC_FORMAT_FLOAT3, 12, nv); uint32_t* t = (uint32_t*)rtcSetNewGeometryBuffer(g, RTC_BUFFER_TYPE_INDEX, 0, RTC_FORMAT_UINT3, 12, nt); for (uint32_t i = 0; i < nv * 3; i++) v[i] = V[i]; for (uint32_t i = 0; i < nt * 3; i++) t[i] = T[i]; rtcCommitGeometry(g); return g; };
+  for (auto& s : K) { uint32_t n[2]; rd(f, n, 2); std::vector<float> V(n[0] * 3); std::vector<uint32_t> T(n[1] * 3); rd(f, V.data(), V.size()); rd(f, T.data(), T.size()); s = rtcNewScene(dev); RTCGeometry g = tri(V.data(), n[0], T.data(), n[1]); rtcAttachGeometry(s, g); rtcReleaseGeometry(g); rtcCommitScene(s); }
+  RTCScene top = rtcNewScene(dev); for (uint32_t i = 0; i < h[1]; i++) { uint32_t k; float p[3], q[4]; rd(f, &k, 1); rd(f, p, 3); rd(f, q, 4); float x = q[0], y = q[1], z = q[2], w = q[3], M[12] = {1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), p[0], 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), p[1], 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y), p[2]}; RTCGeometry g = rtcNewGeometry(dev, RTC_GEOMETRY_TYPE_INSTANCE); rtcSetGeometryInstancedScene(g, K[k]); rtcSetGeometryTransform(g, 0, RTC_FORMAT_FLOAT3X4_ROW_MAJOR, M); rtcCommitGeometry(g); rtcAttachGeometryByID(top, g, i); rtcReleaseGeometry(g); }
+  std::vector<float> E(h[2] * 3); rd(f, E.data(), E.size()); for (uint32_t i = 0; i < h[4]; i++) { float b[6]; rd(f, b, 6); float V[24]; for (int c = 0; c < 8; c++) { V[c * 3] = b[(c & 1) * 3]; V[c * 3 + 1] = b[((c >> 1) & 1) * 3 + 1]; V[c * 3 + 2] = b[((c >> 2) & 1) * 3 + 2]; } const uint32_t T[36] = {0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3}; RTCGeometry g = tri(V, 8, T, 12); rtcAttachGeometryByID(top, g, h[1] + i); rtcReleaseGeometry(g); }
+  rtcCommitScene(top); std::vector<std::atomic<uint32_t>> S(h[1]); std::atomic<uint32_t> nx{0}; auto job = [&]() { while (true) { uint32_t e = nx++; if (e >= h[2]) return; uint64_t s = e * 7919ull + 88172645463325252ull; auto rnd = [&]() { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return (s >> 40) / 16777216.f; }; float ph = rnd() * 6.2831853f; for (uint32_t r = 0; r < h[3]; r++) { float z = 1 - 2 * (r + rnd()) / h[3], c = sqrtf(fmaxf(0, 1 - z * z)), t = 2.39996323f * r + ph; RTCRayHit q; q.ray.org_x = E[e * 3]; q.ray.org_y = E[e * 3 + 1]; q.ray.org_z = E[e * 3 + 2]; q.ray.dir_x = c * cosf(t); q.ray.dir_y = c * sinf(t); q.ray.dir_z = z; q.ray.tnear = .02f; q.ray.tfar = 400; q.ray.mask = -1; q.ray.flags = 0; q.ray.time = 0; q.hit.geomID = q.hit.instID[0] = RTC_INVALID_GEOMETRY_ID; rtcIntersect1(top, &q, nullptr); if (q.hit.instID[0] != RTC_INVALID_GEOMETRY_ID && q.hit.instID[0] < h[1]) S[q.hit.instID[0]]++; } } };
+  std::thread A(job), B(job); A.join(); B.join(); fclose(f); f = fopen(a[2], "wb"); std::vector<uint32_t> O(h[1]); uint32_t n = 0; for (uint32_t i = 0; i < h[1]; i++) { O[i] = S[i]; n += O[i] > 0; } fwrite(O.data(), 4, O.size(), f); fclose(f); printf("%u of %u can be seen\n", n, h[1]); return 0; }

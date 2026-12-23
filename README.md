@@ -15,9 +15,9 @@ Whatever has a number is shown at that number.
 | Where | What is there |
 |---|---|
 | North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. One in fifty is black, the share of files a keyword count flagged for sexual language; those link to files at justice.gov |
-| Entrance Hall, Grand Staircase, Cross Hall | paper to the knees; people carrying boxes in |
+| Entrance Hall, Grand Staircase, Cross Hall | people carry boxes in and go back for more; women go up the stairs and none comes down |
 | State Dining Room | 504 people at table by candlelight, striking out lines together: the Department said more than 500 reviewers. The blessing on the mantel is struck out too |
-| East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still |
+| East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through |
 | Red Room | a dental chair under a work light and 983 hollow faces, which seem to turn as you pass |
 | Blue Room | 2,000 screens with no signal, for more than 2,000 videos, and one clock that skips a minute. When it does, everyone in the house has moved |
 | Green Room | dark. Tissue boxes to the ceiling, each with a red eye; one screen that shows you from behind, and who else is there |
@@ -43,7 +43,10 @@ The files flagged for sexual language were counted by keyword; none was read or 
    models Sam supplied.
 2. `v3/build/bake/bake.cpp` (Embree, Open Image Denoise) works out its light: a sheet for
    large surfaces, per vertex for small ones, per copy for the things there are many of.
-   `heap.cpp` drops the East Room's 180,000 things.
+   `heap.cpp` drops the East Room's 180,000 things; `phys/settle.mjs` (Rapier) lets the ones
+   beside the path fall again as solid bodies, so that they lean on each other; `seen.cpp`
+   keeps for drawing only what a visitor can see from the path. `sides.cpp` turns every face of
+   the SketchUp models the way it is looked at.
 3. The place is written to `v3/data/<place>/` and drawn by `v3/src` (three.js, bundled to
    `v3/app.js` by `v3/build.sh`). Places load as you come near their doors.
 

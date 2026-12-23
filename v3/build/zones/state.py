@@ -132,12 +132,14 @@ for x in (-11.7, -11.2, 5.0, 5.45, 5.9, 11.9, 12.35): stack(x, YS + .32, 0, int(
 sc.grid((X0, YS, .1), (X1, 12.2, 4.0), .9)
 sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05)))
 P1 = [(0, 12.5), (0, 9.5), (-.3, 4.2), (-.6, .9), (-2.4, -.35), (-13.2, -.3)]; P2 = [(-13.2, .25), (-3, .35), (.5, 1.1), (.75, 4.2), (.6, 9.5), (.45, 12.6)]; P3 = [(.1, 12.5), (.2, 9), (.5, 4.0), (1.2, .7), (3.2, -.25), (13.9, -.3)]; P4 = [(13.9, .15), (4, .3), (1.6, 1.3), (1.0, 4.4), (.9, 9), (.7, 12.6)]
-sc.extra['paths'] = [dict(pts=p, loop=False) for p in (P1, P2, P3, P4)]; fig = lambda b, c, x, y, r, **k: sc.figs.append(dict(b=b, c=c, p=[round(float(x), 3), round(float(y), 3), 0], r=round(float(r), 3), **k))
+P5 = [(-.1, 12.5, 0), (1.7, 10.0, 0), (5.4, 7.95, 0), (6.6, 7.85, .05), (7.75, 7.8, .63), (8.45, 7.45, .63), (8.45, 6.35, .63), (8.45, 5.1, 1.32), (8.8, 4.5, 1.32), (10.3, 4.4, 1.32), (10.75, 5.15, 1.32), (10.75, 10.45, 3.85), (10.45, 11.15, 3.85), (8.8, 11.2, 3.85), (8.45, 10.75, 3.85), (8.45, 10.1, 3.85)]          # women, up the stairs; none comes down
+sc.extra['paths'] = [dict(pts=p, loop=False) for p in (P1, P2, P3, P4, P5)]; fig = lambda b, c, x, y, r, **k: sc.figs.append(dict(b=b, c=c, p=[round(float(x), 3), round(float(y), 3), 0], r=round(float(r), 3), **k))
 men, women = ['m_suit', 'm_heavy', 'm_service'], ['f_slacks', 'f_maid', 'f_dress', 'f_coat', 'f_wavy']; al = men + women
 for i in range(9): fig(al[(i * 3) % 8], 'carry2' if i % 3 else 'carry1', 0, 0, 0, on=0, s=round((i + rng.uniform(-.25, .25)) / 9, 3) % 1, held='box', sp=.92 + .06 * (i % 3))
 for i in range(6): fig(al[(i * 5 + 1) % 8], ('walk2', 'walk4', 'walk3')[i % 3], 0, 0, 0, on=1, s=round((i + rng.uniform(-.3, .3)) / 6, 3) % 1)
 for i in range(9): fig(al[(i * 5 + 2) % 8], 'carry2' if i % 2 else 'carry1', 0, 0, 0, on=2, s=round((i + rng.uniform(-.25, .25)) / 9, 3) % 1, held='box', sp=.9 + .05 * (i % 3))
 for i in range(6): fig(al[(i * 7 + 3) % 8], ('walk4', 'walk2', 'walk3')[i % 3], 0, 0, 0, on=3, s=round((i + rng.uniform(-.3, .3)) / 6, 3) % 1)
+for i in range(10): fig(women[(i * 2) % 5], ('walk2', 'walk3', 'walk4')[i % 3], 0, 0, 0, on=4, s=round((i + rng.uniform(-.12, .12)) / 10, 3) % 1, sp=.62)
 for b, c, x, y, r in (('m_suit', 'stand2', -5.1, 8.6, -1.9), ('m_heavy', 'phone', 5.3, 5.2, 1.2), ('f_coat', 'wait4', 4.7, 5.7, -2.2), ('f_maid', 'wipe', -3.35, YS + .62, math.pi), ('m_service', 'pick', 2.6, 8.8, .8), ('f_wavy', 'tidy', -2.7, 9.4, 2.2), ('m_suit', 'stand1', 7.9, 1.9, .9), ('f_slacks', 'wait2', -8.4, 1.9, -2.4), ('m_suit', 'stand3', 12.2, -2.0, 1.3), ('m_heavy', 'stand2', 12.2, 1.6, 1.8)): fig(b, c, x, y, r)
 sc.extra['floorz'] = 0.0
 if DRAFT:
@@ -149,4 +151,4 @@ sc.walkbox(X0, YS, X1, YN); sc.walkbox(-7.1, YN - .1, 6.9, 12.2); sc.walkbox(X0 
 sc.walkbox(-.88, 12.0, .88, 13.5); sc.walk([(6.5, 6.95), (7.75, 6.95), (7.75, 8.7), (6.5, 8.7)], 0, .63, ((6.95, 7.8), (7.65, 7.8))); sc.walkbox(7.55, 6.3, 9.25, 8.7, .63); sc.walk([(7.6, 5.0), (9.25, 5.0), (9.25, 6.4), (7.6, 6.4)], 1.32, .63, ((8.4, 5.1), (8.4, 6.3))); sc.walkbox(7.55, 3.75, 11.7, 5.2, 1.32); sc.walk([(9.55, 5.1), (11.7, 5.1), (11.7, 10.5), (9.55, 10.5)], 1.32, 3.85, ((10.5, 5.2), (10.5, 10.4))); sc.walkbox(7.55, 10.35, 11.7, 11.9, 3.85)
 sc.add(flat(quad((9.45, 10.38, 3.85), (7.5, 10.38, 3.85), (7.5, 10.38, 6.9), (9.45, 10.38, 6.9), 'void', bake='vtx')), 'stair'); sc.extra['ports'] = [dict(box=[7.4, 10.0, 9.4, 10.95], to='second', at=[-1.7, .0, 6.6, -math.pi / 2]), dict(box=[-10.4, 2.75, -9.1, 3.6], to='ground', at=[-19.2, .75, -4.9, -math.pi / 2])]
 sc.walkbox(-10.35, 3.2, -9.15, 3.75); sc.spawn = [0, 11.2, 0, math.pi]
-sc.finish(spp=32 if DRAFT else 128, vspp=96 if DRAFT else 384)
+sc.finish(spp=32 if DRAFT else 256, vspp=96 if DRAFT else 448)

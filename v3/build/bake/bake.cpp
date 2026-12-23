@@ -198,14 +198,28 @@ int main(int argc, char** argv) {
           if (b0 < 0 || b1 < 0 || b2 < 0) { float bx = 1e9f, B1 = 0, B2 = 0; for (int e = 0; e < 3; e++) { int a = e, b = (e + 1) % 3; float ex = u[b] - u[a], ey = v[b] - v[a], L = ex * ex + ey * ey, s = L > 1e-12f ? ((px - u[a]) * ex + (py - v[a]) * ey) / L : 0; s = max(0.f, min(1.f, s)); float dx = u[a] + s * ex - px, dy = v[a] + s * ey - py, q = dx * dx + dy * dy; if (q < bx) { bx = q; float w[3] = { 0, 0, 0 }; w[a] = 1 - s; w[b] = s; B1 = w[1]; B2 = w[2]; } } d = sqrtf(bx); if (d > .75f) continue; b1 = B1; b2 = B2; b0 = 1 - b1 - b2; }
           size_t i = (size_t)y * W + x; if (cov[i] && best[i] <= d) continue; best[i] = d; cov[i] = 1; Tx q; q.p = P[0] * b0 + P[1] * b1 + P[2] * b2; q.n = norm(Nn[0] * b0 + Nn[1] * b1 + Nn[2] * b2); q.g = gn; q.r = tr; tx[i] = q; } } }
     size_t used = 0; for (auto c : cov) used += c; vector<float> E(N * 3, 0.f), D(N * 3, 0.f); long done = 0;
+    // narrow strips give the denoiser little to go on, so they get more rays
+    vector<uint8_t> more(N, 1); { const int R = 7;
+#pragma omp parallel for schedule(dynamic, 8)
+      for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { size_t i = (size_t)y * W + x; if (!cov[i]) continue; int c = 0; const Tx& q = tx[i]; for (int dy = -R; dy <= R; dy++) for (int dx = -R; dx <= R; dx++) { int X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; size_t j = (size_t)Y * W + X; if (!cov[j]) continue; V e = tx[j].p - q.p; if (dot(tx[j].g, q.g) > .9f && dot(e, e) < 400 * q.r * q.r) c++; } float f = c / float((2 * R + 1) * (2 * R + 1)); more[i] = (uint8_t)max(1.f, min(4.f, .62f / max(f, .01f))); } }
+    double cost = 0; for (size_t i = 0; i < N; i++) if (cov[i]) cost += more[i]; if (used) fprintf(stderr, "  %.2f x the rays\n", cost / used);
 #pragma omp parallel for schedule(dynamic, 4)
     for (int y = 0; y < H; y++) { Rng r(y + 1, A * 7919 + 17);
       for (int x = 0; x < W; x++) { size_t i = (size_t)y * W + x; if (!cov[i]) continue; Tx& q = tx[i]; V p = q.p, t, b; basis(q.g, t, b);
         for (int k = 0; k < 8; k++) { float a = k * .7853982f; V d = t * cosf(a) + b * sinf(a); Hit h; if (trace(p + q.g * EPS, d, 1e-5f, q.r * 1.1f, h) && h.back && !(h.m->flags & 5) && h.m->trans <= 0) { p = h.p + d * (2 * EPS) + q.g * EPS; break; } }      // a texel's middle can lie inside the next wall: step out through it
-        Rec o = gather(p, q.n, q.g, spp, r); E[3 * i] = o.e.x; E[3 * i + 1] = o.e.y; E[3 * i + 2] = o.e.z; V dd = o.l0 > 1e-9f ? o.d * (1 / o.l0) : V(0); D[3 * i] = dd.x; D[3 * i + 1] = dd.y; D[3 * i + 2] = dd.z; }
+        Rec o = gather(p, q.n, q.g, spp * more[i], r); E[3 * i] = o.e.x; E[3 * i + 1] = o.e.y; E[3 * i + 2] = o.e.z; V dd = o.l0 > 1e-9f ? o.d * (1 / o.l0) : V(0); D[3 * i] = dd.x; D[3 * i + 1] = dd.y; D[3 * i + 2] = dd.z; }
 #pragma omp atomic
       done++; if (omp_get_thread_num() == 0 && y % 64 == 0) fprintf(stderr, "\r  atlas %zu  %ld/%d rows  %.0fs   ", A, done, H, omp_get_wtime() - t0); }
-    vector<uint8_t> c2 = cov; dilate(E, c2, W, H, 24); c2 = cov; dilate(D, c2, W, H, 24);
+    // round each piece the empty texels take a sample from somewhere near on that piece, so that its grain looks like grain and not like a pattern
+    { vector<int> near(N, -1); for (size_t i = 0; i < N; i++) if (cov[i]) near[i] = (int)i; for (int k = 0; k < 20; k++) { vector<int> b = near;
+#pragma omp parallel for
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { size_t i = (size_t)y * W + x; if (near[i] >= 0) continue; float bd = 1e9f; for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) { int X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; int j = near[(size_t)Y * W + X]; if (j < 0) continue; float ex = x - j % W, ey = y - j / W, d = ex * ex + ey * ey; if (d < bd) { bd = d; b[i] = j; } } }
+        near.swap(b); }
+      vector<float> E2 = E, D2 = D;
+#pragma omp parallel for
+      for (int y = 0; y < H; y++) { Rng r(y * 31 + 5, 90001 + A); for (int x = 0; x < W; x++) { size_t i = (size_t)y * W + x; if (cov[i] || near[i] < 0) continue; int j = near[i], cx = j % W, cy = j / W; size_t pick = j; for (int t = 0; t < 14; t++) { int X = cx + (int)floorf((r.f() - .5f) * 11.99f), Y = cy + (int)floorf((r.f() - .5f) * 11.99f); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; size_t q = (size_t)Y * W + X; if (!cov[q] || dot(tx[q].g, tx[j].g) < .9f) continue; V e = tx[q].p - tx[j].p; if (dot(e, e) > 144 * tx[j].r * tx[j].r) continue; pick = q; break; } for (int c = 0; c < 3; c++) { E2[3 * i + c] = E[3 * pick + c]; D2[3 * i + c] = D[3 * pick + c]; } } }
+      E.swap(E2); D.swap(D2); }
+    vector<uint8_t> c2;
     if (dn) { denoise(E, W, H, false, od); denoise(D, W, H, true, od); c2 = cov; for (size_t i = 0; i < N; i++) if (!cov[i]) E[3 * i] = E[3 * i + 1] = E[3 * i + 2] = D[3 * i] = D[3 * i + 1] = D[3 * i + 2] = 0; dilate(E, c2, W, H, 16); c2 = cov; dilate(D, c2, W, H, 16); }
     save(out + "/lm" + std::to_string(A) + ".E.f32", E.data(), E.size() * 4); save(out + "/lm" + std::to_string(A) + ".D.f32", D.data(), D.size() * 4); save(out + "/lm" + std::to_string(A) + ".cov", cov.data(), cov.size());
     fprintf(stderr, "\r  atlas %zu %dx%d  %.0f%% used  %.0fs              \n", A, W, H, 100.0 * used / N, omp_get_wtime() - t0);

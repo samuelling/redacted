@@ -16,6 +16,14 @@ def orient(groups, reach=3.0, rays=24, inside=False):
     return out
 
 
+def sided(groups, eyes, n=2, share=.10):
+    """Turn every face the way it is looked at from where people can stand. -> [(triangles, seen from both sides, seen)]"""
+    import struct
+    T = np.concatenate(groups); a, b = WORK / 'tmp_sides.bin', WORK / 'tmp_sides.out'; f = open(a, 'wb'); f.write(struct.pack('<3I', len(T), len(eyes), n)); f.write(T.astype('<f4').tobytes()); f.write(np.asarray(eyes, '<f4').tobytes()); f.close(); subprocess.run([str(WORK / 'bake/sides'), str(a), str(b)], check=True); S = np.fromfile(b, '<u4').reshape(-1, 2).astype(np.int64); k = S[:, 1] > S[:, 0]; T = np.where(k[:, None, None], T[:, ::-1], T); lo, hi = S.min(1), S.max(1); both = (lo > 1) & (lo > share * hi); print('seen', (hi > 0).sum(), 'of', len(T), '; turned', (k & (hi > 0)).sum(), '; from both sides', both.sum()); o = 0; out = []
+    for g in groups: m = len(g); out.append((T[o:o + m], both[o:o + m], hi[o:o + m] > 0)); o += m
+    return out
+
+
 def patches(V, F):
     """Flat patches: faces joined along an edge and lying in one plane."""
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components

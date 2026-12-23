@@ -9,9 +9,10 @@ G = []
 for m, c, t in drawn.load(WORK / 'skp/house_ext.npz'):
     mt = MAP.get(m, 'limestone')
     if mt is not None and len(t): G.append((mt, c, t))
-O = drawn.orient([t for _, _, t in G], reach=8, rays=40, inside=2); R = np.array([[-1, 0, 0], [0, -1, 0], [0, 0, 1.0]]); byk = {}; DY, DZ = 5.2, -.99; ALL_ = []
-for (m, c, _), (t, op, sh) in zip(G, O):
-    t = (t.reshape(-1, 3) + [87.5, 28.7, -7.4]) @ R.T; t = t.reshape(-1, 3, 3); q = t.mean(1); n_ = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); bad = (np.abs(n_[:, 1]) > .8 * np.linalg.norm(n_, axis=1)) & (n_[:, 1] > 0) & (q[:, 1] < -12.45) & (np.abs(q[:, 0]) > 9.4); t[bad] = t[bad][:, ::-1]; q = t.mean(1); n_ = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); r_ = np.hypot(q[:, 0] + .08, q[:, 1] + 14.2); ring = (np.abs(n_[:, 2]) < .5 * np.linalg.norm(n_, axis=1)) & (((r_ > 7.75) & (q[:, 2] > 10.6) & (q[:, 2] < 13.3)) | ((r_ > 8.45) & (q[:, 2] >= 13.3)) | ((r_ > 7.0) & (r_ < 9.9) & (q[:, 2] > -3.9) & (q[:, 2] < .35)) | ((r_ > 5.9) & (r_ < 7.7) & (q[:, 2] > -3.95) & (q[:, 2] < -.6))) & (q[:, 1] < -13.9) & (np.abs(q[:, 0]) < 9.6); bad = ring & (n_[:, 0] * (q[:, 0] + .08) + n_[:, 1] * (q[:, 1] + 14.2) < 0); t[bad] = t[bad][:, ::-1]; op = np.where(ring, 1.0, op); t = t + [0, DY, DZ]; ALL_.append((m, t[t[:, :, 1].min(1) < -6])); t = t[(op > .03) & (t[:, :, 1].min(1) < 9)]; t = t[t[:, :, 2].max(1) > GZ + .05]; t = drawn.cut(t, (-.70, -16.1, GZ + .02), (.78, -14.9, GZ + 2.52)); q = t.mean(1); t = t[~((np.abs(q[:, 0]) > 5.0) & (q[:, 1] < -20.95) & (q[:, 2] < GZ + 1.9))]; t = t[~(np.abs(t[:, :, 0]).min(1) > 25.2)]; byk.setdefault(m, []).append(t)
+O = drawn.orient([t for _, _, t in G], reach=8, rays=40, inside=2); R = np.array([[-1, 0, 0], [0, -1, 0], [0, 0, 1.0]]); byk = {}; DY, DZ = 5.2, -.99; ALL_ = []; er = np.random.default_rng(3)
+EYES = [(er.uniform(-58, 58), er.uniform(-60, -26.5), GZ + er.uniform(1.0, 1.8)) for _ in range(90)] + [(er.uniform(-58, 58), er.uniform(-168, -60), GZ + 1.6) for _ in range(30)] + [(er.uniform(-3.5, 3.5), er.uniform(-26, -17.2), GZ + er.uniform(.9, 1.7)) for _ in range(60)]
+for (m, c, _), (_, op, sh), (t, both, seen) in zip(G, O, drawn.sided([((t.reshape(-1, 3) + [87.5, 28.7, -7.4]) @ R.T).reshape(-1, 3, 3) + [0, DY, DZ] for t, _, _ in O], EYES)):
+    k_ = ((op > .03) | seen) & (t[:, :, 1].min(1) < 9) & (t[:, :, 2].max(1) > GZ + .05); t, both = t[k_], both[k_]; ALL_.append((m, t[t[:, :, 1].min(1) < -6])); t = np.concatenate([t, t[both][:, ::-1]]); q = t.mean(1); t = drawn.cut(t, (-.70, -16.1, GZ + .02), (.78, -14.9, GZ + 2.52)); q = t.mean(1); t = t[~((np.abs(q[:, 0]) > 5.0) & (q[:, 1] < -20.95) & (q[:, 2] < GZ + 1.9))]; t = t[~(np.abs(t[:, :, 0]).min(1) > 25.2)]; byk.setdefault(m, []).append(t)
 # ---- each window shows the room behind it: supper, the red room, the blue, the one with the lights off, the floodlit one; and upstairs all the same
 W1 = front.find(np.concatenate([t for m, t in ALL_ if m == 'limestone']), z=(-.6, 4.2)); W1 += [((s * 18.72 + .03, -13.37 + DY), (0, -1), 1.52, -.13, 3.53) for s in (-1, 1)]; W2 = front.find(np.concatenate([t for m, t in ALL_ if m == 'pane2']), z=(5, 9.5)); print('windows', len(W1), len(W2))
 room = lambda x: 'win_amber' if x < -13 else 'win_red' if x < -5.3 else 'win_blue' if x < 5.3 else 'win_dark' if x < 13 else 'win_cold'
@@ -28,9 +29,10 @@ for m, L in byk.items():
         continue
     for p in drawn.split(T, m, wide=.22, big=.25, cell=.9, target=70000 if m == 'limestone' else None, ang=30): sc.add(p, 'house'); tot += len(p.F)
 print('house', tot)
-# the passage from the oval room
+# the passage from the oval room, and its other doors, lit
 for a, b, c, d in (((-.70, -16.12), (-.70, -16.3), GZ, GZ + 2.52), ((.78, -16.3), (.78, -16.12), GZ, GZ + 2.52)): sc.add(flat(quad((*a, c), (*b, c), (*b, d), (*a, d), 'limestone')), 'house')
 sc.add(flat(quad((-.70, -16.12, GZ + 2.52), (-.70, -16.3, GZ + 2.52), (.78, -16.3, GZ + 2.52), (.78, -16.12, GZ + 2.52), 'limestone')), 'house')
+for a, r_ in ((-33.5, 7.41), (32.0, 7.41), (-58.5, 8.03), (58.0, 8.03)): t_ = math.radians(a); n_ = (math.sin(t_), -math.cos(t_)); sc.add(front.pane((-.08 + r_ * n_[0], -9.0 + r_ * n_[1]), n_, 2.12, GZ + .02, GZ + 2.95, 'win_amber', rows=6, cols=4), 'house')
 # ---- the ground
 gx, gy = 120, 100; X = np.linspace(FX, -FX, gx); Y = np.linspace(FY, FY + DEP, gy); XX, YY = np.meshgrid(X, Y)
 def hgt(x, y): k = np.clip((-27 - y) / 14, 0, 1); k = k * k * (3 - 2 * k); return GZ + k * (-.25 + .16 * np.sin(x * .031 + 1) * np.sin(y * .027 + 2) + .07 * np.sin(x * .09) * np.sin(y * .08 + 1)) - k * .9 * np.clip((-60 - y) / 200, 0, 1)

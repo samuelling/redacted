@@ -32,7 +32,7 @@ print('house', tot)
 # the passage from the oval room, and its other doors, lit
 for a, b, c, d in (((-.70, -16.12), (-.70, -16.3), GZ, GZ + 2.52), ((.78, -16.3), (.78, -16.12), GZ, GZ + 2.52)): sc.add(flat(quad((*a, c), (*b, c), (*b, d), (*a, d), 'limestone')), 'house')
 sc.add(flat(quad((-.70, -16.12, GZ + 2.52), (-.70, -16.3, GZ + 2.52), (.78, -16.3, GZ + 2.52), (.78, -16.12, GZ + 2.52), 'limestone')), 'house')
-for a, r_ in ((-33.5, 7.41), (32.0, 7.41), (-58.5, 8.03), (58.0, 8.03)): t_ = math.radians(a); n_ = (math.sin(t_), -math.cos(t_)); sc.add(front.pane((-.08 + r_ * n_[0], -9.0 + r_ * n_[1]), n_, 2.12, GZ + .02, GZ + 2.95, 'win_amber', rows=6, cols=4), 'house')
+for a, r_ in ((-29.5, 7.20), (31.6, 7.23), (-58.25, 7.87), (59.25, 7.89)): t_ = math.radians(a); n_ = (math.sin(t_), -math.cos(t_)); sc.add(front.pane((-.08 + r_ * n_[0], -9.0 + r_ * n_[1]), n_, 1.88, GZ + .02, GZ + 2.95, 'win_amber', rows=6, cols=4), 'house')
 # ---- the ground
 gx, gy = 120, 100; X = np.linspace(FX, -FX, gx); Y = np.linspace(FY, FY + DEP, gy); XX, YY = np.meshgrid(X, Y)
 def hgt(x, y): k = np.clip((-27 - y) / 14, 0, 1); k = k * k * (3 - 2 * k); return GZ + k * (-.25 + .16 * np.sin(x * .031 + 1) * np.sin(y * .027 + 2) + .07 * np.sin(x * .09) * np.sin(y * .08 + 1)) - k * .9 * np.clip((-60 - y) / 200, 0, 1)

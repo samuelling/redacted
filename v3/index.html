@@ -9,6 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23eceae2'/><rect x='4' y='12' width='24' height='8'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Courier+Prime:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&text=MEGA&display=swap">
 <style>
 :root { --paper: #eceae2; --ink: #0b0b0a; --dim: #aeab9f; --sans: "Public Sans", "Helvetica Neue", Arial, sans-serif; --type: "Courier Prime", "Courier New", monospace; color-scheme: dark; }
 * { box-sizing: border-box; } html, body { margin: 0; height: 100%; background: #000; color: var(--paper); font: 400 16px/1.55 var(--sans); overflow: hidden; -webkit-text-size-adjust: 100%; }
@@ -33,6 +34,11 @@ kbd { font: 700 .85em var(--type); border: 1px solid #55534b; padding: .05em .35
 #stick { position: fixed; z-index: 6; width: 104px; height: 104px; margin: -52px 0 0 -52px; border: 1px solid rgba(236,234,226,.5); border-radius: 50%; opacity: 0; transition: opacity .2s; pointer-events: none; } #stick.on { opacity: 1; } #stick i { position: absolute; left: 34px; top: 34px; width: 36px; height: 36px; border-radius: 50%; background: rgba(236,234,226,.75); }
 #wait { position: fixed; z-index: 8; left: 50%; top: 50%; width: min(16rem, 60vw); height: 10px; transform: translate(-50%, -50%); background: #2a2925; } #wait-n { height: 100%; background: var(--paper); transform-origin: 0 50%; transform: scaleX(0); transition: transform .3s; }
 @media (pointer: coarse) { .keys { display: none; } } @media (pointer: fine) { .thumbs { display: none; } }
+/* the megaZINE mark, as on FlowScape */
+.mega { position: fixed; z-index: 1; right: max(22px, env(safe-area-inset-right)); bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px)); padding: 8px 10px 6px; color: var(--paper); text-decoration: none; font: 600 14px/1 var(--sans); white-space: nowrap; text-shadow: 0 0 14px #000; }
+.mega b { font: 400 25px/1 "Bowlby One SC", "Arial Black", Impact, sans-serif; letter-spacing: -.01em; margin: 0 3px 0 4px; color: #ecebe5; text-shadow: 1.6px 1.2px 0 #f2369b; vertical-align: -3px; }
+.mega i { font: 600 .6em/1 var(--sans); letter-spacing: -.04em; vertical-align: .62em; margin-left: .08em; color: #7db0ff; text-shadow: 1.2px .9px 0 #f2369b; } .mega:hover b { text-shadow: -1.6px 1.2px 0 #f2369b; }
+@media (max-width: 760px), (max-height: 620px) { .mega { position: static; display: inline-block; margin: 1.5rem 0 0 -10px; } }
 @media (max-width: 640px) { #intro .inner { margin-left: 0; } .panel { left: 14px; width: auto; top: auto; bottom: max(14px, env(safe-area-inset-bottom)); max-height: 72dvh; } #intro { background: rgba(0,0,0,.84); } #bar { right: 14px; } #bar button { padding: 0 .7rem; flex: 1 1 auto; } #credits-all { columns: 1; } #title { bottom: max(70px, calc(env(safe-area-inset-bottom) + 66px)); } }
 @media (prefers-reduced-motion: reduce) { #title, #note, #intro { transition: none; } }
 </style>
@@ -51,6 +57,7 @@ kbd { font: 700 .85em var(--type); border: 1px solid #55534b; padding: .05em .35
     </div>
     <p class="err" id="gate-err" role="alert" hidden></p>
     <button class="go" id="gate-go" type="submit">Enter</button>
+    <div><a class="mega" href="https://megazine.org/" target="_blank" rel="noopener" aria-label="A MEGAzine production">a <b>MEGA<i>zine</i></b> production</a></div>
   </form>
 </div>
 
@@ -69,6 +76,7 @@ kbd { font: 700 .85em var(--type); border: 1px solid #55534b; padding: .05em .35
       <div id="credits-all">Open to load the list.</div>
       <p class="small"><a href="../v2/">The earlier version</a> is still here.</p>
     </details>
+    <a class="mega" href="https://megazine.org/" target="_blank" rel="noopener" aria-label="A MEGAzine production">a <b>MEGA<i>zine</i></b> production</a>
   </div>
 </div>
 

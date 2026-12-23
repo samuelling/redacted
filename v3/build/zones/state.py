@@ -11,6 +11,10 @@ for m, c, t in pickle.load(open(WORK / 'zones/hall_model.pkl', 'rb')):
     if m in ('night', 'trim', 'mahogany', 'brass', 'gold', 'bronze', 'marble_black'): t = drawn.cut(t, (-.92, 12.55, .02), (.92, 13.6, 2.95))
     q = t.mean(1); inchand = (m in ('crystal', 'brass', 'candle', 'trim', 'gold', 'bronze')) and len(t) and ((np.hypot(q[:, 0] - 0, q[:, 1] - 7.75) < 1.05) & (q[:, 2] > 2.0) & (q[:, 2] < 5.05)) | ((np.hypot(q[:, 0] - 9.6, q[:, 1] - 4.65) < .95) & (q[:, 2] > 2.0) & (q[:, 2] < 5.5))
     if np.any(inchand): G['chand'].append((m, t[inchand])); t = t[~inchand]
+    if m == 'plaster' and len(t):          # its floor: the white squares are marble too; some are missing from the model, so the whole field is laid again below
+        n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); fl = (n[:, 2] > .9 * np.linalg.norm(n, axis=1)) & (np.abs(t[:, :, 2]).max(1) < .03)
+        if fl.any() and 'Group#217' not in c: G['marble_floor'].append((c, t[fl]))
+        t = t[~fl]
     if len(t): G[m].append((c, t))
 lim = {'trim': 190000, 'plaster': 20000, 'drape_red': 26000, 'gold_silk': 34000, 'iron': 90000, 'brass': 100000, 'mahogany': 20000, 'red_silk': 8700, 'bronze': 7300, 'crystal': 16000}
 for m, L in G.items():
@@ -28,7 +32,7 @@ dS = [(-9.0, 1.5, 3.2), (0, 1.75, 3.35), (9.3, 1.5, 3.2)]; dE, dW = (-.0 - .2, 2
 hS = [(x - X0 - w / 2, x - X0 + w / 2, 0, h) for x, w, h in dS]; hE = [(dE[0] - YS - dE[1] / 2, dE[0] - YS + dE[1] / 2, 0, dE[2])]; hW = [(YN - dW[0] - dW[1] / 2, YN - dW[0] + dW[1] / 2, 0, dW[2])]; stair_gap = [(X1 - 10.95, X1 - 8.15, 0, 4.4)]
 wm = 'plaster'; A = lambda parts, r='cross', **k: sc.add(parts, r, **k)
 for (a, b), hs in zip(E, (hS, hE, stair_gap, [], hW)): A(wall(a, b, 0, H, hs, [(H, wm)], depth=.34))
-A(polygon([rect(X0, YS, X1, YN)], 0, 'marble_floor')); A(polygon([rect(X0, YS, X1, YN)], H, 'ceiling', False))
+A(polygon([rect(X0, YS, X1, YN)], 0, 'marble_floor')); A(polygon([rect(-6.62, 3.62, 6.62, 11.95)], -.002, 'marble_floor'), 'entrance'); A(polygon([rect(X0, YS, X1, YN)], H, 'ceiling', False))
 # a floor of pink and white squares set cornerwise, as in the hall
 s = .52; V, F, W2, F2 = [], [], [], []
 from math import sqrt

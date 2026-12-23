@@ -96,6 +96,18 @@ class Scene:
         for b in s.blocks: cv2.fillPoly(ok, [pt(b)], 0, cv2.LINE_8, 4)
         k = int(round(body / cell)) * 2 + 1; ok = cv2.erode(ok, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)), borderValue=0); z0 = float(zz.min()); z1 = float(zz.max()); q = np.round((zz - z0) / max(z1 - z0, 1e-6) * 65535).astype(np.uint16); cv2.imwrite(str(s.out / 'nav.png'), np.dstack([(q & 255).astype(np.uint8), (q >> 8).astype(np.uint8), ok])); s.navmask = ok; return dict(o=[float(lo[0]), float(lo[1])], cell=cell, w=int(W), h=int(H), z=[z0, z1])
 
+    def shift(s, dz):
+        """Everything so far, up or down."""
+        for p in s.parts + s.blockers: p.V = p.V + [0, 0, dz]
+        for k in s.inst: s.inst[k] = [(np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, dz], [0, 0, 0, 1.0]]) @ m, *r) for m, *r in s.inst[k]]
+        for g in s.ghosts.values():
+            for m in g[1]: m[2, 3] += dz
+        for l in s.lights:
+            if 'p' in l: l['p'] = (l['p'][0], l['p'][1], l['p'][2] + dz)
+        for g in s.glows + s.figs: g['p'][2] = round(g['p'][2] + dz, 3)
+        for r in s.rooms: r['lo'][2] += dz; r['hi'][2] += dz; r['probe'][2] += dz
+        s.walks = [(p, z + dz, None if z1 is None else z1 + dz, a) for p, z, z1, a in s.walks]; s.grids = [((o[0], o[1], o[2] + dz), d, n) for o, d, n in s.grids]
+
     # ---- light
     def _mats(s):
         names = sorted({p.mat for p in s.parts + s.blockers + [q for g in s.ghosts.values() for q in (g[0] if isinstance(g[0], list) else [g[0]])]} | {p.mat for k in s.kinds.values() for l in (*k['lods'], k['bake'] or []) for p in l}); return names, {n: i for i, n in enumerate(names)}

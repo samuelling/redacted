@@ -1,16 +1,66 @@
 # REDACTED
 
-A figure-ground piece built from the DOJ Epstein files. The release is so heavily
-redacted that mostly ground is left: rooms, objects, paperwork. The piece is a
-contemporary art installation of that ground inside a White House at night, built
-in Blender with baked light. The people appear only as matte black figures that
-take no light.
+A walk through the White House at night, after the Epstein files have been delivered to it.
+The Department of Justice released the files with the people blacked out. What is left is
+paper, furniture and towels. The people here are flat black: no light falls on them.
 
-It is at https://linglab.org/redacted/, which opens `v2/index.html`. Visitors confirm
-they are 18 or over, start on the North Lawn, and walk in through the North Portico.
-WASD and mouse on desktop, twin thumbs on a phone.
+It is at https://linglab.org/redacted/, which opens `v3/`. Visitors confirm they are 18 or
+over, start on the North Lawn and walk in through the North Portico. The version before
+this one, with more rooms, is kept at `v2/`.
+
+## The places
+
+Whatever has a number is shown at that number.
+
+| Where | What is there |
+|---|---|
+| North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. One in fifty is black, the share of files a keyword count flagged for sexual language; those link to files at justice.gov |
+| Entrance Hall, Grand Staircase, Cross Hall | paper to the knees; people carrying boxes in |
+| State Dining Room | 504 people at table by candlelight, striking out lines together: the Department said more than 500 reviewers. The blessing on the mantel is struck out too |
+| East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still |
+| Red Room | a dental chair under a work light and 983 hollow faces, which seem to turn as you pass |
+| Blue Room | 2,000 screens with no signal, for more than 2,000 videos, and one clock that skips a minute. When it does, everyone in the house has moved |
+| Green Room | dark. Tissue boxes to the ceiling, each with a red eye; one screen that shows you from behind, and who else is there |
+| Second Floor | 1,008 doors on the same room. What is on the chair changes |
+| Ground Floor | 647 of the search photographs, hung unsorted round blacked-out portraits; the message slips and 51 telephones; the laundry; a scenic paper whose people have been painted out, all but one |
+| South Lawn | two million black sheets, for the pages held back, and 1,008 women facing the house, each holding a light the shape of a redaction |
+| Oval Office | finished |
+
+What you walk away from turns black.
+
+`v3/src/texts.js` holds the wall text and its sources.
+
+## What is not shown
+
+Nothing graphic, no likenesses, no children. The only photographs are the 647 in
+`v2/data/gallery.json`, each looked at before it was used, with no one in any of them.
+The files flagged for sexual language were counted by keyword; none was read or is quoted.
+
+## How v3 is built
+
+1. `v3/build/zones/<place>.py` builds one place from `v3/build/lib` (rooms, mouldings, cloth,
+   furniture) and, for the hall, the outside of the house and the Oval Office, from SketchUp
+   models Sam supplied.
+2. `v3/build/bake/bake.cpp` (Embree, Open Image Denoise) works out its light: a sheet for
+   large surfaces, per vertex for small ones, per copy for the things there are many of.
+   `heap.cpp` drops the East Room's 180,000 things.
+3. The place is written to `v3/data/<place>/` and drawn by `v3/src` (three.js, bundled to
+   `v3/app.js` by `v3/build.sh`). Places load as you come near their doors.
+
+`people.py` makes the bodies and their movements, `pages.py` the 48 redacted page designs,
+`zuber.py` the scenic paper, `ground_pics.py` the message slips and photograph sheets.
+
+    python v3/build/zones/red.py --draft     # a quick look
+    python v3/build/zones/red.py             # final light
+    v3/build.sh                              # the viewer
+
+`v3/test.html` opens the viewer with a `window.__v3` handle for photographing places.
 
 ## Credits
+
+These are for both versions. v3 also uses [MakeHuman](http://www.makehumancommunity.org) bodies and
+clothes (CC0), [ambientCG](https://ambientcg.com) surfaces (CC0), and household models from Objaverse
+(CC BY 4.0 unless marked), listed by name on the opening screen from `v3/data/*/credits.json`.
 
 Data: [kabasshouse/epstein-data](https://huggingface.co/datasets/kabasshouse/epstein-data)
 (CC-BY-4.0), OCR and scene descriptions of the DOJ's Epstein Files Transparency Act release.
@@ -39,7 +89,7 @@ sheets. It is kept whole, with its own README, on the branch `v1-archive`. What 
 is what this version still reads: the Poly Haven models and textures in `site/`, and in
 `scripts/` the fetchers for those and the scripts that rigged the black figures.
 
-## How it is built
+## How v2 is built
 
 
 The piece lives in `v2/`. It treats the house as a

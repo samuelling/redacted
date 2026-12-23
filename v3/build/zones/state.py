@@ -2,7 +2,7 @@
 import sys, pathlib, pickle; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib import drawn; from lib.props import *
 DRAFT = '--draft' in sys.argv
-sc = Scene('state', density=13 if DRAFT else 22, exposure=1.0); H = 5.32; X0, X1, YS, YN = -12.4, 13.1, -3.1, 3.5
+sc = Scene('state', density=13 if DRAFT else 22, exposure=2.1); H = 5.32; X0, X1, YS, YN = -12.4, 13.1, -3.1, 3.5
 sc.room('entrance', (-7.1, YN, 0), (6.9, 12.2, H), probe=(0, 7.6, 1.7)); sc.room('cross', (X0, YS, 0), (X1, YN, H), probe=(0, .1, 1.7)); sc.room('stair', (6.9, YN, -.2), (13.0, 12.2, 7.0), probe=(9.6, 7.0, 2.2))
 # ---- the model
 import collections
@@ -12,7 +12,7 @@ for m, c, t in pickle.load(open(WORK / 'zones/hall_model.pkl', 'rb')):
     q = t.mean(1); inchand = (m in ('crystal', 'brass', 'candle', 'trim', 'gold', 'bronze')) and len(t) and ((np.hypot(q[:, 0] - 0, q[:, 1] - 7.75) < 1.05) & (q[:, 2] > 2.0) & (q[:, 2] < 5.05)) | ((np.hypot(q[:, 0] - 9.6, q[:, 1] - 4.65) < .95) & (q[:, 2] > 2.0) & (q[:, 2] < 5.5))
     if np.any(inchand): G['chand'].append((m, t[inchand])); t = t[~inchand]
     if len(t): G[m].append((c, t))
-lim = {'drape_red': 12000, 'gold_silk': 14000, 'iron': 30000, 'brass': 16000, 'mahogany': 14000, 'red_silk': 5000, 'bronze': 3000, 'crystal': 4000}
+lim = {'trim': 120000, 'plaster': 16000, 'drape_red': 12000, 'gold_silk': 14000, 'iron': 30000, 'brass': 16000, 'mahogany': 14000, 'red_silk': 5000, 'bronze': 3000, 'crystal': 4000}
 for m, L in G.items():
     if m == 'chand': continue
     byc = collections.defaultdict(list); [byc[c].append(t) for c, t in L]; tot = sum(len(t) for _, t in L)
@@ -147,6 +147,6 @@ if DRAFT:
 sc.walkbox(X0, YS, X1, YN); sc.walkbox(-7.1, YN - .1, 6.9, 12.2); sc.walkbox(X0 - .6, dW[0] - dW[1] / 2, X0 + .1, dW[0] + dW[1] / 2); sc.walkbox(X1 - .1, dE[0] - dE[1] / 2, X1 + .6, dE[0] + dE[1] / 2)
 [sc.walkbox(x - w / 2, YS - .6, x + w / 2, YS + .1) for x, w, _ in dS]; [sc.blockdisc(x, YN - .02, .36) for x in (-5.75, -4.75, -1.62, 1.62, 4.75, 5.75)]
 sc.walkbox(-.88, 12.0, .88, 13.5); sc.walk([(6.5, 6.95), (7.75, 6.95), (7.75, 8.7), (6.5, 8.7)], 0, .63, ((6.95, 7.8), (7.65, 7.8))); sc.walkbox(7.55, 6.3, 9.25, 8.7, .63); sc.walk([(7.6, 5.0), (9.25, 5.0), (9.25, 6.4), (7.6, 6.4)], 1.32, .63, ((8.4, 5.1), (8.4, 6.3))); sc.walkbox(7.55, 3.75, 11.7, 5.2, 1.32); sc.walk([(9.55, 5.1), (11.7, 5.1), (11.7, 10.5), (9.55, 10.5)], 1.32, 3.85, ((10.5, 5.2), (10.5, 10.4))); sc.walkbox(7.55, 10.35, 11.7, 11.9, 3.85)
-sc.add(flat(quad((9.45, 10.38, 3.85), (7.5, 10.38, 3.85), (7.5, 10.38, 6.9), (9.45, 10.38, 6.9), 'void', bake='vtx')), 'stair'); sc.extra['ports'] = [dict(box=[7.4, 10.0, 9.4, 10.95], to='second', at=[-1.7, .0, 6.6, -math.pi / 2]), dict(box=[-10.4, 2.75, -9.1, 3.6], to='ground', at=[-21.5, -.35, -4.9, -math.pi / 2])]
+sc.add(flat(quad((9.45, 10.38, 3.85), (7.5, 10.38, 3.85), (7.5, 10.38, 6.9), (9.45, 10.38, 6.9), 'void', bake='vtx')), 'stair'); sc.extra['ports'] = [dict(box=[7.4, 10.0, 9.4, 10.95], to='second', at=[-1.7, .0, 6.6, -math.pi / 2]), dict(box=[-10.4, 2.75, -9.1, 3.6], to='ground', at=[-19.2, .75, -4.9, -math.pi / 2])]
 sc.walkbox(-10.35, 3.2, -9.15, 3.75); sc.spawn = [0, 11.2, 0, math.pi]
 sc.finish(spp=32 if DRAFT else 128, vspp=96 if DRAFT else 384)

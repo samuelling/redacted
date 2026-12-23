@@ -18,6 +18,9 @@ def architrave(w=.2, d=.05): return np.array([(0, 0), (0, d * .5), (w * .3, d * 
 def frame_profile(w=.12, d=.07): return np.array([(0, .012), (w * .12, .02), (w * .2, .02), *[(w * (.2 + .35 * a), d * (.3 + .5 * math.sin(a * math.pi / 2))) for a in np.linspace(0, 1, 5)], (w * .6, d * .7), *[(w * (.6 + .3 * a), d * (.7 + .3 * math.sin(a * math.pi))) for a in np.linspace(0, 1, 6)], (w, d * .5), (w, 0)])
 
 
+def facing(p, d):
+    """Turn a shape so that on the whole it looks towards d."""
+    return p if float((face_normals(p.V, p.F) @ np.asarray(d, float)).sum()) > 0 else p.flip()
 def edges(o, closed=True): o = np.asarray(o, float); n = len(o); return [(o[i], o[(i + 1) % n]) for i in range(n if closed else n - 1)]
 def rect(x0, y0, x1, y1): return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 def oval(cx, cy, a, b, n=72): return [(cx + a * math.cos(i * math.tau / n), cy + b * math.sin(i * math.tau / n)) for i in range(n)]
@@ -113,8 +116,8 @@ def door(w, h, mat='mahogany', gold=True, t=.055, knob=1):
         for c in range(2):
             x0 = m + c * (cw + m); x1 = x0 + cw
             for a, b in rows:
-                z0, z1 = h * a, h * b; y = side * t / 2; q = [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)]; pr = [(0, 0), (.006, .010), (.018, .013), (.03, .006), (.05, .012)]; out.append(sweep(pr, q if side < 0 else q[::-1], closed=True, mat=mat, up=(0, side, 0), bake='vtx', caps=False)); out.append(box(x0 + .05, min(y, y + side * .012), z0 + .05, x1 - .05, max(y, y + side * .012), z1 - .05, mat, bake='vtx'))
-                if gold: g = .012; out.append(sweep([(-g, .0), (-g, .003), (0, .003)], q if side < 0 else q[::-1], closed=True, mat='gold', up=(0, side, 0), bake='vtx', caps=False))
+                z0, z1 = h * a, h * b; y = side * t / 2; q = [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)]; pr = [(0, 0), (.006, .010), (.018, .013), (.03, .006), (.05, .012)]; out.append(facing(sweep(pr, q if side < 0 else q[::-1], closed=True, mat=mat, up=(0, side, 0), bake='vtx', caps=False), (0, side, 0))); out.append(box(x0 + .05, min(y, y + side * .012), z0 + .05, x1 - .05, max(y, y + side * .012), z1 - .05, mat, bake='vtx'))
+                if gold: g = .012; out.append(facing(sweep([(-g, .0), (-g, .003), (0, .003)], q if side < 0 else q[::-1], closed=True, mat='gold', up=(0, side, 0), bake='vtx', caps=False), (0, side, 0)))
         if knob: k = lathe([(0, 0), (.026, 0), (.026, .006), (.011, .012), (.010, .035), (.024, .045), (.028, .058), (.02, .07), (0, .073)], 14, 'brass', bake='vtx').rot('x', -side * math.pi / 2).move(w - .07, side * t / 2, h * .39); out.append(k)
     return out
 
@@ -134,10 +137,10 @@ def pilaster(h, w=.55, d=.12, mat='marble'):
 
 def picture(w, h, mat='gold', fw=.13, inner='void', d=.07):
     """A frame with its picture, centred, lying on a wall."""
-    q = [(-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2)]; return [sweep(frame_profile(fw, d), dense(q, .5, True), closed=True, mat=mat, up=(0, 1, 0), bake='vtx', caps=False), quad((w / 2, .014, -h / 2), (-w / 2, .014, -h / 2), (-w / 2, .014, h / 2), (w / 2, .014, h / 2), inner, bake='vtx')]
+    q = [(-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2)]; return [facing(sweep(frame_profile(fw, d), dense(q, .5, True), closed=True, mat=mat, up=(0, 1, 0), bake='vtx', caps=False), (0, 1, 0)), quad((w / 2, .014, -h / 2), (-w / 2, .014, -h / 2), (-w / 2, .014, h / 2), (w / 2, .014, h / 2), inner, bake='vtx')]
 
 
-def panel(w, h, mat='trim', d=.02, fw=.05): q = [(-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2)]; return sweep([(0, 0), (.0, d * .5), (fw * .3, d * .6), (fw * .5, d), (fw * .8, d * .8), (fw, 0)], dense(q, .5, True), closed=True, mat=mat, up=(0, 1, 0), bake='vtx', caps=False)
+def panel(w, h, mat='trim', d=.02, fw=.05): q = [(-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2)]; return facing(sweep([(0, 0), (.0, d * .5), (fw * .3, d * .6), (fw * .5, d), (fw * .8, d * .8), (fw, 0)], dense(q, .5, True), closed=True, mat=mat, up=(0, 1, 0), bake='vtx', caps=False), (0, 1, 0))
 
 
 def drape(w, h, depth=.10, folds=7, mat='drape_red', gather=0.0, seed=0, nu=None, nv=14, sway=.0):

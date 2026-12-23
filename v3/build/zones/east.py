@@ -2,7 +2,7 @@
 import sys, pathlib, pickle, struct, subprocess, hashlib, json; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib.props import *; from lib import cast, stocklib
 DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(180000); X0, X1, Y0, Y1, H = 13.45, 24.7, -12.1, 12.1, 6.1; GZ = -1.1; NT = 180000
-sc = Scene('east', density=9 if DRAFT else 17, exposure=1.8); sc.room('east', (X0, Y0, 0), (X1, Y1, H), probe=(16.5, -.2, 2.2)); sc.room('site', (X1, -60, -4), (120, 60, 60), probe=(42, 20, 9))
+sc = Scene('east', density=9 if DRAFT else 17, exposure=2.1); sc.room('east', (X0, Y0, 0), (X1, Y1, H), probe=(16.5, -.2, 2.2)); sc.room('site', (X1, -60, -4), (120, 60, 60), probe=(42, 20, 9))
 from lib.materials import M as mk, MATS
 # ---- the pile
 KS = dict(towel=5, bath_towel=5, hand_towel=4, book=3, hardback_book=4, paperback_book=3, shoe=4, boot=2, box=4, carton=4, telephone=3, cellular_telephone=2, pillow=4, cushion=3, chair=3, lamp=2.5, table_lamp=2.5, television_set=1.6, suitcase=2.4, magazine=3, newspaper=2, videotape=5, cassette=3, camera=2, handbag=2, mug=2, plate=2.4, bowl=1.6, painting=2.4, mirror=1.6, mattress=1.6, blanket=2, sofa=.9, armchair=1.6, bed=.7, piano=.35, golfcart=.15, pool_table=.2, bathtub=.35, toilet=.6, refrigerator=.9, automatic_washer=.9, bicycle=.8, fireplace=.3, wheelchair=.5)
@@ -94,7 +94,7 @@ def truss(a, b, w, n, r=.035):
     return P
 cb = (84, 24, GZ - .6); tp = (84, 24, 33); cr = truss(cb, tp, 1.7, 24) + truss((92, 32.5, 33.6), (50, -11.5, 33.6), 1.3, 40, .03) + [tube([(84, 24, 39), (62, 1, 34.2)], .03, 4, 'iron'), tube([(84, 24, 39), (92, 32.5, 34.2)], .03, 4, 'iron'), tube([(84, 24, 33), (84, 24, 39)], .12, 5, 'iron'), tube([(57, -4.2, 33), (57, -4.2, 22.6)], .022, 4, 'iron'), box(56.2, -5.0, 21.4, 57.8, -3.4, 22.6, 'iron')]; cr = join(cr, 'iron'); cr.bake = 'vtx'; sc.add(smooth(cr, 60), 'site')
 for x, y, z, tx, ty in ((37, -40, 15, 58, -6), (31, 42, 14, 56, 4), (95, -34, 17, 62, -2), (97, 40, 17, 62, 0), (52, 46, 13, 47, 20)):
-    sc.add([tube([(x, y, GZ - 1.5), (x, y, z)], .10, 8, 'iron', bake='vtx'), box(x - .9, y - .2, z, x + .9, y + .2, z + .5, 'iron', bake='vtx')], 'site'); d = np.array([tx - x, ty - y, 5 - z], float); [sc.spot((x + dx, y, z + .2), d, (5200, 5650, 6300), 24, 44, r=.3, glow=.05 if dx == 0 else None) for dx in (0,)]; sc.add(sphere(.24, 10, 8, 'tube_light', bake='vtx').move(x + unit(d)[0] * .4, y + unit(d)[1] * .4, z + .2), 'site')
+    sc.add([tube([(x, y, GZ - 1.5), (x, y, z)], .10, 8, 'iron', bake='vtx'), box(x - .9, y - .2, z, x + .9, y + .2, z + .5, 'iron', bake='vtx')], 'site'); d = np.array([tx - x, ty - y, 5 - z], float); [sc.spot((x + dx, y, z + .2), d, (12500, 13600, 15200), 24, 46, r=.3, glow=.05 if dx == 0 else None) for dx in (0,)]; sc.add(sphere(.24, 10, 8, 'tube_light', bake='vtx').move(x + unit(d)[0] * .4, y + unit(d)[1] * .4, z + .2), 'site')
 sc.sky = ((.010, .015, .028), (.034, .032, .038), (.01, .01, .01)); sc.sun((-.4, .5, -.75), (.08, .10, .15), soft=.03)
 # ---- people: some at the foot, some all the way up
 def on(b, c, x, y, r, **k): z = hz(x, y); sc.fig(b, c, x, y, r, z=z - .06, **k)

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export const U = {                          // shared by every surface
-  uTime: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, 0, 0) }, uAirK: { value: new THREE.Vector4(.12, 0, 0, 0) }, uFlat: { value: 0 }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEye: { value: new THREE.Vector3() }, uClip: { value: -1e6 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTorch: { value: new THREE.Vector4(0, 0, 0, 0) }, uTorchD: { value: new THREE.Vector3(0, 1, 0) }, uFly: { value: new THREE.Vector4(24, 24, 6, -1) }, uWind: { value: new THREE.Vector3(.5, -1.5, .06) }, uField: { value: new THREE.Vector4(-188.4, 13, 0, 0) }, uNE: { value: new THREE.Vector3(.1, .1, .1) }, uND: { value: new THREE.Vector3(0, 0, .4) }, tGround: { value: null }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uTime: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, 0, 0) }, uAirK: { value: new THREE.Vector4(.12, 0, 0, 0) }, uFlat: { value: 0 }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEye: { value: new THREE.Vector3() }, uClip: { value: -1e6 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTorch: { value: new THREE.Vector4(0, 0, 0, 0) }, uTorchD: { value: new THREE.Vector3(0, 1, 0) }, uFly: { value: new THREE.Vector4(24, 24, 6, -1) }, uWind: { value: new THREE.Vector3(.5, -1.5, .06) }, uField: { value: new THREE.Vector4(-188.4, 13, 2731783, 0) }, uVig: { value: new THREE.Vector4(0, 0, 1, 1) }, uVig2: { value: new THREE.Vector4(0, 0, 1, 0) }, uNE: { value: new THREE.Vector3(.1, .1, .1) }, uND: { value: new THREE.Vector3(0, 0, .4) }, tGround: { value: null }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) },
 };
 export const LIGHT = /* glsl */`
 float shape(float c, float r){ r = min(r, .92); float a = (1. - r) / (1. + r), p = 1. + 2. * r; return a + (1. - a) * (p + 1.) * pow(clamp(.5 + .5 * c, 0., 1.), p); }
@@ -121,12 +121,19 @@ uniform sampler2D tPages, tStamp; uniform vec4 uField; vec4 cell4(uint i){ uint 
 #ifdef PAGE
 uniform sampler2D tPages, tStamp; uniform float uPageSeed, uPageMin;
 #endif
+#ifdef PIC
+uniform sampler2D tPic, tPic2, tRect; uniform vec2 uCells; uniform vec3 uBackC;
+#endif
 #ifdef AO
 in float vAO;
 #endif
 ${LIGHT}
 #ifdef CUSTOM
 CUSTOM
+#endif
+#ifdef WITHHELD
+uniform vec4 uVig, uVig2;
+vec3 vigil(vec3 P, vec3 N){ vec2 g = (P.xy - uVig.xy) / uVig.zw * vec2(1., -1.); ivec2 c0 = ivec2(floor(g + .5)); float s = 0.; for (int k = 0; k < 9; k++) { ivec2 c = c0 + ivec2(k % 3 - 1, k / 3 - 1); if (c.x < 0 || c.y < 0 || c.x >= int(uVig2.x) || c.y >= int(uVig2.y) || c.x == 18 || c.x == 19) continue; vec3 L = vec3(uVig.x + float(c.x) * uVig.z, uVig.y - float(c.y) * uVig.w + uVig2.w + .06, P.z + uVig2.z) - P; float d2 = dot(L, L), b = smoothstep(-.35, .15, P.y - (uVig.y - float(c.y) * uVig.w)); s += max(dot(N, L) * inversesqrt(d2), 0.) / (d2 + .08) * mix(.12, 1., b); } return vec3(.98, 1., 1.03) * s * .62; }
 #endif
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p){ vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
@@ -173,15 +180,26 @@ void main(){
 #ifdef ATLAS
   { vec3 ta = texture(tA, vUV, -.4).rgb; alb *= ta * ta * mix(vec3(1.), ta, .2); }
 #endif
+#ifdef PIC
+  { vec2 q = clamp(vUV, vec2(PIC == 1 ? .0002 : .003, .003), vec2(PIC == 1 ? .9998 : .997, .997)), dx = dFdx(vUV), dy = dFdy(vUV); q.y = 1. - q.y; dx.y = -dx.y; dy.y = -dy.y; vec3 c;
+#if PIC == 1
+    c = textureGrad(tPic, q, dx, dy).rgb;
+#elif PIC == 2
+    uint h = vI * 2654435761u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; float k = float(h % uint(uCells.x * uCells.y)); vec2 o = vec2(mod(k, uCells.x), floor(k / uCells.x)); c = back ? uBackC : textureGrad(tPic, (o + q) / uCells, dx / uCells, dy / uCells).rgb * sqrt(vTint.rgb);
+#else
+    int id = int(sqrt(vTint.r) * 255. + .5) + 256 * int(sqrt(vTint.g) * 255. + .5); vec4 rc = texelFetch(tRect, ivec2(id, 0), 0); bool two = rc.x > 1.5; if (two) rc.x -= 2.; vec2 t = rc.xy + q * rc.zw; dx *= rc.zw; dy *= rc.zw; c = two ? textureGrad(tPic2, t, dx, dy).rgb : textureGrad(tPic, t, dx, dy).rgb;
+#endif
+    alb = c * c * mix(vec3(1.), c, .2) * uTint; }
+#endif
 #ifdef FIELD
   { // one sheet to a cell, one cell to a file number; the ones on top hide the ones beneath
     vec2 p = vW.xy, px = dFdx(vW.xy), py = dFdy(vW.xy); float foot = max(length(px), length(py)); vec2 g = (p - uField.xy) / vec2(.2, .26); ivec2 c0 = ivec2(floor(g)); float top = -1.; vec2 q = vec2(0.); float ca = 1., sa = 0.; uint id = 0u; vec4 H = vec4(0.); float cover = 0.;
-    for (int k = 0; k < 9; k++) { ivec2 c = c0 + ivec2(k % 3 - 1, k / 3 - 1); if (c.x < 0 || c.y < 0 || c.x >= 1884) continue; uint ix = uint(c.y) * 1884u + uint(c.x); if (ix >= 2731783u) continue; vec4 h = cell4(ix); if (fract(h.w * 17.3) < .20 && length(uField.xy + (vec2(c) + .5 + (h.yz - .5) * .75) * vec2(.2, .26) - uEye.xy) < 13.5) continue; float a = (h.x - .5) * 6.28, cs = cos(a), sn = sin(a); vec2 o = uField.xy + (vec2(c) + .5 + (h.yz - .5) * .75) * vec2(.2, .26), d = p - o, l = vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs) / vec2(.2159, .2794); if (abs(l.x) < .5 && abs(l.y) < .5 && h.w > top) { top = h.w; q = l; ca = cs; sa = sn; id = ix; H = h; cover = 1.; } }
-    float shade = 1.; if (cover > .5 && foot < .012) for (int k = 0; k < 9; k++) { ivec2 c = c0 + ivec2(k % 3 - 1, k / 3 - 1); if (c.x < 0 || c.y < 0 || c.x >= 1884) continue; uint ix = uint(c.y) * 1884u + uint(c.x); if (ix >= 2731783u) continue; vec4 h = cell4(ix); if (h.w <= top) continue; float a = (h.x - .5) * 6.28, cs = cos(a), sn = sin(a); vec2 d = p - (uField.xy + (vec2(c) + .5 + (h.yz - .5) * .75) * vec2(.2, .26)), l = abs(vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs)) - vec2(.2159, .2794) * .5; float e = length(max(l, 0.)); shade = min(shade, .42 + .58 * smoothstep(0., .022, e)); }
+    for (int k = 0; k < 9; k++) { ivec2 c = c0 + ivec2(k % 3 - 1, k / 3 - 1); if (c.x < 0 || c.y < 0 || c.x >= 1884) continue; uint ix = uint(c.y) * 1884u + uint(c.x); if (ix >= uint(uField.z)) continue; vec4 h = cell4(ix); if (fract(h.w * 17.3) < .20 && length(uField.xy + (vec2(c) + .5 + (h.yz - .5) * .75) * vec2(.2, .26) - uEye.xy) < 13.5) continue; float a = (h.x - .5) * 6.28, cs = cos(a), sn = sin(a); vec2 o = uField.xy + (vec2(c) + .5 + (h.yz - .5) * .75) * vec2(.2, .26), d = p - o, l = vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs) / vec2(.2159, .2794); if (abs(l.x) < .5 && abs(l.y) < .5 && h.w > top) { top = h.w; q = l; ca = cs; sa = sn; id = ix; H = h; cover = 1.; } }
+    float shade = 1.; if (cover > .5 && foot < .012) for (int k = 0; k < 9; k++) { ivec2 c = c0 + ivec2(k % 3 - 1, k / 3 - 1); if (c.x < 0 || c.y < 0 || c.x >= 1884) continue; uint ix = uint(c.y) * 1884u + uint(c.x); if (ix >= uint(uField.z)) continue; vec4 h = cell4(ix); if (h.w <= top) continue; float a = (h.x - .5) * 6.28, cs = cos(a), sn = sin(a); vec2 d = p - (uField.xy + (vec2(c) + .5 + (h.yz - .5) * .75) * vec2(.2, .26)), l = abs(vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs)) - vec2(.2159, .2794) * .5; float e = length(max(l, 0.)); shade = min(shade, .42 + .58 * smoothstep(0., .022, e)); }
     if (cover < .5) { alb = vec3(.052, .056, .036); rough = 1.; } else {
       uint h = id * 2654435761u + 77u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16; uint L = layout_(h); vec2 uv = vec2(q.x + .5, .5 - q.y); vec2 dx = vec2(px.x * ca + px.y * sa, px.x * sa - px.y * ca) / vec2(.2159, .2794), dy = vec2(py.x * ca + py.y * sa, py.x * sa - py.y * ca) / vec2(.2159, .2794); vec2 k = vec2(.125, 662. / 4096.), o = vec2(float(L % 8u) * .125, (float(L / 8u) * 682. + 10.) / 4096.); bool face = (h & 1023u) > 150u; float t = face ? textureGrad(tPages, o + clamp(uv, .004, .996) * k, dx * k, dy * k).r : .88;
 #ifdef WITHHELD
-      { vec2 e = abs(uv - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .05 : .86; if (!face) t = .86; }
+      { vec2 e = abs(uv - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .05 : .86; face = true; }
 #else
       if (fract(H.w * 653.7) < .02) t = .045;
 #endif
@@ -200,6 +218,9 @@ void main(){
     float bk = 1.;
 #endif
     vec2 p = vUV; vec2 px = dFdx(vUV), py = dFdy(vUV); uint L = layout_(h); float t = 1.;
+#ifdef WITHHELD
+    back = false;
+#endif
     if (!back) { vec2 k = vec2(.125, 662. / 4096.), o = vec2(float(L % 8u) * .125, (float(L / 8u) * 682. + 10.) / 4096.); vec2 q = clamp(p, .004, .996); t = textureGrad(tPages, o + q * k, px * k, py * k).r; vec2 s = (p - vec2(.735, .952)) / vec2(.0165, .0185); float w = max(length(px), length(py)) / .0165; if (w < 1.2 && s.y > 0. && s.y < 1. && s.x > 0. && s.x < 12.) { int c = int(s.x); int g = c < 4 ? 10 + c : 0; if (c >= 4) { uint v = id; for (int i = 11; i > c; i--) v /= 10u; g = int(v % 10u); } t = min(t, textureGrad(tStamp, vec2((float(g) + fract(s.x)) / 14., s.y), px / vec2(.0165 * 14., .0185), py / vec2(.0165 * 14., .0185)).r); } t = t * t * (.97 + .03 * t);
 #ifdef WITHHELD
       { vec2 e = abs(p - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .004 : .74; }
@@ -229,7 +250,11 @@ void main(){
 #else
   E *= clamp(shape(dot(N, L), r) / max(shape(dot(Ng, L), r), .12), 0., 2.6);
 #endif
-  E *= uGain; float lum = dot(E, vec3(.3, .6, .1));
+  E *= uGain;
+#ifdef WITHHELD
+  E += vigil(vW, N);
+#endif
+  float lum = dot(E, vec3(.3, .6, .1));
   if (uFlash.w > .001) { vec3 l = uFlash.xyz - vW; float d2 = dot(l, l); l *= inversesqrt(d2); E += uFlashC * uFlash.w * (max(dot(N, l), 0.) * .8 + .2) / (d2 + .4); }
   if (uTorch.w > .001) { vec3 l = uTorch.xyz - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float c = dot(-l, uTorchD); E += vec3(1., .93, .8) * uTorch.w * max(dot(N, l), 0.) * smoothstep(.80, .97, c) * (.35 + .65 * smoothstep(.93, .99, c)) / (d2 + .3); }
   vec3 F0 = mix(vec3(.04), alb, uMetal), diff = alb * (1. - uMetal); vec3 col = diff * E + alb * uMetal * E * .42;

@@ -21,7 +21,7 @@ npx = DX + DW / 2 + .36; A(place([box(-.15, 0, -.042, .15, .012, .042, 'brass', 
 dome = lathe([(0, H - .125), (.06, H - .118), (.105, H - .09), (.125, H - .045), (.125, H - .03)], 24, 'domeglass', bake='vtx', a0=0, a1=math.pi, angle=70); A(dome, 'c'); A(lathe([(.125, H - .034), (.145, H - .03), (.15, H - .012), (.15, H)], 24, 'brass', bake='vtx', a0=0, a1=math.pi), 'c')
 # ---- the room
 o = rect(X[0] + WT / 2, Y0, X[1] - WT / 2, Y1); W_ = P - WT; sD = DX - o[0][0]; A(shell(o, HR, holes={0: [(sD - DW / 2, sD + DW / 2, 0, DH)]}, floor='carpet_beige', wallm='pink_wall', cornice=small_crown(.9), dentils=False, baseh=.13, depth=0), 'r', 'bedroom'); A(place(surround(DW, DH, .11, .03, hood=False), o[0], o[1], sD), 'r', 'bedroom')
-leaf = door(DW - .03, DH - .02, 'trim', gold=False, t=.042); [p.rot('z', math.radians(97)).move(DX - DW / 2 + .02, Y0 + .02, 0) for p in leaf]; A(leaf, 'r', 'bedroom')
+leaf = door(DW - .03, DH - .02, 'trim', gold=False, t=.042); leaf = [smooth(sliced(p, .16), 32) if len(p.F) < 400 else p for p in leaf]; [setattr(p, 'bake', 'vtx') for p in leaf]; [p.rot('z', math.radians(97)).move(DX - DW / 2 + .02, Y0 + .02, 0) for p in leaf]; A(leaf, 'r', 'bedroom')
 def soft(w, d, h, mat, r=.03, n=10, puff=.015, seed=0):
     """An upholstered or folded block with soft sides."""
     b = box(-w / 2, -d / 2, 0, w / 2, d / 2, h, mat, r); q = sliced(b, max(w, d) / n); rng = np.random.default_rng(seed); u, v = q.V[:, 0] / (w / 2), q.V[:, 1] / (d / 2); t = q.V[:, 2] / h; q.V[:, 2] += puff * t * (1 - u ** 4) * (1 - v ** 4); q.V[:, :2] *= 1 + (.012 * np.sin(q.V[:, 2] / h * math.pi))[:, None]; q.V += rng.normal(0, .0008, q.V.shape); q.bake = 'vtx'; return smooth(q, 60)
@@ -66,7 +66,7 @@ for p, r, t in C:
 ghost = [p.copy() for p, r, t in C]; [setattr(q, 'N', p.N.copy()) for q, (p, _, _) in zip(ghost, C)]
 off = [(k, sg) for k in range(-2, 3) for sg in (1, -1) if not (k == 0 and sg == 1)]; Ms = [mat4(rotm('z', 0 if sg > 0 else math.pi), (k * P, 0, 0)) for k, sg in off]; sc.ghosts['cell'] = (ghost, Ms)
 for k, sg in [(0, 1)] + off: q = np.array([(nx_ + .06) * sg + k * P, (ny_ + .05) * sg, lz + .40]); sc.lamp(q, (4.4, 3.0, 1.7), r=.055, range=12)
-[sc.lamp((k * P, 0, H - .15), (1.05, .74, .44), r=.09, range=16) for k in range(-3, 4)]
+[sc.lamp((k * P, 0, H - .15), (1.05, .74, .44), r=.09, range=16) for k in range(-3, 4)]; [sc.lamp((-.25 * sg + k * P, (Y0 + 1.5) * sg, HR - .12), (.62, .44, .30), r=.16, range=9) for k, sg in [(0, 1)] + off]
 far = [p.copy() for p in fv]; [setattr(p, 'bake', 'vtx') for p in far]
 for p in far: q = sliced(p, .34); q.mat = p.mat; q.bake = 'vtx'; q = smooth(q, 10); q.V[:, 1] -= .0006 * np.sign(q.V[:, 1] - .01) * 0; sc.add(q, 'cell', tag='v')
 # ---- what each of them left on the chair

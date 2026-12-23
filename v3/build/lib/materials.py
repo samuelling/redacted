@@ -97,6 +97,7 @@ M('void', None, 1, (0, 0, 0), 1, void=1)
 def bake_values(name):
     m = MATS[name]; a = MEANS.get(m['tex'], [1, 1, 1]) if m['tex'] else [1, 1, 1]; alb = [min(.92, x * t) for x, t in zip(a, m['tint'])]
     if m['metal'] > .5: alb = [x * .75 for x in alb]
+    alb = BAKE.get(name, alb)
     return alb, m['emit'] or [0, 0, 0], m['trans'], m['flags']
 
 
@@ -123,7 +124,21 @@ M('clockscreen', None, 1, (.02, .02, .03), .1, 0, emit=(.10, .10, .11), coat=.6)
 M('safelight', None, 1, (1, .1, .05), 1, 0, emit=(9, .25, .06), flags=3)
 M('ledfloat', None, 1, (1, .1, .08), 1, 0, emit=(9, .12, .06), flags=2)
 M('brick', 'brick', 1.2, (.72, .42, .34), 1.0, nrm=1.1)
-M('soil', 'soil', 3.2, (.75, .70, .66), 1.0, nrm=1.2)
+M('soil', 'soil', 3.2, (.44, .39, .35), 1.0, nrm=1.2)
 M('stock', 'atlas', None, (1, 1, 1), .62, uv=1, atlas=1)
 M('stockv', None, 1, (1, 1, 1), .7)
-MEANS['atlas'] = [.42, .38, .34]
+MEANS['atlas'] = [.42, .38, .34]; BAKE = dict(zuber=[.42, .44, .36], photo=[.26, .23, .19], slip=[.84, .54, .58])
+
+M('zuber', None, 1, (1, 1, 1), .92, uv=1)
+M('photo', None, 1, (1.0, 1.0, 1.0), .5, coat=.5, uv=1)
+M('slip', None, 1, (1, 1, 1), .92, trans=.3, uv=1)
+M('frame_black', None, 1, (.030, .028, .026), .42, coat=.3)
+M('phone_body', None, 1, (.050, .050, .054), .44)
+M('phone_key', None, 1, (.30, .30, .31), .5)
+M('ledblink', None, 1, (1, .1, .08), 1, 0, emit=(14, .22, .08), flags=2)
+M('washer_glass', None, 1, (.5, .55, .6), .05, coat=1.0)
+M('washer_light', None, 1, (1, 1, 1), 1, 0, emit=(5.2, 5.8, 6.4), flags=3)
+M('towel_warm', 'terry', .42, (.97, .955, .91), 1.0, nrm=1.3, sheen=.5)
+M('blackfield', None, 1, (.10, .10, .10), .85)
+M('slipwall', 'stucco', 1.2, (.98, .74, .77), .95, nrm=.2)
+M('tube_dim', None, 1, (1, 1, 1), 1, 0, emit=(2.6, 2.45, 2.2), flags=3)

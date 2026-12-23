@@ -1,30 +1,39 @@
 """The North Lawn: one sheet for every file number, EFTA00000001 to EFTA02731783, as far as they go."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import cv2
-from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib.props import *; from lib import cast, drawn, trees
+from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib.props import *; from lib import cast, drawn, trees, front
+from lib.materials import M as mk
+mk('lampglobe', None, 1, (1, .9, .75), .6, 0, emit=(5.2, 3.7, 2.1), flags=3);
 DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(1600); NW, N = 1884, 2731783; FX, FY = -188.4, 13.0; DEP = math.ceil(N / NW) * .26; GZ = -1.22
 sc = Scene('lawn_n', density=6 if DRAFT else 9, exposure=2.4); sc.room('lawn', (-400, 13, -4), (400, 600, 60), probe=(0, 60, 6)); sc.room('house', (-40, -10, -4), (40, 40, 40), probe=(0, 30, 4))
 # ---- the house, from Sam's exterior model: only what the north can see
-MAP = {'_Shingles-Asphalt01_': 'roof', '[Asphalt_New]': None, '_Paver Diagonal_': 'limestone', 'untitled2': 'window', 'untitled1': 'window', '[Translucent_Glass_Blue]': 'window', 'Blue': 'window', '[Color_008]': 'iron', '[Color_002]': 'limestone', '_Concrete-rough_': 'limestone', 'red': None}
+MAP = {'_Shingles-Asphalt01_': 'roof', '[Asphalt_New]': None, '_Paver Diagonal_': 'limestone', 'untitled2': 'pane2', 'untitled1': 'limestone', 'ground widow': 'window', '[Translucent_Glass_Blue]': 'lampglobe', 'Blue': None, '[Color_008]': 'iron', '[Color_002]': 'limestone', '_Concrete-rough_': 'limestone', 'red': None}
 G = []
 for m, c, t in drawn.load(WORK / 'skp/house_ext.npz'):
     mt = MAP.get(m, 'limestone')
     if mt is None: continue
     if len(t): G.append((mt, c, t))
-O = drawn.orient([t for _, _, t in G], reach=8, rays=40, inside=2); R = np.array([[-1, 0, 0], [0, -1, 0], [0, 0, 1.0]]); byk = {}
+O = drawn.orient([t for _, _, t in G], reach=8, rays=40, inside=2); R = np.array([[-1, 0, 0], [0, -1, 0], [0, 0, 1.0]]); byk = {}; ALL_ = []
 for (m, c, _), (t, op, sh) in zip(G, O):
-    t = t[(op > .03) & (t[:, :, 1].min(1) < -27)]; t = (t.reshape(-1, 3) + [87.5, 28.7, -7.4]) @ R.T; t = t.reshape(-1, 3, 3); t = t[t[:, :, 2].max(1) > GZ - .3]; t = drawn.cut(t, (-1.02, 11.5, .02), (1.02, 16.5, 3.05)); t = drawn.cut(t, (-1.95, 24.4, .015), (1.95, 27.5, 1.6)); byk.setdefault(m, []).append(t)
-tot = 0
+    t = t[(op > .03) & (t[:, :, 1].min(1) < -27)]; t = (t.reshape(-1, 3) + [87.5, 28.7, -7.4]) @ R.T; t = t.reshape(-1, 3, 3); q = t.mean(1); n_ = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); bad = (np.abs(n_[:, 1]) > .8 * np.linalg.norm(n_, axis=1)) & (n_[:, 1] < 0) & (q[:, 1] > 11.6) & (q[:, 1] < 13.4) & (np.abs(q[:, 0]) > 9.0); t[bad] = t[bad][:, ::-1]; ALL_.append((m, t[t[:, :, 1].max(1) > 11])); q = t.mean(1); t = t[~((np.abs(q[:, 0]) < 8.35) & (q[:, 1] > 12.55) & (q[:, 1] < 25.45) & (q[:, 2] > 10.55) & (q[:, 2] < 12.0) & (np.ptp(t[:, :, 2], axis=1) < .02))]; q = t.mean(1); t = t if m != 'lampglobe' else t[np.abs(q[:, 0]) < 1.2]; t = t[t[:, :, 2].max(1) > GZ - .3]; t = drawn.cut(t, (-1.02, 11.5, .02), (1.02, 16.5, 3.05)); t = drawn.cut(t, (-1.95, 24.4, .015), (1.95, 27.5, 1.6)); byk.setdefault(m, []).append(t)
+W1 = [w for w in front.find(np.concatenate([t for m, t in ALL_ if m == 'limestone']), z=(.4, 5.2)) if w[0][1] > 12]; W2 = [w for w in front.find(np.concatenate([t for m, t in ALL_ if m == 'pane2']), z=(6, 10.5)) if w[0][1] > 12]; print('windows', len(W1), len(W2))
+for c, n, w, z0, z1 in W1: sc.add(front.pane(c, (0, 1), w, z0, z1, 'win_cold' if c[0] > 13 else 'win_amber'), 'house')
+for c, n, w, z0, z1 in W2: sc.add(front.pane(c, (0, 1), w, z0, z1, 'win_same', rows=4), 'house')
+byk.pop('pane2', None); tot = 0
 for m, L in byk.items():
     T = np.concatenate(L)
     if m == 'window':
-        w_ = weld(Part(T.reshape(-1, 3), np.arange(len(T) * 3).reshape(-1, 3), 'night'), 2e-3); l_ = drawn.patches(w_.V, w_.F); T = w_.V[w_.F]; c = T.mean(1); cz = np.bincount(l_, c[:, 2]) / np.bincount(l_); r_ = rng.random(l_.max() + 1); kind = np.where((cz > -.5) & (cz < 5.2), 0, np.where(r_ < .34, 0, np.where(r_ < .62, 1, 2)))
-        for q, nm in enumerate(('window_lit', 'window_dim', 'night')):
+        w_ = weld(Part(T.reshape(-1, 3), np.arange(len(T) * 3).reshape(-1, 3), 'night'), 2e-3); l_ = drawn.patches(w_.V, w_.F); T = w_.V[w_.F]; c = T.mean(1); cz = np.bincount(l_, c[:, 2]) / np.bincount(l_); r_ = rng.random(l_.max() + 1); kind = np.where(r_ < .5, 0, 1)
+        for q, nm in enumerate(('win_dim', 'night')):
             s_ = kind[l_] == q
             if s_.any(): sc.add([p for p in drawn.split(T[s_], nm, force='vtx', cell=0)], 'house')
         continue
     for p in drawn.split(T, m, wide=.22, big=.25, cell=.9, target=60000 if m == 'limestone' else None, ang=30): sc.add(p, 'house'); tot += len(p.F)
 print('house', tot)
+# the ceiling of the portico, coffered
+CX0, CX1, CY0, CY1, CZ = -8.25, 8.30, 12.55, 25.35, 10.62; sc.add(polygon([rect(CX0, CY0, CX1, CY1), *[[(x0, y0), (x0, y1), (x1, y1), (x1, y0)] for x0, x1 in ((-7.3, -2.75), (-2.25, 2.35), (2.85, 7.4)) for y0, y1 in ((13.6, 16.95), (17.45, 20.8), (21.3, 24.4))]], CZ, 'limestone', up=False), 'house')
+for x0, x1 in ((-7.3, -2.75), (-2.25, 2.35), (2.85, 7.4)):
+    for y0, y1 in ((13.6, 16.95), (17.45, 20.8), (21.3, 24.4)): sc.add(polygon([rect(x0, y0, x1, y1)], CZ + .34, 'limestone', up=False), 'house'); sc.add([flat(quad(*q, 'limestone', bake='vtx')) for q in (((x0, y0, CZ), (x0, y1, CZ), (x0, y1, CZ + .34), (x0, y0, CZ + .34)), ((x1, y1, CZ), (x1, y0, CZ), (x1, y0, CZ + .34), (x1, y1, CZ + .34)), ((x1, y0, CZ), (x0, y0, CZ), (x0, y0, CZ + .34), (x1, y0, CZ + .34)), ((x0, y1, CZ), (x1, y1, CZ), (x1, y1, CZ + .34), (x0, y1, CZ + .34)))], 'house'); sc.add(along(small_crown(1.1), rect(x0, y0, x1, y1), True, CZ + .34 - .177, 'trim'), 'house')
 # ---- the ground: nearly flat, heaped where the wind has put it
 gx, gy = 120, 120; X = np.linspace(FX, -FX, gx); Y = np.linspace(FY, FY + DEP, gy); XX, YY = np.meshgrid(X, Y); 
 trees_at = [(-38, 34), (36, 30), (-62, 58), (58, 66), (-26, 74), (30, 92), (-84, 100), (88, 40), (-108, 52), (104, 104), (-50, 128), (52, 140), (-128, 140), (134, 70), (0, 168), (-86, 188), (92, 196), (-20, 236), (40, 260), (-140, 230), (148, 180), (-60, 300), (70, 330), (-6, 360)]
@@ -45,8 +54,7 @@ for i, (x, y) in enumerate(trees_at + [(rng.uniform(-330, 330), rng.uniform(395,
         for t in tips[k][rng.choice(len(tips[k]), 46, replace=False)]: q = (M @ np.r_[t, 1])[:3]; sc.put(f'sheet{int(rng.choice([1, 2, 4]))}', mat4(rotm('z', rng.uniform(0, 6.28)) @ rotm('x', rng.uniform(.6, 2.4)), q), room='lawn', tint=(1, .985, .95))
     if i < len(trees_at): sc.blockdisc(x, y, .65)
 lamp = [lathe([(0, 0), (.20, 0), (.20, .12), (.13, .20), (.075, .32), (.06, .9), (.055, 2.55), (.085, 2.62), (.05, 2.70), (.12, 2.80), (0, 2.8)], 12, 'iron', angle=30, bake='vtx'), sphere(.19, 14, 10, 'bulb').move(0, 0, 2.98)]; lamp[1].mat = 'lampglobe'
-from lib.materials import M as mk
-mk('lampglobe', None, 1, (1, .9, .75), .6, 0, emit=(5.2, 3.7, 2.1), flags=3); sc.kind('lamp', lamp, [[p.copy() for p in lamp]], dist=(30,))
+sc.kind('lamp', lamp, [[p.copy() for p in lamp]], dist=(30,))
 for s_ in (-1, 1):
     for q in range(9): a = q / 8; x = s_ * (13 + 62 * a ** 1.15); y = 31 + 62 * a ** 1.5; z = float(hgt(np.array(x), np.array(y))); sc.put('lamp', mat4(None, (x, y, z)), room='lawn'); sc.lamp((x, y, z + 2.98), (20, 14.6, 8.6), r=.19, range=60, glow=.016); sc.blockdisc(x, y, .3)
 # ---- light on the house: eight hard lamps in the grass; a little moon
@@ -83,4 +91,4 @@ _nav = sc.nav
 def nav():
     r = _nav(cell=.25, body=.25); return r
 sc.nav = nav; sc.extra['ground'] = dict(o=[-60, FY], s=[120, 120], n=256); sc.out.mkdir(parents=True, exist_ok=True); g8.tofile(sc.out / 'ground.f32')
-sc.finish(spp=32 if DRAFT else 96, vspp=64 if DRAFT else 192, ispp=64 if DRAFT else 144)
+sc.finish(spp=32 if DRAFT else 224, vspp=96 if DRAFT else 640, ispp=64 if DRAFT else 196)

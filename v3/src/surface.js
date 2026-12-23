@@ -41,6 +41,9 @@ vec3 unrgbm(vec4 c, float s){ return c.rgb * c.rgb * (c.a * c.a * s); }
 #endif
 #if defined(FLY) || defined(NEARSHEET)
 uniform float uTime; uniform vec4 uFly, uField; uniform vec3 uWind, uEye;
+#ifdef NEARSHEET
+flat out float vBk;
+#endif
 vec4 cell4(uint i){ uint a = i * 747796405u + 2891336453u; a = ((a >> ((a >> 28u) + 4u)) ^ a) * 277803737u; a = (a >> 22u) ^ a; uint b = a * 1664525u + 1013904223u; b ^= b >> 16; b *= 2246822519u; b ^= b >> 13; return vec4(float(a & 65535u), float(a >> 16), float(b & 65535u), float(b >> 16)) / 65535.; }
 uniform sampler2D tGround; uniform vec4 uGr; float ground(vec2 p){ vec2 q = (p - uGr.xy) / uGr.zw; return texture(tGround, q).r; }
 #endif
@@ -55,7 +58,7 @@ void main(){
   { float r = vTint.a, t = uTime; vec3 B = uFly.xyz * 2., P0 = vec3(a.w, b.w, c.w); float w = .6 + .8 * fract(r * 7.7); vec3 q = P0 + uWind * t * w + vec3(sin(t * .7 * w + r * 40.) * .9, cos(t * .5 * w + r * 60.) * .9, sin(t * .9 * w + r * 90.) * .5); vec3 o = vec3(uEye.xy, uFly.w + uFly.z); q = mod(q - o + uFly.xyz, B) - uFly.xyz + o; float x = t * (1.2 + 2.6 * fract(r * 3.1)) * (r > .5 ? 1. : -1.) + r * 50., y = t * (.7 + 1.7 * fract(r * 5.3)) + r * 80.; float cx = cos(x), sx = sin(x), cy = cos(y), sy = sin(y); float cz = cos(r * 100.), sz = sin(r * 100.); mat3 m = mat3(cz, sz, 0., -sz, cz, 0., 0., 0., 1.) * mat3(1., 0., 0., 0., cx, sx, 0., -sx, cx) * mat3(cy, 0., -sy, 0., 1., 0., sy, 0., cy); m = transpose(m); float z = smoothstep(.9, 2.4, length(q - uEye)) * (.75 + .5 * fract(r * 13.)); a = vec4(m[0] * z, q.x); b = vec4(m[1] * z, q.y); c = vec4(m[2] * z, q.z); }
 #endif
 #ifdef NEARSHEET
-  { uint ix = iid; vec4 h = cell4(ix); vec2 o = uField.xy + (vec2(float(ix % 1884u), float(ix / 1884u)) + .5 + (h.yz - .5) * .75) * vec2(.2, .26); float d = length(o - uEye.xy), k = 1. - smoothstep(8., 14., d), an = (h.x - .5) * 6.28, cs = cos(an), sn = sin(an), st = fract(h.w * 91.7), s2 = fract(h.y * 57.3); a = vec4(cs, -sn, 0., o.x); b = vec4(sn, cs, 0., o.y); vec2 c2 = p.xy / vec2(.108, .14); float cx = c2.x * cos(s2 * 6.28) + c2.y * sin(s2 * 6.28); p.z = k * (max(cx - .1, 0.) * max(cx - .1, 0.) * (.03 + .075 * st) + .006 * sin(c2.y * 3. + st * 9.) + .012 * s2); n = normalize(vec3(-k * 2. * max(cx - .1, 0.) * (.03 + .075 * st) * vec2(cos(s2 * 6.28), sin(s2 * 6.28)) / vec2(.108, .14), 1.)); c = vec4(0., 0., 1., ground(o) + .004 + h.w * .022 * k); vTint = vec4(1., 1., 1., h.x); vBlack = 0.; }
+  { uint ix = iid; vec4 h = cell4(ix); vec2 o = uField.xy + (vec2(float(ix % 1884u), float(ix / 1884u)) + .5 + (h.yz - .5) * .75) * vec2(.2, .26); float d = length(o - uEye.xy), k = 1. - smoothstep(8., 14., d), an = (h.x - .5) * 6.28, cs = cos(an), sn = sin(an), st = fract(h.w * 91.7), s2 = fract(h.y * 57.3); a = vec4(cs, -sn, 0., o.x); b = vec4(sn, cs, 0., o.y); vec2 c2 = p.xy / vec2(.108, .14); float cx = c2.x * cos(s2 * 6.28) + c2.y * sin(s2 * 6.28); p.z = k * (max(cx - .1, 0.) * max(cx - .1, 0.) * (.03 + .075 * st) + .006 * sin(c2.y * 3. + st * 9.) + .012 * s2); n = normalize(vec3(-k * 2. * max(cx - .1, 0.) * (.03 + .075 * st) * vec2(cos(s2 * 6.28), sin(s2 * 6.28)) / vec2(.108, .14), 1.)); c = vec4(0., 0., 1., ground(o) + .004 + h.w * .022 * k); vTint = vec4(1., 1., 1., h.x); vBlack = 0.; vBk = fract(h.w * 653.7); }
 #endif
 #ifdef DEFORM_CALL
   DEFORM_CALL
@@ -105,6 +108,9 @@ in vec3 vE, vD;
 #endif
 #ifdef INST
 flat in float vBlack; flat in uint vI;
+#ifdef NEARSHEET
+flat in float vBk;
+#endif
 #endif
 #if defined(FIELD) || defined(PAGE)
 uint layout_(uint h){ uint L = (h >> 7) % 48u; bool d = (L >= 14u && L <= 19u) || (L >= 24u && L <= 26u) || L >= 45u || L == 32u; return d && ((h >> 20) & 3u) != 0u ? (h >> 9) % 14u : L; }
@@ -174,6 +180,11 @@ void main(){
     float shade = 1.; if (cover > .5 && foot < .012) for (int k = 0; k < 9; k++) { ivec2 c = c0 + ivec2(k % 3 - 1, k / 3 - 1); if (c.x < 0 || c.y < 0 || c.x >= 1884) continue; uint ix = uint(c.y) * 1884u + uint(c.x); if (ix >= 2731783u) continue; vec4 h = cell4(ix); if (h.w <= top) continue; float a = (h.x - .5) * 6.28, cs = cos(a), sn = sin(a); vec2 d = p - (uField.xy + (vec2(c) + .5 + (h.yz - .5) * .75) * vec2(.2, .26)), l = abs(vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs)) - vec2(.2159, .2794) * .5; float e = length(max(l, 0.)); shade = min(shade, .42 + .58 * smoothstep(0., .022, e)); }
     if (cover < .5) { alb = vec3(.052, .056, .036); rough = 1.; } else {
       uint h = id * 2654435761u + 77u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; h *= 3266489917u; h ^= h >> 16; uint L = layout_(h); vec2 uv = vec2(q.x + .5, .5 - q.y); vec2 dx = vec2(px.x * ca + px.y * sa, px.x * sa - px.y * ca) / vec2(.2159, .2794), dy = vec2(py.x * ca + py.y * sa, py.x * sa - py.y * ca) / vec2(.2159, .2794); vec2 k = vec2(.125, 662. / 4096.), o = vec2(float(L % 8u) * .125, (float(L / 8u) * 682. + 10.) / 4096.); bool face = (h & 1023u) > 150u; float t = face ? textureGrad(tPages, o + clamp(uv, .004, .996) * k, dx * k, dy * k).r : .88;
+#ifdef WITHHELD
+      { vec2 e = abs(uv - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .05 : .86; if (!face) t = .86; }
+#else
+      if (fract(H.w * 653.7) < .02) t = .045;
+#endif
       if (face && foot < .004) { uint num = (id * 1571u + 90210u) % 2731783u + 1u; vec2 s = (uv - vec2(.735, .952)) / vec2(.0165, .0185); if (s.y > 0. && s.y < 1. && s.x > 0. && s.x < 12.) { int c = int(s.x), g2 = c < 4 ? 10 + c : 0; if (c >= 4) { uint v = num; for (int i = 11; i > c; i--) v /= 10u; g2 = int(v % 10u); } t = min(t, textureGrad(tStamp, vec2((float(g2) + fract(s.x)) / 14., s.y), dx / vec2(.0165 * 14., .0185), dy / vec2(.0165 * 14., .0185)).r); } }
       float av = smoothstep(.10, .5, foot); t = mix(t * t, .72, av); alb = vec3(.93, .92, .885) * t * shade; vec2 tl = (H.yz - .5) * .55 + q * (H.x - .5) * .9; tl *= mix(1., .35, av); N = normalize(Ng + vec3(tl.x * ca - tl.y * sa, tl.x * sa + tl.y * ca, 0.)); rough = .85; }
   }
@@ -183,8 +194,19 @@ void main(){
 #ifdef NEARSHEET
     id = (vI * 1571u + 90210u) % 2731783u + 1u;
 #endif
+#ifdef NEARSHEET
+    float bk = vBk;
+#else
+    float bk = 1.;
+#endif
     vec2 p = vUV; vec2 px = dFdx(vUV), py = dFdy(vUV); uint L = layout_(h); float t = 1.;
-    if (!back) { vec2 k = vec2(.125, 662. / 4096.), o = vec2(float(L % 8u) * .125, (float(L / 8u) * 682. + 10.) / 4096.); vec2 q = clamp(p, .004, .996); t = textureGrad(tPages, o + q * k, px * k, py * k).r; vec2 s = (p - vec2(.735, .952)) / vec2(.0165, .0185); float w = max(length(px), length(py)) / .0165; if (w < 1.2 && s.y > 0. && s.y < 1. && s.x > 0. && s.x < 12.) { int c = int(s.x); int g = c < 4 ? 10 + c : 0; if (c >= 4) { uint v = id; for (int i = 11; i > c; i--) v /= 10u; g = int(v % 10u); } t = min(t, textureGrad(tStamp, vec2((float(g) + fract(s.x)) / 14., s.y), px / vec2(.0165 * 14., .0185), py / vec2(.0165 * 14., .0185)).r); } t = t * t * (.97 + .03 * t); }
+    if (!back) { vec2 k = vec2(.125, 662. / 4096.), o = vec2(float(L % 8u) * .125, (float(L / 8u) * 682. + 10.) / 4096.); vec2 q = clamp(p, .004, .996); t = textureGrad(tPages, o + q * k, px * k, py * k).r; vec2 s = (p - vec2(.735, .952)) / vec2(.0165, .0185); float w = max(length(px), length(py)) / .0165; if (w < 1.2 && s.y > 0. && s.y < 1. && s.x > 0. && s.x < 12.) { int c = int(s.x); int g = c < 4 ? 10 + c : 0; if (c >= 4) { uint v = id; for (int i = 11; i > c; i--) v /= 10u; g = int(v % 10u); } t = min(t, textureGrad(tStamp, vec2((float(g) + fract(s.x)) / 14., s.y), px / vec2(.0165 * 14., .0185), py / vec2(.0165 * 14., .0185)).r); } t = t * t * (.97 + .03 * t);
+#ifdef WITHHELD
+      { vec2 e = abs(p - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .004 : .74; }
+#else
+      if (bk < .02) t = .003;
+#endif
+ }
     else t = .86; alb *= t; rough = mix(.45, .9, t); }
 #endif
   float nv = min(abs(dot(N, V)) + 1e-3, 1.);

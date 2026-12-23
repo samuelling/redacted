@@ -1,0 +1,119 @@
+"""The East Room, and what has come through its wall: 180,000 household things, dropped one at a time."""
+import sys, pathlib, pickle, struct, subprocess, hashlib, json; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib.props import *; from lib import cast, stocklib
+DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(180000); X0, X1, Y0, Y1, H = 13.45, 24.7, -12.1, 12.1, 6.1; GZ = -1.1; NT = 180000
+sc = Scene('east', density=9 if DRAFT else 17, exposure=1.8); sc.room('east', (X0, Y0, 0), (X1, Y1, H), probe=(16.5, -.2, 2.2)); sc.room('site', (X1, -60, -4), (120, 60, 60), probe=(42, 20, 9))
+from lib.materials import M as mk, MATS
+# ---- the pile
+KS = dict(towel=5, bath_towel=5, hand_towel=4, book=3, hardback_book=4, paperback_book=3, shoe=4, boot=2, box=4, carton=4, telephone=3, cellular_telephone=2, pillow=4, cushion=3, chair=3, lamp=2.5, table_lamp=2.5, television_set=1.6, suitcase=2.4, magazine=3, newspaper=2, videotape=5, cassette=3, camera=2, handbag=2, mug=2, plate=2.4, bowl=1.6, painting=2.4, mirror=1.6, mattress=1.6, blanket=2, sofa=.9, armchair=1.6, bed=.7, piano=.35, golfcart=.15, pool_table=.2, bathtub=.35, toilet=.6, refrigerator=.9, automatic_washer=.9, bicycle=.8, fireplace=.3, wheelchair=.5)
+idx = stocklib.index(); meta = {}; use = []
+fine = {}
+for u, f in idx.items():
+    z = np.load(f); m = json.loads(str(z['meta'])); a0, v0, a1, v1 = len(z['F0']), len(z['V0']), len(z['F1']), len(z['V1'])
+    if a1 <= 640 and v1 <= 900 and len(z['F2']) <= 260: meta[u] = (f, m['c'], float(z['size'].max())); fine[u] = (a0 <= 3000 and v0 <= 3300) * (1 + (z['tex'].std() > 14) + (u.startswith('ph_')))
+import collections; cnt = collections.Counter(c for _, c, _ in meta.values()); order = sorted(meta, key=lambda u: (hashlib.sha1(u.encode()).hexdigest())); per = collections.Counter(); cap = 930
+for rd_ in range(40):
+    for u in order:
+        if u not in use and per[meta[u][1]] <= rd_ and len(use) < cap: use.append(u); per[meta[u][1]] += 1
+    if len(use) >= min(cap, len(meta)): break
+useS = set(use); print(len(use), 'kinds'); cc = collections.Counter(meta[u][1] for u in use); sheets_ = [stocklib.Sheet(21, 192)]; LODS, info = [], []; near = set(); pn = collections.Counter()
+for lim in (1, 2, 3, 4, 6, 9, 14, 30):
+    for u in sorted(use, key=lambda u: -fine[u]):
+        if u not in near and fine[u] and pn[meta[u][1]] < lim and len(near) < 441: near.add(u); pn[meta[u][1]] += 1
+use.sort(key=lambda u: u not in near); print(len(near), 'near')
+for i, u in enumerate(use):
+    if u in near: L, size, m = sheets_[0].add(meta[u][0])
+    else: t_ = stocklib.Sheet(); L, size, m = t_.add(meta[u][0]); L = L[1:]; sheets_[0].credits.update(t_.credits)
+    LODS.append(L); info.append((u, meta[u][1], float(size.max()), float(np.load(meta[u][0])['rm'][0])))
+def poses(p):
+    """Ways a thing will lie: on the larger faces of its hull."""
+    import trimesh
+    try: h = trimesh.convex.convex_hull(p.V); n, a = h.face_normals, h.area_faces
+    except Exception: return np.array([[0, 0, 0, 1.0]])
+    k = np.round(n * 6).astype(int); uq, inv = np.unique(k, axis=0, return_inverse=True); ar = np.bincount(inv.reshape(-1), a); o = np.argsort(-ar)[:5]; out = []
+    from lib.scene import quat
+    for j in o:
+        if ar[j] < .16 * ar[o[0]]: continue
+        d = unit((n * a[:, None])[inv.reshape(-1) == j].sum(0)); t = np.array([0, 0, -1.0]); v = np.cross(d, t); c = d @ t; K_ = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); R = np.eye(3) + K_ + K_ @ K_ / (1 + c) if c > -.9999 else np.diag([1.0, -1, -1]); out += [quat(R[None])[0]] * (1 + int(3 * ar[j] / ar[o[0]]))
+    return np.array(out)
+cell = .06; HX0, HY0, HX1, HY1 = 12.6, -44, 100, 46; nx, ny = int((HX1 - HX0) / cell), int((HY1 - HY0) / cell); gx = HX0 + (np.arange(nx) + .5) * cell; gy = HY0 + (np.arange(ny) + .5) * cell; GX, GY = np.meshgrid(gx, gy); HB = 5.4   # half width of the breach
+H0 = np.where(GX < X1 + .1, 0.0, GZ - .012 * (GX - X1)).astype(np.float32); inroom = (GX > X0) & (GX < X1) & (GY > Y0) & (GY < Y1); breach = (np.abs(GX - X1 - .1) < .45) & (np.abs(GY - .6) < HB); H0[(GX < X1 + .5) & ~inroom & ~breach] = 9.0
+TR = dense(np.array([(13.4, -.2), (15.8, -.2), (18.2, .4), (20.6, 2.2), (22.8, 3.3), (25.4, 3.9), (28.6, 5.6), (31.6, 9.2), (34.0, 14.0), (36.6, 19.5), (40.5, 25.5), (46, 31)], float), .25); d2 = np.full(GX.shape, 1e9, np.float32)
+for a, b in TR: q = (GX - a) ** 2 + (GY - b) ** 2; d2 = np.minimum(d2, q)
+path = d2 < .82 ** 2; clear = ((GX - 48) ** 2 + (GY - 34) ** 2 < 7.0 ** 2); H0[path] = 7.0; H0[clear] = 7.0; H0[(GX < 15.6) & (np.abs(GY + .2) < 1.7)] = np.maximum(H0[(GX < 15.6) & (np.abs(GY + .2) < 1.7)], 3)
+src = [(60, -3, 7.5, 8.5, 98000, 0, 9, 0), (58, -2, 13, 13, 47000, 0, 1.3, 0), (45, 6, 16, 15, 7500, 0, .5, 0), (32, -4.5, 3.6, 5.0, 12500, 0, 2.2, 1), (38, 3, 5, 6, 3000, 0, 1.6, 1), (20.8, -5.6, 1.9, 3.4, 5000, 0, 2.2, 1), (20.4, 8.0, 1.8, 2.0, 2200, 0, 1.6, 1), (30, 14, 5, 5, 1800, 0, 1.4, 1), (22, -1, 4.6, 6.5, 3000, 0, .45, 1)]; assert sum(s[4] for s in src) == NT
+W_ = [KS.get(c, 1.0) / cc[c] / max(s, .10) ** .55 for _, c, s, _ in info]; cache = WORK / 'zones/east'; cache.mkdir(exist_ok=True); fi = open(cache / 'in.bin', 'wb'); fi.write(struct.pack('<5I4f', len(use), nx, ny, len(src), 7, HX0, HY0, cell, math.tan(math.radians(36)))); fi.write(H0.astype('<f4').tobytes())
+for L, w in zip(LODS, W_): p = L[-1]; q = poses(p); fi.write(struct.pack('<f4I', w, len(p.V), len(p.F), len(q), len(L) == 3)); fi.write(p.V.astype('<f4').tobytes()); fi.write(p.F.astype('<u4').tobytes()); fi.write(q.astype('<f4').tobytes())
+for s in src: fi.write(struct.pack('<4fI2fI', *s))
+fi.close(); tag = hashlib.sha1(open(cache / 'in.bin', 'rb').read()).hexdigest()
+if not (cache / 'tag').exists() or (cache / 'tag').read_text() != tag: print(subprocess.run([str(WORK / 'bake/heap'), str(cache / 'in.bin'), str(cache / 'out.bin')], capture_output=True, text=True, check=True).stdout.strip()); (cache / 'tag').write_text(tag)
+raw = open(cache / 'out.bin', 'rb').read(); n = struct.unpack('<I', raw[:4])[0]; O = np.frombuffer(raw, np.dtype([('k', '<u4'), ('p', '<f4', 3), ('q', '<f4', 4), ('show', '<f4')]), n, 4); HF = np.frombuffer(raw, '<f4', nx * ny, 4 + n * 36).reshape(ny, nx); top = float(HF[(GX > 40) & ~clear].max()); ip = lambda q, a, lim: np.clip(((q - a) / cell).astype(int), 0, lim - 1); from scipy.ndimage import distance_transform_edt as edt; dp = edt(~(path | clear)) * cell; dq = dp[ip(O['p'][:, 1], HY0, ny), ip(O['p'][:, 0], HX0, nx)]; see = (O['show'] < .22) | (dq < 1.9) | ((np.abs(O['p'][:, 0] - X1) < 1.2)); print(f'{n} dropped, {see.sum()} to be seen; {top - GZ:.1f} m high')
+'--heap' in sys.argv and (print('E s3', np.mean([info[k][2] ** 3 for k in O['k'][:4000]])), sys.exit())
+O = O[see]
+def rotq(q): x, y, z, w = q.T; return np.stack([np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], -1), np.stack([2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)], -1), np.stack([2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)], -1)], 1)
+R = rotq(O['q'].astype(float)); Ms = np.tile(np.eye(4), (len(O), 1, 1)); Ms[:, :3, :3] = R; Ms[:, :3, 3] = O['p']; tn = rng.uniform(.72, 1.0, (len(O), 1)) * rng.uniform(.93, 1.0, (len(O), 3)); hz = lambda x, y: float(HF[min(ny - 1, max(0, int((y - HY0) / cell))), min(nx - 1, max(0, int((x - HX0) / cell)))])
+for i, (L, (u, c, s, ro)) in enumerate(zip(LODS, info)):
+    w = np.flatnonzero(O['k'] == i)
+    if len(w): k = 'h' + str(i); sc.kind(k, [L[-1]], heap=dict(lods=L, sheet=0, rough=.35 + .5 * ro)); sc.putmany(k, Ms[w], tn[w], 'site')
+sc.out.mkdir(parents=True, exist_ok=True); [s.write(sc.out / f'stock{j}', q=72) for j, s in enumerate(sheets_)]; sc.heap_sheets = ['east/stock0']; json.dump({k: {a: v[a] for a in ('name', 'user', 'lic', 'url')} for s in sheets_ for k, v in s.credits.items()}, open(sc.out / 'credits.json', 'w'))
+# lamps that are still on
+lit = [i for i, (u, c, s, _) in enumerate(info) if c in ('lamp', 'table_lamp', 'lampshade', 'desk_lamp_arm_01')]; w = np.flatnonzero(np.isin(O['k'], lit) & (R[:, 2, 2] > .1)); rng.shuffle(w); nl = 0
+for j in w[:260]:
+    s = info[O['k'][j]][2]; p = O['p'][j] + R[j] @ np.array([0, 0, s * .80]); up = p + np.array([0, 0, .05])
+    if hz(up[0], up[1]) > up[2] + .28: continue
+    sc.lamp(up, tuple(np.array([2.6, 1.7, .85]) * rng.uniform(.5, 1.6)), r=.07, range=9, glow=.0035); nl += 1
+    if nl >= 150: break
+print('lamps on', nl)
+# ---- the room
+o = rect(X0, Y0, X1, Y1); B4 = [(x, .5, 4.6) for x in (16.3, 21.9)]; wn = lambda e: [(abs(x - (X0 if e == 0 else X1)) - .8, abs(x - (X0 if e == 0 else X1)) + .8, .5, 4.6) for x, _, _ in B4]; dr = (Y1 - (-.2) - 1.15, Y1 - (-.2) + 1.15, 0, 3.5); E = edges(o)
+sc.add(shell(o, H, holes={0: wn(0), 2: wn(2), 3: [dr], 1: [(.6 - HB - Y0 - .01, .6 + HB - Y0 + .01, 0, 5.3)]}, floor='parquet2', wallm='trim', dado=1.0, cornice=crown(1.4), depth=.4), 'east')
+for e in (0, 2): [sc.add(place(window(1.6, .5, 4.6, swagm='drape_gold'), *E[e], abs(x - (X0 if e == 0 else X1))), 'east') for x, _, _ in B4]
+for y in (-10.9, -6.8, -2.6, 2.2, 6.8, 10.9): sc.add(place(pilaster(H - 1.0, .55, .13, 'trim'), *E[3], Y1 - y), 'east')
+for x in (14.4, 19.1, 23.9): [sc.add(place(pilaster(H - 1.0, .55, .13, 'trim'), *E[e], abs(x - (X0 if e == 0 else X1))), 'east') for e in (0, 2)]
+sc.add(place(surround(2.3, 3.5, .24, .08), *E[3], Y1 + .2), 'east')
+for y in (-4.7, 4.5, -8.85, 8.85): sc.add(place(picture(1.5, 2.4, 'gold', .2), *E[3], Y1 - y, 2.75, .02), 'east')
+# the wall it came through: plaster, lath and brick, torn open
+def torn(z0, z1, half, seed):
+    r = np.random.default_rng(seed); ys = np.sort(r.uniform(-half, half, 130)); ys[0], ys[-1] = -half, half; w = sum(a_ * np.interp(ys, np.linspace(-half, half, k_), r.normal(0, 1, k_)) for a_, k_ in ((.42, 7), (.20, 17), (.10, 41), (.055, 97))); return np.c_[ys, np.clip(z1 - .55 - 1.7 * (np.abs(ys) / half) ** 4 + w, z0 + 1.0, z1 - .02)]
+for (x, mat, sd, wd) in ((X1 + .0, 'trim', 1, 0), (X1 + .16, 'brick', 2, .18), (X1 + .42, 'limestone', 3, .02)):
+    t_ = torn(0, 5.3, HB - .1 + wd * .0, sd); t_[:, 1] -= wd; ring = np.r_[[(-HB - .02, 5.32), (-HB - .02, GZ)], [(-HB + .25 + .2 * sd * .3, GZ)], np.c_[t_[:, 0] * .965, t_[:, 1]], [(HB - .25, GZ)], [(HB + .02, GZ), (HB + .02, 5.32)]]; P2 = polygon([ring[::-1]], 0, mat); V = P2.V; q = Part(np.c_[np.full(len(V), x), V[:, 0] + .6, V[:, 1]], P2.F, mat); q = flat(q); (q.N[:, 0].mean() > 0 and sd < 3) and q.flip(); (q.N[:, 0].mean() < 0 and sd == 3) and q.flip(); q.bake = 'lm'; sc.add(q, 'east'); r_ = np.c_[np.full(len(t_), x), t_[:, 0] * .965 + .6, t_[:, 1]]; sc.add(sweep([(0, 0), (0, .16 if sd < 3 else .1)], r_, mat='brick' if sd > 1 else 'plaster', up=(1, 0, 0), bake='vtx', caps=False), 'east')
+for (y0, y1) in ((-60, Y0 - 0), (Y1, 60)): pass
+sc.add([wall((X1 + .42, .6 - HB), (X1 + .42, -34), GZ - .4, 11, mat='limestone', depth=0), wall((X1 + .42, 34), (X1 + .42, .6 + HB), GZ - .4, 11, mat='limestone', depth=0), wall((X1 + .42, .6 + HB), (X1 + .42, .6 - HB), 5.3, 11, mat='limestone', depth=0)][0], 'site')
+sc.add(wall((X1 + .42, 34), (X1 + .42, .6 + HB), GZ - .4, 11, mat='limestone', depth=0), 'site'); sc.add(wall((X1 + .42, .6 + HB), (X1 + .42, .6 - HB), 5.3, 11, mat='limestone', depth=0), 'site')
+# chandeliers: two burning, the last one dark over the pile
+for y, on in ((-7.6, 1), (0, 1), (7.6, 0)):
+    c, pts = chandelier(.95, 1.9, 20, 3, metal='gold'); [p.move(18.2, y, H) for p in c]; [setattr(p, 'mat', 'candle' if p.mat == 'bulb' and not on else p.mat) for p in c]; sc.add(c, 'east')
+    if on: [sc.lamp((18.2 + .7 * math.cos(a), y + .7 * math.sin(a), H - 1.05), (5.6, 4.3, 2.8), r=.16, glow=.004) for a in np.arange(5) * math.tau / 5]
+# ---- the site
+g = [(X1 + .3, -60), (130, -60), (130, 70), (X1 + .3, 70)]; gp = grid(lambda u, v: (X1 + .3 + u * 105, -62 + v * 132, GZ - .012 * u * 105 + .10 * np.sin(u * 31) * np.sin(v * 37) * np.minimum(1, u * 9)), 46, 56, 'soil', uv=False, bake='vtx'); gp.UV = None; sc.add(smooth(gp, 80), 'site')
+def truss(a, b, w, n, r=.035):
+    a, b = np.array(a, float), np.array(b, float); d = unit(b - a); u = unit(np.cross(d, [0, 0, 1.0] if abs(d[2]) < .9 else [1.0, 0, 0])); v = np.cross(d, u); P = []; c_ = [(u * sx + v * sy) * w / 2 for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; [P.append(tube([a + c, b + c], r * 1.6, 4, 'iron', caps=False)) for c in c_]
+    for i in range(n):
+        p0, p1 = a + (b - a) * i / n, a + (b - a) * (i + 1) / n
+        for j in range(4): P.append(tube([p0 + c_[j], p1 + c_[(j + 1) % 4]], r, 3, 'iron', caps=False)); P.append(tube([p1 + c_[j], p1 + c_[(j + 1) % 4]], r, 3, 'iron', caps=False))
+    return P
+cb = (84, 24, GZ - .6); tp = (84, 24, 33); cr = truss(cb, tp, 1.7, 24) + truss((92, 32.5, 33.6), (50, -11.5, 33.6), 1.3, 40, .03) + [tube([(84, 24, 39), (62, 1, 34.2)], .03, 4, 'iron'), tube([(84, 24, 39), (92, 32.5, 34.2)], .03, 4, 'iron'), tube([(84, 24, 33), (84, 24, 39)], .12, 5, 'iron'), tube([(57, -4.2, 33), (57, -4.2, 22.6)], .022, 4, 'iron'), box(56.2, -5.0, 21.4, 57.8, -3.4, 22.6, 'iron')]; cr = join(cr, 'iron'); cr.bake = 'vtx'; sc.add(smooth(cr, 60), 'site')
+for x, y, z, tx, ty in ((37, -40, 15, 58, -6), (31, 42, 14, 56, 4), (95, -34, 17, 62, -2), (97, 40, 17, 62, 0), (52, 46, 13, 47, 20)):
+    sc.add([tube([(x, y, GZ - 1.5), (x, y, z)], .10, 8, 'iron', bake='vtx'), box(x - .9, y - .2, z, x + .9, y + .2, z + .5, 'iron', bake='vtx')], 'site'); d = np.array([tx - x, ty - y, 5 - z], float); [sc.spot((x + dx, y, z + .2), d, (5200, 5650, 6300), 24, 44, r=.3, glow=.05 if dx == 0 else None) for dx in (0,)]; sc.add(sphere(.24, 10, 8, 'tube_light', bake='vtx').move(x + unit(d)[0] * .4, y + unit(d)[1] * .4, z + .2), 'site')
+sc.sky = ((.010, .015, .028), (.034, .032, .038), (.01, .01, .01)); sc.sun((-.4, .5, -.75), (.08, .10, .15), soft=.03)
+# ---- people: some at the foot, some all the way up
+def on(b, c, x, y, r, **k): z = hz(x, y); sc.fig(b, c, x, y, r, z=z - .06, **k)
+for i in range(34):
+    a = rng.uniform(1.6, 5.2); d = 6 + 22 * rng.random(); x, y = 59 + d * math.cos(a), -2 + d * math.sin(a)
+    if path[min(ny - 1, max(0, int((y - HY0) / cell))), min(nx - 1, max(0, int((x - HX0) / cell)))] or x < 30: continue
+    on(cast.ALL[int(rng.integers(8))], str(rng.choice(['pick', 'tidy', 'stand1', 'stand2', 'wait2', 'pick'])), x, y, rng.uniform(0, 6.28))
+for x, y, c, r in ((16.4, -3.2, 'stand0', -1.4), (16.2, 3.9, 'wait4', -1.7), (18.8, -1.3, 'pick', -2.0), (44.5, 36.0, 'stand0', -1.9), (47.5, 38.2, 'stand2', -2.3), (51.8, 36.5, 'wait2', 2.6), (43.6, 31.6, 'pick', -1.0)): sc.fig(cast.ALL[int(rng.integers(8))], c, x, y, r, z=0 if x < X1 else GZ - .012 * (x - X1))
+zg = lambda x: 0.0 if x < X1 else (GZ - .012 * (x - X1)) if x > X1 + 1.9 else (x - X1) / 1.9 * (GZ - .02)
+line = [(12.3, -.35)] + [(float(a), float(b) - .22) for a, b in TR[4::6]] + [(46.5, 32)]; back = [(47, 31.5)] + [(float(a), float(b) + .26) for a, b in TR[::-1][2::6]] + [(12.3, .1)]
+sc.extra['paths'] = [dict(pts=[(round(x, 2), round(y, 2), round(zg(x), 3)) for x, y in p], loop=False) for p in (line, back)]; sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05))); sc.grid((14, -10, .2), (50, 38, 5), 2.4)
+for i in range(13): sc.fig(cast.ALL[(i * 3) % 8], 'carry2', 0, 0, 0, ghost=False, on=0, held='box', s=round((i + rng.uniform(-.25, .25)) / 13, 3) % 1, sp=.86)
+for i in range(9): sc.fig(cast.ALL[(i * 5 + 1) % 8], 'walk2', 0, 0, 0, ghost=False, on=1, s=round((i + rng.uniform(-.25, .25)) / 9, 3) % 1, sp=.92)
+# a clean ramp down through the breach
+rp = grid(lambda u, v: (X1 - .1 + u * 2.1, 2.7 + v * 2.6 + u * .6, .012 + (GZ - .03) * u), 4, 3, 'plywood', uv=False, bake='vtx'); rp.UV = None; sc.add(smooth(rp, 30), 'site')
+# ---- walking
+wid = .62
+for i in range(len(TR) - 1):
+    a, b = TR[i], TR[i + 1]; d = unit(b - a); nn = np.array([-d[1], d[0]]) * wid; e = d * .3; z0, z1 = zg(a[0]), zg(b[0]); sc.walk([a - nn - e, b - nn + e, b + nn + e, a + nn - e], z0, z1, (tuple(a), tuple(b)))
+sc.walk([(48 + 6.4 * math.cos(t), 34 + 6.4 * math.sin(t)) for t in np.linspace(0, math.tau, 24, endpoint=False)], zg(48)); sc.walkbox(12.7, -1.2, 14.5, .8, 0)
+sc.extra.update(outdoor=1, floorz=None); sc.spawn = [14.2, -.2, 0, -math.pi / 2]
+sc.finish(spp=24 if DRAFT else 96, vspp=64 if DRAFT else 192, ispp=64 if DRAFT else 144, bounces=3)

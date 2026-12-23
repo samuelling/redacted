@@ -8,6 +8,7 @@ sc.room('entrance', (-7.1, YN, 0), (6.9, 12.2, H), probe=(0, 7.6, 1.7)); sc.room
 import collections
 G = collections.defaultdict(list); skip = 0
 for m, c, t in pickle.load(open(WORK / 'zones/hall_model.pkl', 'rb')):
+    if m in ('night', 'trim', 'mahogany', 'brass', 'gold', 'bronze', 'marble_black'): t = drawn.cut(t, (-.92, 12.55, .02), (.92, 13.6, 2.95))
     q = t.mean(1); inchand = (m in ('crystal', 'brass', 'candle', 'trim', 'gold', 'bronze')) and len(t) and ((np.hypot(q[:, 0] - 0, q[:, 1] - 7.75) < 1.05) & (q[:, 2] > 2.0) & (q[:, 2] < 5.05)) | ((np.hypot(q[:, 0] - 9.6, q[:, 1] - 4.65) < .95) & (q[:, 2] > 2.0) & (q[:, 2] < 5.5))
     if np.any(inchand): G['chand'].append((m, t[inchand])); t = t[~inchand]
     if len(t): G[m].append((c, t))
@@ -83,7 +84,7 @@ for x0, x1 in ((X0 + 1.1, -4.1), (-3.6, 3.6), (4.1, X1 - 1.1)): A(along(small_cr
 # tall glasses and settees between the doors; pictures with nothing in them
 for x in (-4.6 + 1.42 - .0, 4.6 - 1.42 + .0): pass
 for x, w, h in ((-5.8, 1.3, 1.9), (5.8, 1.3, 1.9), (-3.18, 1.25, 1.75), (3.18, 1.25, 1.75)): A(place(picture(w, h, 'gold', .15), *E[0], x - X0, 2.35, .012))
-for x in (-9.75,): A(place(picture(1.4, 2.1, 'gold', .16), *E[3], -7.1 - x, 2.4, .012))
+A(place(surround(1.25, 2.75, .2, .06), *E[3], -7.1 + 9.75)); A(place(flat(quad((.625, .02, 0), (-.625, .02, 0), (-.625, .02, 2.75), (.625, .02, 2.75), 'void', bake='vtx')), *E[3], -7.1 + 9.75))
 # ---- lights
 ch1, pts = chandelier(.62, 1.35, 14, 2); lamps = [((0, 7.75, 5.05), 1.25, 1.5), ((-6.2, .2, H), 1.0, 2.2), ((6.2, .2, H), 1.0, 2.2), ((9.6, 4.65, 5.55), 1.0, 2.0)]
 if G['chand']:
@@ -125,7 +126,7 @@ for i in range(9): stack(-6.62 + (i % 2) * .0, 4.35 + i * .37 + (0 if i < 5 else
 for i in range(5): stack(-6.18, 4.5 + i * .39, -math.pi / 2 + rng.normal(0, .1), int(rng.integers(1, 4)))
 for i in range(7): stack(-3.9 + i * .47, 11.75 - (i % 3 == 0) * .05, math.pi, int(rng.integers(2, 6))) if not -1.6 < -3.9 + i * .47 < 1.6 else None
 for i in range(6): stack(2.1 + i * .47, 11.72, math.pi, int(rng.integers(1, 6)))
-for x in (-10.4, -9.95, -9.5, 7.9, 8.35, 11.7, 12.15): stack(x, YN - .35, math.pi, int(rng.integers(2, 6)))
+for x in (-11.7, -11.2, -8.15, -7.7, 7.9, 8.35, 11.7, 12.15): stack(x, YN - .35, math.pi, int(rng.integers(2, 6)))
 for x in (-11.7, -11.2, 5.0, 5.45, 5.9, 11.9, 12.35): stack(x, YS + .32, 0, int(rng.integers(1, 6)))
 # ---- who is here
 sc.grid((X0, YS, .1), (X1, 12.2, 4.0), .9)
@@ -145,5 +146,7 @@ if DRAFT:
     print(k.most_common(14))
 sc.walkbox(X0, YS, X1, YN); sc.walkbox(-7.1, YN - .1, 6.9, 12.2); sc.walkbox(X0 - .6, dW[0] - dW[1] / 2, X0 + .1, dW[0] + dW[1] / 2); sc.walkbox(X1 - .1, dE[0] - dE[1] / 2, X1 + .6, dE[0] + dE[1] / 2)
 [sc.walkbox(x - w / 2, YS - .6, x + w / 2, YS + .1) for x, w, _ in dS]; [sc.blockdisc(x, YN - .02, .36) for x in (-5.75, -4.75, -1.62, 1.62, 4.75, 5.75)]
-sc.spawn = [0, 11.2, 0, math.pi]
+sc.walkbox(-.88, 12.0, .88, 13.5); sc.walk([(6.5, 6.95), (7.75, 6.95), (7.75, 8.7), (6.5, 8.7)], 0, .63, ((6.95, 7.8), (7.65, 7.8))); sc.walkbox(7.55, 6.3, 9.25, 8.7, .63); sc.walk([(7.6, 5.0), (9.25, 5.0), (9.25, 6.4), (7.6, 6.4)], 1.32, .63, ((8.4, 5.1), (8.4, 6.3))); sc.walkbox(7.55, 3.75, 11.7, 5.2, 1.32); sc.walk([(9.55, 5.1), (11.7, 5.1), (11.7, 10.5), (9.55, 10.5)], 1.32, 3.85, ((10.5, 5.2), (10.5, 10.4))); sc.walkbox(7.55, 10.35, 11.7, 11.9, 3.85)
+sc.add(flat(quad((9.45, 10.38, 3.85), (7.5, 10.38, 3.85), (7.5, 10.38, 6.9), (9.45, 10.38, 6.9), 'void', bake='vtx')), 'stair'); sc.extra['ports'] = [dict(box=[7.4, 10.0, 9.4, 10.95], to='second', at=[-1.7, .0, 6.6, -math.pi / 2]), dict(box=[-10.4, 2.75, -9.1, 3.6], to='ground', at=[-21.5, -.35, -4.9, -math.pi / 2])]
+sc.walkbox(-10.35, 3.2, -9.15, 3.75); sc.spawn = [0, 11.2, 0, math.pi]
 sc.finish(spp=32 if DRAFT else 128, vspp=96 if DRAFT else 384)

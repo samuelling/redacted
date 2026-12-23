@@ -1,1 +1,66 @@
-<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}canvas{width:100%;height:100%;display:block}</style><canvas id="c"></canvas><script type="module" src="app.js"></script>
+<!doctype html><meta charset="utf-8"><style>
+:root { --paper: #eceae2; --ink: #0b0b0a; --dim: #9b988d; --sans: "Public Sans", "Helvetica Neue", Arial, sans-serif; --type: "Courier Prime", "Courier New", monospace; color-scheme: dark; }
+* { box-sizing: border-box; } html, body { margin: 0; height: 100%; background: #000; color: var(--paper); font: 400 16px/1.55 var(--sans); overflow: hidden; -webkit-text-size-adjust: 100%; }
+[hidden] { display: none !important; } canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; user-select: none; -webkit-user-select: none; }
+button, select, input { font: inherit; } a { color: inherit; } :focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+.screen { position: fixed; inset: 0; z-index: 20; display: grid; align-items: center; overflow: auto; padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+#gate { background: #000; } #intro { background: linear-gradient(90deg, rgba(0,0,0,.86), rgba(0,0,0,.5) 60%, rgba(0,0,0,.15)); transition: opacity .9s; } #intro.gone { opacity: 0; pointer-events: none; }
+.inner { width: min(33rem, 100%); margin: auto; } #intro .inner { margin-left: clamp(0px, 7vw, 120px); }
+h1 { font: 700 clamp(2.6rem, 11vw, 5rem)/1 var(--type); letter-spacing: -.01em; margin: 0 0 1.6rem; white-space: nowrap; } h1 i { display: inline-block; background: var(--paper); color: transparent; font-style: normal; line-height: .74; padding: .06em .02em; margin: 0 .04em; user-select: none; }
+p { margin: 0 0 1rem; } .small { font-size: .82rem; line-height: 1.5; color: var(--dim); } .err { color: #ff9b8a; }
+.dob { display: flex; gap: 10px; flex-wrap: wrap; margin: 1.5rem 0; } .dob label { display: grid; gap: .35rem; font-size: .82rem; color: var(--dim); } .dob select, .dob input { height: 46px; padding: 0 .7rem; background: #111; color: var(--paper); border: 1px solid #55534b; border-radius: 0; font-size: 1rem; } .dob input { width: 5.6rem; }
+.go { appearance: none; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font-weight: 600; min-height: 48px; padding: 0 1.5rem; cursor: pointer; position: relative; } .go:disabled { cursor: default; color: #55534b; background: linear-gradient(90deg, var(--paper) calc(var(--p, 0) * 100%), #2a2925 0); mix-blend-mode: normal; } .go:hover:enabled { background: #fff; }
+details { margin-top: 1.4rem; } summary { cursor: pointer; font-size: .82rem; color: var(--dim); } details p { margin-top: .7rem; } #credits-all { max-height: 11rem; overflow: auto; font-size: .74rem; color: var(--dim); columns: 2; column-gap: 1.2rem; border: 1px solid #33322d; padding: .7rem; margin-top: .6rem; } #credits-all span { display: block; break-inside: avoid; }
+kbd { font: 700 .85em var(--type); border: 1px solid #55534b; padding: .05em .35em; }
+#title { position: fixed; z-index: 6; left: max(22px, env(safe-area-inset-left)); bottom: max(62px, calc(env(safe-area-inset-bottom) + 58px)); font: 400 clamp(1.3rem, 3.4vw, 2rem)/1.1 var(--type); opacity: 0; transition: opacity 1s; pointer-events: none; text-shadow: 0 0 18px #000; } #title.on { opacity: 1; }
+#note { position: fixed; z-index: 6; left: 50%; top: max(20px, env(safe-area-inset-top)); transform: translateX(-50%); font-size: .9rem; background: #000; padding: .5rem .9rem; opacity: 0; transition: opacity .5s; pointer-events: none; max-width: 90vw; text-align: center; } #note.on { opacity: 1; }
+#bar { position: fixed; z-index: 7; left: max(14px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 2px; } #bar button { appearance: none; background: #000; color: var(--paper); border: 0; border-radius: 0; min-height: 40px; padding: 0 .85rem; font-size: .82rem; cursor: pointer; } #bar button:hover { background: #1d1c19; }
+.panel { position: fixed; z-index: 9; background: var(--paper); color: var(--ink); overflow: auto; padding: 1.5rem 1.6rem 1.4rem; width: min(27rem, calc(100vw - 28px)); max-height: calc(100dvh - 28px); right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); } .panel :focus-visible { outline-color: var(--ink); } .panel h2 { font: 700 1.7rem/1.1 var(--type); margin: .1rem 2rem .9rem 0; text-wrap: balance; } .panel .room { font-size: .85rem; margin: 0; color: #5b5950; } .panel p { font-size: .95rem; } .panel ul { margin: 0; padding: 0; list-style: none; font-size: .85rem; display: grid; gap: .3rem; } .panel .src { border-top: 1px solid #bdbab0; padding-top: .8rem; margin-top: 1.1rem; }
+.x { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 1.4rem; cursor: pointer; } #photo img { width: 100%; height: auto; max-height: 56dvh; object-fit: contain; background: #000; display: block; margin-bottom: .9rem; }
+#places-list { display: grid; gap: 2px; } #places-list button { appearance: none; border: 0; border-radius: 0; text-align: left; min-height: 44px; padding: 0 .9rem; background: #dcd9cf; color: var(--ink); cursor: pointer; font-size: .98rem; } #places-list button:hover { background: #cbc8bd; } #places-list button[aria-current] { background: #000; color: var(--paper); }
+#cross { position: fixed; left: 50%; top: 50%; width: 14px; height: 3px; margin: -1px 0 0 -7px; background: #fff; mix-blend-mode: difference; z-index: 5; pointer-events: none; }
+#stick { position: fixed; z-index: 6; width: 104px; height: 104px; margin: -52px 0 0 -52px; border: 1px solid rgba(236,234,226,.5); border-radius: 50%; opacity: 0; transition: opacity .2s; pointer-events: none; } #stick.on { opacity: 1; } #stick i { position: absolute; left: 34px; top: 34px; width: 36px; height: 36px; border-radius: 50%; background: rgba(236,234,226,.75); }
+#wait { position: fixed; z-index: 8; left: 50%; top: 50%; width: min(16rem, 60vw); height: 10px; transform: translate(-50%, -50%); background: #2a2925; } #wait-n { height: 100%; background: var(--paper); transform-origin: 0 50%; transform: scaleX(0); transition: transform .3s; }
+@media (max-width: 640px) { .panel { left: 14px; width: auto; top: auto; bottom: max(14px, env(safe-area-inset-bottom)); max-height: 72dvh; } #intro { background: rgba(0,0,0,.72); } #credits-all { columns: 1; } #title { bottom: max(70px, calc(env(safe-area-inset-bottom) + 66px)); } }
+@media (prefers-reduced-motion: reduce) { #title, #note, #intro { transition: none; } }
+</style><body>
+<canvas id="c" tabindex="0" aria-label="The White House at night, strewn with redacted pages"></canvas>
+
+<div id="gate" class="screen" hidden role="dialog" aria-labelledby="gate-h">
+  <form class="inner" id="gate-form" novalidate>
+    <h1 id="gate-h">RE<i>DAC</i>TED</h1>
+    <p>This piece is made from the record of a child sex-trafficking case. It shows no one, and nothing graphic. It is for adults. Enter your date of birth to go in.</p>
+    <div class="dob">
+      <label>Month<select id="dob-m" required><option value="">Month</option></select></label>
+      <label>Day<input id="dob-d" type="number" inputmode="numeric" min="1" max="31" required></label>
+      <label>Year<input id="dob-y" type="number" inputmode="numeric" min="1900" max="2100" required></label>
+    </div>
+    <p class="err" id="gate-err" role="alert" hidden></p>
+    <button class="go" id="gate-go" type="submit">Enter</button>
+  </form>
+</div>
+
+<div id="intro" class="screen" role="dialog" aria-labelledby="intro-h" hidden>
+  <div class="inner">
+    <h1 id="intro-h">RE<i>DAC</i>TED</h1>
+    <p>The Department of Justice released the Epstein files with the people blacked out. What is left is paper, furniture and towels.</p>
+    <p>Here it has been delivered to the White House, one for one: a sheet for every file number, a reader for every reviewer, a door for every woman.</p>
+    <p><button class="go" id="begin" disabled>Loading</button></p>
+    <p class="small"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walks and <kbd>Shift</kbd> hurries. Click, and the mouse looks; <kbd>Esc</kbd> lets it go. <kbd>I</kbd> tells you what is true about the room you are in. <kbd>M</kbd> lists the rooms. On a phone, the left thumb walks and a drag looks.</p>
+    <p class="small">There is a slow camera flash in the Red Room. “Steady light” turns it off.</p>
+    <details id="cr"><summary>Credits</summary>
+      <p class="small">The Entrance Hall, the outside of the house and the Oval Office are built on SketchUp models supplied by the artist. Bodies and clothes: MakeHuman, CC0. Their movements: the Carnegie Mellon University Graphics Lab Motion Capture Database. Surfaces: Poly Haven and ambientCG, CC0. File numbers: kabasshouse/epstein-data, CC BY 4.0. Sound: made in the browser, except the cello section of the Versilian Studios Chamber Orchestra 2 Community Edition, “Children in Playground” by acollier123 and “Overtone singing, G” from BigSoundBank, all CC0.</p>
+      <p class="small">The household things are by these people, from Objaverse and Poly Haven, changed to be lighter. All are CC BY 4.0 unless marked CC0.</p>
+      <div id="credits-all">Open to load the list.</div>
+      <p class="small"><a href="../v2/">The earlier version</a> is still here.</p>
+    </details>
+  </div>
+</div>
+
+<div id="title" aria-live="polite"></div><div id="note" role="status"></div>
+<div id="bar" hidden><button id="b-about">About this room</button><button id="b-places">Rooms</button><button id="snd">Sound on</button><button id="b-calm">Steady light off</button></div>
+<div id="cross" hidden></div><div id="stick" aria-hidden="true"><i></i></div><div id="wait" hidden><div id="wait-n"></div></div>
+<aside id="about" class="panel" hidden><button class="x" data-x aria-label="Close">×</button><p class="room" id="about-room"></p><h2 id="about-title"></h2><div id="about-body"></div><div class="src"><ul id="about-src"></ul></div></aside>
+<aside id="places" class="panel" hidden><button class="x" data-x aria-label="Close">×</button><h2>Rooms</h2><div id="places-list"></div></aside>
+<aside id="photo" class="panel" hidden><button class="x" data-x aria-label="Close">×</button><h2 id="photo-title"></h2><img id="photo-img" alt="The photograph, as the Department of Justice released it"><p id="photo-text"></p><p><a id="photo-link" target="_blank" rel="noopener">Open the file at justice.gov ↗</a></p></aside>
+<script type="module" src="app.js"></script>

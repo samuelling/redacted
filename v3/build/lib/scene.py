@@ -60,9 +60,9 @@ class Scene:
             if p.N is None: smooth(p)
             p.room = s.rid(room); p.lms = scale; p.tag = tag; s.parts.append(p)
         return part
-    def kind(s, name, parts, lods=(), dist=(9, 26), bake=None, far=1e9, own=False):
+    def kind(s, name, parts, lods=(), dist=(9, 26), bake=None, far=1e9, own=False, heap=None):
         """parts: finest model. lods: coarser ones, shown past dist[i] metres. own: bakes light per vertex per copy (few, large things)."""
-        L = [[p if p.N is not None else smooth(p) for p in (l if isinstance(l, (list, tuple)) else [l])] for l in (parts, *lods)]; V = np.concatenate([p.V for p in L[0]]); c = (V.min(0) + V.max(0)) / 2; r = float(np.linalg.norm(V - c, axis=1).max()); s.kinds[name] = dict(lods=L, c=c, r=r, dist=list(dist)[:len(L) - 1], bake=bake, far=far, own=own); s.inst.setdefault(name, []); return name
+        L = [[p if p.N is not None else smooth(p) for p in (l if isinstance(l, (list, tuple)) else [l])] for l in (parts, *lods)]; V = np.concatenate([p.V for p in L[0]]); c = (V.min(0) + V.max(0)) / 2; r = float(np.linalg.norm(V - c, axis=1).max()); s.kinds[name] = dict(lods=L, c=c, r=r, dist=list(dist)[:len(L) - 1], bake=bake, far=far, own=own, heap=heap); s.inst.setdefault(name, []); return name
     def put(s, kind, M, tint=(1, 1, 1), room=0, seed=None): s.inst[kind].append((np.asarray(M, float), tint, s.rid(room), seed if seed is not None else (len(s.inst[kind]) * 0.61803398875) % 1.0))
     def putmany(s, kind, Ms, tints=None, room=0):
         Ms = np.asarray(Ms, float); r = s.rid(room); [s.inst[kind].append((Ms[i], (1, 1, 1) if tints is None else tuple(tints[i]), r, (i * 0.61803398875) % 1.0)) for i in range(len(Ms))]
@@ -177,6 +177,7 @@ class Scene:
         if s.kin:
             il = np.fromfile(s.tmp / 'inst.f32', '<f4').reshape(-1, 12); il = s.expand(s, il) if s.expand else il; J['iscale'] = is_ = float(max(np.percentile(il[:, :3].max(1), 99.8), 1e-3)) if len(il) else 1.0; J['kinds'] = {}; o = 0
             for k in s.kin:
+                if s.kinds[k]['heap'] is not None: s.heap_out = getattr(s, 'heap_out', []); s.heap_out.append((k, il[o:o + len(s.inst[k])])); o += len(s.inst[k]); continue
                 K = s.kinds[k]; L = s.inst[k]; n = len(L); M = np.stack([x[0][:3] for x in L]); T = M[:, :, 3]; A3 = M[:, :, :3]; sc3 = np.linalg.norm(A3, axis=1); det = np.linalg.det(A3) < 0; sc3[det, 0] *= -1; R = A3 / sc3[:, None, :]; E = il[o:o + n]; o += n
                 # neighbours together: sort along a curve so culling can work in runs
                 g = ((T - T.min(0)) / max(np.ptp(T, axis=0).max(), 1e-3) * 1023).astype(np.int64); key = sum(((g[:, a] >> b) & 1) << (3 * b + a) for a in range(3) for b in range(10)); od = np.argsort(key, kind='stable'); T, R, sc3, E = T[od], R[od], sc3[od], E[od]; tint = np.array([L[i][1] for i in od], float); rm = np.array([L[i][2] for i in od], np.uint8); sd = np.array([L[i][3] for i in od]); L0 = E[:, :3]; lum = np.array([.2126, .7152, .0722]); D = np.stack([E[:, 3:6] @ lum, E[:, 6:9] @ lum, E[:, 9:12] @ lum], 1) / np.maximum(L0 @ lum, 1e-5)[:, None]; ln = np.linalg.norm(D, axis=1, keepdims=True); D = D / np.maximum(ln, 1)
@@ -191,6 +192,7 @@ class Scene:
                         g2.append(d)
                     lods.append(g2)
                 J['kinds'][k] = dict(n=n, c=[float(x) for x in K['c']], r=K['r'], dist=K['dist'], far=min(K['far'], 1e6), lods=lods, tq=[*map(float, tl), float(ts)], t=B.put(np.round((T - tl) / ts).astype('<u2')), r4=B.put(np.round(quat(R) * 32767).astype('<i2')), s=B.put(np.round(sc3 * 4096).astype('<i2')), e=B.put(rgbm(L0, is_)), d=B.put(np.clip(np.round(D * 127), -127, 127).astype(np.int8)), c4=B.put(np.c_[np.clip(np.round(np.sqrt(np.clip(tint, 0, 1)) * 255), 0, 255), np.round(sd * 255)].astype(np.uint8)), rm=B.put(rm))
+        if getattr(s, 'heap_out', None): s.write_heap(J)
         if s.lmp: J['lm'] = s.sheets(quality)
         if s.grids:
             J['grids'] = []
@@ -204,6 +206,20 @@ class Scene:
         if s.walks: J['nav'] = s.nav()
         J.update(mats=MT.runtime(used), figs=s.figs, links=s.links, doors=s.doors, glows=s.glows, cues=s.cues, **s.extra); raw = B.write(out / 'zone.bin'); J['bin'] = B.dir; json.dump(J, open(out / 'zone.json', 'w'), separators=(',', ':'), default=float)
         sz = lambda f: os.path.getsize(out / f) / 1e6; tri = sum(len(p.F) for p in s.lmp + s.vtp); it = sum(len(s.inst[k]) for k in s.kin); print(f"  {s.name}: {tri} tris, {it} props of {len(s.kin)} kinds, {len(s.lights)} lamps; {raw / 1e6:.1f} MB packed to {sz('zone.bin'):.1f}, all {sum(f.stat().st_size for f in out.iterdir()) / 1e6:.1f} MB; {time.time() - s.t0:.0f} s", flush=True)
+
+    def write_heap(s, J):
+        """Thousands of different things in one pile: coarse shapes and places first, fine shapes and pictures to follow."""
+        A, F = Blob(), Blob(); ks = []; P, R, S, K, E, D, T = [], [], [], [], [], [], []; scale = float(max(np.percentile(np.concatenate([e[:, :3].max(1) for _, e in s.heap_out]), 99.5), 1e-3)); lum = np.array([.2126, .7152, .0722])
+        for i, (k, e) in enumerate(s.heap_out):
+            h = s.kinds[k]['heap']; d = dict(sheet=h['sheet'], rough=round(h['rough'], 2), lods=[])
+            for li, p in enumerate(h['lods']):
+                tx = p.UV is not None and len(h['lods']) == 3 and li == 0; B = F if tx else A; lo = p.V.min(0); st = max(np.ptp(p.V, axis=0).max() / 65535, 1e-7); q = dict(q=[*map(float, lo), float(st)], p=B.put(np.round((p.V - lo) / st).astype('<u2')), n=B.put(oct16(p.N)), i=B.put(p.F.reshape(-1).astype('<u2')))
+                if tx: q['uv'] = B.put(np.clip(np.round(p.UV * 65535), 0, 65535).astype('<u2'))
+                else: q['c'] = B.put(p.COL.astype(np.uint8))
+                d['lods'].append(q)
+            ks.append(d); L = s.inst[k]; M = np.stack([x[0][:3] for x in L]); sc3 = np.linalg.norm(M[:, :, 0], axis=1); P.append(M[:, :, 3]); R.append(quat(M[:, :, :3] / sc3[:, None, None])); S.append(sc3); K.append(np.full(len(L), i)); l = e[:, :3] @ lum; dv = np.stack([e[:, 3:6] @ lum, e[:, 6:9] @ lum, e[:, 9:12] @ lum], 1) / np.maximum(l, 1e-5)[:, None]; E.append(rgbm(e[:, :3], scale)); D.append(np.clip(np.round(dv * 127), -127, 127).astype(np.int8)); T.append(np.array([x[1] for x in L], float))
+        P, R, S, K, E, D, T = map(np.concatenate, (P, R, S, K, E, D, T)); c = 2.0; g = np.floor(P[:, :2] / c).astype(int); g -= g.min(0); od = np.lexsort((K, g[:, 0], g[:, 1])); P, R, S, K, E, D, T, g = (x[od] for x in (P, R, S, K, E, D, T, g)); lo = P.min(0); st = float(np.ptp(P, axis=0).max() / 65535); cell = g[:, 1] * (g[:, 0].max() + 1) + g[:, 0]; b = np.flatnonzero(np.r_[True, cell[1:] != cell[:-1]]); J['heap'] = dict(n=len(P), kinds=ks, q=[*map(float, lo), st], p=A.put(np.round((P - lo) / st).astype('<u2')), r=A.put(np.round(R * 32767).astype('<i2')), s=A.put(np.round(S * 4096).astype('<u2')), k=A.put(K.astype('<u2')), e=A.put(E), d=A.put(D), t=A.put(np.clip(np.round(np.sqrt(np.clip(T, 0, 1)) * 255), 0, 255).astype(np.uint8)), cells=b.tolist(), scale=scale, sheets=s.heap_sheets)
+        A.write(s.out / 'heap_a.bin'); F.write(s.out / 'heap_b.bin'); J['heap']['da'] = A.dir; J['heap']['db'] = F.dir; print(f"  heap: {len(P)} shown of {len(ks)} kinds, {len(b)} patches; {(s.out / 'heap_a.bin').stat().st_size / 1e6:.1f} + {(s.out / 'heap_b.bin').stat().st_size / 1e6:.1f} MB", flush=True)
 
     def sheets(s, quality):
         W, H = s.lmsize; E = np.fromfile(s.tmp / 'lm0.E.f32', '<f4').reshape(H, W, 3); D = np.fromfile(s.tmp / 'lm0.D.f32', '<f4').reshape(H, W, 3); sc = float(max(np.percentile(E.max(2)[E.max(2) > 0], 99.9), 1e-3)); g = 2.6; rng = np.random.default_rng(1); e8 = np.clip((np.clip(E / sc, 0, 1) ** (1 / g)) * 255 + rng.random(E.shape, np.float32), 0, 255).astype(np.uint8); d8 = np.clip(D * 127.5 + 127.5 + rng.random(D.shape, np.float32) - .0, 0, 255).astype(np.uint8)

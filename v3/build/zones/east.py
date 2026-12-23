@@ -62,7 +62,12 @@ from lib.seen import seen; from phys.shapes import surface; zg = lambda x: 0.0 i
 STAND = ((14.5, -3.7, 'stand0', -1.3), (14.2, 3.2, 'wait4', -1.75), (15.0, -2.3, 'pick', -1.6)); at_ = np.array([(x, y) for x, y, *_ in STAND]); inw = (np.linalg.norm(O['p'][:, None, :2] - at_[None], axis=2) < .55).any(1) & (O['p'][:, 0] < X1)
 EYE = [(a + er.uniform(-.42, .42), b + er.uniform(-.42, .42), zg(a) + h) for a, b in dense(NODES, .34) for h in (1.66, 1.62, 1.0)] + [(48 + r * math.cos(t), 34 + r * math.sin(t), zg(48) + 1.64) for r in (0, 2, 4, 6) for t in np.arange(0, math.tau, 6.4 if r == 0 else 1.7 / r)] + [(x, y, 1.64) for x in (13.0, 13.7, 14.4) for y in (-1.0, -.2, .6)]
 WL = [(X0 - .3, Y0 - .3, -.2, X0, -1.4, 6.1), (X0 - .3, 1.0, -.2, X0, Y1 + .3, 6.1), (X0, Y1, 0, X1, Y1 + .3, 7), (X0, Y0 - .3, 0, X1, Y0, 7), (X1, -34, GZ - .5, X1 + .4, .6 - HB, 11), (X1, .6 + HB, GZ - .5, X1 + .4, 34, 11), (X1, .6 - HB, 5.2, X1 + .4, .6 + HB, 11), (X0, Y0, H, X1, Y1, H + .3)]
-cnt = seen([L[-2] for L in LODS], O['k'], O['p'], O['q'], EYE, WL, 90000 if DRAFT else 260000); see = (cnt > 0) & ~inw & ~((O['p'][:, 0] > 24.9) & (O['p'][:, 0] < 27.6) & (O['p'][:, 2] > 6.3)) & ~((O['p'][:, 0] > 24.2) & (O['p'][:, 0] < 25.06) & (O['p'][:, 2] > 5.3)); dq = pathd(O['p'][:, :2]); print(f'{int((see & (dq < 4.3)).sum())} of them within reach')
+FENCE = np.array([(22.5, 34), (29, 50.5), (58, 57.5), (90, 53), (106.5, 26), (104, -36)], float)          # the black cloth round the site
+def beyond(P, m=.9):          # outside it, or in it
+    out = np.zeros(len(P), bool)
+    for a, b in zip(FENCE, FENCE[1:]): d = unit(b - a); n = np.array([-d[1], d[0]]); q = P - a; t = q @ d; out |= (q @ n > -m) & (t > -3) & (t < np.linalg.norm(b - a) + 3)
+    return out
+cnt = seen([L[-2] for L in LODS], O['k'], O['p'], O['q'], EYE, WL, 90000 if DRAFT else 260000); see = (cnt > 0) & ~inw & ~((O['p'][:, 0] > 24.9) & (O['p'][:, 0] < 27.6) & (O['p'][:, 2] > 6.3)) & ~((O['p'][:, 0] > 24.2) & (O['p'][:, 0] < 25.06) & (O['p'][:, 2] > 5.3)) & ~beyond(O['p'][:, :2]); dq = pathd(O['p'][:, :2]); print(f'{int((see & (dq < 4.3)).sum())} of them within reach')
 # the lie of it, for the lamps and the people on it; and its dark inside, which stops light and is not drawn
 nr = pathd(np.c_[GX.ravel(), GY.ravel()]).reshape(GX.shape); HF = np.where(nr < 4.4, np.where(GX < X1, 0, GZ - .012 * (GX - X1)), np.where(HF > 6.9, GZ, HF)).astype(np.float32); o_ = np.flatnonzero(fell); o_ = o_[np.argsort(O['k'][o_], kind='stable')]
 for k_ in np.unique(O['k'][o_]): w = o_[O['k'][o_] == k_]; S_ = surface(LODS[k_][-1].V, LODS[k_][-1].F, .07); x, y, z, q_ = O['q'][w].astype(float).T; R_ = np.stack([np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - q_ * z), 2 * (x * z + q_ * y)], -1), np.stack([2 * (x * y + q_ * z), 1 - 2 * (x * x + z * z), 2 * (y * z - q_ * x)], -1), np.stack([2 * (x * z - q_ * y), 2 * (y * z + q_ * x), 1 - 2 * (x * x + y * y)], -1)], 1); P_ = (np.einsum('nij,mj->nmi', R_, S_) + O['p'][w][:, None]).reshape(-1, 3); np.maximum.at(HF, (ip(P_[:, 1], HY0, ny), ip(P_[:, 0], HX0, nx)), P_[:, 2])
@@ -106,7 +111,25 @@ for y, on in ((-7.6, 1), (0, 1), (7.6, 0)):
     c, pts = chandelier(.95, 1.9, 20, 3, metal='gold'); [p.move(18.2, y, H) for p in c]; [setattr(p, 'mat', 'candle' if p.mat == 'bulb' and not on else p.mat) for p in c]; sc.add(c, 'east')
     if on: [sc.lamp((18.2 + .7 * math.cos(a), y + .7 * math.sin(a), H - 1.05), (5.6, 4.3, 2.8), r=.16, glow=.004) for a in np.arange(5) * math.tau / 5]
 # ---- the site
-g = [(X1 + .3, -60), (130, -60), (130, 70), (X1 + .3, 70)]; gp = grid(lambda u, v: (X1 + .3 + u * 105, -62 + v * 132, GZ - .012 * u * 105 + .10 * np.sin(u * 31) * np.sin(v * 37) * np.minimum(1, u * 9)), 46, 56, 'soil', uv=False, bake='vtx'); gp.UV = None; sc.add(smooth(gp, 80), 'site'); gw = grid(lambda u, v: (-130 + u * 155.2, -62 + v * 132, GZ - .02 + 0 * u), 30, 26, 'soil', uv=False, bake='vtx'); gw.UV = None; sc.add(smooth(gw, 80), 'site')
+def lie(x, y): return GZ - .012 * (x - X1 - .3) + .10 * np.sin((x - X1 - .3) / 105 * 31) * np.sin((y + 62) / 132 * 37) * np.minimum(1, (x - X1 - .3) / 105 * 9) * np.clip((pathd(np.c_[np.ravel(x), np.ravel(y)]).reshape(np.shape(x)) - 1.5) / 9, .12, 1)
+gp = grid(lambda u, v: (X1 + .3 + u * 105, -62 + v * 132, lie(X1 + .3 + u * 105, -62 + v * 132)), 46, 56, 'mud', uv=False, bake='vtx'); gp.UV = None; q_ = gp.V[gp.F].mean(1); gp.F = gp.F[~((q_[:, 0] < X1 + .3 + 20 * 105 / 46) & (q_[:, 1] > -62 + 20 * 132 / 56) & (q_[:, 1] < -62 + 48 * 132 / 56))]; gp.V = gp.V - [0, 0, .03]; gp = weld(gp, 1e-5); gp.UV = None; sc.add(smooth(gp, 80), 'site')
+gi = grid(lambda u, v: (X1 + .3 + u * 22 * 105 / 46, -62 + (18 + v * 32) * 132 / 56, lie(X1 + .3 + u * 22 * 105 / 46, -62 + (18 + v * 32) * 132 / 56)), 66, 96, 'mud', uv=False, bake='lm'); gi.UV = None; sc.add(smooth(gi, 80), 'site', scale=6.5 / sc.density)          # near the way it holds the shadows of the heap and of whoever stands there
+gw = grid(lambda u, v: (-130 + u * 155.2, -62 + v * 132, GZ - .02 + 0 * u), 30, 26, 'mud', uv=False, bake='vtx'); gw.UV = None; sc.add(smooth(gw, 80), 'site')
+RD = dense(np.array([(37.5, 33.0), (42.5, 33.6), (48, 35.6), (57, 39.6), (68, 42.4), (82, 42.0), (99.0, 37.9)]), .8); d_ = unit(np.gradient(RD, axis=0)); n_ = np.c_[-d_[:, 1], d_[:, 0]]; s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(RD, axis=0), axis=1))]; rg = np.random.default_rng(12); W_ = np.array([-2.5, -1.7, -.9, 0, .9, 1.7, 2.5]); e_ = np.convolve(rg.normal(0, .55, len(RD) + 4), np.ones(3) / 3, 'valid')[:len(RD)], np.convolve(rg.normal(0, .55, len(RD) + 4), np.ones(3) / 3, 'valid')[:len(RD)]
+w_ = np.repeat(W_[None], len(RD), 0); w_[:, 0] += e_[0]; w_[:, -1] += e_[1]; w_[0, :] *= .5; X_ = RD[:, None] + n_[:, None] * w_[:, :, None]; Z_ = lie(X_[:, :, 0], X_[:, :, 1]) + .022 - .012 * (np.abs(np.abs(w_) - .9) < .1); k_ = np.arange((len(RD) - 1) * 6); r_, c_i = k_ // 6, k_ % 6; a_ = r_ * 7 + c_i
+road = Part(np.c_[X_.reshape(-1, 2), Z_.ravel()], np.concatenate([np.c_[a_, a_ + 8, a_ + 1], np.c_[a_, a_ + 7, a_ + 8]]), 'tracks', UV=np.stack([np.repeat(s_[:, None], 7, 1), w_ + 2.6], 2).reshape(-1, 2)); road = smooth(road, 80); road = road if road.N[:, 2].mean() > 0 else road.flip(); road.bake = 'lm'; sc.add(road, 'site', scale=6.5 / sc.density)          # where the trucks come in
+# the fence: steel panels on concrete feet, black cloth tied to them; a gate at the end of the track, shut
+fr, cl, ft = [], [], []
+for a, b in zip(FENCE, FENCE[1:]):
+    L_ = np.linalg.norm(b - a); m_ = max(1, round(L_ / 3.5)); d = (b - a) / L_; nn = np.array([-d[1], d[0]])
+    for i in range(m_):
+        p, q = a + d * L_ * i / m_, a + d * L_ * (i + 1) / m_; w = L_ / m_; mid = (p + q) / 2; gate = np.linalg.norm(mid - (99.0, 38.3)) < 3.6; tip = rg.normal(0, .02); zf = lambda x: GZ - .012 * (x - X1) - .06; lean = nn * tip
+        P_ = lambda t, h: np.r_[p + d * (.06 + t * (w - .12)) + lean * h, zf(p[0] + d[0] * t * w) + .12 + h]
+        fr += [tube([P_(0, 0), P_(0, 1.0), P_(0, 2.0), P_(0, 2.75)], .024, 5, 'steel'), tube([P_(1, 0), P_(1, 1.0), P_(1, 2.0), P_(1, 2.75)], .024, 5, 'steel'), tube([P_(0, 2.72), P_(1, 2.72)], .02, 4, 'steel', caps=False), tube([P_(0, .12), P_(1, .12)], .02, 4, 'steel', caps=False)]
+        if gate: fr += [tube([P_(t, .12), P_(t, 1.4), P_(t, 2.72)], .012, 4, 'steel', caps=False) for t in np.linspace(.04, .96, 24)]
+        else: ph, am = rg.uniform(0, 6), rg.uniform(.03, .10); c = grid(lambda u, v: tuple(np.array([P_(u_, .16 + v_ * 2.5) for u_, v_ in zip(u, v)]).T + np.r_[nn, 0][:, None] * (am * np.sin(math.pi * u) * np.sin(math.pi * v) + .02 * np.sin(u * 19 + ph) * v)), 10, 5, 'scrim', uv=False); c.UV = None; c.N = None; cl.append(smooth(c, 60))
+        f = box(-.36, -.12, 0, .36, .12, .15, 'concrete', bevel=.02); f.rot('z', math.atan2(nn[1], nn[0])); ft.append(f.move(p[0], p[1], zf(p[0]) - .01))
+for L_, m in ((fr, 'steel'), (cl, 'scrim'), (ft, 'concrete')): q = join(L_, m); q.UV = None; q.bake = 'vtx'; sc.add(q, 'site')
 def truss(a, b, w, n, r=.035):
     a, b = np.array(a, float), np.array(b, float); d = unit(b - a); u = unit(np.cross(d, [0, 0, 1.0] if abs(d[2]) < .9 else [1.0, 0, 0])); v = np.cross(d, u); P = []; c_ = [(u * sx + v * sy) * w / 2 for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; [P.append(tube([a + c, b + c], r * 1.6, 4, 'iron', caps=False)) for c in c_]
     for i in range(n):
@@ -115,7 +138,7 @@ def truss(a, b, w, n, r=.035):
     return P
 cb = (84, 24, GZ - .6); tp = (84, 24, 33); cr = truss(cb, tp, 1.7, 24) + truss((92, 32.5, 33.6), (50, -11.5, 33.6), 1.3, 40, .03) + [tube([(84, 24, 39), (62, 1, 34.2)], .03, 4, 'iron'), tube([(84, 24, 39), (92, 32.5, 34.2)], .03, 4, 'iron'), tube([(84, 24, 33), (84, 24, 39)], .12, 5, 'iron'), tube([(57, -4.2, 33), (57, -4.2, 22.6)], .022, 4, 'iron'), box(56.2, -5.0, 21.4, 57.8, -3.4, 22.6, 'iron')]; cr = join(cr, 'iron'); cr.bake = 'vtx'; sc.add(smooth(cr, 60), 'site')
 for x, y, z, tx, ty in ((37, -40, 15, 58, -6), (31, 42, 14, 56, 4), (95, -34, 17, 62, -2), (97, 40, 17, 62, 0), (52, 46, 13, 47, 20)):
-    sc.add([tube([(x, y, GZ - 1.5), (x, y, z)], .10, 8, 'iron', bake='vtx'), box(x - .9, y - .2, z, x + .9, y + .2, z + .5, 'iron', bake='vtx')], 'site'); d = np.array([tx - x, ty - y, 5 - z], float); [sc.spot((x + dx, y, z + .2), d, (12500, 13600, 15200), 24, 46, r=.3, glow=.05 if dx == 0 else None) for dx in (0,)]; sc.add(sphere(.24, 10, 8, 'tube_light', bake='vtx').move(x + unit(d)[0] * .4, y + unit(d)[1] * .4, z + .2), 'site')
+    sc.add([tube([(x, y, GZ - 1.5 + (z - GZ + 1.5) * (1 - (1 - t) ** 2.2)) for t in np.linspace(0, 1, 26)], .10, 8, 'steel', bake='vtx'), box(x - .9, y - .2, z, x + .9, y + .2, z + .5, 'iron', bake='vtx')], 'site'); d = np.array([tx - x, ty - y, 5 - z], float); [sc.spot((x + dx, y, z + .2), d, (12500, 13600, 15200), 24, 46, r=.3, glow=.05 if dx == 0 else None) for dx in (0,)]; sc.add(sphere(.24, 10, 8, 'tube_light', bake='vtx').move(x + unit(d)[0] * .4, y + unit(d)[1] * .4, z + .2), 'site')
 sc.sky = ((.010, .015, .028), (.034, .032, .038), (.01, .01, .01)); sc.sun((-.4, .5, -.75), (.08, .10, .15), soft=.03)
 # ---- people: some at the foot, some all the way up
 def on(b, c, x, y, r, **k): z = hz(x, y); sc.fig(b, c, x, y, r, z=z - .06, **k)
@@ -136,4 +159,4 @@ for i in range(len(TR) - 1):
     a, b = TR[i], TR[i + 1]; d = unit(b - a); nn = np.array([-d[1], d[0]]) * wid; e = d * .3; z0, z1 = zg(a[0]), zg(b[0]); sc.walk([a - nn - e, b - nn + e, b + nn + e, a + nn - e], z0, z1, (tuple(a), tuple(b)))
 sc.walk([(48 + 6.4 * math.cos(t), 34 + 6.4 * math.sin(t)) for t in np.linspace(0, math.tau, 24, endpoint=False)], zg(48)); sc.walkbox(12.7, -1.2, 14.5, .8, 0)
 sc.extra.update(outdoor=1, floorz=None); sc.spawn = [14.2, -.2, 0, -math.pi / 2]
-sc.outdoors(25.3); sc.finish(spp=24 if DRAFT else 256, vspp=64 if DRAFT else 256, ispp=64 if DRAFT else 144, bounces=3)
+sc.outdoors(25.3, soft=True); sc.finish(spp=24 if DRAFT else 256, vspp=64 if DRAFT else 256, ispp=64 if DRAFT else 144, bounces=3)

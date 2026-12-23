@@ -125,9 +125,9 @@ M('safelight', None, 1, (1, .1, .05), 1, 0, emit=(9, .25, .06), flags=3)
 M('ledfloat', None, 1, (1, .1, .08), 1, 0, emit=(9, .12, .06), flags=2)
 M('brick', 'brick', 1.2, (.72, .42, .34), 1.0, nrm=1.1)
 M('soil', 'soil', 3.2, (.44, .39, .35), 1.0, nrm=1.2)
-M('mud', 'mud', 2.6, (.80, .77, .78), .92, nrm=1.5)                                     # trodden wet earth
-M('tracks', 'tracks', 7.0, (1.32, 1.30, 1.08), .85, nrm=1.3)                             # what the trucks leave
-M('scrim', 'poplin', .7, (.018, .018, .019), 1.0, nrm=.6)                                 # the black cloth on a site fence
+M('mud', 'mud', 2.6, (.43, .40, .39), .85, nrm=1.5, breakup=1)                                     # trodden wet earth
+M('tracks', 'tracks', 7.0, (.72, .69, .58), .75, nrm=1.3, uv=1)                             # what the trucks leave
+M('scrim', 'poplin', .7, (.018, .018, .019), 1.0, nrm=.6, two=1)                                 # the black cloth on a site fence
 M('stock', 'atlas', None, (1, 1, 1), .62, uv=1, atlas=1)
 M('stockv', None, 1, (1, 1, 1), .7)
 MEANS['atlas'] = [.42, .38, .34]; BAKE = dict(zuber=[.42, .44, .36], photo=[.26, .23, .19], slip=[.84, .54, .58])

@@ -24,7 +24,20 @@ for off, lv in rows:
 slots.sort(key=lambda s: (s[1] + s[0] * .001)); print('slots', len(slots)); pick = slots[:TOTAL]
 for z, off, x, y, a in pick: k = int(rng.integers(4)); sc.put(f'crt{k}', mat4(rotm('z', a + math.pi / 2 + rng.normal(0, .05)), (x + rng.normal(0, .008), y + rng.normal(0, .008), z * .372 + .002)), tint=tuple(rng.uniform(.8, 1.05) * np.array([1, rng.uniform(.95, 1), rng.uniform(.84, 1)]))); n += 1
 print('screens', n)
-sc.add([p.rot('z', 0).move(0, CY - 2.55, .62) for p in crt(w=.72, h=.60, d=.58, body='crt_dark', bez=.045, screen='clockscreen')]); sc.add([box(-.5, CY - 3.0, 0, .5, CY - 2.35, .62, 'iron', .006)])
+CARTZ = 1.13
+def av_cart(z=CARTZ, w=.92, d=.62):
+    """The trolley a school wheels a television in on."""
+    P = [box(-w / 2, -d / 2, h - .022, w / 2, d / 2, h, 'crt_dark', .006, bake='vtx') for h in (.16, .62, z)]
+    for x in (-w / 2 + .03, w / 2 - .03):
+        for y in (-d / 2 + .03, d / 2 - .03): P += [box(x - .014, y - .014, .10, x + .014, y + .014, z - .01, 'crt_dark', .003, bake='vtx'), lathe([(0, 0), (.040, 0), (.046, .010), (.046, .022), (.040, .032), (0, .032)], 16, 'plastic_black', bake='vtx').rot('x', math.pi / 2).move(x, y + .016, .046)]
+    return P
+def deck(x, y, z, w=.43, d=.32, h=.10): return [box(x - w / 2, y - d / 2, z, x + w / 2, y + d / 2, z + h, 'plastic_black', .006, bake='vtx'), box(x - .17, y + d / 2, z + h * .45, x + .02, y + d / 2 + .003, z + h * .82, 'crt_dark', bake='vtx'), box(x + .07, y + d / 2, z + h * .5, x + .18, y + d / 2 + .002, z + h * .72, 'screen_off', bake='vtx'), box(x + .075, y + d / 2 + .002, z + h * .55, x + .083, y + d / 2 + .003, z + h * .67, 'ledfloat', bake='vtx')]
+TV = lambda x, y, a=0.0, screen='clockscreen': [p.rot('z', a).move(x, y, 0) for p in av_cart() + deck(0, .02, .16) + deck(-.02, .02, .62) + [q.move(0, .27, CARTZ) for q in crt(w=1.10, h=.86, d=.66, body='crt_dark', bez=.055, screen=screen)]]
+sc.add(TV(0, CY - 2.75), bake='vtx')
+for i in range(84):                                                    # everything is plugged into it
+    t = i / 84 * math.tau + rng.normal(0, .02); r0 = rng.uniform(.74, .80)
+    if math.sin(t) > .86 and rng.random() < .7: continue
+    a0 = np.array([(A_ - 1.35) * math.cos(t), CY + (B_ - 1.35) * math.sin(t)]); a1 = np.array([rng.normal(0, .22), CY - 3.0 + rng.normal(0, .10)]); q = np.linspace(0, 1, 34)[:, None]; way = np.array([rng.normal(0, .8), CY - 2.5 + rng.normal(0, .7)]) if math.sin(t) > -.4 else (a0 + a1) / 2; way = np.array([math.copysign(max(abs(way[0]), 1.0), a0[0]), way[1]]) if math.sin(t) > -.4 else way; path = (1 - q) ** 2 * a0 + 2 * q * (1 - q) * way + q ** 2 * a1; ph = rng.uniform(0, 6, 3); d = unit(a1 - a0); nn = np.array([-d[1], d[0]]); path = path + nn * ((.05 * np.sin(q * 9 + ph[0]) + .025 * np.sin(q * 23 + ph[1])) * np.sin(q * math.pi)); z = .006 + .011 * rng.random() + .03 * np.clip((q - .86) / .14, 0, 1) ** 2; r = rng.uniform(.0035, .0065); c = tube(np.c_[path, np.broadcast_to(z, q.shape) + r], r, 5, 'plastic_black', caps=False); c.bake = 'vtx'; sc.add(c)
 c = [p.rot('z', math.pi).move(0, CY + .25, 0) for p in ballroom_chair('mahogany', 'blue_silk')]; sc.add([smooth(p, 40) for p in c], bake='vtx'); sc.fig('m_suit', 'sit', 0, CY + .20, math.pi); sc.sky = ((0, 0, 0),) * 3
-sc.lamp((0, CY + B_ + .6, 2.6), (1.4, 1.0, .62), r=.3); W = lambda k: [(0 + (A_ - k) * math.cos(t), CY + (B_ - k) * math.sin(t)) for t in np.linspace(0, math.tau, 40, endpoint=False)]; sc.walk(W(2.45)); sc.walkbox(-.86, CY + B_ - 2.9, .86, CY + B_ + .9); sc.blockdisc(0, CY + .22, .32); sc.blockbox(-.55, CY - 3.2, .55, CY - 2.2); sc.spawn = [0, CY + B_ - .6, 0, math.pi]; sc.extra.update(pulse=1)
+sc.lamp((0, CY + B_ + .6, 2.6), (1.4, 1.0, .62), r=.3); W = lambda k: [(0 + (A_ - k) * math.cos(t), CY + (B_ - k) * math.sin(t)) for t in np.linspace(0, math.tau, 40, endpoint=False)]; sc.walk(W(2.45)); sc.walkbox(-.86, CY + B_ - 2.9, .86, CY + B_ + .9); sc.blockdisc(0, CY + .22, .32); sc.blockbox(-.6, CY - 3.3, .6, CY - 2.3); sc.spawn = [0, CY + B_ - .6, 0, math.pi]; sc.extra.update(pulse=1)
 sc.finish(spp=64 if DRAFT else 256, vspp=128 if DRAFT else 512, ispp=144 if DRAFT else 400, clamp=12)

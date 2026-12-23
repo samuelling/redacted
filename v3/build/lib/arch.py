@@ -51,11 +51,12 @@ def runs(outline, gaps):
             if g[0] > s + 1e-4: segs.append([i, a + d * s, a + d * g[0], s < 1e-6, False])
             s = g[1]
         if s < L - 1e-4: segs.append([i, a + d * s, b, s < 1e-6, True])
-    paths = []; cur = None
+    paths = []; cur = None; last = -2
     for i, p, q, st, en in segs:
-        if cur is not None and st and cur[1]: cur[0].append(q); cur[1] = en
+        if cur is not None and st and cur[1] and i == last + 1: cur[0].append(q); cur[1] = en
         else: cur = [[p, q], en]; paths.append(cur)
-    if len(paths) > 1 and paths[-1][1] and segs[0][3]: paths[0][0] = paths[-1][0] + paths[0][0][1:]; paths.pop()
+        last = i
+    if len(paths) > 1 and paths[-1][1] and segs[0][3] and segs[0][0] == 0 and segs[-1][0] == len(E) - 1: paths[0][0] = paths[-1][0] + paths[0][0][1:]; paths.pop()
     closed = len(paths) == 1 and not gaps
     return [(np.array(p[0][:-1] if closed else p[0]), closed) for p in paths]
 

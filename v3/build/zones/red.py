@@ -4,9 +4,9 @@ from lib.scene import *; from lib.mesh import *; from lib.arch import *; from li
 DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(1853); X0, X1, Y0, Y1, H = -12.4, -5.5, -12.1, -3.45, 5.4; sc = Scene('red', density=18 if DRAFT else 34, exposure=1.7); sc.room('red', (X0, Y0, 0), (X1, Y1, H), probe=(-9, -6.2, 1.7)); o = rect(X0, Y0, X1, Y1); E = edges(o); dh = (X1 + 9.0 - .75, X1 + 9.0 + .75, 0, 3.2); wx = (-11.2, -6.7)
 sc.add(shell(o, H, holes={2: [dh]}, floor='red_carpet', wallm='red_silk', dado=.95, cornice=crown(1.15), depth=.35)); sc.add(place(surround(1.5, 3.2, .2, .06), *E[2], X1 + 9.0)); sc.add(place(mantel(1.8, 1.45, 1.1, .98, .3), *E[3], 4.3))
 # the operatory, where a settee would be
-O = old.objects(); M_ = old._M(); cx, cy = -8.95, -8.3; F = lambda made, x, y, a: sc.add([p.rot('z', a).move(x, y, .0) for p in old.parts(made)])
-F(O.dental_chair(M_, 'orange_vinyl', 'grey_enamel', wheels=True), cx, cy, math.pi - .12); F(O.dental_unit(M_), cx - 1.15, cy - .2, math.radians(155)); F(O.operatory_counter(M_), cx + .1, Y0 + .42, math.pi)
-sc.add(polygon([rect(cx - 1.75, cy - 1.7, cx + 1.75, cy + 1.75)], .006, 'linoleum')); sc.add([box(cx - 1.78, cy - 1.73, 0, cx + 1.78, cy + 1.78, .005, 'plastic_white', skip='zZ', bake='vtx')])
+from lib import dental
+O = old.objects(); M_ = old._M(); cx, cy = -8.95, -8.3; TILT = -.10; sc.add([p.rot('z', TILT).move(cx, cy, .006) for p in dental.chair() + dental.lamp() + dental.cart(-1.0, -.35, 1.15) + dental.stool(.86, -.95, .4)]); sc.add([p.rot('z', math.pi).move(cx + .1, Y0 + .42, 0) for p in old.parts(O.operatory_counter(M_))])
+sc.add(polygon([rect(cx - 1.9, cy - 1.9, cx + 1.9, cy + 1.9)], .006, 'tiles')); sc.add([box(cx - 1.93, cy - 1.93, 0, cx + 1.93, cy + 1.93, .005, 'plastic_white', skip='zZ', bake='vtx')])
 # the faces
 kinds = []
 for s in range(6):
@@ -24,8 +24,8 @@ for (a, b), gaps in zip(E, ([], [], [(dh[0] - .3, dh[1] + .3, 0, 3.75)], [(4.3 -
             k = rng.uniform(.90, 1.12); sc.put(kinds[int(rng.integers(6))], wall_m(a, b, s, zz, .118) @ mat4(rotm('y', rng.normal(0, .045)) * k), tint=tuple(rng.uniform(.86, 1) * np.array([1, .985, .95]))); n += 1
         z += .325
 print('faces', n)
-sc.spot((cx - .25, cy + .05, 1.98), (.1, -.15, -1), (16, 15, 13.2), 34, 62, r=.09, glow=.004); sc.add(sphere(.05, 10, 8, 'safelight', bake='vtx').move(X0 + .5, Y1 - .5, H - .75)); sc.add(sphere(.05, 10, 8, 'safelight', bake='vtx').move(X1 - .5, Y0 + .5, H - .75)); [sc.lamp((x, y, H - .75), (6.5, .30, .10), r=.05, glow=.006) for x, y in ((X0 + .5, Y1 - .5), (X1 - .5, Y0 + .5))]
+sc.spot((cx + .02, cy - .37, 1.90), (0, .10, -1), (17, 16.2, 14.6), 44, 68, r=.08, glow=.010); sc.add(sphere(.05, 10, 8, 'safelight', bake='vtx').move(X0 + .5, Y1 - .5, H - .75)); sc.add(sphere(.05, 10, 8, 'safelight', bake='vtx').move(X1 - .5, Y0 + .5, H - .75)); [sc.lamp((x, y, H - .75), (6.5, .30, .10), r=.05, glow=.006) for x, y in ((X0 + .5, Y1 - .5), (X1 - .5, Y0 + .5))]
 [sc.add(tube([(x, y, H), (x, y, H - .70)], .008, 5, 'iron', bake='vtx')) for x, y in ((X0 + .5, Y1 - .5), (X1 - .5, Y0 + .5))]
 sc.fig('m_suit', 'hold', cx + 1.5, cy + 1.75, 2.45); sc.fig('f_coat', 'stand0', -6.6, -5.0, 2.2); sc.fig('m_heavy', 'stand2', -11.6, -10.8, -1.0)
-sc.extra.update(flash=dict(p=[cx + 1.28, cy + 1.45, 1.5], c=[1, .97, .92], k=26, every=9), stairlight=0); sc.walkbox(X0 + .05, Y0, X1 - .05, Y1); sc.walkbox(-9.7, Y1 - .1, -8.3, Y1 + .8); sc.blockbox(cx - .45, cy - 1.0, cx + .45, cy + 1.05); sc.blockbox(cx - 1.55, cy - .6, cx - .6, cy + .4); sc.blockbox(cx - 1.35, Y0, cx + 1.45, Y0 + .85); sc.blockbox(X0, 0, X0, 0) if 0 else None; sc.blockbox(X0, Y1 - 5.6, X0 + .55, Y1 - 3.0); sc.spawn = [-9.0, -4.3, 0, math.pi]
+sc.extra.update(flash=dict(p=[cx + 1.28, cy + 1.45, 1.5], c=[1, .97, .92], k=26, every=9), stairlight=0); sc.walkbox(X0 + .05, Y0, X1 - .05, Y1); sc.walkbox(-9.7, Y1 - .1, -8.3, Y1 + .8); sc.blockbox(cx - .50, cy - 1.0, cx + .45, cy + 1.05); sc.blockbox(cx - 1.35, cy - .8, cx - .6, cy + .15); sc.blockdisc(cx + .78, cy - 1.03, .26); sc.blockbox(cx - 1.35, Y0, cx + 1.45, Y0 + .85); sc.blockbox(X0, 0, X0, 0) if 0 else None; sc.blockbox(X0, Y1 - 5.6, X0 + .55, Y1 - 3.0); sc.spawn = [-9.0, -4.3, 0, math.pi]
 sc.finish(spp=48 if DRAFT else 192, vspp=128 if DRAFT else 512, ispp=100 if DRAFT else 324)

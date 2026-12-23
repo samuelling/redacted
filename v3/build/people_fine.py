@@ -1,5 +1,5 @@
 """The same eight people again for close to: five times finer, their hair ending in strands.  python people_fine.py   (after people.py; adds to bodies.pkl and writes v3/data/people)"""
-import sys, math, pickle, numpy as np; sys.argv = ['people.py', 'none']; import people as K
+import sys, math, pickle, numpy as np; ONLY = sys.argv[1:]; sys.argv = ['people.py', 'none']; import people as K
 from people import *
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
 def head(V, J): P = V[:NBODY]; hd = P[(W[:NBODY, BI['Head']] > .6)]; top = hd[:, 1].max(); ear = J['Head'][1]; c = np.array([0, ear + (top - ear) * .52, (hd[:, 2].min() + hd[:, 2].max()) / 2 - .008]); r = np.array([(hd[np.abs(hd[:, 1] - c[1]) < .03][:, 0].max()), top - c[1], (hd[np.abs(hd[:, 1] - top + .05) < .03][:, 2].max() - hd[:, 2].min()) / 2]); return c, r
@@ -28,7 +28,7 @@ def more(kind, V, J, seed):
         for _ in range(26): a = g.uniform(0, 6.3); b_ = g.uniform(-.6, .6); s = g.uniform(1.2, 2.6); out.append(strand([o + np.array([math.cos(a + s * k) * .043 * math.cos(b_), math.sin(a + s * k) * .040 * math.cos(b_), -.036 * math.sin(b_) - .006]) for k in np.linspace(0, 1, 9)], .009, .006))
     if kind == 'tail':
         a = c + [0, r[1] * .25, -r[2] - .006]
-        for _ in range(26): h = g.uniform(0, 6.3); w = g.uniform(.4, 1); e = g.uniform(-.02, .035); out.append(strand([a + np.array([math.cos(h) * .024 * w * q, y, z + math.sin(h) * .018 * w * q]) for y, z, q in ((-.01, -.036, .9), (-.08, -.040, 1.05), (-.15, -.030, 1.05), (-.21, -.018, .9), (-.255 - e, -.010, .5))], .009, .0028))
+        for _ in range(26): h = g.uniform(0, 6.3); w = g.uniform(.4, 1); e = g.uniform(-.02, .035); out.append(strand([a + np.array([math.cos(h) * .024 * w * q, y, z + math.sin(h) * .018 * w * q]) for y, z, q in ((-.012, -.027, .9), (-.08, -.021, 1.1), (-.15, .003, 1.2), (-.21, .013, 1.0), (-.25 - e, .017, .55))], .009, .0028))
     return out
 def fine(b, n=26000, vox=.0046):
     import bpy
@@ -40,6 +40,12 @@ def fine(b, n=26000, vox=.0046):
     q = weld(simplify(solid, n), 1e-5); d, ix = cKDTree(P).query(q.V, k=8); w = 1 / (d + .008) ** 2; w = (W[ix] * w[:, :, None]).sum(1) / w.sum(1, keepdims=True); A = coo_matrix((np.ones(len(q.F) * 6), (np.r_[q.F[:, 0], q.F[:, 1], q.F[:, 2], q.F[:, 1], q.F[:, 2], q.F[:, 0]], np.r_[q.F[:, 1], q.F[:, 2], q.F[:, 0], q.F[:, 0], q.F[:, 1], q.F[:, 2]])), shape=(len(q.V),) * 2).tocsr(); A.data[:] = 1; deg = np.asarray(A.sum(1)); loose = np.clip((d[:, 0] - .02) / .05, 0, 1)[:, None]
     for _ in range(26): w = w * (1 - .5 * (.35 + .65 * loose)) + (A @ w) / np.maximum(deg, 1) * .5 * (.35 + .65 * loose)
     o = np.argsort(-w, 1)[:, :4]; ww = np.take_along_axis(w, o, 1); ww /= ww.sum(1, keepdims=True); q8 = np.round(ww * 255).astype(int); q8[:, 0] += 255 - q8.sum(1); q.idx, q.w = o.astype(np.uint8), q8.astype(np.uint8); print(f"  {b['n']}: solid {len(solid.F)}, fine {len(q.F)} faces {len(q.V)} corners", flush=True); return q
-B = pickle.load(open(WORK / 'zones/bodies.pkl', 'rb'))
-for b, d in zip(B, BODIES): assert b['name'] == d['n']; b['fine'] = fine(d)
+if len(ONLY):                                # python people_fine.py f_slacks: that one again, coarse and fine, the others as they are
+    B = pickle.load(open(WORK / 'zones/bodies_fine.pkl', 'rb')); R = pickle.load(open(WORK / 'zones/bodies.pkl', 'rb'))
+    for i, d in enumerate(BODIES):
+        if d['n'] in ONLY: R[i] = make_body(d); B[i] = dict(R[i], fine=fine(d))
+    pickle.dump(R, open(WORK / 'zones/bodies.pkl', 'wb'))
+else:
+    B = pickle.load(open(WORK / 'zones/bodies.pkl', 'rb'))
+    for b, d in zip(B, BODIES): assert b['name'] == d['n']; b['fine'] = fine(d)
 pickle.dump(B, open(WORK / 'zones/bodies_fine.pkl', 'wb')); C = pickle.load(open(WORK / 'zones/clips.pkl', 'rb')); K.write(B, C)

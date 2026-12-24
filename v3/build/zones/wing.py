@@ -153,6 +153,6 @@ for i in range(7): sc.fig(cast.ALL[(i * 3) % 8], 'carry2' if i % 3 else 'carry1'
 print(sorted(CNT.items(), key=lambda e: -e[1])); sc.grid((-12, -4, .2), (12, 128, 5), 4.0); sc.kinds and None
 # ---- walking
 fence_in = [(-1.2, -4.4), (-29.6, -6.8), (-55.2, 8.4), (-59.2, 60), (-59.2, 125.4), (-19.8, 133.7), (23.8, 133.7), (53.3, 125.4), (58.2, 70), (56.2, 12.4), (31.6, -6.8), (1.2, -4.4)]; sc.walk(fence_in, 0.0); sc.walkbox(-1.2, -5.7, 1.2, -4.0); sc.blockbox(px0 - .2, py0 - .2, px1 + .2, py1 + .2); sc.solid = sc.solid | {'winlit', 'scrim', 'glass'} if False else sc.solid; sc.soft = ('brick0', 'brick1', 'brick2', 'chunk0', 'chunk2', 'chunk5', 'lath0', 'slate'); sc.free = [(-1.1, -5.8, 1.1, -4.0)]
-sc.spawn = [0, -3.4, 0, 0]; sc.extra.update(outdoor=1, floorz=.0125, spots=S); sc.extra['ports'] = [dict(box=[-1.3, -6.2, 1.3, -4.9], to='east', at=[47.24, 52.64, -1.37], mid=[0, -5], u=[1, 0], v=[*over.FD], turn=over.OA, near=17)]
+sc.spawn = [0, -3.4, 0, 0]; sc.extra.update(outdoor=1, floorz=.0125, spots=S, stone=over.stone('wing')); sc.extra['ports'] = [dict(box=[-1.3, -6.2, 1.3, -4.9], to='east', at=[47.24, 52.64, -1.37], mid=[0, -5], u=[1, 0], v=[*over.FD], turn=over.OA, near=17)]
 big.credits(ROOT / 'data/wing/credits.json') if (ROOT / 'data/wing').exists() or not (ROOT / 'data/wing').mkdir(parents=True) else None
 sc.outdoors(soft=True); _nav = sc.nav; sc.nav = lambda: _nav(cell=.15, body=.25); sc.finish(spp=16 if DRAFT else 144, vspp=40 if DRAFT else 196, ispp=128 if DRAFT else 576, bounces=3)

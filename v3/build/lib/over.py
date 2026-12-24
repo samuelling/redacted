@@ -134,11 +134,19 @@ def women(sc, gz, room):
 
 
 def southlawn(gz):
-    """The women's lights on the lawn, each as she holds it (women() has the women), and the Monument, black, behind them."""
+    """The women's lights on the lawn, each as she holds it (women() has the women)."""
     J, W = held(); Wd, F = [], []
     for (x, y, _), a, k, w in W:
         u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)]); zc = float(gz(x, y)) + 1.045 * k
         for d in (.277, .293): o = len(Wd); c = np.array([x, y]) + v * d * k; l, r_ = c - u * w / 2 * k, c + u * w / 2 * k; Wd += [(*l, zc - .03), (*r_, zc - .03), (*r_, zc + .03), (*l, zc + .03)]; F += [(o, o + 1, o + 2), (o, o + 2, o + 3), (o, o + 2, o + 1), (o, o + 3, o + 2)]
-    bars = Part(np.array(Wd), np.array(F), 'far_bar', N=np.tile([1.0, 0, 0], (len(Wd), 1)), bake=V); c = west([[0, -215.0, J['stone']['z']]])[0]; b, t = 8.40, 5.25; Q = [(c[0] + sx * b, c[1] + sy * b, c[2] - 1) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(c[0] + sx * t, c[1] + sy * t, c[2] + 152.4) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(c[0], c[1], c[2] + 169.05)]
-    m = flat_(Part(np.array(Q), [f for k in range(4) for f in ((k, (k + 1) % 4, (k + 1) % 4 + 4), (k, (k + 1) % 4 + 4, k + 4))] + [(4 + k, 4 + (k + 1) % 4, 8) for k in range(4)], 'far_stone')); m.bake = V; red = [sphere(.62, 8, 6, 'far_red', bake=V).move(c[0] + s * 1.5, c[1] + u * 1.5, c[2] + 162.4) for s, u in ((1, 0), (0, 1), (0, -1))]; return [bars, m] + red
-def flat_(p): from .mesh import flat; return flat(p)
+    return [Part(np.array(Wd), np.array(F), 'far_bar', N=np.tile([1.0, 0, 0], (len(Wd), 1)), bake=V)]
+
+
+def stone(place, far=.60, fog=.08, lights=False):
+    """The Monument on the horizon: nothing to build and no light to work out, src/stone.js draws it (FAR). Where it stands in a place's own measure, and how far that place is turned against the lawns.
+    far: how bright the numbers are. fog: how much of the haze it takes, above its foot. lights: with the women's lights before it, for whoever looks over the roof."""
+    import json, pathlib; J = json.load(open(pathlib.Path(__file__).resolve().parents[2] / 'data/lawn_s/zone.json')); S, v = J['stone'], J['vigil']; P = np.array([[*S['c'], S['z']]], float); n = P + [0, -5.2, .99]; e = n - [.48, -.44, 0]
+    c, a = dict(lawn_n=(n, 0), east=(e, 0), wing=(to_wing(e), -OA), west=(west(P), -math.pi / 2))[place]; o = dict(n=S['n'], moon=S['moon'], c=[round(float(q), 2) for q in np.asarray(c)[0][:2]], z=round(float(np.asarray(c)[0][2]), 4), far=far, fog=fog)
+    if a: o['a'] = round(float(a), 6)
+    if lights: o['vigil'] = [v[0], round(v[1] - 5.2, 2), *v[2:6]]
+    return o

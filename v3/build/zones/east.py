@@ -185,5 +185,5 @@ for i in range(len(TR) - 1):
     a, b = TR[i], TR[i + 1]; d = unit(b - a); nn = np.array([-d[1], d[0]]) * wid; e = d * .3; z0, z1 = zg(a[0]), zg(b[0]); sc.walk([a - nn - e, b - nn + e, b + nn + e, a + nn - e], z0, z1, (tuple(a), tuple(b)))
 sc.walk([(48 + 6.4 * math.cos(t), 34 + 6.4 * math.sin(t)) for t in np.linspace(0, math.tau, 24, endpoint=False)], zg(48)); sc.walkbox(12.7, -1.2, 14.5, .8, 0)
 sc.walk([(45.4, 39.0), (49.2, 39.0), (48.25, 55.1), (45.2, 54.5)], zg(47.5)); sc.blockbox(42.6, 43.2, 44.75, 45.7); sc.extra['ports'] = [dict(box=[45.3, 54.35, 48.1, 56.4], to='wing', at=[0, -3.9, 0], mid=[*over.GAP], u=[*over.FD], v=[1, 0], turn=-over.OA, near=17)]
-sc.extra.update(outdoor=1, floorz=None); sc.spawn = [14.2, -.2, 0, -math.pi / 2]
+sc.extra.update(outdoor=1, floorz=None, stone=over.stone('east')); sc.spawn = [14.2, -.2, 0, -math.pi / 2]
 sc.outdoors(25.3, soft=True); sc.finish(spp=24 if DRAFT else 256, vspp=64 if DRAFT else 256, ispp=64 if DRAFT else 144, bounces=3)

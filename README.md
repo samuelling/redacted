@@ -26,7 +26,7 @@ Whatever has a number is shown at that number.
 | Second Floor | 1,008 doors on the same room. What is on the chair changes |
 | Ground Floor | 647 of the search photographs, hung unsorted round blacked-out portraits; the message slips and 51 telephones; the laundry; a scenic paper whose people have been painted out, all but one |
 | South Lawn | two million black sheets, for the pages held back, and 1,008 women facing the house, each holding a light the shape of a redaction. On the left the West Wing's garden, which is open; on the right, past a fence, the steel of the ballroom and its 999 gold chairs |
-| The Monument | behind them, the Washington Monument at its true size, clad in one black sheet for every file this piece holds back, 136,875 of them. Their addresses at justice.gov fall down it in light, one a second on each side. A window cleaner's stage goes up it |
+| The Monument | behind them, the Washington Monument at its true size, clad in one black sheet for every file this piece holds back, 136,875 of them. Their addresses at justice.gov fall down it in light, one a second on each side. A window cleaner's stage goes up it. It rises behind the house in the opening view, and stands on the horizon of every other place out of doors; from there only the numbers fall, large enough to make out, and they open |
 | West Wing | the colonnade, with 305 gilt frames round nothing, one for each name on the list of public figures the Attorney General sent Congress; the Rose Garden shut for the night, its parasols tied up; past it the Monument |
 | Press Briefing Room | 49 seats, 49 hands up, nobody at the lectern, a struck-out speech rolling up the prompters. Under a hatch, the swimming pool that is still there |
 | Cabinet Room | filing cabinets. On one side of the table 274 grey ones for the 2,731,783 sheets that were released, 2,500 to a drawer, each drawer labelled and each opening at its first number; on the other 200 black ones, barred and locked, for the two million the Department has acknowledged holding back, and a line on the floor for more |
@@ -155,6 +155,10 @@ Nothing graphic, no likenesses, no children. The only photographs are the 647 in
    is the East Room's own, thing by thing where each one came to rest: `lib/mound.py` finds the 19,000 or so that show from
    the lawns and gives the ones that take up most of the view their shape, and the rest a box. Click one and it is still
    that thing. The ballroom's chairs are all 999.
+6. The Monument has nothing to bake. `v3/src/stone.js` draws it: on the South Lawn sheet by sheet, and from the other places
+   (`stone` in `lib/over.py` says where it stands in the measure of each) by a small shader of its own. By the clock on the
+   wall, the number that goes by the foot of the far one is the one that goes by the foot of the near one. From high up, as
+   the piece opens, the women's 1,008 lights show over the roof.
 
 `v3/build/tools/wincap.js` photographs the finished rooms from their own windows, and `v3/build/windows.py` hangs
 those pictures behind the panes outside, so what you see from the lawn is what is in there: hands up in the press room,

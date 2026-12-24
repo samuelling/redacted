@@ -100,7 +100,7 @@ W_ = wings.west_n().at(0, (0, 0, GZ + .36)); W_.seen(FARE, what='west from the n
 E_ = wings.east_n(GZ, FARE); E_.seen(FARE, what='east from the north'); E_.into(sc, 'eastwing'); mound.tinted(sc); mound.words(sc, E_.pile, json.load(open(ROOT / 'data/files/words.json'))['order']); sc.extra['floors'] = dict(win_press=GZ + .36, win_files=GZ + .36, win_hall=GZ + .36)
 # ---- walking
 sc.walk([(-95, 28.4), (95, 28.4), (95, 190), (-95, 190)], GZ); sc.walk([(-95, 28.7), (-95, 13.6), (-62.3, 13.6), (-62.3, 11.4), (-38.6, 11.4), (-38.6, 9.4), (-28.4, 9.4), (-28.4, 28.7)], GZ); sc.walkbox(-88.55, 13.05, -79.45, 16.35, GZ + .36); sc.walk([(-88.6, 16.3), (-79.4, 16.3), (-79.4, 17.2), (-88.6, 17.2)], GZ + .36, GZ, ((-84, 16.4), (-84, 17.1))); sc.walkbox(-51.1, 11.02, -49.3, 12.05, GZ + .34); sc.walk([(-51.1, 12.0), (-49.3, 12.0), (-49.3, 12.6), (-51.1, 12.6)], GZ + .34, GZ, ((-50.2, 12.05), (-50.2, 12.55))); sc.walkbox(93.05, 24.2, 94.95, 28.7, GZ + .2); sc.walkbox(-8.2, 16.0, 8.2, 26.1, 0); sc.walkbox(-.95, 12.3, .95, 16.2, 0); sc.walk([(-4.3, 26.0), (4.3, 26.0), (4.3, 28.6), (-4.3, 28.6)], 0, GZ, ((0, 26.0), (0, 28.6))); [sc.blockdisc(x, 23.3, .75) for x in (-7.2, -2.7, 2.7, 7.2)]
-sc.extra.update(fly=420, near=1, outdoor=1); sc.spawn = [4, 82, GZ, math.pi]
+sc.extra.update(fly=420, near=1, outdoor=1); sc.spawn = [4, 82, GZ, math.pi, .075]; from lib import over; sc.extra['stone'] = over.stone('lawn_n', .62, lights=True)
 _nav = sc.nav
 def nav():
     r = _nav(cell=.25, body=.25); return r

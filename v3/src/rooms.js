@@ -28,8 +28,6 @@ export const custom = {
   tracks: { only: ['wing'], more(m, tex) { m.uniforms.tA2 = { value: tex.mud.a }; m.uniforms.tN2 = { value: tex.mud.n }; }, defines: { CUSTOM: 'uniform sampler2D tA2, tN2; ' + WET, SKIN_CALL: SEAM, CUSTOM_CALL: STAND.replace('LOW', '(.10 - dot(alb, vec3(.33)) * 1.6 - bn * .22) * 3. - seam * 9.') } },
   puddle: { only: ['wing'], defines: { CUSTOM_CALL: 'discard;' } },
   prompt: { defines: { CUSTOM_CALL: '{ float w = vUV.y * 8. - uTime * .42, r = floor(w), f = fract(w), a = fract(sin(r * 12.9898) * 43758.5453), x = (vUV.x - .07) / .86; float on = step(.30, f) * step(f, .70) * step(0., x) * step(x, .30 + .68 * a) * step(.07, fract(x * (4. + 3. * a) + a * 7.)) * step(.12, a); col += vec3(1.5, 1.55, 1.6) * on; }' } },
-  far_stone: { defines: { CUSTOM_CALL: '{ float u = abs(vN.x) > abs(vN.y) ? vW.y + 38.1 : vW.x + 220., w = (vW.z + uTime * 6.) / 4.2, r = floor(w), a = fract(sin(r * 91.7) * 4375.85); col += vec3(.62, .68, .80) * step(fract(w), .15) * step(abs(u - (a - .5) * 5.), 2.4 + 2. * fract(a * 7.)) * step(vW.z, 146.); }' } },
-  far_red: { defines: { CUSTOM_CALL: 'col += uEmit * (smoothstep(-.1, .5, sin(uTime * 1.7)) - 1.);' } },
   washer_light: { defines: { CUSTOM_CALL: TUMBLE.replace(/\n/g, ' ') } },
   ledblink: { defines: { CUSTOM_CALL: 'col += uEmit * (step(.5, fract(uTime * (.9 + .5 * fract(vTint.a * 5.3)) + vTint.a * 7.)) * (.35 + .65 * step(.35, fract(vTint.a * 3.1 + floor(uTime * .21 + vTint.a * 9.) * .377))) - 1.);' } },
   bluescreen: { defines: { CUSTOM_CALL: HUM } },

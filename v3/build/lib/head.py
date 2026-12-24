@@ -148,7 +148,7 @@ def outlet():
     return P + [box(-.012, .0072, .015, .012, .030, .038, 'flex', .004, bake='vtx')], (0, .030, .0265)
 def lay(sc, px, y0, z, fonts, table, wall, chair, turn, jacket):
     """Lay the place: the plate's middle at (px, y0, z), you to the west of it. table: the cloth it stands on; wall: x where the wall with the socket is looked for, and where along it."""
-    from .props import goblet, napkin, plate; write(sc.out, fonts); R = rotm('z', -math.pi / 2); at = lambda P: sc.add([q.rot('z', -math.pi / 2).move(px, y0, z) for q in P], 'place'); w = lambda q: R @ np.asarray(q, float) + (px, y0, z); n = 48
+    from .props import goblet, napkin, plate; write(sc.out, fonts); R = rotm('z', -math.pi / 2); at = lambda P: sc.add([q.rot('z', -math.pi / 2).move(px, y0, z) for q in P], 'place'); w = lambda q: R @ np.asarray(q, float) + (px, y0, z); n = 112
     at([*plate(n), tube([(.262, -.065, .009), (.262, .055, .009)], .0085, 12, 'plastic_black', bake='vtx'), tube([(.262, .010, .009), (.262, .076, .009)], .0096, 12, 'plastic_black', bake='vtx'), box(.2585, .022, .0175, .2655, .070, .0205, 'plastic_black', .001, bake='vtx')])
     g = goblet(44, True); at([g.copy().move(.092, .222, 0), g.copy().scale(.82).move(.176, .200, 0)]); at(napkin(0, -.325, -.238, -.10, .10)); at(paper()); at(rod())
     LX = .47; P, lit = lamp(); at([q.move(LX, 0, 0) for q in P]); lit = lit + (LX, 0, 0); aim = np.array([.13, -.02, 0]) - lit; sc.spot(tuple(w(lit)), tuple(unit(R @ aim)), (.62, .50, .33), 34, 82, r=.035, range=5, glow=None)

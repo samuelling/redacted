@@ -45,7 +45,7 @@ class Drift:
 
 def ream(h=.03, mat='page'):
     """A squared-off stack of pages: a real page on top."""
-    t = quad((-PW / 2, PH / 2, h), (-PW / 2, -PH / 2, h), (PW / 2, -PH / 2, h), (PW / 2, PH / 2, h), mat, uv=[(0, 0), (0, 1), (1, 1), (1, 0)], bake='vtx'); b = box(-PW / 2, -PH / 2, 0, PW / 2, PH / 2, h - .0004, 'paper', skip='zZ'); return [flat(t), b]
+    t = quad((-PW / 2, PH / 2, h), (-PW / 2, -PH / 2, h), (PW / 2, -PH / 2, h), (PW / 2, PH / 2, h), mat, uv=[(0, 0), (0, 1), (1, 1), (1, 0)], bake='vtx'); b = box(-PW / 2, -PH / 2, 0, PW / 2, PH / 2, h, 'paper', skip='zZ'); return [flat(t), b]
 def ballroom_chair(mat='gold_dull', seat='linen_white', far=0):
     """The gilt bentwood chair of state dinners, facing +y."""
     r = .0105; n = [7, 5, 4][far]; T = lambda pts, rr=r, seg=None: tube(pts, rr, seg or n, mat, caps=False, bake='vtx'); P = []; bx, fy, by = .19, .19, -.19
@@ -76,13 +76,13 @@ def plate(n):          # what is turned faces up only if its outline runs from t
     return [lathe([(.138, .019), (.118, .016), (.10, .010), (.085, .006), (.0, .006)], n, 'porcelain', angle=70, bake='vtx'), lathe([(.088, .0), (.130, .010), (.152, .018), (.150, .021), (.138, .019)], n, 'gold', angle=50, bake='vtx')]
 def setting(far=0, glass=True):
     """A place at table: gilt-rimmed plate, folded napkin, two glasses, and a black marker where the knife would be."""
-    n = [28, 12, 7][far]; P = [*plate(n)]
+    n = [48, 12, 7][far]; P = [*plate(n)]
     P += napkin(far); P.append(tube([(.185, -.065, .009), (.185, .055, .009)], .0085, [8, 5, 4][far], 'plastic_black', bake='vtx')); P.append(tube([(.185, .055, .009), (.185, .075, .009)], .0062, [8, 5, 4][far], 'plastic_white', bake='vtx'))
     if far < 2 and glass: g = goblet([16, 8][far]); P += [g.copy().move(.12, .185, 0), g.copy().scale(.82).move(.195, .15, 0)]
     return merged(P)
 def candelabrum(h=.52, far=0):
-    n = [14, 7, 5][far]; P = [lathe([(0, 0), (.075, 0), (.078, .012), (.05, .022), (.022, .05), (.013, .10), (.018, .16), (.011, .22), (.012, h - .13), (.024, h - .11), (.010, h - .09), (0, h - .09)], n, 'gold', angle=40, bake='vtx')]; pts = [(0, 0, h)]
-    for s in (-1, 1): t = np.linspace(0, 1, 8 if far == 0 else 5); P.append(tube(np.c_[s * .135 * np.sin(t * math.pi / 2), 0 * t, h - .16 + .10 * t ** 2 - .03 * np.sin(t * math.pi)], .0065, 6 if far == 0 else 4, 'gold', caps=False, bake='vtx')); pts.append((s * .135, 0, h - .05))
+    n = [32, 7, 5][far]; P = [lathe([(0, 0), (.075, 0), (.078, .012), (.05, .022), (.022, .05), (.013, .10), (.018, .16), (.011, .22), (.012, h - .13), (.024, h - .11), (.010, h - .09), (0, h - .09)], n, 'gold', angle=40, bake='vtx')]; pts = [(0, 0, h)]
+    for s in (-1, 1): t = np.linspace(0, 1, 16 if far == 0 else 5); P.append(tube(np.c_[s * .135 * np.sin(t * math.pi / 2), 0 * t, h - .16 + .10 * t ** 2 - .03 * np.sin(t * math.pi)], .0065, 10 if far == 0 else 4, 'gold', caps=False, bake='vtx')); pts.append((s * .135, 0, h - .05))
     pts[0] = (0, 0, h - .08); out = []
     for x, y, z in pts: P += [lathe([(0, 0), (.020, .004), (.022, .012), (.012, .016), (0, .016)], n, 'gold', bake='vtx').move(x, y, z), tube([(x, y, z + .012), (x, y, z + .20)], .0095, [8, 5, 4][far], 'candle', bake='vtx'), lathe([(0, 0), (.0065, .010), (.0055, .024), (0, .046)], 6 if far < 2 else 4, 'flame', bake='vtx').move(x, y, z + .202)]; out.append((x, y, z + .222))
     return merged(P), out

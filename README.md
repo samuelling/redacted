@@ -15,7 +15,7 @@ Whatever has a number is shown at that number.
 
 | Where | What is there |
 |---|---|
-| North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. Click one for the file it is a page of. One in 34 is black, the share of files a keyword count flagged for sexual language. From where you stand the print is black with bars; look down, and the words come up and the bars turn white |
+| North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. Click one for the file it is a page of. One in 34 is black, the share of files a keyword count flagged for sexual language. From where you stand the print is black with bars; look down, and the words come up and the bars turn white. Left of the house, behind black cloth, is the site of the East Wing, where the East Room's heap has come out through the wall; right of it is the West Wing, with the press waiting outside. The gate in the cloth, the press door and the porch are open |
 | Entrance Hall, Grand Staircase, Cross Hall | people carry boxes in and go back for more; women go up the stairs and none comes down |
 | State Dining Room | 504 people at table by candlelight, striking out lines together: the Department said more than 500 reviewers. The blessing on the mantel is struck out too. At the far end a place is laid for nobody, with the household's budget for 2014 on the plate |
 | East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through to a gap in the fence round where the ballroom is going up |
@@ -25,7 +25,7 @@ Whatever has a number is shown at that number.
 | Green Room | dark. Tissue boxes to the ceiling and clocks between them, each with a lens and a red eye; one screen that shows you from behind, and who else is there. Every clock in the house has stopped at 11:59, the minute the Blue Room skips |
 | Second Floor | 1,008 doors on the same room. What is on the chair changes |
 | Ground Floor | 647 of the search photographs, hung unsorted round blacked-out portraits; the message slips and 51 telephones; the laundry; a scenic paper whose people have been painted out, all but one |
-| South Lawn | two million black sheets, for the pages held back, and 1,008 women facing the house, each holding a light the shape of a redaction |
+| South Lawn | two million black sheets, for the pages held back, and 1,008 women facing the house, each holding a light the shape of a redaction. On the left the West Wing's garden, which is open; on the right, past a fence, the steel of the ballroom and its 999 gold chairs |
 | The Monument | behind them, the Washington Monument at its true size, clad in one black sheet for every file this piece holds back, 136,875 of them. Their addresses at justice.gov fall down it in light, one a second on each side. A window cleaner's stage goes up it |
 | West Wing | the colonnade, with 305 gilt frames round nothing, one for each name on the list of public figures the Attorney General sent Congress; the Rose Garden shut for the night, its parasols tied up; past it the Monument |
 | Press Briefing Room | 49 seats, 49 hands up, nobody at the lectern, a struck-out speech rolling up the prompters. Under a hatch, the swimming pool that is still there |
@@ -80,7 +80,7 @@ any file by its number.
   taken at random were searched for names that had got by. A surname that is also an everyday word can still slip
   through where nothing near it shows that it is a name.
 - **The print.** Near you, the sheets on the lawn, in the Entrance Hall and in the State Dining Room carry the words of
-  their own page (616,101 sheets of the lawn, all those in reach of a visitor, and 9,344 in the house). Where the text
+  their own page (631,705 sheets of the lawn, all those in reach of a visitor, and 9,607 loose ones there and in the house). Where the text
   does not say where its pages end, a page's words are cut from the place where that page should fall. A page struck
   whole is in a file that is held back; a black rectangle stands for a picture; an empty page had nothing that could be
   read. `v3/src/print.js` keeps the 230 sheets nearest to where you look in a small table of letters and the card sets
@@ -150,9 +150,15 @@ Nothing graphic, no likenesses, no children. The only photographs are the 647 in
    same things again, coarser, and only the sides of them that can be seen from there. Step through the gap in the fence
    and you come out where you went in. From the garden you also see the 1,008 women of the South Lawn, each where she
    stands there, behind her light.
+5. The two lawns see both wings from outside (`lib/wings.py`). These are built in the measure of the places themselves, so
+   whoever walks out of the garden or the press door and turns round sees what they came out of. The heap beside the house
+   is the East Room's own, thing by thing where each one came to rest: `lib/mound.py` finds the 19,000 or so that show from
+   the lawns and gives the ones that take up most of the view their shape, and the rest a box. Click one and it is still
+   that thing. The ballroom's chairs are all 999.
 
 `v3/build/tools/wincap.js` photographs the finished rooms from their own windows, and `v3/build/windows.py` hangs
-those pictures behind the panes outside, so what you see from the lawn is what is in there. `tools/outcap.js`
+those pictures behind the panes outside, so what you see from the lawn is what is in there: hands up in the press room,
+cabinets behind the West Wing's windows. `tools/outcap.js`
 and `outside.py` do the same the other way round: the windows of the State Dining Room, the East Room and
 the Entrance Hall show the lawn that is outside them, and who is standing on it.
 
@@ -171,7 +177,8 @@ over the chairs upstairs, and `jacket.py` hangs one on the empty chair in the St
 The scripts in `v3/build/tools` (Node, playwright-core, a server on port 8765) look at the result: `shot.js` takes
 pictures from given places, `rand.js` from random ones, `walk.js` walks a route as a visitor would, `enter.js` goes
 through the gate and in, `hands_keys.js`, `hands_thumbs.js` and `hands_pad.js` try every control on a computer, a phone
-and a gamepad, `ui.js` and `phone.js` try the pages on a phone, `files.js` asks every room what is under a grid of points, and `backs.py` finds what has been built inside out. They open a local page, `v3/test.html`, which is
+and a gamepad, `ui.js` and `phone.js` try the pages on a phone, `files.js` asks every room what is under a grid of points. `backs.py` finds what has been built inside out, `lods.py` what turns
+inside out from afar, and `fight.py` surfaces that lie in one another (`bake/rays.c` does their looking). The Node ones open a local page, `v3/test.html`, which is
 `v3/index.html` without the gate and with a `window.__v3` handle. It is not published.
 
 ## Credits

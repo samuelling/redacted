@@ -1,6 +1,7 @@
 """Puts right what is already published, and rewrites only the blocks it touches. Two faults: forms about one person's health and family (staff files, insurance cards, a doctor's
 list) could be read, and are now set aside like the rest that concerns somebody's health; and a few workers' nicknames went through, because they are also words.
-Prints counts and nothing else. `full_amend.py` counts; `full_amend.py write` writes. Afterwards run full_stone.py and full_account.py."""
+Prints counts and nothing else. `full_amend.py` counts; `full_amend.py write` writes. Afterwards run full_stone.py and full_account.py.
+Whenever full_pack.py has set the sheets again, run `full_amend.py sheets`: it closes the sheets of every file that is set aside in what is published, and strikes the nicknames in the rest."""
 import gzip, json, re, sys, pathlib, bisect, collections
 HERE = pathlib.Path(__file__).parent; sys.path.insert(0, str(HERE)); D = HERE.parents[1] / 'data'; DOCS = D / 'docs'; W = 'write' in sys.argv; LAST = 2731783
 S = r'[\s\v\f,:;.()/#*_-]*'
@@ -15,7 +16,27 @@ def strike(x):
 def acc(L): o, a = [], 0; [o.append(a := a + d) for d in L]; return o
 def delta(L): return [b - a for a, b in zip([0] + L, L)]
 z = lambda t: gzip.compress(t.encode(), 9, mtime=0); rd = lambda p: gzip.open(p, 'rt', encoding='utf-8', newline='').read().split('\n')
-at = json.load(open(DOCS / 'at.json')); shut, opened = set(acc(at['shut'])), acc(at['open']); aside, C, starts = set(), collections.Counter(), []; touched = 0; size = 0
+def sheets(aside, starts):
+    import sheets as H; fileof = lambda n: starts[bisect.bisect_right(starts, n) - 1]; ch_ = [0, 0, 0]
+    def sheet(p, nums):
+        L = rd(p); ch = False
+        for i, l in enumerate(L):
+            if not l.startswith('p\t'): continue
+            if fileof(int(nums(i))) in aside: L[i] = '#'; ch = True; ch_[1] += 1; continue
+            x, c = strike(l)
+            if c: L[i] = x; ch = True; ch_[2] += c
+        if ch: p.write_bytes(z('\n'.join(L))); ch_[0] += 1
+    for p in (D / 'files/lawn').glob('*.gz'): X, Y = map(int, p.name[:-3].split('_')); sheet(p, lambda i: (((Y * 32 + i // 40) * 1884 + X * 40 + i % 40) * 1571 + 90210) % LAST + 1)
+    for name, v in H.halls().items(): q = H.page_no(v); sheet(D / f'files/{name}.gz', lambda i: q[i])
+    print(ch_[0], 'blocks of sheets;', ch_[1], 'sheets closed,', ch_[2], 'nicknames')
+at = json.load(open(DOCS / 'at.json'))
+if 'sheets' in sys.argv:
+    aside, starts = set(), []
+    for k in range(len(at['at']) // 2):
+        n = 0
+        for l in rd(DOCS / f'{k}.gz'): f = l.split('\t'); n += int(f[0], 36); starts.append(n); f[1].endswith('M') and aside.add(n)
+    print(len(starts), 'files,', len(aside), 'set aside'); sheets(aside, starts); sys.exit()
+shut, opened = set(acc(at['shut'])), acc(at['open']); aside, C, starts = set(), collections.Counter(), []; touched = 0; size = 0
 for k in range(len(at['at']) // 2):
     L = rd(DOCS / f'{k}.gz'); n = 0; ch = False
     for i, l in enumerate(L):
@@ -45,15 +66,4 @@ if W:
     for w in J['words'].values():
         t = [[n, strike(x)[0], *r] for n, x, *r in w['t'] if n not in aside and n not in gone and not (n == 635305)]; b += len(w['t']) - len(t); w['t'] = t
     json.dump(J, open(D / 'files/words.json', 'w'), separators=(',', ':'), ensure_ascii=False); print(b, 'lines taken out')
-    import numpy as np, sheets as H; fileof = lambda n: starts[bisect.bisect_right(starts, n) - 1]; ch_ = 0
-    def sheet(p, nums):
-        global ch_; L = rd(p); ch = False
-        for i, l in enumerate(L):
-            if not l.startswith('p\t'): continue
-            if fileof(int(nums(i))) in aside: L[i] = '#'; ch = True; continue
-            x, c = strike(l); 
-            if c: L[i] = x; ch = True
-        if ch: p.write_bytes(z('\n'.join(L))); ch_ += 1
-    for p in (D / 'files/lawn').glob('*.gz'): X, Y = map(int, p.name[:-3].split('_')); sheet(p, lambda i: (((Y * 32 + i // 40) * 1884 + X * 40 + i % 40) * 1571 + 90210) % LAST + 1)
-    for name, v in H.halls().items(): q = H.page_no(v); sheet(D / f'files/{name}.gz', lambda i: q[i])
-    print(ch_, 'blocks of sheets')
+    sheets(aside, starts)

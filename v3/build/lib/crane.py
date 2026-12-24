@@ -107,7 +107,7 @@ def on(s, n=0.0, x=0.0): return PIV + E * s + NN * n + np.array([x, 0, 0])
 def tilt(P): return [p.rot('x', ALPHA).move(*PIV) for p in P]
 
 
-def boom(far=False):
+def boom(far=False, foot_=7.17):
     c = 2.4 if far else .85; P = []; k = LEN - .72; cut = np.r_[-.35, np.array([7.2, 11.2, 14.5, 17.2]) / 19.6 * k, k]; dim = [(.80, 1.04), (.69, .91), (.59, .79), (.50, .68), (.42, .58)]; lift = 0.0
     for i, ((W, H), a, b) in enumerate(zip(dim, cut, cut[1:])):
         up = lambda r: r + [0, (1.04 - H) / 2 * .55]          # they lie a little high in one another
@@ -131,7 +131,7 @@ def boom(far=False):
     A, B = np.array([0, .84, 2.26]), on(5.2, -.64); d = unit(B - A); Lr = np.linalg.norm(B - A); P += [cyl(A + d * .16, A + d * Lr * .56, .185, PAINT, 22), cyl(A + d * (Lr * .56 + .002), A + d * (Lr * .56 + .11), .215, STEEL, 22), cyl(A + d * (Lr * .56 + .113), B - d * .10, .125, 'chrome', 20)] + [cyl((-.30, *p[1:]), (.30, *p[1:]), .085, STEEL, 14) for p in (A, B)]
     # the ropes: up its back, over the head, four falls to the block
     r = .011; g = [on(s, h) for s, h in zip(cut[1:5] - .1, (.68, .64, .59, .55))]; w0 = np.array([0, -2.10, 2.79]); P += [tube(np.array([w0, *g, on(L - .16, .42) + NN * .20, on(L - .16, .42) + unit(NN + E) * .20, on(L, -.10) + E * .30]), r, 5, STEEL, caps=False, bake=V)]
-    foot = np.array([0, REACH, 7.17]); y = float(on(L, -.10)[1]) + .30; P += [tube(dense([(x, y, on(L, -.10)[2]), (x * .8, y, foot[2])], 2.5), r, 5, STEEL, caps=False, bake=V) for x in (-.14, -.05, .05, .14)]
+    foot = np.array([0, REACH, foot_]); y = float(on(L, -.10)[1]) + .30; P += [tube(dense([(x, y, on(L, -.10)[2]), (x * .8, y, foot[2])], 2.5), r, 5, STEEL, caps=False, bake=V) for x in (-.14, -.05, .05, .14)]
     return P
 
 
@@ -145,7 +145,7 @@ def block():
     return P
 
 
-def upper(far=False):
+def upper(far=False, foot=7.17):
     P = []
     if not far:
         P += [lathe([(.60, 1.615), (.82, 1.615), (.82, 1.70), (.74, 1.72), (.74, 1.86), (.60, 1.86)], 44, STEEL, bake=V)] + [lathe([(0, .022), (.013, .022), (.016, 0)], 6, STEEL, bake=V).move(.78 * math.cos(a), .78 * math.sin(a), 1.71) for a in np.arange(28) * math.tau / 28]
@@ -172,13 +172,14 @@ def upper(far=False):
         for s in (-1, 1): P += [plate([(s * (.66 + .19 * k), -3.482, 2.00), (s * (.75 + .19 * k), -3.482, 2.00), (s * (.86 + .19 * k), -3.482, 2.25), (s * (.77 + .19 * k), -3.482, 2.25)], RED, .001, (0, -1, 0)) for k in range(3)] + [bx(s * 1.10, -3.494, 2.36, s * 1.30, -3.483, 2.48, 'stop_red', .004)]
         P += [plate([(-.62, -3.482, 2.64), (.62, -3.482, 2.64), (.62, -3.482, 2.84), (-.62, -3.482, 2.84)], 'strike', .002, (0, -1, 0))]
     else: P += [bx(.72, -2.4, 1.99, 1.46, .92, 3.0, PAINT, .05), bx(-1.5, -.42, 1.78, -.70, 1.3, 3.62, PAINT, .05), bx(-1.44, -3.48, 1.99, 1.44, -2.5, 3.18, 'hub', .03)]
-    P += boom(far) + (block() if not far else [bx(-.17, REACH - .22, 6.78, .17, REACH + .22, 7.36, RED, .02)])
+    P += boom(far, foot) + (block() if not far else [bx(-.17, REACH - .22, foot - .39, .17, REACH + .22, foot + .19, RED, .02)])
     a = math.atan2(HOOK[1] - S0[1], HOOK[0] - S0[0]) - math.pi / 2; return [p.rot('z', a).move(S0[0], S0[1], 0) for p in P]
 
 
 FAR = {DARK: 'rubber', 'chrome': 'galv', 'strike': 'rubber', 'timber': 'rubber', GREY: 'hub', 'rope': 'rubber', 'stop_red': 'lamp_red', 'lamp_amber': 'lamp_red', 'lamp_on': 'lamp_off'}
-def mobile(far=False):
-    P = carrier(far) + upper(far)
+def mobile(far=False, foot=7.17):
+    """foot: how high the rope ends."""
+    P = carrier(far) + upper(far, foot)
     if far:
         for p in P: p.mat = FAR.get(p.mat, p.mat)
     return P

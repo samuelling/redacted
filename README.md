@@ -36,6 +36,29 @@ What you walk away from turns black.
 
 `v3/src/texts.js` holds the wall text and its sources.
 
+## How you move
+
+The controls are those of [Betamax](https://linglab.org/betamax3000/), without the rifle. `v3/src/hands.js` gathers what
+is asked for, `main.js` moves you, `feet.js` takes the steps, and `controls.js` is the page of controls.
+
+- **On a computer** the mouse is taken as you walk in, raw and unsmoothed. It is given back when a page opens and taken
+  again when the page closes. `W A S D` or the arrows walk, `Shift` runs, `Space` jumps, `C` crouches. A click, or `E`,
+  opens what the middle of the picture is on, and the same again puts it away. The right button, or `Q`, looks closer,
+  and the wheel sets how close; then things are drawn as finely as if you stood nearer. `F`, `I` and `M` are the bar's
+  Files, About and Rooms. `Esc` or `P` opens the controls: look speed, look speed when closer, field of view, volume, and
+  boxes for inverting up and down, looking with the arrows, holding the view steady, and the camera flash. A browser that
+  will not give up the mouse gets a cursor instead: a drag looks, a click opens.
+- **On a phone** or tablet, either way up, the left thumb walks (well past the ring, it runs) and the right one looks. A
+  tap opens what is tapped. The three buttons sit where Betamax has fire, sights and crouch: open what is in the middle,
+  look closer, crouch. The big one lights up when there is something to open, and a drag on it looks.
+- **A gamepad** walks and looks with the sticks (press the left one to run). The right trigger opens, the left looks
+  closer, A jumps, B crouches or closes, Y lists the files, View the rooms, Menu the controls. In a list the cross moves.
+- **The feet** are at full pace, and at a stop, within a few hundredths of a second: 2.6 m/s, 5.4 running, 7 running
+  outdoors. The floor is kept as a grid of cells, and stepping from cell to cell shook the view along anything not
+  square to the grid. Now a step near an edge goes by a smooth line drawn from the grid, slips round the corner of a
+  thing where the way on is open within a foot, and what a wall does to the feet at once reaches the eyes over a tenth
+  of a second. `v3/build/tools/feet.py` measures it.
+
 ## What opens
 
 Everything does. Click (or tap) a sheet and you get the whole file its number belongs to, opened at that page; click a
@@ -147,7 +170,8 @@ over the chairs upstairs, and `jacket.py` hangs one on the empty chair in the St
 
 The scripts in `v3/build/tools` (Node, playwright-core, a server on port 8765) look at the result: `shot.js` takes
 pictures from given places, `rand.js` from random ones, `walk.js` walks a route as a visitor would, `enter.js` goes
-through the gate and in, `ui.js` and `phone.js` try the controls on a phone, `files.js` asks every room what is under a grid of points, and `backs.py` finds what has been built inside out. They open a local page, `v3/test.html`, which is
+through the gate and in, `hands_keys.js`, `hands_thumbs.js` and `hands_pad.js` try every control on a computer, a phone
+and a gamepad, `ui.js` and `phone.js` try the pages on a phone, `files.js` asks every room what is under a grid of points, and `backs.py` finds what has been built inside out. They open a local page, `v3/test.html`, which is
 `v3/index.html` without the gate and with a `window.__v3` handle. It is not published.
 
 ## Credits

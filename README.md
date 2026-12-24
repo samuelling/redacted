@@ -32,33 +32,43 @@ What you walk away from turns black.
 
 ## What opens
 
-Everything does. Click (or tap) a sheet and you get the file its number belongs to; click a thing and you get a
-photograph from the searches with one in it, or a sentence somebody wrote about one. Each comes with its number and a
-link to the file at justice.gov. `F` or the Files button lists what is in the room, and opens any file by its number.
+Everything does. Click (or tap) a sheet and you get the whole file its number belongs to, opened at that page; click a
+thing and you get a photograph from the searches with one in it, or a file that mentions one, opened at the sentence.
+The arrows go on to the next file, through all 1,380,931 of them. Each comes with its number and, unless it is held
+back altogether, a link to the original at justice.gov. `F` or the Files button lists what is in the room, and opens
+any file by its number.
 
 - **The numbers.** Every number from EFTA00000001 to EFTA02731783 is one page of one file. Where a file's length is
   known it ends just where the next one starts, in all but 25 of 549,043 cases, so each sheet can say which file it is,
-  which page of it, and which data set to look in. `v3/data/files/<n>.gz` holds this for 4,096 numbers at a time.
-- **The words.** What is shown of a file is how it begins, put through a sieve (`v3/build/files/sieve.py`): about seven
-  thousand ordinary words are let through when they are written as ordinary words, with small numbers, dates and some
-  makers' names. Everything else is struck out, so no name gets through, including those the Department left in. These
-  beginnings were not read one by one.
+  which page of it, and which data set to look in.
+- **The words.** 1,241,782 files can be read here from the first line to the last (`v3/data/docs/<n>.gz`, a few hundred
+  files to a block, and `at.json`, which says where each block begins). They come through a sieve
+  (`v3/build/files/full.cpp`). Some 57,000 ordinary words are let through in small letters and 55,000 with a capital.
+  First names, surnames beside them, whatever stands where names stand in From, To, Cc and “wrote:”, words no dictionary
+  has, telephone, account and identity numbers, street numbers, birth dates, and e-mail and web addresses are struck
+  out, the names the Department left in among them. The mail programs' broken lines are joined up again. A program did
+  this, not a reader: 273 million words went through and 29 million bars were drawn, and tens of thousands of files
+  taken at random were searched for names that had got by. A surname that is also an everyday word can still slip
+  through where nothing near it shows that it is a name.
 - **The print.** Near you, the sheets on the lawn, in the Entrance Hall and in the State Dining Room carry the words of
-  their own page, through the same sieve (`v3/build/files/sheets.py`: 616,101 sheets of the lawn, all those in reach of
-  a visitor, and 9,344 in the house). The text of a file is not divided by page in the data, so a page's words are cut
-  from the place in the text where that page should fall. A page struck whole is in a file that a keyword count set
-  aside; a black rectangle stands for a picture; an empty page had nothing that could be read. `v3/src/print.js` keeps
-  the 230 sheets nearest to where you look in a small table of letters and the card sets the type, so it stays sharp
-  however close you get. Farther off, the print is only the look of print. Stand still and look down, and you bend to
-  read.
+  their own page (616,101 sheets of the lawn, all those in reach of a visitor, and 9,344 in the house). Where the text
+  does not say where its pages end, a page's words are cut from the place where that page should fall. A page struck
+  whole is in a file that is held back; a black rectangle stands for a picture; an empty page had nothing that could be
+  read. `v3/src/print.js` keeps the 230 sheets nearest to where you look in a small table of letters and the card sets
+  the type, so it stays sharp however close you get. Farther off, the print is only the look of print. Stand still and
+  look down, and you bend to read.
 - **The things.** 162 kinds of thing, from towels to typewriters, each with the search photographs that show one and
-  a few sentences from the files that mention one: 1,585 sentences, all of them read before they were used
-  (`keep.json`). The East Room's models are matched to them by what they are.
-- **What is held back.** Files a keyword count flagged for sexual language are black, with the link. Files with words
-  about children, victims, violence or death are struck out whole, with the link. Photographs nobody has looked at here,
-  and pages on which no words could be read, are neither shown nor linked. None of these files' text was read.
+  some of the files that mention one: 1,585 sentences, all of them read before they were used (`keep.json`), and marked
+  in the file they come from. The East Room's models are matched to them by what they are.
+- **What is held back.** 40,061 files that a keyword count flagged for sexual language are black, with the link.
+  20,444 with words about a child, a victim, violence, a death or somebody's private health are struck out whole,
+  with the link. The 22,573 photographs nobody has looked at here, and files on which no words could be read, are
+  neither shown nor linked. None of these files' text was read.
 
-`flags.py`, `case.py`, `index.py` and `pack.py` in `v3/build/files` make all this from the text of the release.
+`flags.py`, `case.py` and `index.py` in `v3/build/files` say what each file is; `full_get.py`, `full_count.cpp`,
+`full_words.py`, `full.cpp` and `full_pack.py` make the documents and the sheets; `words.py`, `pick_lines.py` and
+`pack.py` make the list of things. `full_check.py` looks through every finished document for words that should have set
+it aside, and `full_leak.py` through a sample for people's names.
 `src/pick.js` finds what is under the crosshair, `src/things.js` says what it is, and `src/files.js` shows it.
 
 ## What is not shown
@@ -108,8 +118,8 @@ clothes (CC0), [ambientCG](https://ambientcg.com) surfaces (CC0), and household 
 (CC BY 4.0 unless marked), listed by name on the opening screen from `v3/data/*/credits.json`.
 
 Data: [kabasshouse/epstein-data](https://huggingface.co/datasets/kabasshouse/epstein-data)
-(CC-BY-4.0), OCR and scene descriptions of the DOJ's Epstein Files Transparency Act release. The beginnings and
-sentences shown here are cut from it, with names and most else struck out.
+(CC-BY-4.0), OCR and scene descriptions of the DOJ's Epstein Files Transparency Act release. The words of the
+files shown here are its text, with names, numbers and addresses struck out.
 
 Architecture: built in code (`v2/blender/kit.py`, `house.py`) to the Historic American
 Buildings Survey measured drawings of the White House,

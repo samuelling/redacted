@@ -4,22 +4,20 @@ import * as THREE from 'three';
 import { U } from './surface.js';
 import { hash4 } from './outdoor.js';
 import { C, R, WIDE, HIGH } from './print_glsl.js';
-const SLOTS = WIDE * HIGH, KEY = { state: 1 << 22, dining: 2 << 22, lawn_n: 3 << 22 }, NONE = 0xF0000000, EPOCH = Date.UTC(1980, 0, 1);
+const SLOTS = WIDE * HIGH, KEY = { state: 1 << 22, dining: 2 << 22, lawn_n: 3 << 22 }, NONE = 0xF0000000, MORE = '£€°½éèêëàâäáçùûüúôöóîïíñßœ';          // letters past plain ASCII, kept at 3 and on
 export const keyOf = z => KEY[z.name] || NONE;
-const day = d => new Date(EPOCH + d * 864e5).toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' });
-const rnd = (n, k) => { let h = Math.imul(n + k * 7919, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return ((h ^ h >>> 13) >>> 0) / 4294967296; }, bar = n => '\x01'.repeat(Math.max(2, Math.min(C, Math.round(n))));
+const rnd = (n, k) => { let h = Math.imul(n + k * 7919, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return ((h ^ h >>> 13) >>> 0) / 4294967296; }, bar = n => '\x01'.repeat(Math.max(2, n | 0));
 const gunzip = async r => { const u = new Uint8Array(await r.arrayBuffer()); return u[0] === 31 && u[1] === 139 ? new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(u); };
 // those near you that curl are cut as shapes of their own, and all lie face up
 const curled = id => hash4(id)[3] * 17.3 % 1 < .20, facedown = id => { let h = (Math.imul(id, 2654435761) + 77) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489917) >>> 0; h ^= h >>> 16; return (h & 1023) <= 150; };
-function wrap(s) { const o = []; let l = ''; for (let w of s.split(' ')) { while (w.length > C) { if (l) { o.push(l); l = ''; } o.push(w.slice(0, C)); w = w.slice(C); } if (l && l.length + 1 + w.length > C) { o.push(l); l = w; } else l = l ? l + ' ' + w : w; } o.push(l); return o; }
+function wrap(s, o) { let l = ''; for (let w of s.split(' ')) { if (l && l.length + 1 + w.length > C) { o.push(l); l = ''; } while (w.length > C) { o.push(w.slice(0, C)); w = w.slice(C); } l = l ? l + ' ' + w : w; } o.push(l); }
 // a page of it
 function set(line, n) {
-  const g = new Uint8Array(C * R); let L = []; const struck = k => { for (let i = 0; i < k; i++) L.push(bar(i === k - 1 ? 8 + rnd(n, 40 + i) * 26 : C - rnd(n, 40 + i) * 5)); };
-  if (line === '.') return g; if (line === '=') { const a = rnd(n, 9) < .7, x0 = a ? 1 : 7, x1 = C - x0, y0 = 1, y1 = a ? 15 : 16; for (let r = y0; r < y1; r++) g.fill(2, r * C + x0, r * C + x1); return g; }
-  if (line === '#') { const k = 2 + rnd(n, 9) * 3 | 0; for (let i = 0; i < k; i++) { struck(3 + rnd(n, 10 + i) * 6 | 0); L.push(''); } }
-  else { const [h, x0] = line.split('\t'), cut = x0.endsWith('+'), x = (cut ? x0.slice(0, -1) : x0).replace(/~([a-z])/g, (_, c) => bar(c.charCodeAt(0) - 96)); let B = x.split('\v'); if (h[0] === 'e') { L.push('From: ' + bar(8 + rnd(n, 1) * 13)); if (h.length > 1) L.push('Sent: ' + day(parseInt(h.slice(1), 36))); L.push('To: ' + bar(7 + rnd(n, 2) * 15)); const s = B.shift(); if (s) L.push(...wrap('Subject: ' + s)); L.push(''); }
-    let p = ''; const flush = () => { if (p) L.push(...wrap(p)); p = ''; }; for (const b of B) { if (p.length > 44 && /^[a-z\x01\d(]/.test(b)) p += ' ' + b; else { flush(); p = b; } } flush(); if (cut) struck(2 + rnd(n, 7) * 9 | 0); }
-  L.slice(0, R).forEach((l, r) => { for (let c = 0; c < l.length && c < C; c++) { const k = l.charCodeAt(c); g[r * C + c] = k === 32 ? 0 : k > 126 ? 0 : k; } }); return g;
+  const g = new Uint8Array(C * R), L = [];
+  if (line === '.') return g; if (line === '=') { const a = rnd(n, 9) < .7, x0 = a ? 1 : 8, x1 = C - x0, y0 = 1, y1 = a ? 16 : 18; for (let r = y0; r < y1; r++) g.fill(2, r * C + x0, r * C + x1); return g; }
+  if (line === '#') { const k = 2 + rnd(n, 9) * 3 | 0; for (let i = 0; i < k; i++) { const c = 3 + rnd(n, 10 + i) * 7 | 0; for (let m = 0; m < c; m++) L.push(bar(m === c - 1 ? 8 + rnd(n, 40 + m) * 28 : C - rnd(n, 40 + m) * 5)); L.push(''); } }
+  else for (const s of line.slice(line.indexOf('\t') + 1).replace(/~([a-z])/g, (_, c) => bar(c.charCodeAt(0) - 96)).split('\v')) { wrap(s, L); if (L.length > R) break; }
+  L.slice(0, R).forEach((l, r) => { for (let c = 0; c < l.length && c < C; c++) { let k = l.charCodeAt(c); if (k > 126) { const m = MORE.indexOf(l[c]); k = m < 0 ? l[c].normalize('NFD').charCodeAt(0) : m + 3; if (k > 126) k = 0; } g[r * C + c] = k === 32 ? 0 : k; } }); return g;
 }
 export class Print {
   constructor(q) {
@@ -28,7 +26,7 @@ export class Print {
     const c = this.c = document.createElement('canvas'); c.width = c.height = 1024; const t = this.tG = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = q.aniso; this.letters(); document.fonts?.load('400 100px "Courier Prime"').then(() => this.letters()).catch(() => {});
     this.uniforms = { tWords: { value: this.tW }, tOwn: { value: this.tO }, tGlyph: { value: t }, uOwnT: { value: 0 } }; this.free = Array.from({ length: SLOTS }, (_, i) => SLOTS - 1 - i); this.at = new Map(); this.blocks = new Map(); this.rest = 0;
   }
-  letters() { const x = this.c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1024, 1024); x.fillStyle = '#141414'; x.font = '400 106px "Courier Prime", "Courier New", monospace'; x.strokeStyle = '#141414'; x.lineWidth = 4.5; x.lineJoin = 'round'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; for (let i = 33; i < 127; i++) for (const f of ['fillText', 'strokeText']) x[f](String.fromCharCode(i), (i % 16 + .5) * 64, (i >> 4) * 128 + 92); this.tG.needsUpdate = true; }
+  letters() { const x = this.c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1024, 1024); x.fillStyle = '#141414'; x.font = '400 106px "Courier Prime", "Courier New", monospace'; x.strokeStyle = '#141414'; x.lineWidth = 4.5; x.lineJoin = 'round'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; for (let i = 3; i < 127; i++) if (i > 32 || MORE[i - 3]) for (const f of ['fillText', 'strokeText']) x[f](i > 32 ? String.fromCharCode(i) : MORE[i - 3], (i % 16 + .5) * 64, (i >> 4) * 128 + 92); this.tG.needsUpdate = true; }
   has(z) { return !!z && !!KEY[z.name]; }
   get(name) { let b = this.blocks.get(name); if (!b) { b = { L: null, used: 0 }; this.blocks.set(name, b); fetch(`${this.q.base}data/files/${name}.gz${this.q.v}`).then(r => { if (!r.ok) throw 0; return gunzip(r); }).then(t => { b.L = t.split('\n'); }).catch(() => { b.L = []; }); if (this.blocks.size > 26) { let o = null; for (const [k, v] of this.blocks) if (v !== b && v.L && (!o || v.used < o[1].used)) o = [k, v]; if (o) this.blocks.delete(o[0]); } } b.used = performance.now(); return b.L; }
   // what a sheet of the lawn says, if it is to hand

@@ -113,10 +113,13 @@ Nothing graphic, no likenesses, no children. The only photographs are the 647 in
    in proportion to what each would give that very point; tried by the ten-metre cell it stood in, most of the light
    outdoors landed in a few white specks.
 3. The place is written to `v3/data/<place>/` and drawn by `v3/src` (three.js, bundled to
-   `v3/app.js` by `v3/build.sh`). Places load as you come near their doors.
+   `v3/app.js` by `v3/build.sh`). Places load as you come near their doors. A wide place keeps two grids, half a
+   millimetre to three near its paths and coarser beyond (`fine` in `lib/scene.py`): on one grid the joints between the
+   flagstones sank into them and shimmered.
 4. The two building sites and the West Wing's garden see each other and the house over their fences (`lib/over.py`): the
    same things again, coarser, and only the sides of them that can be seen from there. Step through the gap in the fence
-   and you come out where you went in.
+   and you come out where you went in. From the garden you also see the 1,008 women of the South Lawn, each where she
+   stands there, behind her light.
 
 `v3/build/tools/wincap.js` photographs the finished rooms from their own windows, and `v3/build/windows.py` hangs
 those pictures behind the panes outside, so what you see from the lawn is what is in there. `tools/outcap.js`
@@ -131,6 +134,7 @@ near it and multiplies it into the picture.
 
     python v3/build/zones/red.py --draft     # a quick look
     python v3/build/zones/red.py             # final light
+    KEEP=1 python v3/build/zones/red.py      # write it again with the light it has, or stop if the light would change
     v3/build.sh                              # the viewer
 
 The scripts in `v3/build/tools` (Node, playwright-core, a server on port 8765) look at the result: `shot.js` takes

@@ -135,6 +135,13 @@ class Scene:
             print(f'  {s.name}: walkable cells {int((was > 0).sum())} -> {int((now > 0).sum())}, pieces {big(l0, n0)} -> {big(l1, n1)}'); ok = np.where(hit, 0, ok).astype(np.uint8)
         k = int(round(body / cell)) * 2 + 1; ok = cv2.erode(ok, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)), borderValue=0); z0 = float(zz.min()); z1 = float(zz.max()); q = np.round((zz - z0) / max(z1 - z0, 1e-6) * 65535).astype(np.uint16); cv2.imwrite(str(s.out / 'nav.png'), np.dstack([(q & 255).astype(np.uint8), (q >> 8).astype(np.uint8), ok])); s.navmask = ok; return dict(o=[float(lo[0]), float(lo[1])], cell=cell, w=int(W), h=int(H), z=[z0, z1])
 
+    def fine(s, way, lo, hi, margin=14, tall=31.9):
+        """A wide place keeps two grids. Over a quarter of a mile a corner falls on the next half centimetre, or two, and what lies thinly on a floor (joints, tape, a bar over a name) sinks into it and shimmers. So corners near the paths get a grid of their own; a corner's grid depends only on where it is, so shapes that share a corner still do. Steps are whole numbers to the metre and start on one, so level 0 is level 0 in both."""
+        def grid(a, b, most=(1024, 1024, 2048)): n = np.clip(np.floor(65533 / np.maximum(b - a, 1e-3)), 1, most); return np.r_[np.floor(a * n) / n, 1 / n]
+        y, x = np.nonzero(s.navmask); c = way['cell']; z0 = np.floor(way['z'][0]) - 3; a = np.array([way['o'][0] + x.min() * c - margin, way['o'][1] + y.min() * c - margin, z0]); b = np.array([way['o'][0] + x.max() * c + margin, way['o'][1] + y.max() * c + margin, z0 + tall]); far, near = grid(np.asarray(lo, float), np.asarray(hi, float)), grid(np.maximum(a, lo), np.minimum(b, hi)); a, b = np.maximum(a, lo), np.minimum(b, hi)
+        def put(v): k = ((v >= a) & (v <= b)).all(1); g = np.where(k[:, None], near[None], far[None]); return np.c_[np.clip(np.round((v - g[:, :3]) / g[:, 3:]), 0, 65535), k].astype('<u2')
+        print(f"  {s.name}: steps of {', '.join('%.1f' % (1e3 * t) for t in near[3:])} mm near the paths, {', '.join('%.1f' % (1e3 * t) for t in far[3:])} beyond"); return far.tolist(), near.tolist(), put
+
     def shift(s, dz):
         """Everything so far, up or down."""
         for p in s.parts + s.blockers: p.V = p.V + [0, 0, dz]
@@ -188,8 +195,11 @@ class Scene:
         for c in s.sky[:3]: f.write(struct.pack('<3f', *c))
         f.write(struct.pack('<I', 1 if lm else 0)); lm and f.write(struct.pack('<2I', *s.lmsize)); f.write(struct.pack('<I', len(s.grids)))
         for o, d, n3 in s.grids: f.write(struct.pack('<6f3I', *o, *d, *n3))
-        f.close(); o = dict(spp=64, vspp=256, ispp=400, pspp=1024, bounces=4); any(k['heap'] is not None for k in s.kinds.values()) and o.update(cspp=64); o.update(opt); tag = hashlib.sha1(open(path, 'rb').read() + repr(sorted(o.items())).encode() + open(BAKE, 'rb').read()).hexdigest(); done = tmp / 'done'
+        f.close(); o = dict(spp=64, vspp=256, ispp=400, pspp=1024, bounces=4); any(k['heap'] is not None for k in s.kinds.values()) and o.update(cspp=64); o.update(opt); own = open(path, 'rb').read() + repr(sorted(o.items())).encode(); mark = lambda b: hashlib.sha1(own + open(b, 'rb').read()).hexdigest(); tag = mark(BAKE); done = tmp / 'done'; keep = os.environ.get('KEEP')          # KEEP=1: write the place again with the light it has, or stop; KEEP=PATH:… also takes light from an older build of the baker; KEEP=renew: the change does not touch the light (its files have been brought into step by hand)
+        if keep == 'renew': done.write_text(tag)
+        if keep and done.exists() and done.read_text() in [mark(b) for b in keep.split(':') if os.path.isfile(b)]: tag = done.read_text()
         if not (done.exists() and done.read_text() == tag):
+            if keep: sys.exit(f'  {s.name}: something has changed, the light would have to be worked out again')
             t = time.time(); r = subprocess.run([str(BAKE), str(path), str(tmp)] + [f'{k}={v}' for k, v in o.items()], capture_output=True, text=True)
             if r.returncode: print(r.stdout[-800:], r.stderr[-800:]); sys.exit('bake failed')
             print('  ' + (r.stdout.strip().splitlines() or [''])[-1], f'[{time.time() - t:.0f} s]', flush=True); done.write_text(tag)
@@ -220,7 +230,8 @@ class Scene:
     # ---- out
     def finish(s, bake=True, quality=90, **opt):
         s.light(**opt); (getattr(s, 'retouch_v', None) or (lambda: None))(); B = Blob(); out = s.out; J = dict(name=s.name, exposure=s.exposure, rooms=s.rooms, spawn=s.spawn, air=s.air, sky=s.sky[:3] if any(map(any, s.sky[:3])) else None)
-        V = [p.V for p in s.lmp + s.vtp]; lo = np.min([v.min(0) for v in V], 0) if V else np.zeros(3); hi = np.max([v.max(0) for v in V], 0) if V else np.ones(3); st = max((hi - lo).max() / 65535, 1 / 2048); J['q'] = [*map(float, lo), float(st)]; qp = lambda v: np.clip(np.round((v - lo) / st), 0, 65535).astype('<u2'); used = set(); ch = []
+        V = [p.V for p in s.lmp + s.vtp]; lo = np.min([v.min(0) for v in V], 0) if V else np.zeros(3); hi = np.max([v.max(0) for v in V], 0) if V else np.ones(3); st = max((hi - lo).max() / 65535, 1 / 2048); J['q'] = [*map(float, lo), float(st)]; qp = lambda v: np.clip(np.round((v - lo) / st), 0, 65535).astype('<u2'); used = set(); ch = []; way = s.nav() if s.walks else None
+        if st > .0011 and way: J['q'], J['q2'], qp = s.fine(way, lo, hi)
         if s.vtp: vl = s.vlight; J['vscale'] = vs = float(max(np.percentile(vl[:, :3].max(1), 99.8), 1e-3))
         o = 0; groups = {}
         for p in s.lmp: groups.setdefault((0, p.room, p.mat, p.tag or ''), []).append((p, None))
@@ -241,7 +252,7 @@ class Scene:
                 K = s.kinds[k]; L = s.inst[k]; n = len(L); M = np.stack([x[0][:3] for x in L]); T = M[:, :, 3]; A3 = M[:, :, :3]; sc3 = np.linalg.norm(A3, axis=1); det = np.linalg.det(A3) < 0; sc3[det, 0] *= -1; R = A3 / sc3[:, None, :]; E = il[o:o + n]; o += n
                 # neighbours together: sort along a curve so culling can work in runs
                 g = ((T - T.min(0)) / max(np.ptp(T, axis=0).max(), 1e-3) * 1023).astype(np.int64); key = sum(((g[:, a] >> b) & 1) << (3 * b + a) for a in range(3) for b in range(10)); od = np.argsort(key, kind='stable'); T, R, sc3, E = T[od], R[od], sc3[od], E[od]; tint = np.array([L[i][1] for i in od], float); rm = np.array([L[i][2] for i in od], np.uint8); sd = np.array([L[i][3] for i in od]); L0 = E[:, :3]; lum = np.array([.2126, .7152, .0722]); D = np.stack([E[:, 3:6] @ lum, E[:, 6:9] @ lum, E[:, 9:12] @ lum], 1) / np.maximum(L0 @ lum, 1e-5)[:, None]; ln = np.linalg.norm(D, axis=1, keepdims=True); D = D / np.maximum(ln, 1)
-                tl, th = T.min(0), T.max(0); ts = max((th - tl).max() / 65535, 1e-5); lods = []
+                tl, th = T.min(0), T.max(0); ts = np.maximum((th - tl) / 65535, 1e-5); lods = []
                 for l in K['lods']:
                     g2 = []
                     for p in l:
@@ -251,7 +262,7 @@ class Scene:
                         if getattr(p, 'AO', None) is not None: d['ao'] = B.put(np.clip(np.round(p.AO * 255), 0, 255).astype(np.uint8))
                         g2.append(d)
                     lods.append(g2)
-                J['kinds'][k] = dict(n=n, c=[float(x) for x in K['c']], r=K['r'], dist=K['dist'], far=min(K['far'], 1e6), lods=lods, tq=[*map(float, tl), float(ts)], t=B.put(np.round((T - tl) / ts).astype('<u2')), r4=B.put(np.round(quat(R) * 32767).astype('<i2')), s=B.put(np.round(sc3 * 4096).astype('<i2')), e=B.put(rgbm(L0, is_)), d=B.put(np.clip(np.round(D * 127), -127, 127).astype(np.int8)), c4=B.put(np.c_[np.clip(np.round(np.sqrt(np.clip(tint, 0, 1)) * 255), 0, 255), np.round(sd * 255)].astype(np.uint8)), rm=B.put(rm))
+                J['kinds'][k] = dict(n=n, c=[float(x) for x in K['c']], r=K['r'], dist=K['dist'], far=min(K['far'], 1e6), lods=lods, tq=[*map(float, tl), *map(float, ts)], t=B.put(np.round((T - tl) / ts).astype('<u2')), r4=B.put(np.round(quat(R) * 32767).astype('<i2')), s=B.put(np.round(sc3 * 4096).astype('<i2')), e=B.put(rgbm(L0, is_)), d=B.put(np.clip(np.round(D * 127), -127, 127).astype(np.int8)), c4=B.put(np.c_[np.clip(np.round(np.sqrt(np.clip(tint, 0, 1)) * 255), 0, 255), np.round(sd * 255)].astype(np.uint8)), rm=B.put(rm))
         if getattr(s, 'heap_out', None): s.write_heap(J)
         if s.lmp: J['lm'] = s.sheets(quality)
         if s.grids:
@@ -263,7 +274,7 @@ class Scene:
                 L = []
                 for p in parts: lo_ = p.V.min(0); st_ = max(np.ptp(p.V, axis=0).max() / 65535, 1e-7); a, e, *_ = MT.bake_values(p.mat); L.append(dict(q=[*map(float, lo_), float(st_)], color=[round(x, 3) for x in a], emit=e, p=B.put(np.round((p.V - lo_) / st_).astype('<u2')), n=B.put(oct16(p.N)), i=B.put(p.F.reshape(-1).astype('<u2'))))
                 J['held'][k] = dict(bone=bone, off=list(off), parts=L, fix=fix[0] if fix else 0)
-        if s.walks: J['nav'] = s.nav()
+        if way: J['nav'] = way
         J.update(up=1, mats=MT.runtime(used), figs=s.figs, links=s.links, doors=s.doors, glows=s.glows, cues=s.cues, **s.extra); raw = B.write(out / 'zone.bin'); J['bin'] = B.dir; json.dump(J, open(out / 'zone.json', 'w'), separators=(',', ':'), default=float)
         sz = lambda f: os.path.getsize(out / f) / 1e6; tri = sum(len(p.F) for p in s.lmp + s.vtp); it = sum(len(s.inst[k]) for k in s.kin); print(f"  {s.name}: {tri} tris, {it} props of {len(s.kin)} kinds, {len(s.lights)} lamps; {raw / 1e6:.1f} MB packed to {sz('zone.bin'):.1f}, all {sum(f.stat().st_size for f in out.iterdir()) / 1e6:.1f} MB; {time.time() - s.t0:.0f} s", flush=True)
 
@@ -281,7 +292,7 @@ class Scene:
                 else: q['c'] = B.put(p.COL.astype(np.uint8))
                 d['lods'].append(q)
             ks.append(d); L = s.inst[k]; M = np.stack([x[0][:3] for x in L]); sc3 = np.linalg.norm(M[:, :, 0], axis=1); P.append(M[:, :, 3]); R.append(quat(M[:, :, :3] / sc3[:, None, None])); S.append(sc3); K.append(np.full(len(L), i)); l = e[:, :3] @ lum; dv = np.stack([e[:, 3:6] @ lum, e[:, 6:9] @ lum, e[:, 9:12] @ lum], 1) / np.maximum(l, 1e-5)[:, None]; E.append(rgbm(W_[i][0], scale)); G8.append(np.round(W_[i][1] * 255).astype(np.uint8)); D.append(np.clip(np.round(dv * 127), -127, 127).astype(np.int8)); T.append(np.array([x[1] for x in L], float))
-        P, R, S, K, E, D, T, G8 = map(np.concatenate, (P, R, S, K, E, D, T, G8)); c = 2.0; g = np.floor(P[:, :2] / c).astype(int); g -= g.min(0); od = np.lexsort((K, g[:, 0], g[:, 1])); P, R, S, K, E, D, T, G8, g = (x[od] for x in (P, R, S, K, E, D, T, G8, g)); lo = P.min(0); st = float(np.ptp(P, axis=0).max() / 65535); cell = g[:, 1] * (g[:, 0].max() + 1) + g[:, 0]; b = np.flatnonzero(np.r_[True, cell[1:] != cell[:-1]]); J['heap'] = dict(n=len(P), kinds=ks, q=[*map(float, lo), st], p=A.put(np.round((P - lo) / st).astype('<u2')), r=A.put(np.round(R * 32767).astype('<i2')), s=A.put(np.round(S * 4096).astype('<u2')), k=A.put(K.astype('<u2')), e=A.put(E), d=A.put(D), g=A.put(G8), t=A.put(np.clip(np.round(np.sqrt(np.clip(T, 0, 1)) * 255), 0, 255).astype(np.uint8)), cells=b.tolist(), scale=scale, sheets=s.heap_sheets)
+        P, R, S, K, E, D, T, G8 = map(np.concatenate, (P, R, S, K, E, D, T, G8)); c = 2.0; g = np.floor(P[:, :2] / c).astype(int); g -= g.min(0); od = np.lexsort((K, g[:, 0], g[:, 1])); P, R, S, K, E, D, T, G8, g = (x[od] for x in (P, R, S, K, E, D, T, G8, g)); lo = P.min(0); st = np.maximum(np.ptp(P, axis=0) / 65535, 1e-5); cell = g[:, 1] * (g[:, 0].max() + 1) + g[:, 0]; b = np.flatnonzero(np.r_[True, cell[1:] != cell[:-1]]); J['heap'] = dict(n=len(P), kinds=ks, q=[*map(float, lo), *map(float, st)], p=A.put(np.round((P - lo) / st).astype('<u2')), r=A.put(np.round(R * 32767).astype('<i2')), s=A.put(np.round(S * 4096).astype('<u2')), k=A.put(K.astype('<u2')), e=A.put(E), d=A.put(D), g=A.put(G8), t=A.put(np.clip(np.round(np.sqrt(np.clip(T, 0, 1)) * 255), 0, 255).astype(np.uint8)), cells=b.tolist(), scale=scale, sheets=s.heap_sheets)
         A.write(s.out / 'heap_a.bin'); F.write(s.out / 'heap_b.bin'); J['heap']['da'] = A.dir; J['heap']['db'] = F.dir; print(f"  heap: {len(P)} shown of {len(ks)} kinds, {len(b)} patches; {(s.out / 'heap_a.bin').stat().st_size / 1e6:.1f} + {(s.out / 'heap_b.bin').stat().st_size / 1e6:.1f} MB", flush=True)
 
     def sheets(s, quality=0):

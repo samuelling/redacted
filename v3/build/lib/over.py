@@ -3,7 +3,7 @@ crane with the gold dome, the two rows of cars. behind(): the house and the moun
 (its gate at (0, -5), looking to +y)."""
 import math
 import numpy as np
-from .mesh import Part, box, tube, lathe, sphere, grid, join, smooth, unit, weld, subdivide
+from .mesh import Part, box, tube, lathe, sphere, grid, join, smooth, unit, weld, subdivide, mat4, rotm
 from .yard import beam, ibeam, V
 from . import wreck, big, site, crane
 from .drawn import WORK
@@ -114,15 +114,31 @@ def house_west(eyes):
         for p in out:
             p.V = west(p.V); p.UV = None; p.bake = V
         out = [p for p in out if len(p.F)]; print('west end', n_, 'windows'); pickle.dump(out, open(f, 'wb'))
-    H = pickle.load(open(f, 'rb')); st = [p for p in H if p.mat == 'limestone']; H = [smooth(subdivide(p, 2.4), 34) for p in lean(st, 24000, 30)] + [smooth(p, 40) for p in H if p.mat != 'limestone']; [setattr(p, 'bake', V) for p in H]; print('house', sum(len(p.F) for p in H), sorted({p.mat for p in H})); return H
+    H = pickle.load(open(f, 'rb')); st = [p for p in H if p.mat == 'limestone']; H = [smooth(subdivide(p, 2.4), 34) for p in lean(st, 24000, 30)] + [smooth(p, 40) for p in H if p.mat != 'limestone']; [setattr(p, 'bake', V) for p in H]
+    for p in H:          # a bare block runs out over the lawn from the corner of the house, a hedge perhaps, and hid the women from half the garden. Only its faces go: the light is kept corner by corner
+        if p.mat == 'limestone': T = p.V[p.F]; lo, hi = T.min(1), T.max(1); p.F = p.F[~((hi[:, 0] < -15.4) & (lo[:, 1] > -13.05) & (hi[:, 1] < -12.05) & (hi[:, 2] < 1.4))]
+    print('house', sum(len(p.F) for p in H), sorted({p.mat for p in H})); return H
 
 
-def southlawn():
-    """The women's lights on the lawn, and the Monument, black, behind them."""
-    import json, pathlib; J = json.load(open(pathlib.Path(__file__).resolve().parents[2] / 'data/lawn_s/zone.json')); P = west([f['p'] for f in J['figs'] if f.get('held', '').startswith('bar')]); r = np.random.default_rng(8); Wd, F = [], []
-    for x, y, z in P:
-        h, w, zc = .23, .030, z + 1.10
-        for d in ((0, 1), (1, 0)): o = len(Wd); Wd += [(x - d[0] * w, y - d[1] * w, zc - h), (x + d[0] * w, y + d[1] * w, zc - h), (x + d[0] * w, y + d[1] * w, zc + h), (x - d[0] * w, y - d[1] * w, zc + h)]; F += [(o, o + 1, o + 2), (o, o + 2, o + 3), (o, o + 2, o + 1), (o, o + 3, o + 2)]
+def held():
+    """The women of the South Lawn in the garden's measure: where, heading, size, width of the light."""
+    import json, pathlib; J = json.load(open(pathlib.Path(__file__).resolve().parents[2] / 'data/lawn_s/zone.json')); W = [f for f in J['figs'] if f.get('held', '').startswith('bar')]; return J, [(p, f['r'] - math.pi / 2, f.get('k', 1), (.40, .46, .52, .60)[int(f['held'][3:])]) for p, f in zip(west([f['p'] for f in W]), W)]
+
+
+def women(sc, gz, room):
+    """Who holds the lights: black, in the fewest faces that still stand like somebody."""
+    from . import cast; J, W = held(); B = [f['b'] for f in J['figs'] if f.get('held', '').startswith('bar')]
+    for b in sorted(set(B)): p = cast.posed(b, 'hold', 0, 2); sc.kind('far_' + b, [p], [lean([p], 150), lean([p], 70)], dist=(38, 64))
+    for b, (p, a, k, _) in zip(B, W): sc.put('far_' + b, mat4(rotm('z', a) * k, (p[0], p[1], float(gz(p[0], p[1])))), room=room)
+    print('women', len(W), [len(sc.kinds['far_' + b]['lods'][i][0].F) for b in sorted(set(B)) for i in (0, 1, 2)])
+
+
+def southlawn(gz):
+    """The women's lights on the lawn, each as she holds it (women() has the women), and the Monument, black, behind them."""
+    J, W = held(); Wd, F = [], []
+    for (x, y, _), a, k, w in W:
+        u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)]); zc = float(gz(x, y)) + 1.045 * k
+        for d in (.277, .293): o = len(Wd); c = np.array([x, y]) + v * d * k; l, r_ = c - u * w / 2 * k, c + u * w / 2 * k; Wd += [(*l, zc - .03), (*r_, zc - .03), (*r_, zc + .03), (*l, zc + .03)]; F += [(o, o + 1, o + 2), (o, o + 2, o + 3), (o, o + 2, o + 1), (o, o + 3, o + 2)]
     bars = Part(np.array(Wd), np.array(F), 'far_bar', N=np.tile([1.0, 0, 0], (len(Wd), 1)), bake=V); c = west([[0, -215.0, J['stone']['z']]])[0]; b, t = 8.40, 5.25; Q = [(c[0] + sx * b, c[1] + sy * b, c[2] - 1) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(c[0] + sx * t, c[1] + sy * t, c[2] + 152.4) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(c[0], c[1], c[2] + 169.05)]
     m = flat_(Part(np.array(Q), [f for k in range(4) for f in ((k, (k + 1) % 4, (k + 1) % 4 + 4), (k, (k + 1) % 4 + 4, k + 4))] + [(4 + k, 4 + (k + 1) % 4, 8) for k in range(4)], 'far_stone')); m.bake = V; red = [sphere(.62, 8, 6, 'far_red', bake=V).move(c[0] + s * 1.5, c[1] + u * 1.5, c[2] + 162.4) for s, u in ((1, 0), (0, 1), (0, -1))]; return [bars, m] + red
 def flat_(p): from .mesh import flat; return flat(p)

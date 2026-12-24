@@ -106,7 +106,7 @@ for y0, y1 in ((1.0, 12.6), (17.4, 29.0)): bed(-26.4, y0, -25.3, y1)
 print('sprigs', nb)
 # beyond it: the lawn, the women's lights, the Monument, the house
 gz = lambda x, y: -.42 - .9 * np.clip((-x - 27) / 160, 0, 1.1); gl = grid(lambda u, v: (-27.5 - 290 * u ** 1.6, -150 + 270 * v, gz(-27.5 - 290 * u ** 1.6, 0)), 34, 40, 'lawn_dark', uv=False, bake='vtx'); gl.UV = None; gl = smooth(gl, 80); sc.add(gl if gl.N[:, 2].mean() > 0 else gl.flip(), 'walk'); g2 = grid(lambda u, v: (-28 + 30.0 * u, -40 + 40.4 * v, -.45 + 0 * u), 14, 18, 'lawn_dark', uv=False, bake='vtx'); g2.UV = None; g2 = smooth(g2, 80); sc.add(g2 if g2.N[:, 2].mean() > 0 else g2.flip(), 'walk')
-EY = [(x, y, 1.3) for x in (-24, -18, -12, -7, -3.5, 0) for y in (4, 10, 16, 22, 28)] + [(x, 33, 1.64) for x in (-24, -16, -8, 0)]; from lib import front; sc.add(over.house_west(EY), 'walk'); sc.add(over.southlawn(), 'walk')
+EY = [(x, y, 1.3) for x in (-24, -18, -12, -7, -3.5, 0) for y in (4, 10, 16, 22, 28)] + [(x, 33, 1.64) for x in (-24, -16, -8, 0)]; from lib import front; sc.add(over.house_west(EY), 'walk'); sc.add(over.southlawn(gz), 'walk')
 for k in range(2): L_, tp = trees.bare(k + 2, 17 + k * 2.5, .50 + .06 * k, .42 + .05 * k); sc.kind(f'tree{k}', L_[0], L_[1:], dist=(26, 85))
 for i, (x, y) in enumerate([(-33, 44), (-41, 38), (-52, 46), (-66, 40), (-82, 47), (-99, 42), (-120, 50), (-45, -98), (-60, -104), (-78, -99), (-97, -108), (-116, -101), (-140, 30), (-150, -96), (-36, 62), (-30.5, 8.5)]): sc.put(f'tree{i % 2}', mat4(rotm('z', rng.uniform(0, 6.28)) * rng.uniform(.85, 1.2), (x, y, float(gz(x, y)) - .1)), room='walk')
 # ------------------------------------------------------------------ the press room
@@ -220,5 +220,6 @@ sc.extra.update(outdoor=1, floorz=None); sc.outdoors(soft=True)
 S = [[KX0 + .2, KY0 + .1, 0, KX0 + CD + .6, KY1, TOP, 'cabinet'], [KX1 - CD - .1, yb - .02, 0, KX1, KY1, TOP, 'locked_'], [-13.2, TY - TL / 2, .1, -10.8, TY + TL / 2, .77, 'table'], [CXP - .5, 4.8, .2, CXP + .5, 5.7, 1.7, 'microphone'], [HT[0], HT[1], -3, HT[2], HT[3], -.1, 'pool'], [3.0, 16.4, .34, 10.2, 20.2, 2.4, 'camera'], [CXP - 3, PY0, 0, CXP + 3, PY0 + .6, 3.0, 'curtain'], [-10.3, 40.6, 0, -8.6, 42.6, 1.6, 'locked_'], [SX - .1, SY - .1, 0, SX + .8, SY + 1.7, 2.4, 'ladder']]
 for x, y in TB: S.append([x - .60, y - .60, GZ, x + .60, y + .60, GZ + .80, 'table']); S.append([x - .30, y - .30, GZ + .82, x + .30, y + .30, GZ + 2.75, 'umbrella'])
 sc.extra['spots'] = [[round(float(v), 2) if not isinstance(v, str) else v for v in s] for s in S]; sc.extra['drawers'] = dict(x=round(KX0 + CD, 3), y=KY0 + .20, w=CW, h=CH, n=ND, z=[round(a, 4) for a, _ in T.DR], per=2500)
+over.women(sc, gz, 'walk')          # last, so that their places in the file come last
 if '--dry' in sys.argv: sys.exit()
 sc.finish(spp=24 if DRAFT else 256, vspp=48 if DRAFT else 320, ispp=64 if DRAFT else 400, bounces=4 if DRAFT else 6)

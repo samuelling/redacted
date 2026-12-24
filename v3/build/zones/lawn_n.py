@@ -99,4 +99,4 @@ _nav = sc.nav
 def nav():
     r = _nav(cell=.25, body=.25); return r
 sc.nav = nav; sc.extra['ground'] = dict(o=[-60, FY], s=[120, 120], n=256); sc.out.mkdir(parents=True, exist_ok=True); g8.tofile(sc.out / 'ground.f32')
-sc.outdoors(soft=True); sc.finish(spp=32 if DRAFT else 128, vspp=96 if DRAFT else 324, ispp=64 if DRAFT else 196, clamp=9)
+sc.outdoors(soft=True); sc.finish(spp=32 if DRAFT else 224, vspp=96 if DRAFT else 640, ispp=64 if DRAFT else 196, clamp=9)

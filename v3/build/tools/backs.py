@@ -21,9 +21,12 @@ class Place:
         for c in range(w):
             v = sum(b[c * z + k].astype(np.uint32) << (8 * k) for k in range(z)); d = np.cumsum((v >> 1).astype(np.int64) ^ -(v & 1).astype(np.int64)); out[:, c] = d & ((1 << (8 * z)) - 1) if t[0] == 'u' else d
         return out
+    def corners(s, c):
+        p = s.get(c['p']).astype(float); q = np.array(s.J['q'], float)
+        if 'q2' not in s.J: return p[:, :3] * q[3] + q[:3]
+        g = np.where(p[:, 3:] > 0, np.array(s.J['q2'], float)[None], q[None]); return p[:, :3] * g[:, 3:] + g[:, :3]          # a wide place has two grids (scene.py, fine)
     def tris(s):
-        q = s.J['q']
-        for c in s.J['chunks']: yield c, (s.get(c['p']).astype(float)[:, :3] * q[3] + q[:3])[s.get(c['i']).reshape(-1, 3).astype(int)]
+        for c in s.J['chunks']: yield c, s.corners(c)[s.get(c['i']).reshape(-1, 3).astype(int)]
     def eyes(s, n=400, tall=1.6):
         """Where people can stand."""
         N = s.J['nav']; A = np.array(Image.open(DATA / s.J['name'] / 'nav.png')); m = A if A.ndim == 2 else A[..., 0]; y, x = np.nonzero(m); i = np.random.default_rng(1).choice(len(x), min(n, len(x)), replace=False); z = np.zeros(len(i))

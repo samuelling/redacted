@@ -21,7 +21,7 @@ const FS = `precision highp float; precision highp sampler2D; in vec3 vW; in vec
     if (uAir.w > 0.) c = mix(c, uAir.rgb, murk(vW, uEye, uAir, uAirK)); o = vec4(uFlat > .5 ? c : c / (1. + max(c.r, max(c.g, c.b))), 1.); }`;
 let mat = null;
 function make(z, c, m, g) {
-  need(z.q); const p = z.A(c.p), nn = z.A(c.n), ix = z.A(c.i), q = z.J.q, n = p.length / 3, P = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) P[i] = q[i % 3] + p[i] * q[3];
+  need(z.q); const P = z.corners(c), nn = z.A(c.n), ix = z.A(c.i), n = P.length / 3;
   // each pane is one flat piece: find them by the corners their faces share
   const id = new Map(), at = new Int32Array(n), up = [], find = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; }; for (let i = 0; i < n; i++) { const k = `${Math.round(P[i * 3] * 50)},${Math.round(P[i * 3 + 1] * 50)},${Math.round(P[i * 3 + 2] * 50)}`; if (!id.has(k)) { id.set(k, up.length); up.push(up.length); } at[i] = id.get(k); } for (let i = 0; i < ix.length; i += 3) { const a = find(at[ix[i]]); up[find(at[ix[i + 1]])] = a; up[find(at[ix[i + 2]])] = find(a); }
   const G = new Map(); for (let i = 0; i < n; i++) { const r = find(at[i]); if (!G.has(r)) G.set(r, []); G.get(r).push(i); } const L = [...G.values()].map(v => { let x = 0, y = 0, a = 0, b = 0, z0 = 1e9, z1 = -1e9; for (const i of v) { x += P[i * 3] / v.length; y += P[i * 3 + 1] / v.length; z0 = Math.min(z0, P[i * 3 + 2]); z1 = Math.max(z1, P[i * 3 + 2]); let s = nn[i * 2] / 32767, t = nn[i * 2 + 1] / 32767; a += s; b += t; } const l = Math.hypot(a, b) || 1; return { v, x, y, a: a / l, b: b / l, z0, z1 }; }).sort((a, b) => a.x - b.x);

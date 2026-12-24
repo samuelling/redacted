@@ -99,21 +99,34 @@ static inline bool trace(V o, V d, float tn, float tf, Hit& h, uint32_t skip = 0
 }
 static inline bool blocked(V o, V d, float tf) { RTCRay r; r.org_x = o.x; r.org_y = o.y; r.org_z = o.z; r.dir_x = d.x; r.dir_y = d.y; r.dir_z = d.z; r.tnear = EPS; r.tfar = tf; r.time = 0; r.mask = 2; r.flags = 0; rtcOccluded1(top, &r, nullptr); return r.tfar < 0; }
 
-// Which lamps matter where: a coarse grid of candidate lists.
-static V lgO, lgS; static int lgN[3]; struct Cand { uint32_t i; float w; }; static vector<vector<Cand>> lgrid; static vector<uint32_t> suns;
-static float weight(const Light& l, V p, float pad) { V d = l.p - p; float d2 = max(dot(d, d) - pad * pad, l.r * l.r + .01f); if (l.range > 0 && d2 > (l.range + pad) * (l.range + pad)) return 0; float e = maxc(l.c); if (l.type == 2) e *= 4 * len(cross(l.u, l.v)); return e / d2; }
-static void buildLightGrid() {
-  RTCBounds b; rtcGetSceneBounds(top, &b); V lo(b.lower_x, b.lower_y, b.lower_z), hi(b.upper_x, b.upper_y, b.upper_z); lgO = lo; V s = hi - lo; float cell = max(.75f, max(s.x, max(s.y, s.z)) / 48.f); lgN[0] = max(1, (int)ceilf(s.x / cell)); lgN[1] = max(1, (int)ceilf(s.y / cell)); lgN[2] = max(1, (int)ceilf(s.z / cell)); lgS = V(cell);
-  for (size_t i = 0; i < lights.size(); i++) if (lights[i].type == 3) suns.push_back(i);
-  lgrid.resize((size_t)lgN[0] * lgN[1] * lgN[2]);
-#pragma omp parallel for schedule(dynamic, 64)
-  for (long c = 0; c < (long)lgrid.size(); c++) { int x = c % lgN[0], y = (c / lgN[0]) % lgN[1], z = c / (lgN[0] * lgN[1]); V p = lgO + V((x + .5f) * cell, (y + .5f) * cell, (z + .5f) * cell); vector<Cand> L;
-    for (size_t i = 0; i < lights.size(); i++) if (lights[i].type != 3) { float w = weight(lights[i], p, cell * .87f); if (w > 0) L.push_back({ (uint32_t)i, w }); }
-    std::sort(L.begin(), L.end(), [](const Cand& a, const Cand& b) { return a.w > b.w; }); if (L.size() > 40) L.resize(40); float t = 0; for (auto& q : L) t += q.w; for (auto& q : L) q.w /= t; lgrid[c] = L; }
-}
-static inline const vector<Cand>& cands(V p) { int c[3]; float q[3] = { (p.x - lgO.x) / lgS.x, (p.y - lgO.y) / lgS.y, (p.z - lgO.z) / lgS.z }; for (int k = 0; k < 3; k++) c[k] = max(0, min(lgN[k] - 1, (int)q[k])); return lgrid[c[0] + (size_t)lgN[0] * (c[1] + (size_t)lgN[1] * c[2])]; }
+static vector<uint32_t> suns;
 static inline void basis(V n, V& t, V& b) { float s = n.z >= 0 ? 1.f : -1.f, a = -1 / (s + n.z), c = n.x * n.y * a; t = V(1 + s * n.x * n.x * a, s * c, -s * n.x); b = V(c, s + n.y * n.y * a, -n.y); }
 static inline V sphereDir(Rng& r) { float z = 1 - 2 * r.f(), a = 6.2831853f * r.f(), s = sqrtf(max(0.f, 1 - z * z)); return V(s * cosf(a), s * sinf(a), z); }
+
+// What each lamp would give this very point if nothing stood between: by that share it is tried. (It used to go by lists, one for each cell of a
+// coarse grid. In a place a hundred metres wide a cell is ten metres across; a lamp within reach of it counted as if one stood in it, and the
+// rest were hardly ever tried: walls came out dark with a few white specks, each of which held all the light the others lacked.)
+// All of them at once, eight at a time, so nothing in here may branch.
+static struct Lamps { int n = 0, m = 0; vector<uint32_t> id, rid; vector<float> px, py, pz, e, r2, R, ir, dx, dy, dz, c1, ic, qx, qy, qz, qe, qa, qR, qi, ex, ey, ez; } LP;
+static void buildLamps() {
+  for (uint32_t i = 0; i < lights.size(); i++) { const Light& l = lights[i]; float w = lum(l.c), ir = l.range > 0 ? 1 / (l.range * l.range) : 0;
+    if (l.type == 3) suns.push_back(i);
+    else if (l.type == 2) { float A = 4 * len(cross(l.u, l.v)); LP.rid.push_back(i); LP.qx.push_back(l.p.x); LP.qy.push_back(l.p.y); LP.qz.push_back(l.p.z); LP.qe.push_back(w * A); LP.qa.push_back(A * .3f); LP.qR.push_back(len(l.u) + len(l.v)); LP.qi.push_back(ir); LP.ex.push_back(l.d.x); LP.ey.push_back(l.d.y); LP.ez.push_back(l.d.z); }
+    else { bool sp = l.type == 1; LP.id.push_back(i); LP.px.push_back(l.p.x); LP.py.push_back(l.p.y); LP.pz.push_back(l.p.z); LP.e.push_back(w); LP.r2.push_back(max(l.r * l.r, 1e-4f)); LP.R.push_back(l.r); LP.ir.push_back(ir); LP.dx.push_back(sp ? l.d.x : 0); LP.dy.push_back(sp ? l.d.y : 0); LP.dz.push_back(sp ? l.d.z : 0); LP.c1.push_back(sp ? l.c1 : -10.f); LP.ic.push_back(sp ? 1 / max(1e-4f, l.c0 - l.c1) : 1.f); } }
+  LP.n = LP.id.size(); LP.m = LP.rid.size(); if (LP.n + LP.m > 512) { fprintf(stderr, "too many lamps\n"); exit(1); }
+}
+static inline float shares(V p, const V* nn, float* __restrict w) {
+  const V n = nn ? *nn : V(0); const float all = nn ? 0.f : 1.f; const int N = LP.n, M = LP.m; float t = 0;
+  { const float *px = LP.px.data(), *py = LP.py.data(), *pz = LP.pz.data(), *e = LP.e.data(), *r2 = LP.r2.data(), *R = LP.R.data(), *ir = LP.ir.data(), *dx = LP.dx.data(), *dy = LP.dy.data(), *dz = LP.dz.data(), *c1 = LP.c1.data(), *ic = LP.ic.data();
+#pragma omp simd reduction(+:t)
+    for (int i = 0; i < N; i++) { float x = px[i] - p.x, y = py[i] - p.y, z = pz[i] - p.z, d2 = x * x + y * y + z * z + 1e-12f, q = 1 / sqrtf(d2); x *= q; y *= q; z *= q; float s = -(x * dx[i] + y * dy[i] + z * dz[i]); s = min(1.f, max(0.f, (s - c1[i]) * ic[i])); float k = d2 * ir[i]; k = max(0.f, 1 - k * k); float c = x * n.x + y * n.y + z * n.z, h = max(0.f, c + min(1.f, R[i] * q)), f = max(c, .25f * h) * (h > 0 ? 1.f : 0.f) + all; w[i] = e[i] / max(d2, r2[i]) * s * s * (3 - 2 * s) * k * k * f; t += w[i]; } }
+  { const float *px = LP.qx.data(), *py = LP.qy.data(), *pz = LP.qz.data(), *e = LP.qe.data(), *a = LP.qa.data(), *R = LP.qR.data(), *ir = LP.qi.data(), *dx = LP.ex.data(), *dy = LP.ey.data(), *dz = LP.ez.data(); float* __restrict v = w + N;
+#pragma omp simd reduction(+:t)
+    for (int i = 0; i < M; i++) { float x = px[i] - p.x, y = py[i] - p.y, z = pz[i] - p.z, d2 = x * x + y * y + z * z + 1e-12f, q = 1 / sqrtf(d2); x *= q; y *= q; z *= q; float s = -(x * dx[i] + y * dy[i] + z * dz[i]); float c = x * n.x + y * n.y + z * n.z, h = max(0.f, c + min(1.f, R[i] * q)), f = max(c, .25f * h) * (h > 0 ? 1.f : 0.f) + all; v[i] = (s > 0 ? 1.f : 0.f) * (d2 * ir[i] < 1 ? 1.f : 0.f) * max(s, .1f) * e[i] / max(d2, a[i]) * f; t += v[i]; } }
+  return t;
+}
+static inline size_t choose(const float* w, float t, float u) { u *= t; const int K = LP.n + LP.m; int last = 0; for (int j = 0; j < K; j++) { if (w[j] <= 0) continue; last = j; if (u < w[j]) return j; u -= w[j]; } return last; }
+static inline const Light& lampOf(size_t j) { return lights[(int)j < LP.n ? LP.id[j] : LP.rid[j - LP.n]]; }
 
 // One lamp sampled from p: the direction to it, and the radiance times solid angle that arrives (before any cosine), zero if hidden.
 static inline V lampSample(const Light& l, V p, Rng& r, V& wi) {
@@ -137,8 +150,7 @@ static V radiance(V o, V d, Rng& r, uint32_t skip, float tmin) {
     V n = h.back ? h.ns * -1.f : h.ns, ng = h.back ? h.ng * -1.f : h.ng; if (dot(n, d) > 0) n = ng;
     if (h.m->trans > 0 && r.f() < h.m->trans) { n = n * -1.f; ng = ng * -1.f; }           // paper, curtains, shades: the light comes out of the far side
     V p = h.p + ng * EPS, a = h.m->albedo; if (maxc(a) <= .003f) break;
-    const vector<Cand>& C = cands(p);
-    if (!C.empty()) { float u = r.f(); size_t k = 0; while (k + 1 < C.size() && u >= C[k].w) { u -= C[k].w; k++; } V wi; V e = lampSample(lights[C[k].i], p, r, wi); float c = dot(n, wi); if (c > 0) L += T * a * e * (c / (3.14159265f * max(C[k].w, 1e-6f))); }
+    float w[512], all = shares(p, &n, w); if (all > 0) { size_t k = choose(w, all, r.f()); V wi; V e = lampSample(lampOf(k), p, r, wi); float c = dot(n, wi); if (c > 0) L += T * a * e * (c * all / (3.14159265f * w[k])); }
     for (uint32_t s : suns) { V wi; V e = lampSample(lights[s], p, r, wi); float c = dot(n, wi); if (c > 0) L += T * a * e * (c / 3.14159265f); }
     T = T * a; if (b > 1) { float q = min(.95f, maxc(T)); if (r.f() >= q) break; T = T * (1 / q); }
     V t, bt; basis(n, t, bt); float u1 = r.f(), u2 = 6.2831853f * r.f(), s = sqrtf(u1); d = norm(t * (s * cosf(u2)) + bt * (s * sinf(u2)) + n * sqrtf(max(0.f, 1 - u1))); if (dot(d, ng) <= 0) break; o = p;
@@ -154,8 +166,8 @@ static Rec gather(V p, V n, V ng, int spp, Rng& r) {
     V L = radiance(q, d, r, 0xffffffff, EPS); o.e += L; float w = lum(L) / max(c, .12f); o.d += d * w; o.l0 += w; }
   o.e = o.e * (1.f / cnt); o.d = o.d * (1.f / cnt); o.l0 /= cnt;
   // lamps seen from here, every strong candidate in turn
-  const vector<Cand>& C = cands(p); int nl = max(8, cnt / 4);
-  if (!C.empty()) { V e(0), dd(0); float l0 = 0; for (int k = 0; k < nl; k++) { float u = (k + r.f()) / nl; size_t j = 0; while (j + 1 < C.size() && u >= C[j].w) { u -= C[j].w; j++; } V wi; V E = lampSample(lights[C[j].i], q, r, wi); float c = dot(n, wi); if (c <= 0 || dot(ng, wi) <= 0) continue; float iw = 1 / max(C[j].w, 1e-6f); e += E * (c * iw); float w = lum(E) * iw; dd += wi * w; l0 += w; }
+  int nl = max(8, cnt / 4);
+  float W[512], all = shares(q, &n, W); if (all > 0) { V e(0), dd(0); float l0 = 0; for (int k = 0; k < nl; k++) { size_t j = choose(W, all, (k + r.f()) / nl); V wi; V E = lampSample(lampOf(j), q, r, wi); float c = dot(n, wi); if (c <= 0 || dot(ng, wi) <= 0) continue; float iw = all / W[j]; e += E * (c * iw); float w = lum(E) * iw; dd += wi * w; l0 += w; }
     float k = 1.f / (nl * 3.14159265f); o.e += e * k; o.d += dd * k; o.l0 += l0 * k; }
   for (uint32_t s : suns) { V e(0), dd(0); float l0 = 0; int ns = 8; for (int k = 0; k < ns; k++) { V wi; V E = lampSample(lights[s], q, r, wi); float c = dot(n, wi); if (c <= 0) continue; e += E * c; dd += wi * lum(E); l0 += lum(E); } float k = 1.f / (ns * 3.14159265f); o.e += e * k; o.d += dd * k; o.l0 += l0 * k; }
   return o;
@@ -165,8 +177,8 @@ static bool gatherSH(V p, int spp, Rng& r, uint32_t skip, float start, float* ou
   for (int k = 0; k < 12; k++) out[k] = 0; int back = 0, S = max(1, (int)sqrtf((float)spp)), cnt = S * S;
   auto add = [&](V d, V L) { const float c[3] = { L.x, L.y, L.z }; for (int k = 0; k < 3; k++) { out[k] += c[k]; out[3 + k] += c[k] * d.x; out[6 + k] += c[k] * d.y; out[9 + k] += c[k] * d.z; } };
   for (int k = 0; k < cnt; k++) { float z = 1 - 2 * ((k % S) + r.f()) / S, a = 6.2831853f * ((k / S) + r.f()) / S, s = sqrtf(max(0.f, 1 - z * z)); V d(s * cosf(a), s * sinf(a), z); if (skip == 0xffffffff && (k & 7) == 0) { Hit h; if (trace(p, d, start, 1e6f, h) && h.back && h.m->trans <= 0 && !(h.m->flags & 5)) back++; } add(d, radiance(p, d, r, skip, start)); }
-  for (int k = 0; k < 12; k++) out[k] /= cnt; const vector<Cand>& C = cands(p); int nl = max(16, cnt / 3); float q[12]; memcpy(q, out, sizeof q);
-  if (!C.empty()) { for (int k = 0; k < 12; k++) out[k] = 0; for (int k = 0; k < nl; k++) { float u = (k + r.f()) / nl; size_t j = 0; while (j + 1 < C.size() && u >= C[j].w) { u -= C[j].w; j++; } V wi; V E = lampSample(lights[C[j].i], p, r, wi); add(wi, E * (1 / max(C[j].w, 1e-6f))); } for (int k = 0; k < 12; k++) q[k] += out[k] / (nl * 4 * 3.14159265f); }
+  for (int k = 0; k < 12; k++) out[k] /= cnt; int nl = max(16, cnt / 3); float q[12]; memcpy(q, out, sizeof q);
+  float W[512], all = shares(p, nullptr, W); if (all > 0) { for (int k = 0; k < 12; k++) out[k] = 0; for (int k = 0; k < nl; k++) { size_t j = choose(W, all, (k + r.f()) / nl); V wi; V E = lampSample(lampOf(j), p, r, wi); add(wi, E * (all / W[j])); } for (int k = 0; k < 12; k++) q[k] += out[k] / (nl * 4 * 3.14159265f); }
   for (uint32_t s : suns) { for (int k = 0; k < 12; k++) out[k] = 0; for (int k = 0; k < 8; k++) { V wi; V E = lampSample(lights[s], p, r, wi); add(wi, E); } for (int k = 0; k < 12; k++) q[k] += out[k] / (8 * 4 * 3.14159265f); }
   memcpy(out, q, sizeof q); return back * 8 < cnt / 4;
 }
@@ -185,7 +197,7 @@ static void save(const string& fn, const void* p, size_t n) { FILE* f = fopen(fn
 int main(int argc, char** argv) {
   std::map<string, string> K; for (int i = 3; i < argc; i++) { string s = argv[i]; size_t e = s.find('='); if (e != string::npos) K[s.substr(0, e)] = s.substr(e + 1); }
   auto num = [&](const char* k, float d) { return K.count(k) ? (float)atof(K[k].c_str()) : d; }; int spp = (int)num("spp", 64), vspp = (int)num("vspp", 256), ispp = (int)num("ispp", 576), pspp = (int)num("pspp", 1024), cspp = (int)num("cspp", 0); BOUNCES = (int)num("bounces", 4); CLAMP = num("clamp", 40); bool dn = num("denoise", 1) > 0; string out = argv[2]; omp_set_num_threads((int)num("threads", 2));
-  load(argv[1]); build(); buildLightGrid(); double t0 = omp_get_wtime(); oidn::DeviceRef od; if (dn && !atlases.empty()) { od = oidn::newDevice(oidn::DeviceType::CPU); od.commit(); }
+  load(argv[1]); build(); buildLamps(); double t0 = omp_get_wtime(); oidn::DeviceRef od; if (dn && !atlases.empty()) { od = oidn::newDevice(oidn::DeviceType::CPU); od.commit(); }
   // lightmaps
   for (size_t A = 0; A < atlases.size(); A++) {
     int W = atlases[A].first, H = atlases[A].second; size_t N = (size_t)W * H; struct Tx { V p, n, g; float r; }; vector<Tx> tx(N); vector<uint8_t> cov(N, 0); vector<float> best(N, 1e9f);

@@ -204,7 +204,8 @@ class Scene:
         E = np.fromfile(s.tmp / 'vertex.f32', '<f4').reshape(-1, 6).copy(); o = 0
         for p in s.vtp:
             n = len(p.V); F = p.F; e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); L = np.linalg.norm(p.V[e[:, 0]] - p.V[e[:, 1]], axis=1); w = np.clip(((p.N[e[:, 0]] * p.N[e[:, 1]]).sum(1) - .55) / .45, 0, 1) * np.clip(1.2 - L / .7, .05, 1); A = coo_matrix((np.r_[w, w], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr(); d = np.asarray(A.sum(1)); x = E[o:o + n].astype(float)
-            for _ in range(rounds): x = x * .5 + .5 * np.where(d > 1e-6, (A @ x) / np.maximum(d, 1e-6), x)
+            if getattr(p, 'cap_', False): l = x[:, :3] @ (.2126, .7152, .0722); x[:, :3] *= np.minimum(1, 2.0 * np.percentile(l, 60) / np.maximum(l, 1e-9))[:, None]          # a shaft of light between two columns makes a white stripe of a third
+            for _ in range(getattr(p, 'calm_', rounds)): x = x * .5 + .5 * np.where(d > 1e-6, (A @ x) / np.maximum(d, 1e-6), x)
             E[o:o + n] = x; o += n
         s.vlight = E
 

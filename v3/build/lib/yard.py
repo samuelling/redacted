@@ -3,14 +3,14 @@ trailer, the side-by-sides, the generators, the tank, containers, palms as they 
 twisted hangar. All in metres, standing on z = 0, the nose towards +y. The line of the files each follows is in build/files/things.json."""
 import math
 import numpy as np
-from .mesh import Part, box, tube, lathe, sphere, grid, polygon, extrude, sweep, quad, flat, smooth, join, weld, subdivide, unit, dense
+from .mesh import outward, Part, box, tube, lathe, sphere, grid, polygon, extrude, sweep, quad, flat, smooth, join, weld, subdivide, unit, dense
 V = 'vtx'
 
 
 def ring(r, a, z=0, n=28, mat='steel', seg=8, **k): t = np.arange(n) * math.tau / n; return tube(np.c_[r * np.cos(t), r * np.sin(t), np.full(n, z)], a, seg, mat, caps=False, closed=True, bake=V, **k)
 def wheel(r, w, tyre='rubber', hub='hub', lugs=0, seg=26):
     """Stands on its tread at z = 0, turns about the x axis."""
-    p = np.array([(.50, -.5), (.58, -.52), (.86, -.50), (.97, -.38), (1.0, -.22), (1.0, .22), (.97, .38), (.86, .50), (.58, .52), (.50, .5)]) * [r, w]; h = np.array([(0, .16), (.14, .20), (.18, .30), (.44, .34), (.52, .46), (.56, .46)]) * [r, w]; P = [lathe(p, seg, tyre, angle=50, bake=V), lathe(h, 18, hub, bake=V), lathe(np.c_[h[::-1, 0], -h[::-1, 1]], 18, hub, bake=V)]
+    p = np.array([(.50, -.5), (.58, -.52), (.86, -.50), (.97, -.38), (1.0, -.22), (1.0, .22), (.97, .38), (.86, .50), (.58, .52), (.50, .5)]) * [r, w]; h = np.array([(0, .16), (.14, .20), (.18, .30), (.44, .34), (.52, .46), (.56, .46)]) * [r, w]; P = [lathe(p, seg, tyre, angle=50, bake=V), lathe(h, 18, hub, bake=V).flip(), lathe(np.c_[h[::-1, 0], -h[::-1, 1]], 18, hub, bake=V).flip()]
     if lugs: P += [box(-.02 * r / .3, r * .97, -w * .46 if k % 2 else 0, .02 * r / .3, r * 1.045, 0 if k % 2 else w * .46, tyre, bake=V).rot('z', k * math.tau / lugs) for k in range(lugs)]
     return [q.rot('y', math.pi / 2).move(0, 0, r) for q in P]
 def at(parts, x=0, y=0, z=0, a=0): return [p.rot('z', a).move(x, y, z) if a else p.move(x, y, z) for p in parts]
@@ -120,7 +120,7 @@ def generator(on=True):
     P += [box(-.62, L / 2, 1.05, .62, L / 2 + .02, 1.85, 'plastic_black', .01, bake=V), box(-.40, L / 2 + .02, 1.45, .10, L / 2 + .032, 1.72, 'gen_screen', bake=V), lathe([(0, .05), (.045, .05), (.05, .03), (.05, 0)], 14, 'stop_red', bake=V).rot('x', -math.pi / 2).move(.36, L / 2 + .02, 1.60)] + [box(.22 + .09 * k, L / 2 + .02, 1.30, .27 + .09 * k, L / 2 + .032, 1.35, 'led_green' if k < 3 else 'plastic_grey', bake=V) for k in range(4)]
     P += [lathe([(0, 0), (.20, 0), (.24, .06), (.24, 1.5), (.20, 1.56), (0, 1.56)], 20, 'foil', bake=V).rot('x', -math.pi / 2).move(0, -1.6, H + .34), tube([(0, -.05, H + .34), (0, .25, H + .36), (0, .42, H + .60), (0, .45, H + 1.15)], .085, 12, 'steel_worn', bake=V)] + [box(-.24, y, H, .24, y + .05, H + .16, 'steel_worn', bake=V) for y in (-1.45, -.35)]
     from . import big
-    return big.struck(P, .32, 1.90, 1.25, .15, x=3.0, n=(2, 1))
+    return big.struck(outward(P, 'stop_red'), .32, 1.90, 1.25, .15, x=3.0, n=(2, 1))
 def lighttower(on=True, h=7.2):
     """A generator on two wheels with four floodlights over it, standing on its legs: the hood with its doors, louvres and latches, the exhaust, the winch, the cable coiled round the mast."""
     W, O, G, K = 'jet_white', 'plastic_black', 'galv', 'steel_worn'; prof = [(-.62, .50), (-.62, 1.14), (-.605, 1.25), (-.55, 1.335), (-.45, 1.385), (-.33, 1.40), (.33, 1.40), (.45, 1.385), (.55, 1.335), (.605, 1.25), (.62, 1.14), (.62, .50)]
@@ -203,7 +203,7 @@ def fueltank(r=1.22, L=8.3):
         t = [q.move(0, 0, 0) for q in words('10-K GAL.', .42, 'letter_black')]
         for q in t: x, y, h = q.V.T; a = (h - .21) / r; q.V = np.c_[np.cos(a) * (r + .004 + y) * s, -x * s * 1.0, z + np.sin(a) * (r + .004 + y)]; q.N = None; f = flat(q); c = f.V[f.F].mean(1); g = (f.N[f.F[:, 0]] * (c - [0, 0, z]) * [1, 0, 1]).sum(1); P.append(f if g.sum() > 0 else flat(f.flip()))
         d = [box(-.36, 0, 0, .36, .004, .42, 'stop_red', .002, bake=V)] + [q.move(0, .004, .25) for q in words('DANGER', .10, 'jet_white', .002)] + [q.move(0, .004, .07) for q in words('DIESEL FUEL', .055, 'jet_white', .002)]; P += [q.rot('z', -s * math.pi / 2).move(s * (r + .006), s * 2.7, z - .3) for q in d]
-    return P
+    return outward(P, 'tank_white')
 
 
 # ---- "A lot of the dead palms are coming to life": lying as they came off the barge, roots in sacking, fronds tied up
@@ -250,14 +250,14 @@ def sundial(r=2.3):
     """Concrete and marble, a big sun painted on it, 'probably yellow and red in the middle'."""
     P = [lathe([(0, .16), (r - .04, .16), (r, .12), (r, 0)], 60, 'concrete', bake=V), lathe([(r - .52, .1645), (r - .16, .1645)], 60, 'marble', bake=V), lathe([(0, .168), (.46, .168)], 40, 'sun_red', bake=V)]; n = 16; ray = [(math.cos(a) * q, math.sin(a) * q) for k in range(n * 2) for a, q in [((k + .5) * math.pi / n, 1.28 if k % 2 else .78)]]; P += [polygon([ray, [(.46 * math.cos(a), .46 * math.sin(a)) for a in np.arange(40) * math.tau / 40][::-1]], .167, 'sun_yellow', bake=V)]
     for h in range(12): a = h * math.tau / 12; P.append(box(-.035, r - .50, .165, .035, r - .18, .172, 'letter_black', bake=V).rot('z', a))
-    g = extrude([(0, 0), (1.55, 0), (0, 1.25)], -.03, .03, 'bronze', bake=V).rot('x', math.pi / 2).rot('z', math.pi / 2).move(0, -.35, .165); g.bake = V; return P + [g]
+    g = extrude([(0, 0), (1.55, 0), (0, 1.25)], -.03, .03, 'bronze', bake=V).rot('x', math.pi / 2).rot('z', math.pi / 2).move(0, -.35, .165); g.bake = V; return outward(P, 'concrete', 'marble', 'sun_red') + [g]
 def dome(r=2.1):
     """The cap of the pavilion: gold-coloured sheet metal, made by iron workers, after a photograph of a gold one."""
     t = np.linspace(0, math.pi / 2, 14); pr = [(r + .10, -.10), (r + .12, 0), (r + .02, .05)] + [(r * math.cos(a) ** .92, .05 + r * 1.02 * math.sin(a)) for a in t[:-1]] + [(.05, .05 + r * 1.02)]; P = [lathe(pr, 48, 'dome_gold', bake=V), lathe([(r + .06, -.09)] + [((r - .03) * math.cos(a), .02 + (r - .03) * math.sin(a)) for a in t], 32, 'cont_in', bake=V).flip()]
-    P += [tube([((r + .012) * math.cos(a) ** .92 * math.cos(q), (r + .012) * math.cos(a) ** .92 * math.sin(q), .05 + r * 1.022 * math.sin(a)) for a in np.linspace(0, math.pi / 2 - .02, 16)], .028, 6, 'dome_gold', bake=V) for q in np.arange(16) * math.tau / 16]; P += [lathe([(0, .62), (.02, .60), (.03, .42), (.09, .36), (.12, .28), (.09, .20), (.04, .15), (.10, .10), (.14, 0)], 20, 'dome_gold', bake=V).move(0, 0, .05 + r * 1.0)]; return P
-def slung(r=2.1, up=3.25):
+    P += [tube([((r + .012) * math.cos(a) ** .92 * math.cos(q), (r + .012) * math.cos(a) ** .92 * math.sin(q), .05 + r * 1.022 * math.sin(a)) for a in np.linspace(0, math.pi / 2 - .02, 16)], .028, 6, 'dome_gold', bake=V) for q in np.arange(16) * math.tau / 16]; P += [lathe([(0, .62), (.02, .60), (.03, .42), (.09, .36), (.12, .28), (.09, .20), (.04, .15), (.10, .10), (.14, 0)], 20, 'dome_gold', bake=V).move(0, 0, .05 + r * 1.0)]; return outward(P, 'dome_gold')
+def slung(r=2.1, up=3.25, link=0.0):
     """The dome and what it hangs by; the hook is at `up` over its rim."""
-    return dome(r) + [tube([(math.cos(a) * r * .72, math.sin(a) * r * .72, .05 + r * .72), (0, 0, up)], .016, 5, 'steel_worn', bake=V) for a in np.arange(4) * math.pi / 2 + .4] + [box(-.14, -.09, up - .10, .14, .09, up + .30, 'steel_worn', .03, bake=V)]
+    return dome(r) + [tube([(math.cos(a) * r * .72, math.sin(a) * r * .72, .05 + r * .72), (0, 0, up - .05)], .016, 5, 'steel_worn', bake=V) for a in np.arange(4) * math.pi / 2 + .4] + [ring(.10, .022, 0, 18, 'steel_worn', 7).rot('x', math.pi / 2).rot('z', link).move(0, 0, up + .03)]
 def flagpole(L=10.5, mat='jet_white'): return [tube([(0, 0, 0), (0, 0, L * .5), (0, 0, L)], [.085, .070, .040], 12, mat, bake=V), sphere(.085, 14, 9, 'dome_gold', bake=V).move(0, 0, L + .09), lathe([(.24, 0), (.24, .03), (.11, .07), (.10, .20)], 20, mat, bake=V), tube([(.10, 0, 1.15), (.075, 0, L - .15)], .004, 4, 'rope', caps=False, bake=V)]
 def windsock(h=5.2):
     """Always worn out."""
@@ -312,7 +312,7 @@ def safedoor():
     r = np.random.default_rng(1)
     for bx, by, a in ((.72, -.22, .5), (.86, .18, -.3)):
         E = [box(-.12, -.055, k * .004, .12, .055, k * .004 + .0032, 'envelope_', bake=V).rot('z', r.normal(0, .03)).move(r.normal(0, .003), r.normal(0, .003), 0) for k in range(17)] + [box(x - .003, -.0575, -.001, x + .003, .0575, .0705, 'rubber_band', bake=V) for x in (-.05, .055)]; P += [q.rot('z', a).move(bx, by, 0) for q in E]
-    return P
+    return outward(P, 'safe_dial')
 def crate(w=1.75, d=1.55, h=1.25, open_=True):
     """Plywood on battens."""
     P = [box(-w / 2, -d / 2, .10, w / 2, d / 2, .12, 'plywood', bake=V)] + [box(-w / 2, y - .05, 0, w / 2, y + .05, .10, 'plywood', bake=V) for y in (-d / 2 + .06, 0, d / 2 - .06)]
@@ -361,4 +361,4 @@ def sikorsky(body='heli_black', stripe='heli_gold', seed=0):
     for s_ in (-1, 1): P += at(wheel(.24, .19), s_ * 1.18, -.95) + [tube([(s_ * .80, -.95, .78), (s_ * 1.06, -.95, .30)], .045, 7, 'hub', bake=V)] + at(wheel(.18, .11), s_ * .09, 4.35)
     from . import big
     P = big.struck(P, -3.45, 2.33, 1.35, .20, x=3.0, plate='jet_white')
-    return P + [tube([(0, 4.35, .70), (0, 4.35, .20)], .04, 7, 'chrome', bake=V)] + [lathe([(0, 0), (.06, 0), (.05, .05), (0, .07)], 10, 'lamp_red', bake=V).move(0, -6.85, 4.40)]
+    return outward(P, 'hub') + [tube([(0, 4.35, .70), (0, 4.35, .20)], .04, 7, 'chrome', bake=V)] + [lathe([(0, 0), (.06, 0), (.05, .05), (0, .07)], 10, 'lamp_red', bake=V).move(0, -6.85, 4.40)]

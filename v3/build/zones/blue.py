@@ -8,7 +8,7 @@ def crt(w=.40, h=.34, d=.38, body='crt', bez=.028, screen='bluescreen', far=0, k
     """An old monitor facing +y, standing on z = 0."""
     P = [box(-w / 2, -.09, 0, w / 2, 0, h, body, .010 if far == 0 else .0)]; b = P[0]; bk = box(-w * .40, -d, h * .06, w * .40, -.085, h * .90, body, .02 if far == 0 else 0); bk.V[bk.V[:, 1] < -.2, 0] *= .74; bk.V[bk.V[:, 1] < -.2, 2] = h * .12 + (bk.V[bk.V[:, 1] < -.2, 2] - h * .12) * .78; P.append(bk); x0, x1, z0, z1 = -w / 2 + bez, w / 2 - bez, bez * 1.9, h - bez; n = [7, 3, 1][far]
     f = lambda u, v: (x1 + (x0 - x1) * u, .006 + .013 * (1 - (2 * u - 1) ** 2) * (1 - (2 * v - 1) ** 2) if far < 2 else .006 + 0 * u, z0 + (z1 - z0) * v); s = grid(f, n, n, screen, uv=False); s.UV = None; P.append(smooth(s, 80))
-    if far == 0: P.append(sweep([(0, 0), (-.012, .006), (-.012, .012), (0, .012)], [(x0, 0, z0), (x1, 0, z0), (x1, 0, z1), (x0, 0, z1)], closed=True, mat='crt_dark', up=(0, 1, 0), caps=False)); P += [box(w * .28 + i * .02, 0, bez * .6, w * .28 + i * .02 + .010, .006, bez * 1.1, 'crt_dark') for i in range(3)]
+    if far == 0: P.append(sweep([(0, 0), (-.012, .006), (-.012, .012), (0, .012)], [(x0, 0, z0), (x1, 0, z0), (x1, 0, z1), (x0, 0, z1)], closed=True, mat='crt_dark', up=(0, 1, 0), caps=False, flip=True)); P += [box(w * .28 + i * .02, 0, bez * .6, w * .28 + i * .02 + .010, .006, bez * 1.1, 'crt_dark') for i in range(3)]
     return merged(P)
 V = [dict(), dict(w=.36, h=.31, d=.34, body='crt_dark'), dict(w=.44, h=.37, d=.40, body='crt'), dict(w=.40, h=.36, d=.36, body='crt_dark', bez=.034)]
 for i, v in enumerate(V): sc.kind(f'crt{i}', crt(**v), [crt(far=1, **v), crt(far=2, **v)], dist=(3, 7))

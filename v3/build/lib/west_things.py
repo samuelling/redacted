@@ -2,7 +2,7 @@
 Things that stand against a wall have x along it, y out of it and z up, as arch.place wants them; the others face +y."""
 import math
 import numpy as np
-from .mesh import Part, box, tube, lathe, sphere, grid, polygon, extrude, sweep, quad, flat, smooth, join, unit, dense, rotm, mat4
+from .mesh import outward, Part, box, tube, lathe, sphere, grid, polygon, extrude, sweep, quad, flat, smooth, join, unit, dense, rotm, mat4
 from .arch import facing, picture, frame_profile
 V = 'vtx'; PI = math.pi
 
@@ -102,13 +102,13 @@ def lectern():
     for s in (-1, 1): P.append(tube([(s * .10, -.16, 1.09), (s * .10, -.15, 1.22), (s * .085, -.05, 1.33), (s * .07, .02, 1.36)], .0055, 7, 'plastic_black', bake=V)); P.append(sphere(.021, 10, 8, 'mic_foam', bake=V).move(s * .066, .038, 1.366))
     # the seal, black
     P += [lathe([(0, .012), (.165, .012), (.172, .009), (.178, 0)], 40, 'seal_rim', bake=V).rot('x', PI / 2).move(0, -.171, .72), lathe([(0, .0145), (.158, .0145), (.158, .010)], 40, 'struck', bake=V).rot('x', PI / 2).move(0, -.171, .72)]
-    return P
+    return outward(P, 'seal_rim', 'struck')
 
 
 def prompter(s=1):
     """A sheet of glass on a pole, that whoever speaks can read and nobody else can. s: which side it stands on."""
     a = s * .62; P = [lathe([(0, .02), (.17, .02), (.19, .012), (.19, 0)], 28, 'plastic_black', bake=V), tube([(0, 0, .02), (0, 0, 1.50)], .013, 9, 'plastic_black', bake=V), box(-.19, -.13, .02, .19, .13, .09, 'plastic_black', .01, bake=V)]; g = [flat(quad((-.16, 0, 0), (.16, 0, 0), (.16, 0, .36), (-.16, 0, .36), 'prompt', uv=[(0, 0), (1, 0), (1, 1), (0, 1)], bake=V)), flat(quad((.16, 0, 0), (-.16, 0, 0), (-.16, 0, .36), (.16, 0, .36), 'prompt', uv=[(1, 0), (0, 0), (0, 1), (1, 1)], bake=V))]; P += [box(-.165, -.004, -.004, .165, .004, .0, 'plastic_black', bake=V).rot('x', -.62).move(0, 0, 1.50)] + [q.rot('x', -.62).move(0, 0, 1.50) for q in g]
-    return [p.rot('z', a) for p in P]
+    return [p.rot('z', a) for p in outward(P[:1]) + P[1:]]
 
 
 def tripodcam(h=1.42, tall=0, seed=0):
@@ -122,7 +122,7 @@ def tripodcam(h=1.42, tall=0, seed=0):
     z = h - .025; P += [box(-.075, -.21, z, .075, .13, z + .20, 'camera_grey', .014, bake=V), box(-.070, -.31, z + .015, .070, -.21, z + .165, 'plastic_black', .010, bake=V), box(-.022, -.16, z + .20, .022, .08, z + .222, 'plastic_black', .004, bake=V), box(-.026, -.18, z + .222, .026, .11, z + .25, 'plastic_black', .010, bake=V), box(-.018, .07, z + .20, .018, .10, z + .225, 'plastic_black', bake=V)]
     P += [lathe([(.052, 0), (.056, .02), (.056, .11), (.062, .115), (.062, .16), (.055, .165), (.055, .19), (.071, .20), (.071, .235), (.060, .235), (.056, .225), (0, .215)], 22, 'plastic_black', bake=V).rot('x', -PI / 2).move(0, .13, z + .095), lathe([(0, .012), (.03, .008), (.055, 0)], 18, 'lens', bake=V).rot('x', -PI / 2).move(0, .346, z + .095), box(-.088, .355, z + .165, .088, .43, z + .172, 'plastic_black', bake=V)]
     P += [tube([(.095, -.05, z + .20), (.095, .16, z + .20)], .012, 8, 'mic_foam', bake=V), box(.075, .0, z + .185, .100, .05, z + .215, 'plastic_black', bake=V), box(-.135, -.02, z + .14, -.075, .05, z + .19, 'plastic_black', .006, bake=V), box(-.17, -.13, z + .13, -.115, -.02, z + .20, 'plastic_black', .008, bake=V), sphere(.0065, 7, 5, 'tally', bake=V).move(0, .118, z + .254)]
-    y0 = r.uniform(-.1, .1); P.append(tube(dense([(0.02, -.31, z + .05), (.03, -.36, z - .20), (.05, -.30, h * .40), (.02 + y0, -.25, .03), (.10 + y0, -.50, .010), (-.05, -.85, .010)], .12), .0055, 5, 'rubber', bake=V)); return P
+    y0 = r.uniform(-.1, .1); P.append(tube(dense([(0.02, -.31, z + .05), (.03, -.36, z - .20), (.05, -.30, h * .40), (.02 + y0, -.25, .03), (.10 + y0, -.50, .010), (-.05, -.85, .010)], .12), .0055, 5, 'rubber', bake=V)); return outward(P, 'lens')
 
 
 # ---- the garden
@@ -136,7 +136,7 @@ def parasol(seed=0, H=2.62, a='sun_white', b='sun_yellow'):
         s = sec == v; u, inv = np.unique(whole.F[s] if len(whole.F) == len(sec) else F[s], return_inverse=True); P.append(Part(whole.V[u], inv.reshape(-1, 3), mat, N=whole.N[u], bake=V))
     c = P[0]; q_ = (np.cross(c.V[c.F][:, 1] - c.V[c.F][:, 0], c.V[c.F][:, 2] - c.V[c.F][:, 0])[:, :2] * c.V[c.F].mean(1)[:, :2]).sum(); P = P if q_ > 0 else [p.flip() for p in P]
     P += [tube([(.096 * math.cos(t), .096 * math.sin(t), 1.375 + .004 * math.sin(3 * t)) for t in np.linspace(0, math.tau, 25)], .011, 6, a, caps=False, bake=V), tube([(.097, 0, 1.375), (.115, .02, 1.32), (.108, .03, 1.24)], .007, 5, a, bake=V), tube([(0, 0, 0), (0, 0, H)], .019, 10, 'pole_white', bake=V), sphere(.032, 10, 8, 'gold_dull', bake=V).move(0, 0, H + .015), lathe([(0, .055), (.05, .055), (.06, .05), (.24, .04), (.26, .03), (.26, 0)], 26, 'pole_white', bake=V)]
-    return [p.rot('x', lean[0]).rot('y', lean[1]) for p in P[:-1]] + P[-1:]
+    return [p.rot('x', lean[0]).rot('y', lean[1]) for p in P[:-1]] + outward(P[-1:])
 
 
 def gardentable():
@@ -156,7 +156,7 @@ def lantern(drop=.45):
     P += [lathe([(0, z1 + .15), (.03, z1 + .145), (.05, z1 + .11), (.11, z1 + .045), (.195, z1 + .012), (.195, z1)], 6, 'iron', a0=PI / 6, a1=PI / 6 + math.tau, angle=20, bake=V), lathe([(0, z0 - .005), (.10, z0 - .005), (.128, z0)], 6, 'iron', a0=PI / 6, a1=PI / 6 + math.tau, angle=20, bake=V), sphere(.018, 8, 6, 'iron', bake=V).move(0, 0, z0 - .025), tube([(0, 0, z1 + .15), (0, 0, 0)], .006, 5, 'iron', bake=V), lathe([(0, -.03), (.05, -.025), (.07, 0)], 14, 'iron', bake=V)]
     for k in range(n): t, u = a[k], a[(k + 1) % n]; q = quad(at(t, z0), at(u, z0), at(u, z1), at(t, z1), 'lantern_glass', bake=V); P.append(facing(flat(q), (math.cos((t + u) / 2 if k < n - 1 else t + PI / 6), math.sin((t + u) / 2 if k < n - 1 else t + PI / 6), 0)))
     for k in range(3): t = k * math.tau / 3; x, y = .035 * math.cos(t), .035 * math.sin(t); P += [tube([(x, y, z0), (x, y, z0 + .13)], .010, 7, 'candle', bake=V), sphere(.013, 7, 6, 'lantern_flame', bake=V).scale(1, 1, 2.0).move(x, y, z0 + .155)]
-    return P
+    outward(P, 'iron'); return P
 
 
 def walkframe(w=.335, h=.43):

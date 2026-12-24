@@ -31,7 +31,11 @@ for m, L in byk.items():
             if s_.any(): sc.add([p for p in drawn.split(T[s_], nm, force='vtx', cell=0)], 'house')
         continue
     if m == 'limestone':          # the walls of the two stairs are bent out of narrow strips; light at their corners alone made metal of them
-        q = T.mean(1); st_ = (np.abs(q[:, 0]) > 4.6) & (np.abs(q[:, 0]) < 14.5) & (q[:, 1] < -14.9) & (q[:, 2] < 1.2); [sc.add(p, 'house') for p in drawn.split(T[st_], m, force='lm', cell=0, ang=30)]; print('stairs', int(st_.sum())); T = T[~st_]
+        # a hatch drawn three times over in the side of the east stair, in the plane of the wall: it goes, and the hole behind it is closed
+        k_ = ((np.abs(T[:, :, 0] - 5.32) < .02) | (np.abs(T[:, :, 0] - 6.14) < .02)).all(1) & (np.abs(T[:, :, 1] + 20) < .3).all(1) & (T[:, :, 2] < -3.5).all(1); print('hatch', int(k_.sum())); T = T[~k_]; P_ = T.reshape(-1, 3); a_, b_ = (P_[np.argmin(((P_ - w_) ** 2).sum(1))] for w_ in ((5.32, -20.16, -4.72), (6.28, -19.77, -4.72))); h_ = np.array([(*a_[:2], GZ), (*b_[:2], GZ), b_, a_]); T = np.concatenate([T, h_[[[0, 1, 2], [0, 2, 3]]]])
+        n_ = len(T); T = drawn.single(T); print('faces in faces', n_ - len(T)); q = T.mean(1); st_ = (np.abs(q[:, 0]) < 14.5) & (q[:, 1] < -11.8) & (q[:, 2] < 1.2); co_ = (np.abs(q[:, 0]) < 9.6) & (q[:, 1] < -11.0) & (q[:, 2] >= 1.2) & (q[:, 2] < 10.6)          # and the columns, for the same reason
+        for g_ in (st_, co_): [sc.add(a_, 'house') for l_ in drawn.leaves(T[g_]) for p in drawn.split(l_, m, force='lm', cell=0, ang=30) for a_ in drawn.apart(p, walls=.3)]
+        print('stairs', int(st_.sum()), 'columns', int(co_.sum())); T = T[~(st_ | co_)]
     for p in drawn.split(T, m, wide=.22, big=.25, cell=.9, target=70000 if m == 'limestone' else None, ang=30): sc.add(p, 'house'); tot += len(p.F)
 print('house', tot)
 # the passage from the oval room, and its other doors, lit
@@ -74,7 +78,8 @@ for i, (x, y) in enumerate([(s * (62 + 7 * rng.random() + 30 * (j % 2)), -26 - j
     if abs(x) < 64 and y > MY - 80 and y < MY + 70 or math.hypot(x, y - MY) < 62: continue
     sc.put(f'tree{i % 3}', mat4(rotm('z', rng.uniform(0, 6.28)) * rng.uniform(.85, 1.2), (x, y, float(hgt(np.array(x), np.array(max(y, FY)))) - .15)), room='lawn'); sc.blockdisc(x, y, .6)
 # ---- light on the house
-for x, tx in ((-29, -24), (-20, -15), (-13, -7), (-8.0, -1.5), (8.0, 1.5), (13, 7), (20, 15), (29, 24)): sc.spot((x, -30.5, GZ + .35), (tx - x, 14.5 if abs(tx) > 9 else 9.5, 9.5), (165, 162, 150), 24, 50, r=.18, glow=.012); sc.blockdisc(x, -30.5, .3)
+for x, tx in ((-29, -24), (-20, -15), (-13, -7), (-8.0, -1.5), (8.0, 1.5), (13, 7), (20, 15), (29, 24)):          # head-high, each in its own housing: on the ground they burnt a white spot into the grass before them, and it speckled every wall that saw it
+    f_ = unit(np.array([tx - x, 19.0 if abs(tx) > 9 else 13.5, 12.4])); k_ = .7 if abs(x) > 19 else 1.0; z_ = float(hgt(np.array(float(x)), np.array(-30.5))); sc.put('flood', mat4(rotm('z', math.atan2(-f_[0], f_[1])), (x, -30.5, z_)), room='lawn'); sc.spot((x + f_[0] * .3, -30.5 + f_[1] * .3, z_ + 1.0), tuple(f_ * 1.01), (165 * k_, 162 * k_, 150 * k_), 18, 50, r=.18); sc.glow((x + f_[0] * .3, -30.5 + f_[1] * .3, z_ + .64), (1, .98, .91), .012, d=tuple(f_), a=50); sc.blockdisc(x, -30.5, .62)
 front.uplights(sc, [w for w in W1 if abs(w[0][0]) > 8.6], GZ, aim=11.0, I=150, a0=7, a1=21, keep=lambda x, y: abs(x) > 8.4)
 for x in (-3.4, 3.4): sc.lamp((x, -18.6, GZ + 3.0), (7, 5.0, 2.8), r=.15, glow=.008)
 sc.extra['skyGlow'] = [0, -2, 4, 0.055]; sc.sun((.30, .60, -.72), (.105, .118, .150), soft=.03); sc.sky = ((.010, .015, .028), (.036, .034, .040), (.01, .01, .012)); sc.extra['skyLow'] = [.050, .045, .050]
@@ -87,4 +92,4 @@ for r in range(NR):
 print('women', n); sc.extra['vigil'] = [C0, R0, SX, SY, NC, NR, 1.03, .285]; sc.grid((-60, MY - 74, -4.9), (60, -20, 1), 8.0)
 sc.walk([(-58, -26.2), (58, -26.2), (58, MY - 70), (-58, MY - 70)], hgt); sc.walk([(-3.6, -16.3), (3.6, -16.3), (3.9, -26.4), (-3.9, -26.4)], GZ); sc.walkbox(-.70, -16.9, .78, -15.2, GZ)
 sc.extra.update(near=1, outdoor=1, field=[FX, FY, N, 0], withheld=1, gz=GZ); sc.spawn = [0, -139.5, float(hgt(0., -139.5)), 0]; sc.air = dict(c=[.050, .045, .050], k=.0080, d=45, h=1 / 34, z=-6); _nav = sc.nav; sc.nav = lambda: _nav(cell=.25, body=.25)
-sc.outdoors(soft=True); sc.finish(spp=32 if DRAFT else 224, vspp=96 if DRAFT else 640, ispp=64 if DRAFT else 196)
+sc.outdoors(soft=True); sc.finish(spp=32 if DRAFT else 128, vspp=96 if DRAFT else 324, ispp=64 if DRAFT else 196, clamp=9)

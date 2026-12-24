@@ -70,14 +70,14 @@ cw = 2.3; cy = -.2; A(box(X0 + .02, cy - cw / 2, .0, X1 - .02, cy + cw / 2, .016
 for x0, y0, x1, y1 in (*[(x - w / 2 - .02, YS - .37, x + w / 2 + .02, YS + .03) for x, w, _ in dS], (X0 - .47, dW[0] - dW[1] / 2 - .02, X0 + .03, dW[0] + dW[1] / 2 + .02), (X1 - .03, dE[0] - dE[1] / 2 - .02, X1 + .37, dE[0] + dE[1] / 2 + .02), (-.93, 12.86, .93, 13.45)): A(sliced(box(x0, y0, -.05, x1, y1, .006, 'marble_black', .003, skip='z', bake='vtx'), .3))
 # base, cornice, pilasters, doorcases
 B = base(.24)
-for (a, b), hs in zip(E, (hS, hE, stair_gap, [(9.125, 10.375, 0, 2.75)], hW)):          # the fourth has the way down in it
+for (a, b), hs in zip(E, (hS, hE, stair_gap, [(2.025, 3.275, 0, 2.75)], hW)):          # the fourth has the way down in it
     d = unit(np.array(b, float) - np.array(a, float)); L = float(np.linalg.norm(np.array(b) - np.array(a))); s0 = 0
     for g in sorted(hs) + [(L, L, 0, 0)]:
         aw = .24 if g[1] > g[0] else 0
         if g[0] - aw - s0 > .05: A(along(B, [np.array(a) + d * s0, np.array(a) + d * (g[0] - aw)], False, 0, 'marble_black'))
         s0 = g[1] + aw
     for g in hs:
-        if hs is stair_gap or g[1] - g[0] == 1.25: continue          # that has its marble frame, and the way down its own
+        if hs is stair_gap or abs(g[1] - g[0] - 1.25) < 1e-6: continue          # that has its marble frame, and the way down its own
         A(place(surround(g[1] - g[0], g[3], .22, .07), a, b, (g[0] + g[1]) / 2))
 Cn = crown(1.25); ch = Cn[:, 1].max(); ring = rect(X0, YS, X1, YN); A(along(Cn, ring, True, H - ch, 'trim')); A(blocks(ring, H - ch, Cn, 'trim')); fr = np.array([(0, 0), (.04, 0), (.04, .04), (.055, .05), (.055, .09), (0, .09)]); A(along(fr, ring, True, H - ch - .52, 'trim'))
 for x in (-10.9, -7.0, -4.6, -1.75, 1.75, 4.6, 7.4, 11.2): A(place(pilaster(H - ch - .5, .46, .11, 'marble'), *E[0], x - X0))

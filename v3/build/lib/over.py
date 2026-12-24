@@ -5,7 +5,7 @@ import math
 import numpy as np
 from .mesh import Part, box, tube, lathe, sphere, grid, join, smooth, unit, weld, subdivide
 from .yard import beam, ibeam, V
-from . import wreck, big, site
+from . import wreck, big, site, crane
 from .drawn import WORK
 
 GZ, X1 = -1.1, 24.7; GAP = np.array([46.72, 54.78]); FD = unit(np.array([29.0, 7.0])); FN = np.array([-FD[1], FD[0]]); OA = math.atan2(FD[1], FD[0]); OZ = GZ - .012 * (47 - X1) - .02          # the gap in the cloth between the two sites, and how the one lies to the other
@@ -33,7 +33,7 @@ def skyline():
     for p in T:
         q = p.V[p.F]; k = (q[:, :, 2].min(1) > 4.4) | (q[:, :, 1].max(1) > 8.5)          # its nose comes through the front, and shows in the gap
         if k.any(): u, inv = np.unique(p.F[k], return_inverse=True); q = Part(p.V[u], inv.reshape(-1, 3), p.mat, N=p.N[u], bake=V); out.append(q.rot('z', A).move(.1, 44.2, 0))
-    P += out; P += [p.rot('z', .60).move(43.0, 22.6, 0) for p in big.crane(target=20000)]; r = 2.1; t = np.linspace(0, math.pi / 2, 9); P.append(lathe([(r + .1, -.1), (r + .1, 0)] + [(r * math.cos(a) ** .92 if a < 1.57 else 0, .05 + r * 1.02 * math.sin(a)) for a in t], 26, 'dome_gold', bake=V).move(36.9, 22.5, 3.06))
+    P += out; P += [p.rot('z', .60).move(43.0, 22.6, 0) for p in crane.mobile(far=True)]; r = 2.1; t = np.linspace(0, math.pi / 2, 9); P.append(lathe([(r + .1, -.1), (r + .1, 0)] + [(r * math.cos(a) ** .92 if a < 1.57 else 0, .05 + r * 1.02 * math.sin(a)) for a in t], 26, 'dome_gold', bake=V).move(36.9, 22.5, 3.06))
     return P
 
 

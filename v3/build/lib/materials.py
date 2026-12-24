@@ -129,6 +129,8 @@ M('soil', 'soil', 3.2, (.44, .39, .35), 1.0, nrm=1.2)
 M('mud', 'mud', 2.6, (.43, .40, .39), .85, nrm=1.5, breakup=1)                                     # trodden wet earth
 M('strike', None, 1, (.0016, .0016, .0016), .62)                                            # a name struck out
 M('cabin', None, 1, (.02, .018, .015), .12, coat=1.0, emit=(.052, .034, .017), flags=2)       # somebody is waiting in it
+M('crane_paint', None, 1, (.52, .52, .49), .42, coat=.45)                                   # off-white, so that the only gold in the sky is the dome
+M('beacon', None, 1, (.9, .06, .03), .5, 0, emit=(7.5, .32, .12), flags=2)                  # for whoever is flying
 M('tracks', 'tracks', 7.0, (.72, .69, .58), .75, nrm=1.3, uv=1)                             # what the trucks leave
 M('scrim', 'poplin', .7, (.018, .018, .019), 1.0, nrm=.6, two=1)                                 # the black cloth on a site fence
 M('stock', 'atlas', None, (1, 1, 1), .62, uv=1, atlas=1)

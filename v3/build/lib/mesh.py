@@ -260,3 +260,14 @@ def dense(path, step=.4, closed=False):
     for i in range(n if closed else n - 1): a, b = P[i], P[(i + 1) % n]; k = max(1, int(math.ceil(np.linalg.norm(b - a) / step))); out += [a + (b - a) * j / k for j in range(k)]
     if not closed: out.append(P[-1])
     return np.array(out)
+
+
+def outward(P, *mats):
+    """Turned pieces whose profile was written from the top down come out inside out: turn those back. Only for shapes that are solid."""
+    for p in P:
+        if mats and p.mat not in mats: continue
+        T = p.V[p.F]; g = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); e = np.ptp(p.V, axis=0)
+        if e.min() < 1e-4 * e.max(): bad = g[:, 2].sum() < 0          # a flat disc lies face up
+        else: bad = (g * (T.mean(1) - (p.V.min(0) + p.V.max(0)) / 2)).sum() < 0
+        if bad: p.flip()
+    return P

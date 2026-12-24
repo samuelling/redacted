@@ -199,6 +199,5 @@ def backhoe(target=24000):
         r, g, b = C.T; lum = C.mean(1); out = np.empty(len(T), object); out[:] = 'plastic_black'; out[(r > .28) & (r > 1.6 * b)] = 'cat_yellow'; out[(lum > .30) & (np.ptp(C, axis=1) < .12)] = 'steel_worn'; return out
     return model('013f3949421f', paint, 1.0, 180, target, ang=34, cell=1.2)
 def genset(): return model('dbf699af8228', [('.', 'jet_white')], 1.0, 0, 7000, ang=34, cell=1.0)
-def crane(target=36000): return model('b16c362c81bc', [('Gray', 'crane_red'), ('_0', 'crane_red'), ('Silver', 'steel_worn'), ('Black', 'rubber'), ('Aqua', 'pane'), ('Red', 'lamp_red')], .001, 90, target, ang=32, cell=1.4)
 def grand(): return model('08fab39eb0b3', [('tuningPin|string|Yamaha', None), ('pianoCover', 'piano_black'), ('Yellow', 'gold_dull'), ('weel', 'brass'), ('blackDot', 'plastic_black'), ('keyboard', 'ivory')], 1.5 / 5.44, 0, 5000, ang=34, cell=.6)
-ALL = dict(gulf=gulfstream, bell=bell, cat=catamaran, zodiac=zodiac, ski=jetski, suburban=suburban, escalade=escalade, hummer=hummer, mercedes=mercedes, ram=ram, ambulance=ambulance, excavator=excavator, roller=roller, dump=dumptruck, lift=lift, tractor=tractor, loader=loader, backhoe=backhoe, genset=genset, crane=crane, grand=grand)
+ALL = dict(gulf=gulfstream, bell=bell, cat=catamaran, zodiac=zodiac, ski=jetski, suburban=suburban, escalade=escalade, hummer=hummer, mercedes=mercedes, ram=ram, ambulance=ambulance, excavator=excavator, roller=roller, dump=dumptruck, lift=lift, tractor=tractor, loader=loader, backhoe=backhoe, genset=genset, grand=grand)

@@ -19,7 +19,7 @@ Whatever has a number is shown at that number.
 | Entrance Hall, Grand Staircase, Cross Hall | people carry boxes in and go back for more; women go up the stairs and none comes down |
 | State Dining Room | 504 people at table by candlelight, striking out lines together: the Department said more than 500 reviewers. The blessing on the mantel is struck out too |
 | East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through to a gap in the fence round where the ballroom is going up |
-| East Wing | the wing that was pulled down in October 2025 and the steel of the ballroom that is replacing it, both standing at once, and between them the large things in the files: a Boeing 727 coming through the torn front, three Gulfstreams, helicopters, a landing craft with fifteen palms, boats, eleven Mules (nine red, two blue), nine cars, two generators, a pool. At the end 999 chairs, the ballroom's number, with a folded towel on each |
+| East Wing | the wing that was pulled down in October 2025 and the steel of the ballroom that is replacing it, both standing at once, and between them the large things in the files: a Boeing 727 coming through the torn front, three Gulfstreams, helicopters, a landing craft with fifteen palms, boats, eleven Mules (nine red, two blue), nine cars, two generators, a pool. The names and numbers on the tails, the hulls and the plates are struck out. At the end 999 chairs, the ballroom's number, with a folded towel on each |
 | Red Room | a dental chair under a work light and 983 hollow faces, which seem to turn as you pass |
 | Blue Room | 2,000 screens with no signal, for more than 2,000 videos, and one clock that skips a minute. When it does, everyone in the house has moved |
 | Green Room | dark. Tissue boxes to the ceiling and clocks between them, each with a lens and a red eye; one screen that shows you from behind, and who else is there. Every clock in the house has stopped at 11:59, the minute the Blue Room skips |
@@ -109,7 +109,9 @@ Nothing graphic, no likenesses, no children. The only photographs are the 647 in
    beside the path fall again as solid bodies, so that they lean on each other; `seen.cpp`
    keeps for drawing only what a visitor can see from the path. `sides.cpp` turns every face of
    the SketchUp models the way it is looked at. `lib/under.py` mends the light pictures afterwards: it carries the
-   light on under floors laid flush on other floors, and takes stray colour out of the dark.
+   light on under floors laid flush on other floors, and takes stray colour out of the dark. Every point tries the lamps
+   in proportion to what each would give that very point; tried by the ten-metre cell it stood in, most of the light
+   outdoors landed in a few white specks.
 3. The place is written to `v3/data/<place>/` and drawn by `v3/src` (three.js, bundled to
    `v3/app.js` by `v3/build.sh`). Places load as you come near their doors.
 4. The two building sites and the West Wing's garden see each other and the house over their fences (`lib/over.py`): the
@@ -133,7 +135,7 @@ near it and multiplies it into the picture.
 
 The scripts in `v3/build/tools` (Node, playwright-core, a server on port 8765) look at the result: `shot.js` takes
 pictures from given places, `rand.js` from random ones, `walk.js` walks a route as a visitor would, `enter.js` goes
-through the gate and in, `ui.js` and `phone.js` try the controls on a phone, and `files.js` asks every room what is under a grid of points. They open a local page, `v3/test.html`, which is
+through the gate and in, `ui.js` and `phone.js` try the controls on a phone, `files.js` asks every room what is under a grid of points, and `backs.py` finds what has been built inside out. They open a local page, `v3/test.html`, which is
 `v3/index.html` without the gate and with a `window.__v3` handle. It is not published.
 
 ## Credits

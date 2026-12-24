@@ -29,6 +29,8 @@ for m, L in byk.items():
             s_ = kind[l_] == q
             if s_.any(): sc.add([p for p in drawn.split(T[s_], nm, force='vtx', cell=0)], 'house')
         continue
+    if m == 'limestone':          # the porch and the door: light at the corners alone made metal of the columns, and white blades of the mouldings
+        n_ = len(T); T = drawn.single(T); print('faces in faces', n_ - len(T)); q = T.mean(1); co_ = (np.abs(q[:, 0]) < 9.6) & (q[:, 1] > 12.0) & (q[:, 1] < 26.5) & (q[:, 2] < 10.6); [sc.add(a_, 'house') for l_ in drawn.leaves(T[co_]) for p in drawn.split(l_, m, force='lm', cell=0, ang=30) for a_ in drawn.apart(p)]; print('porch', int(co_.sum())); T = T[~co_]
     for p in drawn.split(T, m, wide=.22, big=.25, cell=.9, target=60000 if m == 'limestone' else None, ang=30): sc.add(p, 'house'); tot += len(p.F)
 print('house', tot)
 # its floor: there is none in the model past the inner steps, where the drive went under
@@ -61,8 +63,8 @@ sc.kind('lamp', lamp, [[p.copy() for p in lamp]], dist=(30,))
 for s_ in (-1, 1):
     for q in range(9): a = q / 8; x = s_ * (13 + 62 * a ** 1.15); y = 31 + 62 * a ** 1.5; z = float(hgt(np.array(x), np.array(y))); sc.put('lamp', mat4(None, (x, y, z)), room='lawn'); sc.lamp((x, y, z + 2.98), (20, 14.6, 8.6), r=.19, range=60, glow=.016); sc.blockdisc(x, y, .3)
 # ---- light on the house: eight hard lamps in the grass; a little moon
-for x, tx in ((-30, -20), (-21, -13), (-13.5, -5), (-9.5, 0), (9.5, 0), (13.5, 5), (21, 13), (30, 20)): z = float(hgt(np.array(x), np.array(37.0))) + .35; sc.spot((x, 37, z), (tx - x, 12.5 - 37, 8.5 - z), (128, 124, 113), 20, 46, r=.18, glow=.012)
-front.uplights(sc, [w for w in W1 if abs(w[0][0]) > 8.6], GZ, aim=6.2, I=125, a0=5, a1=17, keep=lambda x, y: abs(x) > 9.2)
+for x, tx in ((-30, -20), (-21, -13), (-13.5, -5), (-9.5, 0), (9.5, 0), (13.5, 5), (21, 13), (30, 20)): z = float(hgt(np.array(x), np.array(37.0))) + .35; k_ = .55 if abs(x) > 20 else 1.0; sc.spot((x, 37, z), (tx - x, 12.5 - 37, 8.5 - z), (128 * k_, 124 * k_, 113 * k_), 20, 46, r=.18, glow=.012)          # the ends of the house fall off into the dark
+front.uplights(sc, [w for w in W1 if abs(w[0][0]) > 8.6], GZ, aim=6.2, I=165, a0=5, a1=17, keep=lambda x, y: abs(x) > 9.2)
 sc.lamp((0, 19.0, 6.2), (26, 17, 8.5), r=.35, range=40, glow=.02); sc.extra['skyGlow'] = [0, 2, 7, 0.055]; sc.sun((.35, -.55, -.75), (.105, .118, .150), soft=.03); sc.sky = ((.010, .015, .028), (.036, .034, .040), (.01, .01, .012))
 # what the hall lets out through its front door, over the landing and down the steps
 sc.panel((-.82, 13.55, .05), (0, 0, 2.9), (1.64, 0, 0), (7.5, 5.4, 3.3), range=34)
@@ -97,4 +99,4 @@ _nav = sc.nav
 def nav():
     r = _nav(cell=.25, body=.25); return r
 sc.nav = nav; sc.extra['ground'] = dict(o=[-60, FY], s=[120, 120], n=256); sc.out.mkdir(parents=True, exist_ok=True); g8.tofile(sc.out / 'ground.f32')
-sc.outdoors(soft=True); sc.finish(spp=32 if DRAFT else 224, vspp=96 if DRAFT else 640, ispp=64 if DRAFT else 196)
+sc.outdoors(soft=True); sc.finish(spp=32 if DRAFT else 128, vspp=96 if DRAFT else 324, ispp=64 if DRAFT else 196, clamp=9)

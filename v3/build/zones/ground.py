@@ -110,7 +110,7 @@ for i in range(9):
     x, y = TX0 + .45 + i * .79, TY0 + .47 + .46 * (i % 2); sc.put('spike', mat4(None, (x, y, .75)), room='messages')
     for q in range(26): sc.put('slip4', mat4(rotm('z', rng.uniform(0, math.tau)), (x, y, .766 + q * .0045)) @ mat4(rotm('x', math.pi / 2 + rng.normal(0, .05)), (0, 0, 0)) @ mat4(None, (0, 0, .07)), room='messages'); ns += 1
 print('slips', ns, 'telephones', np_)
-for x in (cx - 1.9, cx + 1.9): sc.add([lathe([(.035, 0), (.05, -.05), (.24, -.17), (.255, -.20), (.248, -.198), (.045, -.06), (0, -.06)], 28, 'enamel_white', bake='vtx').move(x, 7.85, 2.42), tube(dense([(x, 7.85, 2.40), (x, 7.85, MH)], .3), .006, 6, 'iron', bake='vtx'), sphere(.045, 12, 8, 'bulb', bake='vtx').move(x, 7.85, 2.29)], 'messages'); sc.spot((x, 7.85, 2.27), (0, 0, -1), (15, 11.5, 7.6), 52, 84, r=.05, glow=.006)
+for x in (cx - 1.9, cx + 1.9): sc.add([lathe([(.035, 0), (.05, -.05), (.24, -.17), (.255, -.20), (.248, -.198), (.045, -.06), (0, -.06)], 28, 'enamel_white', bake='vtx').flip().move(x, 7.85, 2.42), tube(dense([(x, 7.85, 2.40), (x, 7.85, MH)], .3), .006, 6, 'iron', bake='vtx'), sphere(.045, 12, 8, 'bulb', bake='vtx').move(x, 7.85, 2.29)], 'messages'); sc.spot((x, 7.85, 2.27), (0, 0, -1), (15, 11.5, 7.6), 52, 84, r=.05, glow=.006)
 for x in (cx - 4.2, cx, cx + 4.2):
     for y in (4.9, 10.5): sc.add([box(x - .62, y - .31, MH - .012, x + .62, y + .31, MH - .002, 'tube_dim', skip='Z', bake='vtx'), sweep([(0, 0), (0, .02), (.03, .02), (.03, 0)], [(x - .65, y - .34, MH - .02), (x + .65, y - .34, MH - .02), (x + .65, y + .34, MH - .02), (x - .65, y + .34, MH - .02)], closed=True, mat='trim', caps=False, bake='vtx')], 'messages'); sc.panel((x, y, MH - .02), (.60, 0, 0), (0, -.29, 0), (3.6, 3.4, 3.1))
 sc.fig('f_slacks', 'strike', cx - 1.2, TY0 - .30, 0); sc.fig('m_suit', 'phone', cx + 2.5, TY1 + .75, 2.9); sc.fig('f_wavy', 'phone', cx - 3.9, 9.6, -2.2); sc.fig('m_heavy', 'stand1', cx + 4.8, 5.0, 1.0)
@@ -119,7 +119,10 @@ c = [smooth(p.rot('z', 0).move(cx - 1.2, TY0 - .30, 0), 40) for p in ballroom_ch
 LX0, LX1, LY0, LY1, LH = 2, 18, 3.2, 19.6, 6.4; o = rect(LX0, LY0, LX1, LY1); E = edges(o); lx = bays[6]; sc.add(shell(o, LH, holes={0: [(lx - LX0 - .8, lx - LX0 + .8, 0, 2.55)]}, floor='tiles', wallm='plaster_white', baseh=0, cornice=None, depth=LY0 - B_, reveal='plaster', ceiling='plaster_white'), 'laundry'); sc.add(polygon([rect(lx - .8, B_, lx + .8, LY0)], 0, 'marble_floor2'), 'laundry')
 for v in range(3): sc.kind(f'towel{v}', office.towel(0, v, 'towel' if v < 2 else 'towel_warm'), [office.towel(k, v, 'towel' if v < 2 else 'towel_warm') for k in (1, 2, 3)], dist=(2.1, 4.4, 10), bake=[flat(quad((.205, .150, -.001), (-.205, .150, -.001), (-.205, .150, .053), (.205, .150, .053), 'towel', bake='none'))])
 TH = .0535; nt = 0
-def tw(x, y, z, a): global nt; sc.put(f'towel{int(rng.integers(3))}', mat4(rotm('z', a + rng.normal(0, .022)) @ rotm('x', rng.normal(0, .006)), (x + rng.normal(0, .005), y + rng.normal(0, .005), z)), tint=tuple(rng.uniform(.93, 1.0) * np.array([1, rng.uniform(.985, 1), rng.uniform(.955, 1)])), room='laundry'); nt += 1
+BLUE = [(7.5, 6.36), (17.82, 15.45), (17.85, 5.58), (16.26, 18.75), (2.16, 16.5), (4.92, 18.75), (17.85, 7.62), (8.28, 3.36), (12.84, 3.36), (2.16, 14.46), (12.12, 18.72), (17.85, 12.96)]          # "all the guest towels at 71st, and more blue massage towels" (EFTA02320284): one column in twenty
+def tw(x, y, z, a):
+    global nt; t = tuple(rng.uniform(.93, 1.0) * np.array([1, rng.uniform(.985, 1), rng.uniform(.955, 1)])); t = tuple(t[0] * np.array([.40, .55, .76])) if min(math.hypot(x - u, y - v) for u, v in BLUE) < .075 else t
+    sc.put(f'towel{int(rng.integers(3))}', mat4(rotm('z', a + rng.normal(0, .022)) @ rotm('x', rng.normal(0, .006)), (x + rng.normal(0, .005), y + rng.normal(0, .005), z)), tint=t, room='laundry'); nt += 1
 def pier(px, py, h, nx=3, ny=3):
     """Hollow, faced on four sides. w .40 along a face, d .29 in."""
     n = int(h / TH); W2 = nx * .405 / 2 + .0; D2 = ny * .405 / 2

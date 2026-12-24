@@ -16,7 +16,7 @@ for e, (a, b) in enumerate(E):
     for r in range(15):
         z = .335 + r * ROW; gap = (X1 - 9.3 - 1.02, X1 - 9.3 + 1.02) if e == 2 and z < 3.66 else None
         for s0, s1 in ([(.17, L - .17)] if gap is None else [(.17, gap[0]), (gap[1], L - .17)]):
-            sc.add(place(sliced(box(s0, .0, -.020, s1, .185, 0, 'mahogany', skip='Y', bake='vtx'), .28), a, b, 0, z)) if s1 > s0 else None;          # in short lengths, or one red eye colours a whole wall
+            sc.add(place(sliced(box(s0, .0, -.020, s1, .185, 0, 'mahogany', skip='y', bake='vtx'), .28), a, b, 0, z)) if s1 > s0 else None;          # in short lengths, or one red eye colours a whole wall
             s = s0 + .15
             while s < s1 - .13:
                 if rng.random() < .055 and r not in (0,): sc.put('clock', wall_m(a, b, s + .02, z + .152, .05) @ mat4(rotm('x', -.10))); s += .34

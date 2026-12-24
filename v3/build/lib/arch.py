@@ -111,7 +111,7 @@ def wall_m(a, b, s, z=0.0, out=0.0):
 def surround(w, h, aw=.2, d=.06, mat='trim', hood=True, z0=0.0):
     """Architrave round an opening w x h centred on x = 0, with frieze and a small cornice over it."""
     pr = architrave(aw, d); pth = [(-w / 2, 0, z0), (-w / 2, 0, h), (w / 2, 0, h), (w / 2, 0, z0)]; out = [sweep(np.c_[pr[:, 0], pr[:, 1]], dense([(x, 0, z) for x, _, z in pth], .5), mat=mat, up=(0, 1, 0), bake='vtx', flip=True)]
-    if hood: out.append(box(-w / 2 - aw, 0, h + aw, w / 2 + aw, d * .7, h + aw + .17, mat, .004, bake='vtx')); c = small_crown(1.25); x = w / 2 + aw; out.append(sweep(c, dense([(x, 0, h + aw + .17), (x, d * .7, h + aw + .17), (-x, d * .7, h + aw + .17), (-x, 0, h + aw + .17)][::-1], .5), mat=mat, bake='vtx'))
+    if hood: out.append(box(-w / 2 - aw, 0, h + aw, w / 2 + aw, d * .7, h + aw + .17, mat, .004, bake='vtx')); c = small_crown(1.25); x = w / 2 + aw; out.append(sweep(c, dense([(x, 0, h + aw + .17), (x, d * .7, h + aw + .17), (-x, d * .7, h + aw + .17), (-x, 0, h + aw + .17)], .5), mat=mat, bake='vtx'))
     return out
 
 
@@ -138,7 +138,7 @@ def column(h, r=.36, mat='marble', flutes=0, ionic=False, seg=36, base_mat=None)
 
 def pilaster(h, w=.55, d=.12, mat='marble'):
     out = [box(-w / 2, 0, .3, w / 2, d, h - .34, mat, .004, bake='lm'), box(-w / 2 - .06, 0, 0, w / 2 + .06, d + .06, .2, mat, .005, bake='vtx'), box(-w / 2 - .03, 0, .2, w / 2 + .03, d + .03, .3, mat, .012, bake='vtx')]; pr = [(0, 0), (.02, 0), (.02, .03), (0, .04), (0, .12), *ovolo(.02, .14, .10, .22), (.13, .23), (.13, .34), (0, .34)]
-    out.append(sweep(pr, [(-w / 2, 0, h - .34), (-w / 2, d, h - .34), (w / 2, d, h - .34), (w / 2, 0, h - .34)], mat=mat, bake='vtx')); out.append(box(-w / 2, 0, h - .34, w / 2, d, h, mat, bake='vtx')); return out
+    out.append(sweep(pr, [(w / 2, 0, h - .34), (w / 2, d, h - .34), (-w / 2, d, h - .34), (-w / 2, 0, h - .34)], mat=mat, bake='vtx')); out.append(box(-w / 2, 0, h - .34, w / 2, d, h, mat, bake='vtx')); return out
 
 
 def picture(w, h, mat='gold', fw=.13, inner='void', d=.07):
@@ -219,7 +219,7 @@ def chandelier(R=.75, H=1.35, arms=16, tiers=2, drops=True, metal='brass', candl
 def mantel(w=1.9, h=1.45, ow=1.15, oh=.98, d=.28, mat='marble', back='marble_black'):
     """A chimney-piece against a wall, opening ow x oh, room towards +y."""
     out = [box(-w / 2 + .05, 0, 0, -ow / 2, d - .06, h - .22, mat, .006), box(ow / 2, 0, 0, w / 2 - .05, d - .06, h - .22, mat, .006), box(-w / 2 + .05, 0, oh, w / 2 - .05, d - .05, h - .16, mat, .006), box(-w / 2 - .06, 0, h - .06, w / 2 + .06, d + .07, h, mat, .012), quad((ow / 2, .012, 0), (-ow / 2, .012, 0), (-ow / 2, .012, oh), (ow / 2, .012, oh), back), box(-w / 2 - .1, 0, 0, w / 2 + .1, d + .42, .025, back, .004)]
-    pr = [(0, 0), (.02, .01), (.03, .04), *ogee(.03, .04, .09, .10), (0, .10)]; x = w / 2 - .05; out.append(sweep(pr, [(-x, 0, h - .16), (-x, d - .05, h - .16), (x, d - .05, h - .16), (x, 0, h - .16)], mat=mat, bake='vtx')); out += [sweep(architrave(.10, .03), dense([(-ow / 2, d - .06, 0), (-ow / 2, d - .06, oh), (ow / 2, d - .06, oh), (ow / 2, d - .06, 0)], .3), mat=mat, up=(0, 1, 0), bake='vtx', flip=True)]
+    pr = [(0, 0), (.02, .01), (.03, .04), *ogee(.03, .04, .09, .10), (0, .10)]; x = w / 2 - .05; out.append(sweep(pr, [(x, 0, h - .16), (x, d - .05, h - .16), (-x, d - .05, h - .16), (-x, 0, h - .16)], mat=mat, bake='vtx')); out += [sweep(architrave(.10, .03), dense([(-ow / 2, d - .06, 0), (-ow / 2, d - .06, oh), (ow / 2, d - .06, oh), (ow / 2, d - .06, 0)], .3), mat=mat, up=(0, 1, 0), bake='vtx', flip=True)]
     for s in (-1, 1):
         x = s * (ow / 2 + (w / 2 - .05 - ow / 2) / 2); out.append(place(panel(.17, h - .62, mat, .014, .03), (0, 0), (1, 0), x, (h - .3) / 2 + .02, d - .06))
         out.append(lathe([(.05, 0), (.05, .02), (.03, .05), (.045, .12), (.05, .2), (.03, .3), (.045, .33), (0, .34)], 10, 'gold_dull', bake='vtx').move(s * ow * .3, .3, .03)); out.append(tube([(s * ow * .3, .3, .06), (s * ow * .3, .12, .10)], .012, 6, 'iron', bake='vtx'))

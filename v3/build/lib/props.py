@@ -59,11 +59,11 @@ def ballroom_chair(mat='gold_dull', seat='linen_white', far=0):
             for s in (-1, 1): P += [lathe([(r, 0), (r * 1.5, .006), (r, .012)], 7, mat, bake='vtx').move(s * bx, by, z) for z in (.10, .20, .33)]
     else: P.append(box(-bx, by - .06, .60, bx, by - .05, .92, mat))
     return merged(P)
-def setting(far=0):
+def setting(far=0, glass=True):
     """A place at table: gilt-rimmed plate, folded napkin, two glasses, and a black marker where the knife would be."""
     n = [28, 12, 7][far]; P = [lathe([(.0, .006), (.085, .006), (.10, .010), (.118, .016), (.138, .019)], n, 'porcelain', angle=70, bake='vtx'), lathe([(.138, .019), (.150, .021), (.152, .018), (.138, .014)], n, 'gold', angle=70, bake='vtx')]
     P.append(box(-.215, -.09, 0, -.165, .09, .012, 'linen_white', .003 if far == 0 else 0)); P.append(tube([(.185, -.065, .009), (.185, .055, .009)], .0085, [8, 5, 4][far], 'plastic_black', bake='vtx')); P.append(tube([(.185, .055, .009), (.185, .075, .009)], .0062, [8, 5, 4][far], 'plastic_white', bake='vtx'))
-    if far < 2: g = lathe([(.032, 0), (.034, .003), (.005, .008), (.004, .085), (.020, .10), (.036, .13), (.038, .165), (.033, .205)], [16, 8][far], 'crystal', angle=60, bake='vtx'); P += [g.copy().move(.12, .185, 0), g.copy().scale(.82).move(.195, .15, 0)]
+    if far < 2 and glass: g = lathe([(.032, 0), (.034, .003), (.005, .008), (.004, .085), (.020, .10), (.036, .13), (.038, .165), (.033, .205)], [16, 8][far], 'crystal', angle=60, bake='vtx'); P += [g.copy().move(.12, .185, 0), g.copy().scale(.82).move(.195, .15, 0)]
     return merged(P)
 def candelabrum(h=.52, far=0):
     n = [14, 7, 5][far]; P = [lathe([(0, 0), (.075, 0), (.078, .012), (.05, .022), (.022, .05), (.013, .10), (.018, .16), (.011, .22), (.012, h - .13), (.024, h - .11), (.010, h - .09), (0, h - .09)], n, 'gold', angle=40, bake='vtx')]; pts = [(0, 0, h)]

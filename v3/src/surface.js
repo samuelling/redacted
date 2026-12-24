@@ -213,6 +213,9 @@ void main(){
 #endif
   alb *= ta * ta * mix(vec3(1.), ta, .2); rough = clamp(rough * tn.b * 1.15 + rough * .12, .03, 1.); vec2 b2 = (tn.rg * 2. - 1.) * uNrm; N = normalize(Ng + T * b2.x + B * b2.y);
 #endif
+#ifdef SKIN_CALL
+  SKIN_CALL
+#endif
 #ifdef ATLAS
   { vec3 ta = texture(tA, vUV, -.4).rgb; alb *= ta * ta * mix(vec3(1.), ta, .2); }
 #endif

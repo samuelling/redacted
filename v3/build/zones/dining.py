@@ -44,12 +44,12 @@ for row, line in enumerate(WORDS):
     for p in L: p.V[:, 0] = -(p.V[:, 0] - (x - .0225) / 2); p.F = p.F[:, ::-1]; p.bake = 'vtx'; p.V[:, 1] += FY + .001; smooth(p, 5)
     sc.add(place(L, *E[3], Y1 + .2, MH - .272 - row * .088))
 # a picture light
-sc.spot((X0 + 4.3, -.2, H - .25), (-4.0, 0, -3.9), (15, 11.2, 7.0), 13, 24, r=.06)
+sc.spot((X0 + 4.3, -.2, H - .25), (-4.0, 0, -3.9), (38, 28.5, 17.8), 10, 19, r=.05)
 # three chandeliers, turned low
 for x in (-22, -35.7, -49.4): c, pts = chandelier(1.25, 1.9, 22, 2, metal='gold', sparse=1.2); sc.add([q.move(x, -.2, H) for q in c]); [sc.lamp((x + .9 * math.cos(a), -.2 + .9 * math.sin(a), H - 1.0), (1.3, .98, .62), r=.2, glow=.004) for a in np.arange(4) * math.tau / 4 + .4]
 # ---- the tables
 N = 63; P = .62; TL = N * P + .5; xc = X1 - 3.6 - TL / 2; ys = [-.2 + d for d in (-5.7, -1.9, 1.9, 5.7)]
-sc.kind('chair', ballroom_chair(), [ballroom_chair(far=1), ballroom_chair(far=2)], dist=(5, 14)); sc.kind('place', setting(), [setting(1), setting(2)], dist=(4.5, 13)); c0, fl = candelabrum(); sc.kind('candles', c0, [candelabrum(far=1)[0], candelabrum(far=2)[0]], dist=(6, 18)); sheets(sc); cartons(sc); sc.kind('ream', ream(), [ream()], dist=(9,)); lag = []
+sc.kind('chair', ballroom_chair(), [ballroom_chair(far=1), ballroom_chair(far=2)], dist=(5, 14)); sc.kind('place', setting(), [setting(1), setting(2)], dist=(4.5, 13)); sc.kind('place_', setting(0, False), [setting(1, False), setting(2, False)], dist=(4.5, 13)); c0, fl = candelabrum(); sc.kind('candles', c0, [candelabrum(far=1)[0], candelabrum(far=2)[0]], dist=(6, 18)); sheets(sc); cartons(sc); sc.kind('ream', ream(), [ream()], dist=(9,)); lag = []
 for ti, y in enumerate(ys):
     sc.add([q.move(xc, y, 0) for q in clothed_table(TL, 1.35, seed=ti)]); sc.blockbox(xc - TL / 2 - .05, y - 1.05, xc + TL / 2 + .05, y + 1.05)
     for i in range(18):
@@ -58,11 +58,11 @@ for ti, y in enumerate(ys):
         x = xc + (k - (N - 1) / 2) * P
         for side in (-1, 1):
             r = 0 if side < 0 else math.pi; R = rotm('z', r + rng.normal(0, .02)); py = y + side * .88; b = cast.ALL[int(rng.integers(8))]; j = rng.normal(0, .012)
-            sc.put('chair', mat4(R, (x + j, py + side * .02, 0)), tint=(1, 1, 1)); sc.put('place', mat4(R, (x, y + side * .47, .76))); clip = 'strike' if rng.random() < .8 else 'strike2'
+            sc.put('chair', mat4(R, (x + j, py + side * .02, 0)), tint=(1, 1, 1)); ream_ = rng.random() < .55; sc.put('place_' if ream_ else 'place', mat4(R, (x, y + side * .47, .76))); clip = 'strike' if rng.random() < .8 else 'strike2'
             sc.fig(b, clip, x + j, py, r, ph=round(((k * .012 + ti * .05) % 1), 4), k=round(.97 + .05 * rng.random(), 3), frame=20 * int(rng.integers(3)))
             f = lambda dx, dy, dz, a, kind='sheet0': sc.put(kind, mat4(R @ rotm('z', a), np.array([x, y + side * .47, .76]) + rotm('z', r) @ np.array([dx, dy, dz])), tint=(1, .985, .95), seed=rng.random())
             f(.0, -.02, .021, rng.normal(0, .05)); n = int(rng.integers(1, 5)); [f(-.20 + rng.normal(0, .012), .25 + rng.normal(0, .02), .002 + .0012 * q, rng.normal(0, .12), f'sheet{int(rng.integers(3))}') for q in range(n)]
-            if rng.random() < .55: sc.put('ream', mat4(R @ rotm('z', rng.normal(0, .08)) @ np.diag([1, 1, rng.uniform(.5, 3.2)]), np.array([x, y + side * .47, .76]) + rotm('z', r) @ np.array([.12, .30, 0])))
+            if ream_: sc.put('ream', mat4(R @ rotm('z', rng.normal(0, .08)) @ np.diag([1, 1, rng.uniform(.5, 3.2)]), np.array([x, y + side * .47, .76]) + rotm('z', r) @ np.array([.12, .30, 0])))
 # what has been done lies under the tables' ends and along the walls
 D = Drift(X0, Y0, X1, Y1)
 for i in range(700 if DRAFT else 1900):

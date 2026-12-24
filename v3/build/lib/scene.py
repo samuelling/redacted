@@ -97,6 +97,32 @@ class Scene:
     def block(s, poly): s.blocks.append(np.asarray(poly, float))
     def blockbox(s, x0, y0, x1, y1): s.block([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
     def blockdisc(s, x, y, r, n=12): s.block([(x + r * math.cos(i * math.tau / n), y + r * math.sin(i * math.tau / n)) for i in range(n)])
+    solid = {'void', 'ceiling'}          # materials that stop nobody; None: only what is said by hand is closed
+    soft = ()                             # kinds of thing that stop nobody
+    free = ()                             # (x0, y0, x1, y1): ways through that stay open whatever stands in them, a door that opens
+    def _solid(s, lo, cell, H, W, zz, ok, skip, z0=.35, z1=1.7, step=.045):
+        """Which cells have something standing on them, or hanging over them low enough to walk into."""
+        hit = np.zeros((H, W), bool); top, bot = float(zz.max()) + z1, float(zz[ok > 0].min()) + z0 if (ok > 0).any() else 0
+        def lay(T):
+            T = T[(T[:, :, 2].max(1) > bot) & (T[:, :, 2].min(1) < top)]
+            if not len(T): return
+            e = np.stack([np.linalg.norm(T[:, 1] - T[:, 0], axis=1), np.linalg.norm(T[:, 2] - T[:, 1], axis=1), np.linalg.norm(T[:, 0] - T[:, 2], axis=1)], 1).max(1); n = np.clip(np.ceil(e / step), 1, 400).astype(int)
+            for m in np.unique(n):
+                t = T[n == m]; i, j = np.meshgrid(np.arange(m + 1), np.arange(m + 1), indexing='ij'); q = i + j <= m; u, v = (i[q] / m)[None, :, None], (j[q] / m)[None, :, None]
+                for c in range(0, len(t), max(1, 400000 // (q.sum()))):
+                    p = t[c:c + max(1, 400000 // (q.sum()))]; P = (p[:, None, 0] * (1 - u - v) + p[:, None, 1] * u + p[:, None, 2] * v).reshape(-1, 3); x = np.floor((P[:, 0] - lo[0]) / cell).astype(int); y = np.floor((P[:, 1] - lo[1]) / cell).astype(int); g = (x >= 0) & (y >= 0) & (x < W) & (y < H); x, y, z = x[g], y[g], P[g, 2]; d = z - zz[y, x]; g = (d > z0) & (d < z1); hit[y[g], x[g]] = True
+        for p in s.parts:
+            if p.mat not in skip: lay(p.V[p.F])
+        for k, L in s.inst.items():
+            K_ = s.kinds[k]
+            if not L or k.startswith('sheet') or k in s.soft or K_['heap'] is not None: continue
+            Q = [p for p in K_['lods'][min(1, len(K_['lods']) - 1)] if p.mat not in skip]; M = np.array([m[0] for m in L]); c = (M[:, :3, :3] @ K_['c']) + M[:, :3, 3]; r = K_['r'] * np.linalg.norm(M[:, :3, 0], axis=1); M = M[(c[:, 2] + r > bot) & (c[:, 2] - r < top)]
+            if not len(M) or not Q: continue
+            T = np.concatenate([p.V[p.F] for p in Q])
+            for m in M: lay(T @ m[:3, :3].T + m[:3, 3])
+        yy, xx = np.mgrid[0:H, 0:W]; X, Y = lo[0] + (xx + .5) * cell, lo[1] + (yy + .5) * cell
+        for x0, y0, x1, y1 in s.free: hit[(X > x0) & (X < x1) & (Y > y0) & (Y < y1)] = False
+        return hit
     def nav(s, cell=.1, body=.22):
         P = np.concatenate([w[0] for w in s.walks]); lo = P.min(0) - .5; hi = P.max(0) + .5; W, H = (np.ceil((hi - lo) / cell)).astype(int); ok = np.zeros((H, W), np.uint8); zz = np.zeros((H, W), np.float32); yy, xx = np.mgrid[0:H, 0:W]; X = lo[0] + (xx + .5) * cell; Y = lo[1] + (yy + .5) * cell; pt = lambda q: np.round((q - lo) / cell * 16 - 8).astype(np.int32).reshape(-1, 1, 2)
         for poly, z, z1, ax in s.walks:
@@ -104,6 +130,9 @@ class Scene:
             if z1 is not None: a, b = map(np.asarray, ax); d = (b - a).astype(float); t = np.clip(((X - a[0]) * d[0] + (Y - a[1]) * d[1]) / (d @ d), 0, 1); h = (z + (z1 - z) * t).astype(np.float32)
             up = (m > 0) & ((ok == 0) | (h > zz)); zz[up] = h[up]; ok[m > 0] = 255
         for b in s.blocks: cv2.fillPoly(ok, [pt(b)], 0, cv2.LINE_8, 4)
+        if s.solid is not None:          # nobody walks through a table: a cell with a surface between the knee and the crown over its floor is closed, unless that shuts off a part of the place
+            hit = s._solid(lo, cell, H, W, zz, ok, s.solid); k_ = int(round(body / cell)) * 2 + 1; el = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k_, k_)); was = cv2.erode(ok, el, borderValue=0); now = cv2.erode(np.where(hit, 0, ok).astype(np.uint8), el, borderValue=0); n0, l0 = cv2.connectedComponents((was > 0).astype(np.uint8), connectivity=4); n1, l1 = cv2.connectedComponents((now > 0).astype(np.uint8), connectivity=4); big = lambda l, n: sorted((int((l == i).sum()) for i in range(1, n)), reverse=True)[:6]
+            print(f'  {s.name}: walkable cells {int((was > 0).sum())} -> {int((now > 0).sum())}, pieces {big(l0, n0)} -> {big(l1, n1)}'); ok = np.where(hit, 0, ok).astype(np.uint8)
         k = int(round(body / cell)) * 2 + 1; ok = cv2.erode(ok, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)), borderValue=0); z0 = float(zz.min()); z1 = float(zz.max()); q = np.round((zz - z0) / max(z1 - z0, 1e-6) * 65535).astype(np.uint16); cv2.imwrite(str(s.out / 'nav.png'), np.dstack([(q & 255).astype(np.uint8), (q >> 8).astype(np.uint8), ok])); s.navmask = ok; return dict(o=[float(lo[0]), float(lo[1])], cell=cell, w=int(W), h=int(H), z=[z0, z1])
 
     def shift(s, dz):

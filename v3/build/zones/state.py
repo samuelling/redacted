@@ -66,16 +66,18 @@ for q in tiles: o = len(V); V += [(x, y, .0015) for x, y in q]; F += [(o, o + i,
 A(Part(V, F, 'marble_floor2', N=np.tile([0, 0, 1.0], (len(V), 1)), bake='vtx'))
 # the long red carpet with its gold border
 cw = 2.3; cy = -.2; A(box(X0 + .02, cy - cw / 2, .0, X1 - .02, cy + cw / 2, .016, 'red_carpet', .006, bake='lm')); [A(box(X0 + .02, cy + sg * (cw / 2 - .13) - .045, .012, X1 - .02, cy + sg * (cw / 2 - .13) + .045, .0185, 'gold_border', .002, bake='vtx')) for sg in (-1, 1)]
+# a stone saddle in every doorway, or the night shows through the thickness of the wall
+for x0, y0, x1, y1 in (*[(x - w / 2 - .02, YS - .37, x + w / 2 + .02, YS + .03) for x, w, _ in dS], (X0 - .47, dW[0] - dW[1] / 2 - .02, X0 + .03, dW[0] + dW[1] / 2 + .02), (X1 - .03, dE[0] - dE[1] / 2 - .02, X1 + .37, dE[0] + dE[1] / 2 + .02), (-.93, 12.86, .93, 13.45)): A(sliced(box(x0, y0, -.05, x1, y1, .006, 'marble_black', .003, skip='z', bake='vtx'), .3))
 # base, cornice, pilasters, doorcases
 B = base(.24)
-for (a, b), hs in zip(E, (hS, hE, stair_gap, [], hW)):
+for (a, b), hs in zip(E, (hS, hE, stair_gap, [(9.125, 10.375, 0, 2.75)], hW)):          # the fourth has the way down in it
     d = unit(np.array(b, float) - np.array(a, float)); L = float(np.linalg.norm(np.array(b) - np.array(a))); s0 = 0
     for g in sorted(hs) + [(L, L, 0, 0)]:
         aw = .24 if g[1] > g[0] else 0
         if g[0] - aw - s0 > .05: A(along(B, [np.array(a) + d * s0, np.array(a) + d * (g[0] - aw)], False, 0, 'marble_black'))
         s0 = g[1] + aw
     for g in hs:
-        if hs is stair_gap: continue          # it has its marble frame
+        if hs is stair_gap or g[1] - g[0] == 1.25: continue          # that has its marble frame, and the way down its own
         A(place(surround(g[1] - g[0], g[3], .22, .07), a, b, (g[0] + g[1]) / 2))
 Cn = crown(1.25); ch = Cn[:, 1].max(); ring = rect(X0, YS, X1, YN); A(along(Cn, ring, True, H - ch, 'trim')); A(blocks(ring, H - ch, Cn, 'trim')); fr = np.array([(0, 0), (.04, 0), (.04, .04), (.055, .05), (.055, .09), (0, .09)]); A(along(fr, ring, True, H - ch - .52, 'trim'))
 for x in (-10.9, -7.0, -4.6, -1.75, 1.75, 4.6, 7.4, 11.2): A(place(pilaster(H - ch - .5, .46, .11, 'marble'), *E[0], x - X0))
@@ -139,14 +141,15 @@ for x in (-11.7, -11.2, 5.0, 5.45, 5.9, 11.9, 12.35): stack(x, YS + .32, 0, int(
 sc.grid((X0, YS, .1), (X1, 12.2, 4.0), .9)
 sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05)))
 P1 = [(0, 12.5), (0, 9.5), (-.3, 4.2), (-.6, .9), (-2.4, -.35), (-13.2, -.3)]; P2 = [(-13.2, .25), (-3, .35), (.5, 1.1), (.75, 4.2), (.6, 9.5), (.45, 12.6)]; P3 = [(.1, 12.5), (.2, 9), (.5, 4.0), (1.2, .7), (3.2, -.25), (13.9, -.3)]; P4 = [(13.9, .15), (4, .3), (1.6, 1.3), (1.0, 4.4), (.9, 9), (.7, 12.6)]
-P5 = [(-.1, 12.5, 0), (1.7, 10.0, 0), (5.4, 7.95, 0), (6.6, 7.85, .05), (7.75, 7.8, .63), (8.45, 7.45, .63), (8.45, 6.35, .63), (8.45, 5.1, 1.32), (8.8, 4.5, 1.32), (10.3, 4.4, 1.32), (10.75, 5.15, 1.32), (10.75, 10.45, 3.85), (10.45, 11.15, 3.85), (8.8, 11.2, 3.85), (8.45, 10.55, 3.85), (8.45, 6.2, 5.72), (8.45, 5.5, 5.76)]          # women, up the stairs and into the dark; none comes down
-sc.extra['paths'] = [dict(pts=p, loop=False) for p in (P1, P2, P3, P4, P5)]; fig = lambda b, c, x, y, r, **k: sc.figs.append(dict(b=b, c=c, p=[round(float(x), 3), round(float(y), 3), 0], r=round(float(r), 3), **k))
+P5 = [(-.1, 12.5, 0), (1.7, 10.0, 0), (5.1, 7.95, 0), (5.95, 7.8, 0), (6.11, 7.8, 0), (6.21, 7.8, 0), (6.31, 7.8, .045), (7.43, 7.8, .549), (7.53, 7.8, .594), (7.63, 7.8, .594), (8.1, 7.72, .594), (8.45, 7.3, .594), (8.45, 6.68, .594), (8.45, 6.58, .594), (8.45, 6.48, .639), (8.45, 5.04, 1.283), (8.45, 4.94, 1.328), (8.45, 4.84, 1.328), (8.75, 4.38, 1.328), (10.35, 4.35, 1.328), (10.75, 4.70, 1.328), (10.75, 4.82, 1.328), (10.75, 4.92, 1.328), (10.75, 5.02, 1.373), (10.75, 10.31, 3.778), (10.75, 10.41, 3.823), (10.75, 10.51, 3.823), (10.5, 11.1, 3.823), (8.8, 11.15, 3.823), (8.45, 10.8, 3.823), (8.45, 10.55, 3.823), (8.45, 10.456, 3.823), (8.45, 10.35, 3.871), (8.45, 6.2, 5.746), (8.45, 5.5, 5.80)]          # women, up the stairs and into the dark; none comes down
+CLIMB = [((6.21, 7.8, 0), (7.53, 7.8, .594), 4), ((8.45, 6.58, .594), (8.45, 4.94, 1.328), 5), ((10.75, 4.92, 1.328), (10.75, 10.41, 3.823), 17), ((8.45, 10.456, 3.823), (8.45, 6.2, 5.746), 13.07)]          # its flights: from, to, how many steps
+sc.extra['paths'] = [dict(pts=p, loop=False) for p in (P1, P2, P3, P4, P5)]; sc.extra['paths'][4]['climb'] = CLIMB; fig = lambda b, c, x, y, r, **k: sc.figs.append(dict(b=b, c=c, p=[round(float(x), 3), round(float(y), 3), 0], r=round(float(r), 3), **k))
 men, women = ['m_suit', 'm_heavy', 'm_service'], ['f_slacks', 'f_maid', 'f_dress', 'f_coat', 'f_wavy']; al = men + women
 for i in range(9): fig(al[(i * 3) % 8], 'carry2' if i % 3 else 'carry1', 0, 0, 0, on=0, s=round((i + rng.uniform(-.25, .25)) / 9, 3) % 1, held='box', sp=.92 + .06 * (i % 3))
 for i in range(6): fig(al[(i * 5 + 1) % 8], ('walk2', 'walk4', 'walk3')[i % 3], 0, 0, 0, on=1, s=round((i + rng.uniform(-.3, .3)) / 6, 3) % 1)
 for i in range(9): fig(al[(i * 5 + 2) % 8], 'carry2' if i % 2 else 'carry1', 0, 0, 0, on=2, s=round((i + rng.uniform(-.25, .25)) / 9, 3) % 1, held='box', sp=.9 + .05 * (i % 3))
 for i in range(6): fig(al[(i * 7 + 3) % 8], ('walk4', 'walk2', 'walk3')[i % 3], 0, 0, 0, on=3, s=round((i + rng.uniform(-.3, .3)) / 6, 3) % 1)
-for i in range(10): fig(women[(i * 2) % 5], ('walk2', 'walk3', 'walk4')[i % 3], 0, 0, 0, on=4, s=round((i + rng.uniform(-.12, .12)) / 10, 3) % 1, sp=.62)
+for i in range(10): fig(women[(i * 2) % 5], ('walk2', 'walk3', 'walk4')[i % 3], 0, 0, 0, on=4, s=round((i + rng.uniform(-.12, .12)) / 10, 3) % 1, sp=.57)
 for b, c, x, y, r in (('m_suit', 'stand2', -5.1, 8.6, -1.9), ('m_heavy', 'phone', 5.3, 5.2, 1.2), ('f_coat', 'wait4', 4.7, 5.7, -2.2), ('f_maid', 'wipe', -3.35, YS + .62, math.pi), ('m_service', 'pick', 3.95, 10.5, -.6), ('f_wavy', 'tidy', -2.7, 9.4, 2.2), ('m_suit', 'stand1', 7.9, 1.9, .9), ('f_slacks', 'wait2', -8.4, 1.9, -2.4), ('m_suit', 'stand3', 12.2, -2.0, 1.3), ('m_heavy', 'stand2', 12.2, 1.6, 1.8)): fig(b, c, x, y, r)
 sc.extra['floorz'] = 0.0
 if DRAFT:
@@ -155,8 +158,8 @@ if DRAFT:
     print(k.most_common(14))
 sc.walkbox(X0, YS, X1, YN); sc.walkbox(-7.1, YN - .1, 6.9, 12.2); sc.walkbox(X0 - .6, dW[0] - dW[1] / 2, X0 + .1, dW[0] + dW[1] / 2); sc.walkbox(X1 - .1, dE[0] - dE[1] / 2, X1 + .6, dE[0] + dE[1] / 2)
 [sc.walkbox(x - w / 2, YS - .6, x + w / 2, YS + .1) for x, w, _ in dS]; [sc.blockdisc(x, YN - .02, .36) for x in (-5.75, -4.75, -1.62, 1.62, 4.75, 5.75)]
-sc.walkbox(-.88, 12.0, .88, 13.5); sc.walk([(6.5, 6.95), (7.75, 6.95), (7.75, 8.7), (6.5, 8.7)], 0, .63, ((6.95, 7.8), (7.65, 7.8))); sc.walkbox(7.55, 6.3, 9.25, 8.7, .63); sc.walk([(7.6, 5.0), (9.25, 5.0), (9.25, 6.4), (7.6, 6.4)], 1.32, .63, ((8.4, 5.1), (8.4, 6.3))); sc.walkbox(7.55, 3.75, 11.7, 5.2, 1.32); sc.walk([(9.55, 5.1), (11.7, 5.1), (11.7, 10.5), (9.55, 10.5)], 1.32, 3.85, ((10.5, 5.2), (10.5, 10.4))); sc.walkbox(7.55, 10.35, 11.7, 11.9, 3.85)
-sc.walk([(7.55, 6.4), (9.40, 6.4), (9.40, 10.6), (7.55, 10.6)], 3.85, 5.66, ((8.45, 10.45), (8.45, 6.4))); sc.extra['dusk'] = [7.3, 9.5, 10.15, 8.1, 3.9]; sc.extra['ports'] = [dict(box=[7.4, 6.0, 9.45, 8.1], to='second', at=[-1.7, .0, 6.6, -math.pi / 2]), dict(box=[-10.4, 2.75, -9.1, 3.6], to='ground', at=[-19.2, .75, -4.9, -math.pi / 2])]
+sc.walkbox(-.88, 12.0, .88, 13.5); sc.walk([(6.1, 6.95), (7.6, 6.95), (7.6, 8.7), (6.1, 8.7)], 0, .594, ((6.21, 7.8), (7.53, 7.8))); sc.walkbox(7.5, 6.5, 9.25, 8.7, .594); sc.walk([(7.6, 4.85), (9.25, 4.85), (9.25, 6.65), (7.6, 6.65)], 1.328, .594, ((8.4, 4.94), (8.4, 6.58))); sc.walkbox(7.55, 3.75, 11.7, 5.0, 1.328); sc.walk([(9.55, 4.85), (11.7, 4.85), (11.7, 10.5), (9.55, 10.5)], 1.328, 3.823, ((10.5, 4.92), (10.5, 10.41))); sc.walkbox(7.55, 10.35, 11.7, 11.9, 3.823)
+sc.walk([(7.55, 6.4), (9.40, 6.4), (9.40, 10.6), (7.55, 10.6)], 3.823, 5.656, ((8.45, 10.456), (8.45, 6.4))); sc.extra['dusk'] = [7.3, 9.5, 10.15, 8.1, 3.9]; sc.extra['ports'] = [dict(box=[7.4, 6.0, 9.45, 8.1], to='second', at=[-1.7, .0, 6.6, -math.pi / 2]), dict(box=[-10.4, 2.75, -9.1, 3.6], to='ground', at=[-19.2, .75, -4.9, -math.pi / 2])]
 sc.walkbox(-10.35, 3.2, -9.15, 3.75); sc.spawn = [0, 11.2, 0, math.pi]
 sc.finish(spp=32 if DRAFT else 256, vspp=96 if DRAFT else 448)
-from flush import flush; flush('state')          # the marble goes on under its pink squares, and so must the light
+if not getattr(sc, 'dry', False): from flush import flush; flush('state')          # the marble goes on under its pink squares, and so must the light

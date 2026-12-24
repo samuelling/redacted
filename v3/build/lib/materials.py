@@ -127,6 +127,8 @@ M('ledfloat', None, 1, (1, .1, .08), 1, 0, emit=(9, .12, .06), flags=2)
 M('brick', 'brick', 1.2, (.72, .42, .34), 1.0, nrm=1.1)
 M('soil', 'soil', 3.2, (.44, .39, .35), 1.0, nrm=1.2)
 M('mud', 'mud', 2.6, (.43, .40, .39), .85, nrm=1.5, breakup=1)                                     # trodden wet earth
+M('strike', None, 1, (.0016, .0016, .0016), .62)                                            # a name struck out
+M('cabin', None, 1, (.02, .018, .015), .12, coat=1.0, emit=(.052, .034, .017), flags=2)       # somebody is waiting in it
 M('tracks', 'tracks', 7.0, (.72, .69, .58), .75, nrm=1.3, uv=1)                             # what the trucks leave
 M('scrim', 'poplin', .7, (.018, .018, .019), 1.0, nrm=.6, two=1)                                 # the black cloth on a site fence
 M('stock', 'atlas', None, (1, 1, 1), .62, uv=1, atlas=1)
@@ -137,8 +139,8 @@ M('zuber', None, 1, (1, 1, 1), .92, uv=1)
 M('photo', None, 1, (1.0, 1.0, 1.0), .5, coat=.5, uv=1)
 M('slip', None, 1, (1, 1, 1), .92, trans=.3, uv=1)
 M('frame_black', None, 1, (.030, .028, .026), .42, coat=.3)
-M('phone_body', None, 1, (.050, .050, .054), .44)
-M('phone_key', None, 1, (.30, .30, .31), .5)
+M('phone_body', None, 1, (.76, .73, .64), .40)
+M('phone_key', None, 1, (.90, .885, .84), .5)
 M('ledblink', None, 1, (1, .1, .08), 1, 0, emit=(14, .22, .08), flags=2)
 M('washer_glass', None, 1, (.5, .55, .6), .05, coat=1.0)
 M('washer_light', None, 1, (1, 1, 1), 1, 0, emit=(5.2, 5.8, 6.4), flags=3)

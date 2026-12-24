@@ -11,12 +11,12 @@ MAP = {'_Shingles-Asphalt01_': 'roof', '[Asphalt_New]': None, '_Paver Diagonal_'
 G = []
 for m, c, t in drawn.load(WORK / 'skp/house_ext.npz'):
     mt = MAP.get(m, 'limestone')
-    if mt is None: continue
+    if mt is None or 'SS1' in str(c): continue          # the model's own cardboard man, for scale
     if len(t): G.append((mt, c, t))
 O = drawn.orient([t for _, _, t in G], reach=8, rays=40, inside=2); R = np.array([[-1, 0, 0], [0, -1, 0], [0, 0, 1.0]]); byk = {}; ALL_ = []; er = np.random.default_rng(3)
 EYES = [(er.uniform(-60, 60), er.uniform(26.5, 70), GZ + er.uniform(1.0, 1.8)) for _ in range(90)] + [(er.uniform(-70, 70), er.uniform(70, 130), GZ + 1.6) for _ in range(25)] + [(er.uniform(-7.6, 7.6), er.uniform(13.6, 24.6), er.uniform(1.0, 1.8)) for _ in range(60)] + [(er.uniform(-50, 50), er.uniform(27, 40), GZ + 1.6) for _ in range(20)]
 for (m, c, _), (_, op, sh), (t, both, seen) in zip(G, O, drawn.sided([((t.reshape(-1, 3) + [87.5, 28.7, -7.4]) @ R.T).reshape(-1, 3, 3) for t, _, _ in O], EYES)):
-    k_ = ((op > .03) | seen) & (t[:, :, 1].max(1) > -1.7); t, both = t[k_], both[k_]; ALL_.append((m, t[t[:, :, 1].max(1) > 11])); t = np.concatenate([t, t[both][:, ::-1]]); q = t.mean(1); t = t[~((np.abs(q[:, 0]) < 8.35) & (q[:, 1] > 12.55) & (q[:, 1] < 25.45) & (q[:, 2] > 10.55) & (q[:, 2] < 12.0) & (np.ptp(t[:, :, 2], axis=1) < .02))]; q = t.mean(1); t = t if m != 'lampglobe' else t[np.abs(q[:, 0]) < 1.2]; t = t[t[:, :, 2].max(1) > GZ - .3]; t = drawn.cut(t, (-1.02, 11.5, .02), (1.02, 16.5, 3.05)); t = drawn.cut(t, (-1.95, 24.4, .015), (1.95, 27.5, 1.6)); byk.setdefault(m, []).append(t)
+    k_ = ((op > .03) | seen) & (t[:, :, 1].max(1) > -1.7); t, both = t[k_], both[k_]; ALL_.append((m, t[t[:, :, 1].max(1) > 11])); t = np.concatenate([t, t[both][:, ::-1]]); q = t.mean(1); t = t[~((np.abs(q[:, 0]) < 8.35) & (q[:, 1] > 12.55) & (q[:, 1] < 25.45) & (q[:, 2] > 10.55) & (q[:, 2] < 12.0) & (np.ptp(t[:, :, 2], axis=1) < .02))]; q = t.mean(1); t = t if m != 'lampglobe' else t[np.abs(q[:, 0]) < 1.2]; t = t[t[:, :, 2].max(1) > GZ - .3]; t = drawn.cut(t, (-1.02, 11.5, .02), (1.02, 16.5, 3.05)); t = drawn.cut(t, (-1.95, 24.05, .015), (1.95, 27.5, 1.6)); byk.setdefault(m, []).append(t)
 W1 = [w for w in front.find(np.concatenate([t for m, t in ALL_ if m == 'limestone']), z=(.4, 5.2)) if w[0][1] > 12]; W2 = [w for w in front.find(np.concatenate([t for m, t in ALL_ if m == 'pane2']), z=(6, 10.5)) if w[0][1] > 12]; print('windows', len(W1), len(W2))
 for c, n, w, z0, z1 in W1: sc.add(front.pane(c, (0, 1), w, z0, z1, 'win_cold' if c[0] > 13 else 'win_amber'), 'house')
 for c, n, w, z0, z1 in W2: sc.add(front.pane(c, (0, 1), w, z0, z1, 'win_same', rows=4), 'house')
@@ -31,6 +31,8 @@ for m, L in byk.items():
         continue
     for p in drawn.split(T, m, wide=.22, big=.25, cell=.9, target=60000 if m == 'limestone' else None, ang=30): sc.add(p, 'house'); tot += len(p.F)
 print('house', tot)
+# its floor: there is none in the model past the inner steps, where the drive went under
+sc.add([sliced(box(-8.2, 17.86, -.16, 8.2, 25.62, .0, 'limestone', .008, skip='z'), .8), *[box(x0, 17.86, GZ - .1, x1, 25.62, -.15, 'limestone', skip='zZ') for x0, x1 in ((-8.2, -7.9), (7.9, 8.2))]], 'house')
 # the ceiling of the portico, coffered
 CX0, CX1, CY0, CY1, CZ = -8.25, 8.30, 12.55, 25.35, 10.62; sc.add(polygon([rect(CX0, CY0, CX1, CY1), *[[(x0, y0), (x0, y1), (x1, y1), (x1, y0)] for x0, x1 in ((-7.3, -2.75), (-2.25, 2.35), (2.85, 7.4)) for y0, y1 in ((13.6, 16.95), (17.45, 20.8), (21.3, 24.4))]], CZ, 'limestone', up=False), 'house')
 for x0, x1 in ((-7.3, -2.75), (-2.25, 2.35), (2.85, 7.4)):
@@ -62,6 +64,8 @@ for s_ in (-1, 1):
 for x, tx in ((-30, -20), (-21, -13), (-13.5, -5), (-9.5, 0), (9.5, 0), (13.5, 5), (21, 13), (30, 20)): z = float(hgt(np.array(x), np.array(37.0))) + .35; sc.spot((x, 37, z), (tx - x, 12.5 - 37, 8.5 - z), (128, 124, 113), 20, 46, r=.18, glow=.012)
 front.uplights(sc, [w for w in W1 if abs(w[0][0]) > 8.6], GZ, aim=6.2, I=125, a0=5, a1=17, keep=lambda x, y: abs(x) > 9.2)
 sc.lamp((0, 19.0, 6.2), (26, 17, 8.5), r=.35, range=40, glow=.02); sc.extra['skyGlow'] = [0, 2, 7, 0.055]; sc.sun((.35, -.55, -.75), (.105, .118, .150), soft=.03); sc.sky = ((.010, .015, .028), (.036, .034, .040), (.01, .01, .012))
+# what the hall lets out through its front door, over the landing and down the steps
+sc.panel((-.82, 13.55, .05), (0, 0, 2.9), (1.64, 0, 0), (7.5, 5.4, 3.3), range=34)
 # ---- paper on the steps and across the threshold
 st = 8; [sc.add(box(-4.4 - k * .0, 25.4, GZ - .3, 4.4 + k * .0, 26.0 + (k + 1) * .325, -(k + 1) * abs(GZ) / (st), 'limestone', .012, bake='lm' if k == 0 else 'vtx'), 'house') for k in range(st)]
 Fl = np.full((int(18.5 / .03), int(17.4 / .03)), GZ + .02, np.float32); Yf = 12.6 + np.arange(Fl.shape[0]) * .03; Fl[:] = np.where(Yf < 26.0, .012, np.minimum(-np.ceil((Yf - 26.0) / .325) * abs(GZ) / st, 0) * 1.0)[:, None]; Fl = np.maximum(Fl, GZ + .02); Df = Drift(-8.7, 12.6, 8.7, 31.1, floor=Fl)

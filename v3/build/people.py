@@ -273,9 +273,10 @@ def quats(G):
     for i in range(1, n): s = (q[i] * q[i - 1]).sum(1) < 0; q[i][s] *= -1
     return q
 Zup = np.array([[-1, 0, 0], [0, 0, 1], [0, 1, 0]], float)
+LAND = {}          # when in a turn of a walk the left foot comes down (people_clips.py)
 def write(B, C):
     OUT.mkdir(parents=True, exist_ok=True); bl = Blob(); J = dict(fps=FPS, bones=ORDER, parent=PAR, clips={}, bodies=[]); o = 0; Q, P = [], []
-    for k, (g, p, v) in C.items(): g = Zup @ g @ Zup.T; J['clips'][k] = dict(o=o, n=len(g), v=round(float(v), 4)); o += len(g); Q.append(quats(g)); P.append(p @ Zup.T)
+    for k, (g, p, v) in C.items(): g = Zup @ g @ Zup.T; J['clips'][k] = dict(o=o, n=len(g), v=round(float(v), 4), **({'l': LAND[k]} if k in LAND else {})); o += len(g); Q.append(quats(g)); P.append(p @ Zup.T)
     J['frames'] = o; Q = np.concatenate(Q); P = np.concatenate(P); J['q'] = bl.put(np.round(Q.reshape(o, -1) * 32767).astype('<i2')); J['p'] = bl.put(np.round(P * 8192).astype('<i2')); hip = Ref(B).hip
     for b in B:
         jn = (b['J'] - [0, b['floor'], 0]) @ Zup.T; d = dict(name=b['name'], h=b['H'], hip=float((b['J'][0][1] - b['floor']) / hip), J=[[round(float(x), 5) for x in v] for v in jn], lods=[])

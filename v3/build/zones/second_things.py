@@ -36,7 +36,7 @@ def expand(s, il):
 sc.expand = expand; sc.out.mkdir(parents=True, exist_ok=True); SH.write(sc.out / 'things'); sc.extra['atlas'] = 'second/things'; _j.dump({k: {a: v[a] for a in ('name', 'user', 'lic', 'url')} for k, v in SH.credits.items()}, open(sc.out / 'credits.json', 'w'))
 # ---- the one who makes the rooms ready, always a little way ahead
 def trolley():
-    q = [box(-.25, -.42, .16, .25, .42, .19, 'steel', .004), box(-.25, -.42, .56, .25, .42, .59, 'steel', .004), box(-.25, -.42, .92, .25, .42, .95, 'steel', .004)]; q += [tube([(sx * .24, sy * .41, .06), (sx * .24, sy * .41, .98)], .013, 6, 'chrome') for sx in (-1, 1) for sy in (-1, 1)]; q += [tube([(sx * .24, sy * .38, .045), (sx * .24 + .02, sy * .38, .045)], .045, 10, 'plastic_black') for sx in (-1, 1) for sy in (-1, 1)]
+    q = [tube([(-.24, -.41, .94), (-.24, -.47, .975), (-.21, -.485, .985), (.21, -.485, .985), (.24, -.47, .975), (.24, -.41, .94)], .0125, 8, 'chrome'), box(-.25, -.42, .16, .25, .42, .19, 'steel', .004), box(-.25, -.42, .56, .25, .42, .59, 'steel', .004), box(-.25, -.42, .92, .25, .42, .95, 'steel', .004)]; q += [tube([(sx * .24, sy * .41, .06), (sx * .24, sy * .41, .98)], .013, 6, 'chrome') for sx in (-1, 1) for sy in (-1, 1)]; q += [tube([(sx * .24, sy * .38, .045), (sx * .24 + .02, sy * .38, .045)], .045, 10, 'plastic_black') for sx in (-1, 1) for sy in (-1, 1)]
     for lv in (.19, .59, .95):
         for i in range(2):
             for j_ in range(4 if lv < .9 else 5): q.append(box(-.20, -.38 + i * .40, lv + .002 + j_ * .046, .20, -.04 + i * .40, lv + .044 + j_ * .046, 'towel', .014))

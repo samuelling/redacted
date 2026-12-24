@@ -18,7 +18,8 @@ Whatever has a number is shown at that number.
 | North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. Click one for the file it is a page of. One in 34 is black, the share of files a keyword count flagged for sexual language. From where you stand the print is black with bars; look down, and the words come up and the bars turn white |
 | Entrance Hall, Grand Staircase, Cross Hall | people carry boxes in and go back for more; women go up the stairs and none comes down |
 | State Dining Room | 504 people at table by candlelight, striking out lines together: the Department said more than 500 reviewers. The blessing on the mantel is struck out too |
-| East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through to where the ballroom is going up |
+| East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through to a gap in the fence round where the ballroom is going up |
+| East Wing | the wing that was pulled down in October 2025 and the steel of the ballroom that is replacing it, both standing at once, and between them the large things in the files: a Boeing 727 coming through the torn front, three Gulfstreams, helicopters, a landing craft with fifteen palms, boats, eleven Mules (nine red, two blue), nine cars, two generators, a pool. At the end 999 chairs, the ballroom's number, with a folded towel on each |
 | Red Room | a dental chair under a work light and 983 hollow faces, which seem to turn as you pass |
 | Blue Room | 2,000 screens with no signal, for more than 2,000 videos, and one clock that skips a minute. When it does, everyone in the house has moved |
 | Green Room | dark. Tissue boxes to the ceiling and clocks between them, each with a lens and a red eye; one screen that shows you from behind, and who else is there. Every clock in the house has stopped at 11:59, the minute the Blue Room skips |
@@ -26,6 +27,9 @@ Whatever has a number is shown at that number.
 | Ground Floor | 647 of the search photographs, hung unsorted round blacked-out portraits; the message slips and 51 telephones; the laundry; a scenic paper whose people have been painted out, all but one |
 | South Lawn | two million black sheets, for the pages held back, and 1,008 women facing the house, each holding a light the shape of a redaction |
 | The Monument | behind them, the Washington Monument at its true size, clad in one black sheet for every file this piece holds back, 136,875 of them. Their addresses at justice.gov fall down it in light, one a second on each side. A window cleaner's stage goes up it |
+| West Wing | the colonnade, with 305 gilt frames round nothing, one for each name on the list of public figures the Attorney General sent Congress; the Rose Garden shut for the night, its parasols tied up; past it the Monument |
+| Press Briefing Room | 49 seats, 49 hands up, nobody at the lectern, a struck-out speech rolling up the prompters. Under a hatch, the swimming pool that is still there |
+| Cabinet Room | filing cabinets. On one side of the table 274 grey ones for the 2,731,783 sheets that were released, 2,500 to a drawer, each drawer labelled and each opening at its first number; on the other 200 black ones, barred and locked, for the two million the Department has acknowledged holding back, and a line on the floor for more |
 | Oval Office | finished |
 
 What you walk away from turns black.
@@ -59,8 +63,8 @@ any file by its number.
   read. `v3/src/print.js` keeps the 230 sheets nearest to where you look in a small table of letters and the card sets
   the type, so it stays sharp however close you get. Farther off, the print is only the look of print. Stand still and
   look down, and you bend to read.
-- **The things.** 163 kinds of thing, from towels to typewriters, each with the search photographs that show one and
-  some of the files that mention one: 1,626 sentences, all of them read before they were used (`keep.json`), and marked
+- **The things.** 195 kinds of thing, from towels to landing craft, each with the search photographs that show one and
+  some of the files that mention one: 1,971 sentences, all of them read before they were used (`keep.json`), and marked
   in the file they come from. The East Room's models are matched to them by what they are.
 - **What is held back.** A keyword count flagged 40,061 files for sexual language. 9,203 of them can be read all the
   same (`full_flagged.py`; `v3/data/docs/f<n>.gz`): the ones the count took for something they are not, such as a
@@ -84,8 +88,8 @@ officials and public figures along with everyone else, because it cannot tell th
 `flags.py`, `case.py` and `index.py` in `v3/build/files` say what each file is; `full_get.py`, `full_count.cpp`,
 `full_words.py`, `full.cpp` and `full_pack.py` make the documents and the sheets, and `full_flagged.py`, `full_lines.py`
 and `full_pictures.py` come after them; `full_amend.py` puts right what is found later, `full_stone.py` lists what is held
-back, and `full_account.py` counts it; `words.py`, `pick_lines.py` and
-`pack.py` make the list of things. `full_check.py` looks through every finished document for words that should have set
+back, and `full_account.py` counts it; `words.py`, `pick_lines.py`,
+`pack.py` and `full_things.py` make the list of things. `full_check.py` looks through every finished document for words that should have set
 it aside, and `full_leak.py` through a sample for people's names.
 `src/pick.js` finds what is under the crosshair, `src/things.js` says what it is, and `src/files.js` shows it.
 
@@ -108,6 +112,9 @@ Nothing graphic, no likenesses, no children. The only photographs are the 647 in
    light on under floors laid flush on other floors, and takes stray colour out of the dark.
 3. The place is written to `v3/data/<place>/` and drawn by `v3/src` (three.js, bundled to
    `v3/app.js` by `v3/build.sh`). Places load as you come near their doors.
+4. The two building sites and the West Wing's garden see each other and the house over their fences (`lib/over.py`): the
+   same things again, coarser, and only the sides of them that can be seen from there. Step through the gap in the fence
+   and you come out where you went in.
 
 `v3/build/tools/wincap.js` photographs the finished rooms from their own windows, and `v3/build/windows.py` hangs
 those pictures behind the panes outside, so what you see from the lawn is what is in there. `tools/outcap.js`
@@ -132,7 +139,7 @@ through the gate and in, `ui.js` and `phone.js` try the controls on a phone, and
 ## Credits
 
 These are for both versions. v3 also uses [MakeHuman](http://www.makehumancommunity.org) bodies and
-clothes (CC0), [ambientCG](https://ambientcg.com) surfaces (CC0), and household models from Objaverse
+clothes (CC0), [ambientCG](https://ambientcg.com) surfaces (CC0), and household models, cars and aircraft from Objaverse
 (CC BY 4.0 unless marked), listed by name on the opening screen from `v3/data/*/credits.json`.
 
 Data: [kabasshouse/epstein-data](https://huggingface.co/datasets/kabasshouse/epstein-data)

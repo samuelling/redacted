@@ -7,7 +7,7 @@ from . import stocklib
 L, HW, GATE = 3.2, .37, .55
 def mats():
     if 'alu' in MATS: return
-    mk('alu', 'metal', .7, (.66, .67, .69), .46, 1.0, nrm=0); mk('rubber', None, 1, (.02, .02, .021), .8); mk('rope', None, 1, (.20, .20, .21), .5, .7); mk('blackpage', None, 1, (.010, .010, .011), .7); mk('hazard', None, 1, (.80, .50, .02), .5); mk('ledgreen', None, 1, (.1, 1, .3), 1, 0, emit=(.10, 5.0, .9), flags=2); mk('worklens', None, 1, (1, .95, .85), 1, 0, emit=(15, 12.6, 9.6), flags=2); mk('floodlens', None, 1, (1, 1, 1), 1, 0, emit=(17, 16.6, 15.6), flags=2)
+    mk('alu', 'metal', .7, (.66, .67, .69), .46, 1.0, nrm=0); mk('rubber', None, 1, (.02, .02, .021), .8); mk('rope', None, 1, (.20, .20, .21), .5, .7); mk('blackpage', None, 1, (.010, .010, .011), .7); mk('hazard', None, 1, (.80, .50, .02), .5); mk('hardboard', None, 1, (.23, .135, .07), .62); mk('notepaper', None, 1, (.52, .51, .48), .85); mk('noteink', None, 1, (.05, .05, .05), .8); mk('notebar', None, 1, (.95, .95, .95), .8, 0, emit=(.42, .43, .45)); mk('ledgreen', None, 1, (.1, 1, .3), 1, 0, emit=(.10, 5.0, .9), flags=2); mk('worklens', None, 1, (1, .95, .85), 1, 0, emit=(15, 12.6, 9.6), flags=2); mk('floodlens', None, 1, (1, 1, 1), 1, 0, emit=(17, 16.6, 15.6), flags=2)
 def merged(parts):
     by = {}
     for p in parts: by.setdefault(p.mat, []).append(p)
@@ -44,6 +44,17 @@ def lamp():
     x, y, z = LAMP; P = [T((x, HW - .02, 1.0), (x, HW - .02, 1.93), .014), box(x - .03, HW - .06, 1.02, x + .03, HW + .03, 1.12, 'plastic_black', bevel=.005)]; H = [box(-.15, -.035, -.10, .15, .035, .10, 'plastic_black', bevel=.010), box(-.128, -.040, -.080, .128, -.034, .080, 'worklens')] + [box(-.14 + .04 * k, .034, -.085, -.132 + .04 * k, .062, .085, 'plastic_black') for k in range(8)]
     for p in H: p.rot('x', .30).move(x, y, z)
     return merged(P + H)
+def note():
+    """A clipboard on the rail: one white sheet, struck out in white. It opens Claude's account."""
+    P = [box(-.122, -.004, -.168, .122, .0, .168, 'hardboard', bevel=.003), box(-.050, .0, .132, .050, .013, .166, 'steel', bevel=.003), box(-.020, .010, .150, .020, .020, .172, 'steel', bevel=.003), box(-.106, .0002, -.158, .106, .0022, .138, 'notepaper')]; r = np.random.default_rng(12); z = .100
+    P.append(box(-.090, .0022, .108, -.012, .0027, .118, 'noteink'))
+    for i in range(19):
+        z -= .0118; x = -.090; end = .090 if i % 6 != 5 else -.02
+        if i % 6 == 5: z -= .006
+        while x < end - .012:
+            w = min(float(r.uniform(.012, .046)), end - x); bar = r.random() < .30; P.append(box(x, .0022, z - (.0036 if bar else .0014), x + w - .004, .0030 if bar else .0026, z + (.0036 if bar else .0014), 'notebar' if bar else 'noteink')); x += w
+    for p in P: p.rot('x', -.20).move(-.62, -HW + .034, .915)
+    return merged(P)
 def flood():
     """One of the lamps in the grass: +y looks at the stone."""
     P = [box(-.40, -.34, -.22, .40, .34, .06, 'concrete', bevel=.02)] + [box(s * .33 - .015, -.05, .06, s * .33 + .015, .05, .44, 'iron') for s in (-1, 1)]; H = [box(-.30, -.09, -.20, .30, .11, .20, 'plastic_black', bevel=.02), box(-.268, .108, -.168, .268, .116, .168, 'floodlens')] + [box(-.27 + .06 * k, -.15, -.17, -.262 + .06 * k, -.088, .17, 'plastic_black') for k in range(10)] + [box(-.31, .11, .19, .31, .22, .205, 'plastic_black')]
@@ -54,8 +65,8 @@ LEFT = [('ph_boombox', .42, (-.98, -.24, 0), 2.75), ('ph_modified_thermos', .28,
 def put(sc, at, wall, room, up):
     """at: the deck's middle, at rest; wall: how far behind it the stone is. Everything here goes up together."""
     from .scene import mat4, rotm; from .props import carton, merged as pm; mats(); names = []
-    sc.kind('stage', frame(), dist=()); sc.kind('stage_switch', switch(), dist=()); sc.kind('stage_lamp', lamp(), dist=())
-    for n in ('stage', 'stage_switch', 'stage_lamp'): sc.put(n, mat4(None, at), room=room); names.append(n)
+    sc.kind('stage', frame(), dist=()); sc.kind('stage_switch', switch(), dist=()); sc.kind('stage_lamp', lamp(), dist=()); sc.kind('stage_note', note(), dist=())
+    for n in ('stage', 'stage_switch', 'stage_lamp', 'stage_note'): sc.put(n, mat4(None, at), room=room); names.append(n)
     ix = stocklib.index(); SH = stocklib.Sheet(cols=3)
     for k, (n, size, p, a) in enumerate(LEFT):
         if n not in ix: print('  missing', n); continue

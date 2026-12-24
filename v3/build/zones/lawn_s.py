@@ -9,12 +9,12 @@ MAP = {'_Shingles-Asphalt01_': 'roof', '[Asphalt_New]': None, 'untitled2': 'pane
 G = []
 for m, c, t in drawn.load(WORK / 'skp/house_ext.npz'):
     mt = MAP.get(m, 'limestone')
-    if mt is not None and len(t): G.append((mt, c, t))
+    if mt is not None and len(t) and 'SS1' not in str(c): G.append((mt, c, t))          # SS1 is the model's own cardboard man
 O = drawn.orient([t for _, _, t in G], reach=8, rays=40, inside=2); R = np.array([[-1, 0, 0], [0, -1, 0], [0, 0, 1.0]]); byk = {}; DY, DZ = 5.2, -.99; ALL_ = []; er = np.random.default_rng(3)
 EYES = [(er.uniform(-58, 58), er.uniform(-60, -26.5), GZ + er.uniform(1.0, 1.8)) for _ in range(90)] + [(er.uniform(-58, 58), er.uniform(-168, -60), GZ + 1.6) for _ in range(30)] + [(er.uniform(-3.5, 3.5), er.uniform(-26, -17.2), GZ + er.uniform(.9, 1.7)) for _ in range(60)]
 for (m, c, _), (_, op, sh), (t, both, seen) in zip(G, O, drawn.sided([((t.reshape(-1, 3) + [87.5, 28.7, -7.4]) @ R.T).reshape(-1, 3, 3) + [0, DY, DZ] for t, _, _ in O], EYES)):
     k_ = ((op > .03) | seen) & (t[:, :, 1].min(1) < 9) & (t[:, :, 2].max(1) > GZ + .05); t, both = t[k_], both[k_]; ALL_.append((m, t[t[:, :, 1].min(1) < -6])); t = np.concatenate([t, t[both][:, ::-1]]); q = t.mean(1); t = drawn.cut(t, (-.70, -16.1, GZ + .02), (.78, -14.9, GZ + 2.52)); q = t.mean(1); t = t[~((np.abs(q[:, 0]) > 5.0) & (q[:, 1] < -20.95) & (q[:, 2] < GZ + 1.9))]; n_ = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); t = t[~((t[:, :, 1].min(1) < -16) & (t[:, :, 2].max(1) < GZ + 1.9) & (((np.abs(n_[:, 2]) > 2.0) & (np.abs(t[:, :, 0]).max(1) > 9)) | (np.abs(t[:, :, 0]).max(1) > 20)))];          # what is left of the garden walls
-    t = t[~(np.abs(t[:, :, 0]).min(1) > 25.2)]; byk.setdefault(m, []).append(t)
+    t = t[~(np.abs(t[:, :, 0]).min(1) > 25.15)]; byk.setdefault(m, []).append(t)
 # ---- each window shows the room behind it: supper, the red room, the blue, the one with the lights off, the floodlit one; and upstairs all the same
 W1 = front.find(np.concatenate([t for m, t in ALL_ if m == 'limestone']), z=(-.6, 4.2)); W1 += [((s * 18.72 + .03, -13.37 + DY), (0, -1), 1.52, -.13, 3.53) for s in (-1, 1)]; W2 = front.find(np.concatenate([t for m, t in ALL_ if m == 'pane2']), z=(5, 9.5)); W1 += [((-.08, -11.345), (0, -1), 1.52, .02, 3.66), ((-3.768, -9.564), (-.77, -.638), 1.52, .02, 3.66), ((-6.53, -8.14), (0, -1), 1.52, .02, 3.66), ((6.56, -8.14), (0, -1), 1.52, .02, 3.66)]; W2 += [((-3.62, -9.71), (-.77, -.64), 1.54, 5.88, 8.83)]; print('windows', len(W1), len(W2))
 room = lambda x: 'win_amber' if x < -13 else 'win_red' if x < -5.3 else 'win_blue' if x < 5.3 else 'win_dark' if x < 13 else 'win_cold'
@@ -30,6 +30,8 @@ for m, L in byk.items():
             s_ = kind[l_] == q
             if s_.any(): sc.add([p for p in drawn.split(T[s_], nm, force='vtx', cell=0)], 'house')
         continue
+    if m == 'limestone':          # the walls of the two stairs are bent out of narrow strips; light at their corners alone made metal of them
+        q = T.mean(1); st_ = (np.abs(q[:, 0]) > 4.6) & (np.abs(q[:, 0]) < 14.5) & (q[:, 1] < -14.9) & (q[:, 2] < 1.2); [sc.add(p, 'house') for p in drawn.split(T[st_], m, force='lm', cell=0, ang=30)]; print('stairs', int(st_.sum())); T = T[~st_]
     for p in drawn.split(T, m, wide=.22, big=.25, cell=.9, target=70000 if m == 'limestone' else None, ang=30): sc.add(p, 'house'); tot += len(p.F)
 print('house', tot)
 # the passage from the oval room, and its other doors, lit
@@ -45,6 +47,12 @@ def hgt(x, y):
     d = np.hypot(np.maximum(np.abs(x) - SB, 0), np.maximum(np.abs(y - MY) - SB, 0)); a = .34 + .20 * np.sin(x * .83 + 1.3) * np.sin(y * .71 + .4) + .10 * np.sin(x * 2.1 + y * 1.7); clear = np.clip((np.abs(x) - 3.6) / 2.2, 0, 1) if np.ndim(x) == 0 else np.clip((np.abs(x) - 3.6) / 2.2, 0, 1); return z + a * np.exp(-(d / 2.3) ** 1.35) * np.where(y > MY + SB - .5, clear, 1)
 Z = hgt(XX, YY); i = np.arange((gx - 1) * (gy - 1)); a = (i // (gx - 1)) * gx + i % (gx - 1); F = np.r_[np.c_[a, a + 1, a + gx + 1], np.c_[a, a + gx + 1, a + gx]]; sc.add(smooth(Part(np.c_[XX.ravel(), YY.ravel(), Z.ravel()], F, 'blackfield', bake='lm'), 90), 'lawn', scale=(2.2 if DRAFT else 3.4) / sc.density, tag='blackfield')
 GN, G0, GS = 400, (-60, -288), (120, 273.5); sc.out.mkdir(parents=True, exist_ok=True); hgt(*np.meshgrid(np.linspace(G0[0], G0[0] + GS[0], GN), np.linspace(G0[1], G0[1] + GS[1], GN))).astype('<f4').tofile(sc.out / 'ground.f32'); sc.extra['ground'] = dict(o=list(G0), s=list(GS), n=GN); sc.extra['city'] = GZ - 2.0
+# up to the walls of the house on both sides: bare earth, and black sheets the wind has laid against it
+eg = lambda x, y: GZ - .03 + .13 * np.exp(-((y + 8.5) / 1.1) ** 2) + .035 * np.sin(x * 1.9) * np.sin(y * 1.3 + 1) + .02 * np.sin(x * 4.1 + y * 2.3); sc.kind('blacksheet', [box(-.108, -.1397, 0, .108, .1397, .0008, 'paper', skip='z'), box(-.0995, -.1312, .0008, .0995, .1312, .0012, 'blackpage', skip='xXyYz')], dist=(), far=45)
+for s_ in (-1, 1):
+    ex, ey = np.linspace(7.2, 27.6, 69) * s_, np.linspace(-15.3, -8.3, 25); EX, EY = np.meshgrid(ex, ey); nx_, ny_ = len(ex), len(ey); i = np.arange((nx_ - 1) * (ny_ - 1)); a = (i // (nx_ - 1)) * nx_ + i % (nx_ - 1); F_ = np.r_[np.c_[a, a + 1, a + nx_ + 1], np.c_[a, a + nx_ + 1, a + nx_]]; sc.add(smooth(Part(np.c_[EX.ravel(), EY.ravel(), eg(EX, EY).ravel()], F_ if s_ > 0 else F_[:, ::-1], 'soil', bake='lm'), 90), 'lawn')
+    for _ in range(520):
+        x = s_ * rng.uniform(7.6, 27.0); y = -8.75 - min(6.3, abs(rng.gamma(1.1, 1.7))); hx, hy = (float(eg(x + .1, y) - eg(x - .1, y)) / .2, float(eg(x, y + .1) - eg(x, y - .1)) / .2); sc.put('blacksheet', mat4(rotm('x', math.atan(hy) + rng.normal(0, .05)) @ rotm('y', -math.atan(hx) + rng.normal(0, .05)) @ rotm('z', rng.uniform(0, 6.28)), (x, y, float(eg(x, y)) + .006 + .010 * rng.random())), room='lawn')
 # ---- the Monument: the viewer draws it (src/stone.js); here it throws its shadow, and keeps the lamps at its foot from shining through
 b, t = SB, 5.25; V = [(sx * b, MY + sy * b, ZS - 1) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(sx * t, MY + sy * t, ZS + 152.4) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(0, MY, ZS + 169.05)]; mk('stone_', None, 1, (.012, .012, .012), .4)
 sc.blocker(flat(Part(V, [f for k in range(4) for f in ((k, (k + 1) % 4, (k + 1) % 4 + 4), (k, (k + 1) % 4 + 4, k + 4))] + [(4 + k, 4 + (k + 1) % 4, 8) for k in range(4)], 'stone_', bake='vtx')))

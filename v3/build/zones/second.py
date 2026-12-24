@@ -26,13 +26,14 @@ leaf = door(DW - .03, DH - .02, 'trim', gold=False, t=.042); [setattr(p, 'bake',
 def soft(w, d, h, mat, r=.03, n=10, puff=.015, seed=0):
     """An upholstered or folded block with soft sides."""
     b = box(-w / 2, -d / 2, 0, w / 2, d / 2, h, mat, r); q = sliced(b, max(w, d) / n); rng = np.random.default_rng(seed); u, v = q.V[:, 0] / (w / 2), q.V[:, 1] / (d / 2); t = q.V[:, 2] / h; q.V[:, 2] += puff * t * (1 - u ** 4) * (1 - v ** 4); q.V[:, :2] *= 1 + (.012 * np.sin(q.V[:, 2] / h * math.pi))[:, None]; q.V += rng.normal(0, .0008, q.V.shape); q.bake = 'vtx'; return smooth(q, 60)
+mk('vinyl_sky', 'leather', .5, (.60, .735, .80), .46, nrm=.45, coat=.35); mk('beech', 'oak', 1.5, (.88, .66, .44), .5, nrm=.35, coat=.4)          # as in photograph EFTA00001949: pale blue, on a frame of beech
 # the table: long side to the wall opposite the door, head away from you
 tx, ty, tl, tw, th = .62, Y0 + 2.42, 1.90, .74, .74
-A(soft(tw, tl, .075, 'vinyl_white', .028, 12, .003).move(tx, ty, th - .075), 'n', 'bedroom'); A(box(tx - tw / 2 + .03, ty - tl / 2 + .04, th - .135, tx + tw / 2 - .03, ty + tl / 2 - .04, th - .075, 'walnut', .006, bake='vtx'), 'n', 'bedroom')
+A(soft(tw, tl, .075, 'vinyl_sky', .028, 12, .003).move(tx, ty, th - .075), 'n', 'bedroom'); A(box(tx - tw / 2 + .03, ty - tl / 2 + .04, th - .135, tx + tw / 2 - .03, ty + tl / 2 - .04, th - .075, 'beech', .006, bake='vtx'), 'n', 'bedroom')
 for sx in (-1, 1):
-    for sy in (-1, 1): A(tube([(tx + sx * (tw / 2 - .07), ty + sy * (tl / 2 - .16), th - .11), (tx + sx * (tw / 2 - .03), ty + sy * (tl / 2 - .07), 0)], .021, 8, 'walnut', bake='vtx'), 'n', 'bedroom')
-    A(tube([(tx + sx * (tw / 2 - .035), ty - tl / 2 + .09, .22), (tx + sx * (tw / 2 - .035), ty + tl / 2 - .09, .22)], .013, 6, 'walnut', bake='vtx'), 'n', 'bedroom')
-t_ = np.linspace(.25 * math.pi, 2.75 * math.pi - math.pi * .0, 26); ring = np.c_[tx + .115 * np.cos(np.linspace(-.35, math.pi + .35, 22)), ty + tl / 2 + .15 + .135 * np.sin(np.linspace(-.35, math.pi + .35, 22)), np.full(22, th - .02)]; A(tube(ring, .048, 12, 'vinyl_white', bake='vtx'), 'n', 'bedroom')
+    for sy in (-1, 1): A(tube([(tx + sx * (tw / 2 - .07), ty + sy * (tl / 2 - .16), th - .11), (tx + sx * (tw / 2 - .03), ty + sy * (tl / 2 - .07), 0)], .021, 8, 'beech', bake='vtx'), 'n', 'bedroom')
+    A(tube([(tx + sx * (tw / 2 - .035), ty - tl / 2 + .09, .22), (tx + sx * (tw / 2 - .035), ty + tl / 2 - .09, .22)], .013, 6, 'beech', bake='vtx'), 'n', 'bedroom')
+t_ = np.linspace(.25 * math.pi, 2.75 * math.pi - math.pi * .0, 26); ring = np.c_[tx + .115 * np.cos(np.linspace(-.35, math.pi + .35, 22)), ty + tl / 2 + .15 + .135 * np.sin(np.linspace(-.35, math.pi + .35, 22)), np.full(22, th - .02)]; A(tube(ring, .048, 12, 'vinyl_sky', bake='vtx'), 'n', 'bedroom')
 def bedsheet():
     nx, ny = 46, 60; u, v = np.meshgrid(np.linspace(-1, 1, nx + 1), np.linspace(-1, 1, ny + 1)); w2, l2, dr = tw / 2 + .012, tl / 2 - .03, .27; X_ = u * (w2 + dr); Y_ = ty + v * l2 - .0; over = np.maximum(0, np.abs(X_) - w2); z = th + .013 - np.where(over > 0, np.minimum(over, dr), 0) * .995; x = np.clip(X_, -w2, w2) + np.sign(X_) * np.where(over > 0, .012 + .016 * (over / dr) * np.sin(Y_ * 21 + np.sign(X_)) + .008 * over / dr * np.sin(Y_ * 47), 0); z += .003 * np.sin(Y_ * 9 + 1) * np.cos(X_ * 14) * (over == 0); f = grid(lambda a_, b_: ((tx + x).ravel(), Y_.ravel(), z.ravel()), nx, ny, 'sheet', uv=False, bake='vtx'); f.UV = None; return smooth(f, 70)
 A(bedsheet(), 'n', 'bedroom')
@@ -79,7 +80,7 @@ for p in far: q = sliced(p, .34); q.mat = p.mat; q.bake = 'vtx'; q = smooth(q, 1
 # ---- what each of them left on the chair
 pk = WORK / 'zones/personal.pkl'; J = dict(n=N, pitch=P, z=Z, hw=HW)
 sc.extra.update(repeat=J, stair=1); sc.glow((nx_ + .06, ny_ + .05, lz + .4), (1, .7, .4), .0); sc.walkbox(-P / 2 - 1, -1, P / 2 + 1, HW - .02); sc.walkbox(DX - DW / 2 + .02, HW - .3, DX + DW / 2 - .02, Y0 + .4); sc.walkbox(X[0] + WT / 2, Y0 + .02, X[1] - WT / 2, Y1 - .22); sc.blockbox(tx - tw / 2, ty - tl / 2, tx + tw / 2, ty + tl / 2 + .3); sc.blockbox(nx_ - .25, ny_ - .22, 2, Y1); sc.blockbox(CX - .22, CY - .24, CX + .22, CY + .3)
-_nav = sc.nav; sc.nav = lambda: _nav(cell=.05, body=.17)
+sc.solid = sc.solid | {'glowdoor'}; sc.free = [(DX - DW / 2 + .04, HW - .25, DX + DW / 2 - .04, HW + .95)]; _nav = sc.nav; sc.nav = lambda: _nav(cell=.05, body=.17)
 if pk.exists() and '--bare' not in sys.argv: exec(open(pathlib.Path(__file__).with_name('second_things.py')).read())
 from lib import seam, materials as mt_; [mt_.MATS[k].update(tile=t) for k, t in dict(ceiling=P / 2, cream_silk=P / 3, trim=P / 3, red_carpet=P / 4).items()]          # patterns that come round again with the doors
 sc.retouch_v = lambda: seam.close_vtx(sc, 'c', DX - P / 2, DX + P / 2); sc.retouch = lambda E, D: seam.close(sc, E, D, 'c', DX - P / 2, DX + P / 2)

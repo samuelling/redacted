@@ -13,6 +13,7 @@ T = dict(
     leather=('leather_white', dict(neutral=1, gain=1.2, level=.72)), denim=('denim_fabric', {}),
     concrete=('concrete_floor_02', {}), concrete2=('brushed_concrete', {}), asphalt=('asphalt_02', {}), grass=('leafy_grass', {}), gravel=('gravel_road', {}), slabs=('concrete_pavers', {}), linoleum=('old_linoleum_flooring_01', dict(neutral=1, gain=.8, level=.7)),
     mahogany=('sapele_veneer', {}), walnut=('black_walnut_veneer_01', {}), oak=('wood_table', {}), plywood=('plywood', {}), planks=('wood_planks', {}), rust=('rusty_metal_02', {}), metal=('metal_plate', dict(neutral=1, gain=1.0, level=.6)), tiles=('long_white_tiles', {}), brick=('painted_brick', dict(neutral=1, gain=1.0, level=.8)), bark=('bark_brown_02', {}), soil=('brown_mud_leaves_01', {}), mud=('brown_mud_03', {}), tracks=('aerial_mud_1', {}),
+    rubble=('rubble', {}), debris=('concrete_debris', {}), palmbark=('palm_tree_bark', {}), sacking=('hessian_230', {}), oldplaster=('worn_cracked_plaster', dict(neutral=1, gain=1.0, level=.74)),
 )
 if sys.argv[3:]: T = {k: v for k, v in T.items() if k in sys.argv[3:]}
 def acg(scan):

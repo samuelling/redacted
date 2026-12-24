@@ -25,21 +25,22 @@ def slips():
     def bar(x, y, w, h=13): X.set_source_rgb(0, 0, 0); X.rectangle(x, y - h * .78, w, h); X.fill()
     for i in range(NX * NY):
         r = np.random.default_rng(900 + i); X.save(); X.translate((i % NX) * CW, (i // NX) * CH); X.rectangle(0, 0, CW, CH); X.clip(); p = [(.975, .70, .755), (.96, .665, .73), (.985, .735, .775), (.95, .69, .70), (.98, .72, .80)][int(r.integers(5))]; X.set_source_rgb(*p); X.paint(); L = (.40, .12, .20); ink = INK[int(r.integers(5))]
-        text(CW / 2 - 92, 27, 'WHILE YOU WERE OUT', 16.2, True, L); X.set_source_rgb(*L); X.set_line_width(1.1)
+        # the form that is in the files 3,816 times: IMPORTANT MESSAGE, and eight boxes
+        text(CW / 2 - 90, 26, 'IMPORTANT MESSAGE', 17.4, True, L); X.set_source_rgb(*L); X.set_line_width(1.1)
         def rule(x0, x1, y): X.set_source_rgb(*L); X.set_line_width(.9); X.move_to(x0, y); X.line_to(x1, y); X.stroke()
-        text(12, 50, 'TO', 9, True); rule(30, 244, 52); bar(40, 48, r.uniform(80, 150)); text(12, 70, 'DATE', 8, True); rule(38, 120, 72); hand(46, 68, 50, r, ink); text(128, 70, 'TIME', 8, True); rule(152, 244, 72); hand(160, 68, 42, r, ink); text(12, 94, 'M', 13, True); rule(28, 244, 96); bar(36, 91, r.uniform(110, 190), 15); text(12, 114, 'OF', 8, True); rule(30, 244, 116); (bar(38, 112, r.uniform(60, 150)) if r.random() < .6 else hand(38, 112, r.uniform(50, 120), r, ink)); text(12, 134, 'PHONE', 8, True); rule(44, 244, 136); bar(54, 132, r.uniform(90, 160))
-        X.set_source_rgb(*L); X.set_line_width(1); X.rectangle(12, 144, 232, 62); X.stroke(); X.move_to(128, 144); X.line_to(128, 206); X.stroke(); lab = [('TELEPHONED', 'PLEASE CALL'), ('CAME TO SEE YOU', 'WILL CALL AGAIN'), ('RETURNED YOUR CALL', 'URGENT')]
+        text(12, 47, 'FOR', 8.6, True); rule(34, 244, 49); bar(42, 45, r.uniform(80, 150)); text(12, 65, 'DATE', 8, True); rule(38, 116, 67); hand(46, 63, 50, r, ink); text(122, 65, 'TIME', 8, True); rule(146, 208, 67); hand(152, 63, 34, r, ink); text(212, 60, 'A.M.', 6.4, True); text(212, 68, 'P.M.', 6.4, True); text(12, 87, 'M', 13, True); rule(28, 244, 89); bar(36, 84, r.uniform(110, 190), 15); text(12, 105, 'OF', 8, True); rule(30, 244, 107); (bar(38, 103, r.uniform(60, 150)) if r.random() < .6 else hand(38, 103, r.uniform(50, 120), r, ink)); text(12, 122, 'PHONE', 8, True); rule(44, 244, 124); bar(54, 120, r.uniform(90, 160)); [text(xq, 131, sq, 4.6, False) for xq, sq in ((62, 'AREA CODE'), (124, 'NUMBER'), (196, 'EXTENSION'))]
+        X.set_source_rgb(*L); X.set_line_width(1); X.rectangle(12, 137, 232, 74); X.stroke(); X.move_to(128, 137); X.line_to(128, 211); X.stroke(); lab = [('TELEPHONED', 'PLEASE CALL'), ('CAME TO SEE YOU', 'WILL CALL AGAIN'), ('WANTS TO SEE YOU', 'RUSH'), ('RETURNED YOUR CALL', 'SPECIAL ATTENTION')]
         for j, (a, b) in enumerate(lab):
-            yy = 157 + j * 20.5; text(17, yy, a, 7.6, True); text(133, yy, b, 7.6, True); X.set_source_rgb(*L); X.rectangle(111, yy - 9, 12, 12); X.rectangle(227, yy - 9, 12, 12); X.stroke(); j < 2 and rule(12, 244, 144 + (j + 1) * 20.6)
-            for xx, pr in ((111, .75 if j == 0 else .25), (227, .6 if j != 2 else .3)):
-                if r.random() < pr: X.set_source_rgb(*ink); X.set_line_width(1.8); X.move_to(xx - 1, yy - 4); X.line_to(xx + 4, yy + 3); X.line_to(xx + 14, yy - 13); X.stroke()
-        text(12, 222, 'MESSAGE', 8, True); n = int(r.integers(1, 5))
+            yy = 149 + j * 18.5; text(17, yy, a, 7.3, True); text(133, yy, b, 7.3, True); X.set_source_rgb(*L); X.rectangle(112, yy - 8.5, 11, 11); X.rectangle(228, yy - 8.5, 11, 11); X.stroke(); j < 3 and rule(12, 244, 137 + (j + 1) * 18.5)
+            for xx, pr in ((112, (.72, .10, .42, .16)[j]), (228, (.55, .30, .10, .10)[j])):
+                if r.random() < pr: X.set_source_rgb(*ink); X.set_line_width(1.8); X.move_to(xx - 1, yy - 4); X.line_to(xx + 4, yy + 3); X.line_to(xx + 13, yy - 12); X.stroke()
+        text(12, 225, 'MESSAGE', 8, True); n = int(r.integers(1, 5))
         for j in range(5):
-            yy = 240 + j * 16.5; rule(12, 244, yy + 2)
+            yy = 242 + j * 15.6; rule(12, 244, yy + 2)
             if j < n:
                 x = 16
                 while x < 226: w = min(r.uniform(24, 90), 236 - x); (bar(x, yy - 1, w) if r.random() < .55 else hand(x, yy - 1, w, r, ink)); x += w + 7
-        text(12, 325, 'OPERATOR', 7, True); hand(60, 324, 34, r, ink); X.restore()
+        text(12, 324, 'SIGNED', 7, True); rule(46, 150, 326); hand(52, 323, 40, r, ink); X.restore()
     SF.flush(); a = np.frombuffer(SF.get_data(), np.uint8).reshape(CH * NY, CW * NX, 4)[:, :, :3].copy(); save('slips', a, 88); cv2.imwrite(str(W / 'slips.png'), a); print('slips')
 w = sys.argv[1:] or ['photos', 'slips', 'zuber']
 if 'photos' in w: photos()

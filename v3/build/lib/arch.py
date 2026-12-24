@@ -38,8 +38,13 @@ def wall(a, b, z0, z1, holes=(), bands=None, mat='plaster', depth=.35, reveal='t
     out = []
     for m, (V, F) in groups.items(): out.append(Part(V, F, m, N=np.tile([n[0], n[1], 0], (len(V), 1))))
     if depth:
-        for h in holes:
-            s0, s1, w0, w1 = h[:4]; q = [(P(s0, w0), P(s0, w0, depth), P(s0, w1, depth), P(s0, w1)), (P(s1, w0, depth), P(s1, w0), P(s1, w1), P(s1, w1, depth)), (P(s0, w1), P(s0, w1, depth), P(s1, w1, depth), P(s1, w1))]
+        for h in holes:          # an opening that runs past the end of this piece goes on in the next: no jamb there
+            s0, s1, w0, w1 = max(0.0, h[0]), min(L, h[1]), h[2], h[3]
+            if s1 - s0 < 1e-6: continue
+            q = [(P(s0, w1), P(s0, w1, depth), P(s1, w1, depth), P(s1, w1))]
+            ends = h[4] if len(h) > 4 else (h[0] > 1e-6 or h[1] <= L + 1e-6, h[1] <= L + 1e-6)
+            if ends[0]: q.append((P(s0, w0), P(s0, w0, depth), P(s0, w1, depth), P(s0, w1)))
+            if ends[1]: q.append((P(s1, w0, depth), P(s1, w0), P(s1, w1), P(s1, w1, depth)))
             if w0 > z0 + .01: q.append((P(s0, w0, depth), P(s0, w0), P(s1, w0), P(s1, w0, depth)))
             for k in q: out.append(flat(quad(*k[::-1], mat=reveal)))
     return out
@@ -72,7 +77,8 @@ def along(profile, path, closed, z, mat, step=.4, **k):
 def shell(outline, h, z=0.0, holes=None, floor='parquet', bands=None, wallm='plaster', ceiling='ceiling', cornice=None, cornice_mat='trim', dado=None, basem='trim', baseh=.22, depth=.35, reveal='trim', dentils=True, ceil=True, room_floor=True, step=.3):
     """A whole room's skin. holes: {edge: [(s0, s1, z0, z1)]}, those that reach the floor break the skirting."""
     o = np.asarray(outline, float); out = []; holes = holes or {}; bands = bands or ([(z + dado, 'trim'), (z + h, wallm)] if dado else [(z + h, wallm)])
-    for i, (a, b) in enumerate(edges(o)): out += wall(a, b, z, z + h, holes.get(i, ()), bands, depth=depth, reveal=reveal)
+    n_ = len(o); wide = {i for i, v in holes.items() if any(q[1] >= 9 for q in v)}          # a round room's door takes several pieces whole: a jamb where the first begins and where the last ends
+    for i, (a, b) in enumerate(edges(o)): out += wall(a, b, z, z + h, [(0, 9, q[2], q[3], ((i - 1) % n_ not in wide, (i + 1) % n_ not in wide)) if q[1] >= 9 else q for q in holes.get(i, ())], bands, depth=depth, reveal=reveal)
     if room_floor: out.append(polygon([o], z, floor, True))
     if ceil: out.append(polygon([o], z + h, ceiling, False))
     gaps = {i: [(q[0], q[1]) for q in v if q[2] <= z + .05] for i, v in holes.items()}; gaps = {i: v for i, v in gaps.items() if v}; gd = {i: [(q[0], q[1]) for q in v if dado and q[2] < z + dado < q[3]] for i, v in holes.items()}; gd = {i: v for i, v in gd.items() if v}

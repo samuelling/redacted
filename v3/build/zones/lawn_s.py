@@ -1,9 +1,10 @@
-"""The South Lawn: the pages held back, black, and 1,008 women standing on them with their faces to the house, each holding a light the shape of a redaction."""
+"""The South Lawn: the pages held back, black, and 1,008 women standing on them with their faces to the house, each holding a light the shape of a redaction. Behind them the Monument at its true size, one black sheet on it for every file this piece holds back."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib.props import *; from lib import cast, drawn, trees, front
+from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib.props import *; from lib import cast, drawn, trees, front, stage; import json
 from lib.materials import M as mk
 DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(1008); NW, N = 1884, 2000000; DEP = math.ceil(N / NW) * .26; FX, FY = -188.4, -14.5 - DEP; GZ = -4.9; sc = Scene('lawn_s', density=6 if DRAFT else 9, exposure=2.2)
-sc.room('lawn', (-400, -700, -8), (400, -14, 60), probe=(0, -52, 1)); sc.room('house', (-40, -34, -6), (40, 12, 40), probe=(0, -34, 0))
+MY, SB, SL_ = -215.0, 8.40, (16.80 - 10.50) / 2 / 152.4          # where the Monument stands, half its width at the foot, how much it leans in for each metre up
+sc.room('lawn', (-400, -700, -8), (400, -14, 60), probe=(0, -52, 1)); sc.room('house', (-40, -34, -6), (40, 12, 40), probe=(0, -34, 0)); sc.room('stone', (-60, MY - 74, -9), (60, MY + 52, 260), probe=(0, MY, 178))
 MAP = {'_Shingles-Asphalt01_': 'roof', '[Asphalt_New]': None, 'untitled2': 'pane2', 'untitled1': 'limestone', 'ground widow': 'window', '[Translucent_Glass_Blue]': 'window', 'Blue': 'window', '[Color_008]': 'iron', 'red': None, 'South Door': None}
 G = []
 for m, c, t in drawn.load(WORK / 'skp/house_ext.npz'):
@@ -36,17 +37,33 @@ for a, b, c, d in (((-.70, -16.12), (-.70, -16.3), GZ, GZ + 2.52), ((.78, -16.3)
 sc.add(flat(quad((-.70, -16.12, GZ + 2.52), (-.70, -16.3, GZ + 2.52), (.78, -16.3, GZ + 2.52), (.78, -16.12, GZ + 2.52), 'limestone')), 'house')
 for a, r_ in ((-29.5, 7.20), (31.6, 7.23), (-58.25, 7.87), (59.25, 7.89)): t_ = math.radians(a); n_ = (math.sin(t_), -math.cos(t_)); sc.add(front.pane((-.08 + r_ * n_[0], -9.0 + r_ * n_[1]), n_, 1.88, GZ + .02, GZ + 2.95, 'win_amber', rows=6, cols=4), 'house')
 # ---- the ground
-gx, gy = 120, 100; X = np.linspace(FX, -FX, gx); Y = np.linspace(FY, FY + DEP, gy); XX, YY = np.meshgrid(X, Y)
-def hgt(x, y): k = np.clip((-27 - y) / 14, 0, 1); k = k * k * (3 - 2 * k); return GZ + k * (-.25 + .16 * np.sin(x * .031 + 1) * np.sin(y * .027 + 2) + .07 * np.sin(x * .09) * np.sin(y * .08 + 1)) - k * .9 * np.clip((-60 - y) / 200, 0, 1)
+X = np.unique(np.round(np.r_[np.linspace(FX, -FX, 120), np.arange(-22, 22.1, .6)], 3)); Y = np.unique(np.round(np.r_[np.linspace(FY, FY + DEP, 100), np.arange(MY - 22, MY + 22.1, .6)], 3)); gx, gy = len(X), len(Y); XX, YY = np.meshgrid(X, Y)
+def rough(x, y): k = np.clip((-27 - y) / 14, 0, 1); k = k * k * (3 - 2 * k); return GZ + k * (-.25 + .16 * np.sin(x * .031 + 1) * np.sin(y * .027 + 2) + .07 * np.sin(x * .09) * np.sin(y * .08 + 1)) - k * .9 * np.clip((-60 - y) / 200, 0, 1)
+ZS = float(rough(0., MY))
+def hgt(x, y):
+    x, y = np.asarray(x, float), np.asarray(y, float); z = rough(x, y); q = np.clip((46 - np.maximum(np.abs(x), np.abs(y - MY))) / 24, 0, 1); q = q * q * (3 - 2 * q); z = z * (1 - q) + ZS * q          # level round the stone, and the sheets drifted up against it, but not where the stage comes down
+    d = np.hypot(np.maximum(np.abs(x) - SB, 0), np.maximum(np.abs(y - MY) - SB, 0)); a = .34 + .20 * np.sin(x * .83 + 1.3) * np.sin(y * .71 + .4) + .10 * np.sin(x * 2.1 + y * 1.7); clear = np.clip((np.abs(x) - 3.6) / 2.2, 0, 1) if np.ndim(x) == 0 else np.clip((np.abs(x) - 3.6) / 2.2, 0, 1); return z + a * np.exp(-(d / 2.3) ** 1.35) * np.where(y > MY + SB - .5, clear, 1)
 Z = hgt(XX, YY); i = np.arange((gx - 1) * (gy - 1)); a = (i // (gx - 1)) * gx + i % (gx - 1); F = np.r_[np.c_[a, a + 1, a + gx + 1], np.c_[a, a + gx + 1, a + gx]]; sc.add(smooth(Part(np.c_[XX.ravel(), YY.ravel(), Z.ravel()], F, 'blackfield', bake='lm'), 90), 'lawn', scale=(2.2 if DRAFT else 3.4) / sc.density, tag='blackfield')
-sc.add(Part([(-900, -1200, GZ - 1.9), (900, -1200, GZ - 1.9), (900, 40, GZ - 1.9), (-900, 40, GZ - 1.9)], [(0, 1, 2), (0, 2, 3)], 'asphalt', bake='vtx'), 'lawn'); sc.out.mkdir(parents=True, exist_ok=True); hgt(*np.meshgrid(np.linspace(-60, 60, 256), np.linspace(-150, -14.5, 256))).astype('<f4').tofile(sc.out / 'ground.f32'); sc.extra['ground'] = dict(o=[-60, -150], s=[120, 135.5], n=256)
-# ---- the monument, a mile off, brought nearer
-mk('obelisk', None, 1, (.86, .86, .84), .9, emit=(.95, .94, .90)); mk('beacon', None, 1, (1, .1, .05), 1, 0, emit=(30, 1.0, .5), flags=2); MY = -880; b, t, h = 8.4, 5.2, 152; V = [(sx * b, MY + sy * b, GZ - 6) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(sx * t, MY + sy * t, h) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(0, MY, h + 17)]; sc.add(flat(Part(V, [f for k in range(4) for f in ((k, (k + 1) % 4, (k + 1) % 4 + 4), (k, (k + 1) % 4 + 4, k + 4))] + [(4 + k, 4 + (k + 1) % 4, 8) for k in range(4)], 'obelisk', bake='vtx')), 'lawn')
-for s in (-1, 1): sc.add(sphere(.62, 8, 6, 'beacon', bake='vtx').move(s * 2.3, MY + 4.6, h + 5), 'lawn')
+GN, G0, GS = 400, (-60, -288), (120, 273.5); sc.out.mkdir(parents=True, exist_ok=True); hgt(*np.meshgrid(np.linspace(G0[0], G0[0] + GS[0], GN), np.linspace(G0[1], G0[1] + GS[1], GN))).astype('<f4').tofile(sc.out / 'ground.f32'); sc.extra['ground'] = dict(o=list(G0), s=list(GS), n=GN); sc.extra['city'] = GZ - 2.0
+# ---- the Monument: the viewer draws it (src/stone.js); here it throws its shadow, and keeps the lamps at its foot from shining through
+b, t = SB, 5.25; V = [(sx * b, MY + sy * b, ZS - 1) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(sx * t, MY + sy * t, ZS + 152.4) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [(0, MY, ZS + 169.05)]; mk('stone_', None, 1, (.012, .012, .012), .4)
+sc.blocker(flat(Part(V, [f for k in range(4) for f in ((k, (k + 1) % 4, (k + 1) % 4 + 4), (k, (k + 1) % 4 + 4, k + 4))] + [(4 + k, 4 + (k + 1) % 4, 8) for k in range(4)], 'stone_', bake='vtx')))
+sc.extra['stone'] = dict(c=[0, MY], z=round(ZS, 4), n=json.load(open(ROOT / 'data/stone.json'))['n'], moon=[.105, .118, .150])
+stage.mats(); sc.kind('flood', stage.flood(), dist=())
+for ax, ay in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+    for k in range(4):
+        u = (k - 1.5) * 4.6 * (1.25 if (ax, ay) == (0, 1) else 1); x, y = ax * (SB + 8.2) + ay * u, MY + ay * (SB + 8.2) - ax * u; z = float(hgt(x, y)); sc.put('flood', mat4(rotm('z', math.atan2(ax, -ay)), (x, y, z)), room='stone'); sc.lamp((x - ax * .3, y - ay * .3, z + 1.0), (6.5, 6.3, 5.9), r=.12, range=34); sc.glow((x - ax * .25, y - ay * .25, z + .62), (1, .97, .9), .010, d=(-ax * .42, -ay * .42, .9), a=26); sc.blockdisc(x, y, .62)
+# the stage on its north face, and the two ropes it goes up by
+SY_ = SB + .22 + .37 + .165; REST = (0., MY + SY_, ZS + .40); up = 149.6; names = stage.put(sc, REST, -.6, 'stone', up); sc.extra['atlas'] = 'lawn_s/left'; sc.extra['stage'] = dict(kinds=names, at=[round(v, 4) for v in REST], lean=SL_, up=up, half=[2.62, .20], lamp=[round(a + b, 3) for a, b in zip(REST, stage.LAMP)])
+for s_ in (-1, 1):
+    x = s_ * 2.95; P_ = [(x, REST[1] - SL_ * (z - .4), ZS + z) for z in np.linspace(.1, 153.0, 60)]; sc.add(tube(P_, .008, 5, 'rope', bake='vtx'), 'stone'); y = REST[1] - SL_ * 152.6; yi = MY + 5.25 - .9; sc.add([box(x - .06, yi, ZS + 152.55, x + .06, y + .22, ZS + 152.72, 'iron', bake='vtx'), box(x - .10, y - .12, ZS + 152.72, x + .10, y + .12, ZS + 152.95, 'steel_red', bake='vtx'), box(x - .22, yi + .05, ZS + 152.72, x + .22, yi + .75, ZS + 153.02, 'concrete', bake='vtx')], 'stone')
+sc.lamp(tuple(np.add(sc.extra['stage']['lamp'], (0, -.16, .02))), (7.5, 6.3, 4.7), r=.10, range=16)
+sc.blockbox(-SB - .02, MY - SB - .02, SB + .02, MY + SB + .02)
+sc.blockbox(-3.3, MY + SB - .1, 3.3, REST[1] + .20); [sc.blockbox(min(s_ * 3.3, s_ * .70), MY + SB - .1, max(s_ * 3.3, s_ * .70), REST[1] + .47) for s_ in (-1, 1)]
 # ---- trees at the edges
 for k in range(3): L, tp = trees.bare(k + 2, 17 + k * 2.5, .50 + .06 * k, .42 + .05 * k); sc.kind(f'tree{k}', L[0], L[1:], dist=(26, 85))
 for i, (x, y) in enumerate([(s * (62 + 7 * rng.random() + 30 * (j % 2)), -26 - j * 13 + rng.normal(0, 3)) for s in (-1, 1) for j in range(13)] + [(s * rng.uniform(120, 260), rng.uniform(-300, -20)) for s in (-1, 1) for _ in range(30)] + [(rng.uniform(-260, 260), rng.uniform(-420, -300)) for _ in range(60)]):
-    if abs(x) < 16 and y < -290: continue
+    if abs(x) < 64 and y > MY - 80 and y < MY + 70 or math.hypot(x, y - MY) < 62: continue
     sc.put(f'tree{i % 3}', mat4(rotm('z', rng.uniform(0, 6.28)) * rng.uniform(.85, 1.2), (x, y, float(hgt(np.array(x), np.array(max(y, FY)))) - .15)), room='lawn'); sc.blockdisc(x, y, .6)
 # ---- light on the house
 for x, tx in ((-29, -24), (-20, -15), (-13, -7), (-8.0, -1.5), (8.0, 1.5), (13, 7), (20, 15), (29, 24)): sc.spot((x, -30.5, GZ + .35), (tx - x, 14.5 if abs(tx) > 9 else 9.5, 9.5), (165, 162, 150), 24, 50, r=.18, glow=.012); sc.blockdisc(x, -30.5, .3)
@@ -59,7 +76,7 @@ for r in range(NR):
     for c in range(NC):
         if c in (18, 19): continue
         x, y = C0 + c * SX + rng.normal(0, .06), R0 - r * SY + rng.normal(0, .07); sc.fig(cast.WOMEN[int(rng.integers(5))], 'hold', x, y, rng.normal(0, .05), z=float(hgt(np.array(x), np.array(y))), ghost=r < 6, held=f'bar{int(rng.choice(4, p=(.3, .3, .25, .15)))}', k=round(float(rng.uniform(.95, 1.05)), 3)); n += 1; sc.blockdisc(x, y, .30, 8)
-print('women', n); sc.extra['vigil'] = [C0, R0, SX, SY, NC, NR, 1.03, .285]; sc.grid((-60, -140, -4.5), (60, -20, 1), 8.0)
-sc.walk([(-58, -26.2), (58, -26.2), (58, -168), (-58, -168)], GZ); sc.walk([(-3.6, -16.3), (3.6, -16.3), (3.9, -26.4), (-3.9, -26.4)], GZ); sc.walkbox(-.70, -16.9, .78, -15.2, GZ)
-sc.extra.update(near=1, outdoor=1, field=[FX, FY, N, 0], withheld=1, gz=GZ); sc.spawn = [0, -139.5, GZ, 0]; _nav = sc.nav; sc.nav = lambda: _nav(cell=.25, body=.25)
+print('women', n); sc.extra['vigil'] = [C0, R0, SX, SY, NC, NR, 1.03, .285]; sc.grid((-60, MY - 74, -4.9), (60, -20, 1), 8.0)
+sc.walk([(-58, -26.2), (58, -26.2), (58, MY - 70), (-58, MY - 70)], hgt); sc.walk([(-3.6, -16.3), (3.6, -16.3), (3.9, -26.4), (-3.9, -26.4)], GZ); sc.walkbox(-.70, -16.9, .78, -15.2, GZ)
+sc.extra.update(near=1, outdoor=1, field=[FX, FY, N, 0], withheld=1, gz=GZ); sc.spawn = [0, -139.5, float(hgt(0., -139.5)), 0]; sc.air = dict(c=[.050, .045, .050], k=.0080, d=45, h=1 / 34, z=-6); _nav = sc.nav; sc.nav = lambda: _nav(cell=.25, body=.25)
 sc.outdoors(soft=True); sc.finish(spp=32 if DRAFT else 224, vspp=96 if DRAFT else 640, ispp=64 if DRAFT else 196)

@@ -1,7 +1,8 @@
 # REDACTED
 
 A walk through the White House at night, after the Epstein files have been delivered to it.
-The Department of Justice released the files with the people blacked out. What is left is
+The Department of Justice released the files with the people struck out in black. Claude, the
+AI this piece is made with, went over them again and struck out more, in white. What is left is
 paper, furniture and towels. The people here are flat black: no light falls on them.
 
 It is at https://linglab.org/redacted/, which opens `v3/`. Visitors confirm they are 18 or
@@ -14,7 +15,7 @@ Whatever has a number is shown at that number.
 
 | Where | What is there |
 |---|---|
-| North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. Click one for the file it is a page of. One in fifty is black, the share of files a keyword count flagged for sexual language |
+| North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. Click one for the file it is a page of. One in 34 is black, the share of files a keyword count flagged for sexual language. From where you stand the print is black with bars; look down, and the words come up and the bars turn white |
 | Entrance Hall, Grand Staircase, Cross Hall | people carry boxes in and go back for more; women go up the stairs and none comes down |
 | State Dining Room | 504 people at table by candlelight, striking out lines together: the Department said more than 500 reviewers. The blessing on the mantel is struck out too |
 | East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through to where the ballroom is going up |
@@ -24,6 +25,7 @@ Whatever has a number is shown at that number.
 | Second Floor | 1,008 doors on the same room. What is on the chair changes |
 | Ground Floor | 647 of the search photographs, hung unsorted round blacked-out portraits; the message slips and 51 telephones; the laundry; a scenic paper whose people have been painted out, all but one |
 | South Lawn | two million black sheets, for the pages held back, and 1,008 women facing the house, each holding a light the shape of a redaction |
+| The Monument | behind them, the Washington Monument at its true size, clad in one black sheet for every file this piece holds back, 136,875 of them. Their addresses at justice.gov fall down it in light, one a second on each side. A window cleaner's stage goes up it |
 | Oval Office | finished |
 
 What you walk away from turns black.
@@ -41,13 +43,13 @@ any file by its number.
 - **The numbers.** Every number from EFTA00000001 to EFTA02731783 is one page of one file. Where a file's length is
   known it ends just where the next one starts, in all but 25 of 549,043 cases, so each sheet can say which file it is,
   which page of it, and which data set to look in.
-- **The words.** 1,249,040 files can be read here from the first line to the last (`v3/data/docs/<n>.gz`, a few hundred
+- **The words.** 1,243,409 files can be read here from the first line to the last (`v3/data/docs/<n>.gz`, a few hundred
   files to a block, and `at.json`, which says where each block begins). They come through a sieve
   (`v3/build/files/full.cpp`). Some 57,000 ordinary words are let through in small letters and 55,000 with a capital.
   First names, surnames beside them, whatever stands where names stand in From, To, Cc and “wrote:”, words no dictionary
   has, telephone, account and identity numbers, street numbers, birth dates, and e-mail and web addresses are struck
   out, the names the Department left in among them. The mail programs' broken lines are joined up again. A program did
-  this, not a reader: 273 million words went through and 29 million bars were drawn, and tens of thousands of files
+  this, not a reader: 281 million words went through and 29 million bars were drawn, and tens of thousands of files
   taken at random were searched for names that had got by. A surname that is also an everyday word can still slip
   through where nothing near it shows that it is a name.
 - **The print.** Near you, the sheets on the lawn, in the Entrance Hall and in the State Dining Room carry the words of
@@ -57,21 +59,32 @@ any file by its number.
   read. `v3/src/print.js` keeps the 230 sheets nearest to where you look in a small table of letters and the card sets
   the type, so it stays sharp however close you get. Farther off, the print is only the look of print. Stand still and
   look down, and you bend to read.
-- **The things.** 162 kinds of thing, from towels to typewriters, each with the search photographs that show one and
-  some of the files that mention one: 1,585 sentences, all of them read before they were used (`keep.json`), and marked
+- **The things.** 163 kinds of thing, from towels to typewriters, each with the search photographs that show one and
+  some of the files that mention one: 1,626 sentences, all of them read before they were used (`keep.json`), and marked
   in the file they come from. The East Room's models are matched to them by what they are.
-- **What is held back.** A keyword count flagged 40,061 files for sexual language. 9,330 of them can be read all the
+- **What is held back.** A keyword count flagged 40,061 files for sexual language. 9,203 of them can be read all the
   same (`full_flagged.py`; `v3/data/docs/f<n>.gz`): the ones the count took for something they are not, such as a
   chicken breast or the offender registry, and the ones whose words are of the everyday kind, such as a massage in a
-  diary, with nothing in them about a child, an age, a school, force, a victim or a case. The other 30,661 are black,
+  diary, with nothing in them about a child, an age, a school, force, a victim or a case. The other 30,804 are black,
   with the link. What is sexual in them may be about somebody, and in this case of all cases a page does not say how old
-  that somebody was. 20,421 files with words about a child, a victim, violence, a death or somebody's private health are
-  struck out whole, with the link. The 24,738 pictures nobody has looked at here (`full_pictures.py` finds the ones the
-  data does not call photographs), and files on which no words could be read, are neither shown nor linked.
+  that somebody was. 22,062 files with words about a child, a victim, violence, a death or somebody's private health, and
+  staff and medical forms, are struck out whole, with the link. The 24,738 pictures nobody has looked at here
+  (`full_pictures.py` finds the ones the data does not call photographs), and 55,424 files on which no words could be read,
+  are neither shown nor linked one by one: on the Monument each opens the data set it is in, with its number struck out.
+
+## The second hand
+
+The Department's bars are black. The white ones are Claude's, in the reader, on the sheets at your feet and on the Monument.
+The law that opened the files makes the Department tell Congress what it held back; `v3/src/account.js` is Claude's own
+account under the same headings, with what it got wrong. Its numbers are in `v3/data/account.json`, which
+`full_account.py` counts from the published files. Among them: the words victim, trafficking, underage, assault and rape are
+in none of the 1,243,409 files that can be read here, because every file that had one was set aside. The program strikes out
+officials and public figures along with everyone else, because it cannot tell them apart by their names.
 
 `flags.py`, `case.py` and `index.py` in `v3/build/files` say what each file is; `full_get.py`, `full_count.cpp`,
 `full_words.py`, `full.cpp` and `full_pack.py` make the documents and the sheets, and `full_flagged.py`, `full_lines.py`
-and `full_pictures.py` come after them; `words.py`, `pick_lines.py` and
+and `full_pictures.py` come after them; `full_amend.py` puts right what is found later, `full_stone.py` lists what is held
+back, and `full_account.py` counts it; `words.py`, `pick_lines.py` and
 `pack.py` make the list of things. `full_check.py` looks through every finished document for words that should have set
 it aside, and `full_leak.py` through a sample for people's names.
 `src/pick.js` finds what is under the crosshair, `src/things.js` says what it is, and `src/files.js` shows it.

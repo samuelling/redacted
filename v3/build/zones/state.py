@@ -1,6 +1,6 @@
 """Entrance Hall, Cross Hall and Grand Staircase: the way in. Hall and stair from Sam's model; the Cross Hall built to meet it."""
 import sys, pathlib, pickle; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib import drawn; from lib.props import *
+from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib import drawn, stairs; from lib.props import *
 DRAFT = '--draft' in sys.argv
 sc = Scene('state', density=13 if DRAFT else 22, exposure=2.6); H = 5.32; X0, X1, YS, YN = -12.4, 13.1, -3.1, 3.5
 sc.room('entrance', (-7.1, YN, 0), (6.9, 12.2, H), probe=(0, 7.6, 1.7)); sc.room('cross', (X0, YS, 0), (X1, YN, H), probe=(0, .1, 1.7)); sc.room('stair', (6.9, YN, -.2), (13.0, 12.2, 7.0), probe=(9.6, 7.0, 2.2))
@@ -16,6 +16,7 @@ for m, c, t in pickle.load(open(WORK / 'zones/hall_model.pkl', 'rb')):
         n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); fl = (n[:, 2] > .9 * np.linalg.norm(n, axis=1)) & (np.abs(t[:, :, 2]).max(1) < .03)
         if fl.any() and 'Group#217' not in c: G['marble_floor'].append((c, t[fl]))
         t = t[~fl]
+    if m == 'marble_floor2' and c == 'Group#425': t = t + [0, 0, .0018]          # or it fights with the white square it lies on
     if len(t): G[m].append((c, t))
 lim = {'trim': 190000, 'plaster': 20000, 'drape_lined': 40000, 'gold_silk': 34000, 'iron': 90000, 'brass': 100000, 'mahogany': 20000, 'red_silk': 8700, 'bronze': 7300, 'crystal': 16000}
 for m, L in G.items():
@@ -30,9 +31,10 @@ for m, L in G.items():
 # ---- the Cross Hall
 E = [((X0, YS), (X1, YS)), ((X1, YS), (X1, YN)), ((X1, YN), (6.9, YN)), ((-7.1, YN), (X0, YN)), ((X0, YN), (X0, YS))]
 dS = [(-9.0, 1.5, 3.2), (0, 1.75, 3.35), (9.3, 1.5, 3.2)]; dE, dW = (-.0 - .2, 2.3, 3.5), (-.2, 2.0, 3.5)
-hS = [(x - X0 - w / 2, x - X0 + w / 2, 0, h) for x, w, h in dS]; hE = [(dE[0] - YS - dE[1] / 2, dE[0] - YS + dE[1] / 2, 0, dE[2])]; hW = [(YN - dW[0] - dW[1] / 2, YN - dW[0] + dW[1] / 2, 0, dW[2])]; stair_gap = [(X1 - 10.95, X1 - 8.15, 0, 4.4)]
+hS = [(x - X0 - w / 2, x - X0 + w / 2, 0, h) for x, w, h in dS]; hE = [(dE[0] - YS - dE[1] / 2, dE[0] - YS + dE[1] / 2, 0, dE[2])]; hW = [(YN - dW[0] - dW[1] / 2, YN - dW[0] + dW[1] / 2, 0, dW[2])]; stair_gap = [(X1 - 10.88, X1 - 8.15, 0, 4.4)]
 wm = 'plaster'; A = lambda parts, r='cross', **k: sc.add(parts, r, **k)
-for (a, b), hs in zip(E, (hS, hE, stair_gap, [], hW)): A(wall(a, b, 0, H, hs, [(H, wm)], depth=.34))
+for (a, b), hs in zip(E, (hS, hE, stair_gap, [], hW)): A(wall(a, b, 0, H, hs, [(H, wm)], depth=.012 if hs is stair_gap else .34))
+A(stairs.front(H)); A(stairs.steps() + stairs.floors(), 'stair')
 A(polygon([rect(X0, YS, X1, YN)], 0, 'marble_floor')); A(polygon([rect(-6.62, 3.62, 6.62, 11.95)], -.002, 'marble_floor'), 'entrance'); A(polygon([rect(X0, YS, X1, YN)], H, 'ceiling', False))
 # a floor of pink and white squares set cornerwise, as in the hall
 s = .52; V, F, W2, F2 = [], [], [], []
@@ -73,7 +75,7 @@ for (a, b), hs in zip(E, (hS, hE, stair_gap, [], hW)):
         if g[0] - aw - s0 > .05: A(along(B, [np.array(a) + d * s0, np.array(a) + d * (g[0] - aw)], False, 0, 'marble_black'))
         s0 = g[1] + aw
     for g in hs:
-        if hs is stair_gap: A([q for q in place(surround(g[1] - g[0], g[3], .22, .06, hood=False), a, b, (g[0] + g[1]) / 2)]); continue
+        if hs is stair_gap: continue          # it has its marble frame
         A(place(surround(g[1] - g[0], g[3], .22, .07), a, b, (g[0] + g[1]) / 2))
 Cn = crown(1.25); ch = Cn[:, 1].max(); ring = rect(X0, YS, X1, YN); A(along(Cn, ring, True, H - ch, 'trim')); A(blocks(ring, H - ch, Cn, 'trim')); fr = np.array([(0, 0), (.04, 0), (.04, .04), (.055, .05), (.055, .09), (0, .09)]); A(along(fr, ring, True, H - ch - .52, 'trim'))
 for x in (-10.9, -7.0, -4.6, -1.75, 1.75, 4.6, 7.4, 11.2): A(place(pilaster(H - ch - .5, .46, .11, 'marble'), *E[0], x - X0))
@@ -137,7 +139,7 @@ for x in (-11.7, -11.2, 5.0, 5.45, 5.9, 11.9, 12.35): stack(x, YS + .32, 0, int(
 sc.grid((X0, YS, .1), (X1, 12.2, 4.0), .9)
 sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05)))
 P1 = [(0, 12.5), (0, 9.5), (-.3, 4.2), (-.6, .9), (-2.4, -.35), (-13.2, -.3)]; P2 = [(-13.2, .25), (-3, .35), (.5, 1.1), (.75, 4.2), (.6, 9.5), (.45, 12.6)]; P3 = [(.1, 12.5), (.2, 9), (.5, 4.0), (1.2, .7), (3.2, -.25), (13.9, -.3)]; P4 = [(13.9, .15), (4, .3), (1.6, 1.3), (1.0, 4.4), (.9, 9), (.7, 12.6)]
-P5 = [(-.1, 12.5, 0), (1.7, 10.0, 0), (5.4, 7.95, 0), (6.6, 7.85, .05), (7.75, 7.8, .63), (8.45, 7.45, .63), (8.45, 6.35, .63), (8.45, 5.1, 1.32), (8.8, 4.5, 1.32), (10.3, 4.4, 1.32), (10.75, 5.15, 1.32), (10.75, 10.45, 3.85), (10.45, 11.15, 3.85), (8.8, 11.2, 3.85), (8.45, 10.75, 3.85), (8.45, 10.1, 3.85)]          # women, up the stairs; none comes down
+P5 = [(-.1, 12.5, 0), (1.7, 10.0, 0), (5.4, 7.95, 0), (6.6, 7.85, .05), (7.75, 7.8, .63), (8.45, 7.45, .63), (8.45, 6.35, .63), (8.45, 5.1, 1.32), (8.8, 4.5, 1.32), (10.3, 4.4, 1.32), (10.75, 5.15, 1.32), (10.75, 10.45, 3.85), (10.45, 11.15, 3.85), (8.8, 11.2, 3.85), (8.45, 10.55, 3.85), (8.45, 6.2, 5.72), (8.45, 5.5, 5.76)]          # women, up the stairs and into the dark; none comes down
 sc.extra['paths'] = [dict(pts=p, loop=False) for p in (P1, P2, P3, P4, P5)]; fig = lambda b, c, x, y, r, **k: sc.figs.append(dict(b=b, c=c, p=[round(float(x), 3), round(float(y), 3), 0], r=round(float(r), 3), **k))
 men, women = ['m_suit', 'm_heavy', 'm_service'], ['f_slacks', 'f_maid', 'f_dress', 'f_coat', 'f_wavy']; al = men + women
 for i in range(9): fig(al[(i * 3) % 8], 'carry2' if i % 3 else 'carry1', 0, 0, 0, on=0, s=round((i + rng.uniform(-.25, .25)) / 9, 3) % 1, held='box', sp=.92 + .06 * (i % 3))
@@ -154,7 +156,7 @@ if DRAFT:
 sc.walkbox(X0, YS, X1, YN); sc.walkbox(-7.1, YN - .1, 6.9, 12.2); sc.walkbox(X0 - .6, dW[0] - dW[1] / 2, X0 + .1, dW[0] + dW[1] / 2); sc.walkbox(X1 - .1, dE[0] - dE[1] / 2, X1 + .6, dE[0] + dE[1] / 2)
 [sc.walkbox(x - w / 2, YS - .6, x + w / 2, YS + .1) for x, w, _ in dS]; [sc.blockdisc(x, YN - .02, .36) for x in (-5.75, -4.75, -1.62, 1.62, 4.75, 5.75)]
 sc.walkbox(-.88, 12.0, .88, 13.5); sc.walk([(6.5, 6.95), (7.75, 6.95), (7.75, 8.7), (6.5, 8.7)], 0, .63, ((6.95, 7.8), (7.65, 7.8))); sc.walkbox(7.55, 6.3, 9.25, 8.7, .63); sc.walk([(7.6, 5.0), (9.25, 5.0), (9.25, 6.4), (7.6, 6.4)], 1.32, .63, ((8.4, 5.1), (8.4, 6.3))); sc.walkbox(7.55, 3.75, 11.7, 5.2, 1.32); sc.walk([(9.55, 5.1), (11.7, 5.1), (11.7, 10.5), (9.55, 10.5)], 1.32, 3.85, ((10.5, 5.2), (10.5, 10.4))); sc.walkbox(7.55, 10.35, 11.7, 11.9, 3.85)
-sc.add(flat(quad((9.45, 10.38, 3.85), (7.5, 10.38, 3.85), (7.5, 10.38, 6.9), (9.45, 10.38, 6.9), 'void', bake='vtx')), 'stair'); sc.extra['ports'] = [dict(box=[7.4, 10.0, 9.4, 10.95], to='second', at=[-1.7, .0, 6.6, -math.pi / 2]), dict(box=[-10.4, 2.75, -9.1, 3.6], to='ground', at=[-19.2, .75, -4.9, -math.pi / 2])]
+sc.walk([(7.55, 6.4), (9.40, 6.4), (9.40, 10.6), (7.55, 10.6)], 3.85, 5.66, ((8.45, 10.45), (8.45, 6.4))); sc.extra['dusk'] = [7.3, 9.5, 10.15, 8.1, 3.9]; sc.extra['ports'] = [dict(box=[7.4, 6.0, 9.45, 8.1], to='second', at=[-1.7, .0, 6.6, -math.pi / 2]), dict(box=[-10.4, 2.75, -9.1, 3.6], to='ground', at=[-19.2, .75, -4.9, -math.pi / 2])]
 sc.walkbox(-10.35, 3.2, -9.15, 3.75); sc.spawn = [0, 11.2, 0, math.pi]
 sc.finish(spp=32 if DRAFT else 256, vspp=96 if DRAFT else 448)
 from flush import flush; flush('state')          # the marble goes on under its pink squares, and so must the light

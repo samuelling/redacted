@@ -92,7 +92,7 @@ class Scene:
     def blocker(s, part): s.blockers.append(part)                       # throws a shadow, is not drawn by the zone (people)
 
     # ---- where you can walk
-    def walk(s, poly, z=0.0, z1=None, axis=None): s.walks.append((np.asarray(poly, float), z, z1, axis))       # a floor; with z1 and axis ((x,y),(x,y)) a slope between two points
+    def walk(s, poly, z=0.0, z1=None, axis=None): s.walks.append((np.asarray(poly, float), z, z1, axis))       # a floor; z may be a function of x and y; with z1 and axis ((x,y),(x,y)) a slope between two points
     def walkbox(s, x0, y0, x1, y1, z=0.0): s.walk([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z)
     def block(s, poly): s.blocks.append(np.asarray(poly, float))
     def blockbox(s, x0, y0, x1, y1): s.block([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
@@ -100,7 +100,7 @@ class Scene:
     def nav(s, cell=.1, body=.22):
         P = np.concatenate([w[0] for w in s.walks]); lo = P.min(0) - .5; hi = P.max(0) + .5; W, H = (np.ceil((hi - lo) / cell)).astype(int); ok = np.zeros((H, W), np.uint8); zz = np.zeros((H, W), np.float32); yy, xx = np.mgrid[0:H, 0:W]; X = lo[0] + (xx + .5) * cell; Y = lo[1] + (yy + .5) * cell; pt = lambda q: np.round((q - lo) / cell * 16 - 8).astype(np.int32).reshape(-1, 1, 2)
         for poly, z, z1, ax in s.walks:
-            m = np.zeros_like(ok); cv2.fillPoly(m, [pt(poly)], 255, cv2.LINE_8, 4); h = np.full((H, W), z, np.float32)
+            m = np.zeros_like(ok); cv2.fillPoly(m, [pt(poly)], 255, cv2.LINE_8, 4); h = z(X, Y).astype(np.float32) if callable(z) else np.full((H, W), z, np.float32)
             if z1 is not None: a, b = map(np.asarray, ax); d = (b - a).astype(float); t = np.clip(((X - a[0]) * d[0] + (Y - a[1]) * d[1]) / (d @ d), 0, 1); h = (z + (z1 - z) * t).astype(np.float32)
             up = (m > 0) & ((ok == 0) | (h > zz)); zz[up] = h[up]; ok[m > 0] = 255
         for b in s.blocks: cv2.fillPoly(ok, [pt(b)], 0, cv2.LINE_8, 4)

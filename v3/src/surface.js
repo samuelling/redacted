@@ -4,8 +4,16 @@ import { GLSL as OWN } from './print_glsl.js';
 import { GLSL as NET } from './drape.js';
 
 export const U = {                          // shared by every surface
-  uTime: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, 0, 0) }, uAirK: { value: new THREE.Vector4(.12, 0, 0, 0) }, uFlat: { value: 0 }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEye: { value: new THREE.Vector3() }, uClip: { value: -1e6 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTorch: { value: new THREE.Vector4(0, 0, 0, 0) }, uTorchD: { value: new THREE.Vector3(0, 1, 0) }, uFly: { value: new THREE.Vector4(24, 24, 6, -1) }, uWind: { value: new THREE.Vector3(.5, -1.5, .06) }, uField: { value: new THREE.Vector4(-188.4, 13, 2731783, 0) }, uVig: { value: new THREE.Vector4(0, 0, 1, 1) }, uVig2: { value: new THREE.Vector4(0, 0, 1, 0) }, uNE: { value: new THREE.Vector3(.1, .1, .1) }, uND: { value: new THREE.Vector3(0, 0, .4) }, uVeil: { value: null }, uVeilR: { value: new THREE.Vector4(0, 0, 1, 1) }, tGround: { value: null }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uTime: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, 0, 0) }, uAirK: { value: new THREE.Vector4(.12, 0, 0, 0) }, uFlat: { value: 0 }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEye: { value: new THREE.Vector3() }, uClip: { value: -1e6 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTorch: { value: new THREE.Vector4(0, 0, 0, 0) }, uTorchD: { value: new THREE.Vector3(0, 1, 0) }, uFly: { value: new THREE.Vector4(24, 24, 6, -1) }, uWind: { value: new THREE.Vector3(.5, -1.5, .06) }, uField: { value: new THREE.Vector4(-188.4, 13, 2731783, 0) }, uVig: { value: new THREE.Vector4(0, 0, 1, 1) }, uVig2: { value: new THREE.Vector4(0, 0, 1, 0) }, uNE: { value: new THREE.Vector3(.1, .1, .1) }, uND: { value: new THREE.Vector3(0, 0, .4) }, uVeil: { value: null }, uVeilR: { value: new THREE.Vector4(0, 0, 1, 1) }, tGround: { value: null }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) }, uG0: { value: new THREE.Vector4() }, uG1: { value: new THREE.Vector4() }, uW0: { value: new THREE.Vector4() }, uW1: { value: new THREE.Vector4() },
 };
+// a place next door is seen through its doorway and nowhere else: which way the door faces, where it is, which side the place is on; the door's middle, half its width, how deep it is
+export const GATE = /* glsl */`uniform vec4 uG0, uG1;
+bool shutout(vec3 w){ if (uG0.w < .5) return false; vec2 p = uG0.x > .5 ? w.xy : w.yx; float d = (p.x - uG0.y) * uG0.z; return d < -.03 && (d < -uG1.z || abs(p.y - uG1.x) > uG1.y); }
+`;
+// how much air lies between here and there: thick on the ground, thinner above it, added up along the line of sight
+export const MURK = /* glsl */`
+float murk(vec3 w, vec3 e, vec4 A, vec4 K){ float D = max(length(w - e) - K.w, 0.), h = 1.; if (K.y > 0.) { float a = max(w.z - K.z, 0.) * K.y, b = max(e.z - K.z, 0.) * K.y, d = b - a; h = abs(d) < 1e-3 ? exp(-a) : (exp(-a) - exp(-b)) / d; } return 1. - exp(-D * A.w * h); }
+`;
 export const LIGHT = /* glsl */`
 float shape(float c, float r){ r = min(r, .92); float a = (1. - r) / (1. + r), p = 1. + 2. * r; return a + (1. - a) * (p + 1.) * pow(clamp(.5 + .5 * c, 0., 1.), p); }
 vec3 unrgbm(vec4 c, float s){ return c.rgb * c.rgb * (c.a * c.a * s); }
@@ -147,6 +155,8 @@ uniform sampler2D tPic, tPic2, tRect; uniform vec2 uCells; uniform vec3 uBackC;
 in float vAO;
 #endif
 ${LIGHT}
+${MURK}
+${GATE}
 #ifdef CUSTOM
 CUSTOM
 #endif
@@ -172,7 +182,7 @@ vec3 outside(vec3 w, vec3 r, vec3 n){ bool south = n.y > 0.; float k = south ? (
   vec3 c = texture(tOut, v).rgb; c = mix(c, textureLod(tOut, vec2(v.x, (k + .06) * .2), 5.).rgb, smoothstep(.05, -.10, u.y)); return pow(c, vec3(2.6)) * 4. * smoothstep(.99, .84, u.y); }
 #endif
 void main(){
-  if (vW.z < uClip) discard;
+  if (vW.z < uClip || shutout(vW)) discard;
   float black = uVoid;
 #if defined(INST) || defined(HEAP)
   black = max(black, vBlack);
@@ -230,12 +240,12 @@ void main(){
 #ifdef WITHHELD
       { vec2 e = abs(uv - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .05 : .86; face = true; }
 #else
-      bool gone = texture(uVeil, (O - uVeilR.xy) * uVeilR.zw).r > .02 + .96 * fract(H.y * 91.3); if (gone) { vec2 e = abs(uv - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .05 : .80; face = true; } else if (fract(H.w * 653.7) < .02) t = .045;
+      bool gone = texture(uVeil, (O - uVeilR.xy) * uVeilR.zw).r > .02 + .96 * fract(H.y * 91.3); if (gone) { vec2 e = abs(uv - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .05 : .80; face = true; } else if (fract(H.w * 653.7) < .029) t = .045;
 #endif
       if (face && foot < .004) { uint num = (id * 1571u + 90210u) % 2731783u + 1u; vec2 s = (uv - vec2(.735, .952)) / vec2(.0165, .0185); if (s.y > 0. && s.y < 1. && s.x > 0. && s.x < 12.) { int c = int(s.x), g2 = c < 4 ? 10 + c : 0; if (c >= 4) { uint v = num; for (int i = 11; i > c; i--) v /= 10u; g2 = int(v % 10u); } t = min(t, textureGrad(tStamp, vec2((float(g2) + fract(s.x)) / 14., s.y), dx / vec2(.0165 * 14., .0185), dy / vec2(.0165 * 14., .0185)).r); } }
       float av = smoothstep(.10, .5, foot);
 #ifdef WITHHELD
-      t = mix(t * t, .72, av);
+      { float gz = 1. - clamp(dot(Ng, V), 0., 1.); gz *= gz; gz *= gz * gz; t = mix(t * t, mix(.11, .46, gz), av); }
 #else
       t = mix(t * t, gone ? .10 : .72, gone ? smoothstep(.02, .2, foot) : av);
 #endif
@@ -266,7 +276,7 @@ void main(){
 #ifdef WITHHELD
       { vec2 e = abs(p - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .004 : .74; }
 #else
-      if (bk < -.5) { vec2 e = abs(p - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .004 : .70; } else if (bk < .02) t = .003;
+      if (bk < -.5) { vec2 e = abs(p - .5) - vec2(.46, .468); t = max(e.x, e.y) < 0. ? .004 : .70; } else if (bk < .029) t = .003;
 #endif
  }
     else t = .86; alb *= t; rough = mix(.45, .9, t); }
@@ -326,7 +336,7 @@ void main(){
   CUSTOM_CALL
 #endif
   // the air in the room
-  if (uAir.w > 0.) { float h = uAirK.y > 0. ? exp(-max(min(vW.z, uEye.z) - uAirK.z, 0.) * uAirK.y) : 1.; float f = (1. - exp(-max(dist - uAirK.w, 0.) * uAir.w * h)) * uHaze; col = mix(col, uAir.rgb, f); }
+  if (uAir.w > 0.) col = mix(col, uAir.rgb, murk(vW, uEye, uAir, uAirK) * uHaze);
   outC = vec4(done(max(col, 0.)), 1.);
 }`;
 

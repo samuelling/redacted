@@ -41,7 +41,7 @@ any file by its number.
 - **The numbers.** Every number from EFTA00000001 to EFTA02731783 is one page of one file. Where a file's length is
   known it ends just where the next one starts, in all but 25 of 549,043 cases, so each sheet can say which file it is,
   which page of it, and which data set to look in.
-- **The words.** 1,241,782 files can be read here from the first line to the last (`v3/data/docs/<n>.gz`, a few hundred
+- **The words.** 1,249,040 files can be read here from the first line to the last (`v3/data/docs/<n>.gz`, a few hundred
   files to a block, and `at.json`, which says where each block begins). They come through a sieve
   (`v3/build/files/full.cpp`). Some 57,000 ordinary words are let through in small letters and 55,000 with a capital.
   First names, surnames beside them, whatever stands where names stand in From, To, Cc and “wrote:”, words no dictionary
@@ -60,13 +60,18 @@ any file by its number.
 - **The things.** 162 kinds of thing, from towels to typewriters, each with the search photographs that show one and
   some of the files that mention one: 1,585 sentences, all of them read before they were used (`keep.json`), and marked
   in the file they come from. The East Room's models are matched to them by what they are.
-- **What is held back.** 40,061 files that a keyword count flagged for sexual language are black, with the link.
-  20,444 with words about a child, a victim, violence, a death or somebody's private health are struck out whole,
-  with the link. The 22,573 photographs nobody has looked at here, and files on which no words could be read, are
-  neither shown nor linked. None of these files' text was read.
+- **What is held back.** A keyword count flagged 40,061 files for sexual language. 9,330 of them can be read all the
+  same (`full_flagged.py`; `v3/data/docs/f<n>.gz`): the ones the count took for something they are not, such as a
+  chicken breast or the offender registry, and the ones whose words are of the everyday kind, such as a massage in a
+  diary, with nothing in them about a child, an age, a school, force, a victim or a case. The other 30,661 are black,
+  with the link. What is sexual in them may be about somebody, and in this case of all cases a page does not say how old
+  that somebody was. 20,421 files with words about a child, a victim, violence, a death or somebody's private health are
+  struck out whole, with the link. The 24,738 pictures nobody has looked at here (`full_pictures.py` finds the ones the
+  data does not call photographs), and files on which no words could be read, are neither shown nor linked.
 
 `flags.py`, `case.py` and `index.py` in `v3/build/files` say what each file is; `full_get.py`, `full_count.cpp`,
-`full_words.py`, `full.cpp` and `full_pack.py` make the documents and the sheets; `words.py`, `pick_lines.py` and
+`full_words.py`, `full.cpp` and `full_pack.py` make the documents and the sheets, and `full_flagged.py`, `full_lines.py`
+and `full_pictures.py` come after them; `words.py`, `pick_lines.py` and
 `pack.py` make the list of things. `full_check.py` looks through every finished document for words that should have set
 it aside, and `full_leak.py` through a sample for people's names.
 `src/pick.js` finds what is under the crosshair, `src/things.js` says what it is, and `src/files.js` shows it.

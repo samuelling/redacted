@@ -47,6 +47,7 @@ M('drape_green', 'velvet', .9, (.04, .15, .07), .9, nrm=.6, trans=.06, sheen=.7)
 M('sheer', 'poplin', .7, (.93, .93, .9), .9, nrm=.4, trans=.55)
 M('crystal', None, 1, (.9, .93, .96), .04, 0, flags=1, crystal=1)
 M('glass', None, 1, (.75, .82, .85), .03, 0, flags=1, glass=1)
+M('stemware', None, 1, (.92, .94, .96), .04, 0, flags=1, ware=1, two=1)                # to drink from: one sees through it
 M('mirror', None, 1, (.86, .87, .86), .03, 1.0)
 M('night', None, 1, (.01, .012, .02), .05, 0, emit=(.014, .021, .040), flags=1)          # a window from inside, at night
 M('candle', None, 1, (.9, .87, .78), .6, 0, emit=(.9, .5, .2), flags=2)

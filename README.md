@@ -17,7 +17,7 @@ Whatever has a number is shown at that number.
 |---|---|
 | North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. Click one for the file it is a page of. One in 34 is black, the share of files a keyword count flagged for sexual language. From where you stand the print is black with bars; look down, and the words come up and the bars turn white |
 | Entrance Hall, Grand Staircase, Cross Hall | people carry boxes in and go back for more; women go up the stairs and none comes down |
-| State Dining Room | 504 people at table by candlelight, striking out lines together: the Department said more than 500 reviewers. The blessing on the mantel is struck out too |
+| State Dining Room | 504 people at table by candlelight, striking out lines together: the Department said more than 500 reviewers. The blessing on the mantel is struck out too. At the far end a place is laid for nobody, with the household's budget for 2014 on the plate |
 | East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through to a gap in the fence round where the ballroom is going up |
 | East Wing | the wing that was pulled down in October 2025 and the steel of the ballroom that is replacing it, both standing at once, and between them the large things in the files: a Boeing 727 coming through the torn front, three Gulfstreams, helicopters, a landing craft with fifteen palms, boats, eleven Mules (nine red, two blue), nine cars, two generators, a pool. The names and numbers on the tails, the hulls and the plates are struck out. At the end 999 chairs, the ballroom's number, with a folded towel on each |
 | Red Room | a dental chair under a work light and 983 hollow faces, which seem to turn as you pass |
@@ -64,8 +64,15 @@ any file by its number.
   the type, so it stays sharp however close you get. Farther off, the print is only the look of print. Stand still and
   look down, and you bend to read.
 - **The things.** 195 kinds of thing, from towels to landing craft, each with the search photographs that show one and
-  some of the files that mention one: 1,971 sentences, all of them read before they were used (`keep.json`), and marked
+  some of the files that mention one: 1,972 sentences, all of them read before they were used (`keep.json`), and marked
   in the file they come from. The East Room's models are matched to them by what they are.
+- **The page on the plate.** At the end of a table in the State Dining Room, by the mantel, a place is laid for nobody. On
+  the plate is the household's budget for 2014, EFTA01119283, and a bar of glass lies across one of its 47 lines. The
+  page is set again from the file's struck text (`v3/build/lib/head.py`), with bars as long as the names. The text runs
+  the amounts together, so the column each one stands in was worked out from the totals: with all 170 where they are
+  put, every row and every column adds up to what the page says. More than one arrangement does. This one keeps the
+  aircraft's costs under the aircraft. The first eight columns have no headings in the text, and none here. What the
+  glass shows is worked out by refraction, for someone standing over it.
 - **What is held back.** A keyword count flagged 40,061 files for sexual language. 9,203 of them can be read all the
   same (`full_flagged.py`; `v3/data/docs/f<n>.gz`): the ones the count took for something they are not, such as a
   chicken breast or the offender registry, and the ones whose words are of the everyday kind, such as a massage in a
@@ -111,7 +118,7 @@ Nothing graphic, no likenesses, no children. The only photographs are the 647 in
    the SketchUp models the way it is looked at. `lib/under.py` mends the light pictures afterwards: it carries the
    light on under floors laid flush on other floors, and takes stray colour out of the dark. Every point tries the lamps
    in proportion to what each would give that very point; tried by the ten-metre cell it stood in, most of the light
-   outdoors landed in a few white specks.
+   outdoors landed in a few white specks. A loose thing is asked for its light from its middle, looking through its own sides.
 3. The place is written to `v3/data/<place>/` and drawn by `v3/src` (three.js, bundled to
    `v3/app.js` by `v3/build.sh`). Places load as you come near their doors. A wide place keeps two grids, half a
    millimetre to three near its paths and coarser beyond (`fine` in `lib/scene.py`): on one grid the joints between the
@@ -130,7 +137,8 @@ The figures take no light but they stop it: `src/shade.js` works out the shadow 
 near it and multiplies it into the picture.
 
 `people.py` makes the bodies and their movements, `pages.py` the 48 redacted page designs,
-`zuber.py` the scenic paper, `ground_pics.py` the message slips and photograph sheets.
+`zuber.py` the scenic paper, `ground_pics.py` the message slips and photograph sheets. `drapes.py` lets clothes fall
+over the chairs upstairs, and `jacket.py` hangs one on the empty chair in the State Dining Room, both with Blender's cloth.
 
     python v3/build/zones/red.py --draft     # a quick look
     python v3/build/zones/red.py             # final light

@@ -1,8 +1,8 @@
 """The State Dining Room, stretched until 504 can sit down to it: the review."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib.props import *; from lib import cast
+from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib.props import *; from lib import cast, head; from lib import materials as MT
 DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(504)
-X1, X0, Y0, Y1, H = -12.75, -58.6, -8.4, 8.0, 6.3; sc = Scene('dining', density=9 if DRAFT else 17, exposure=2.0); sc.room('dining', (X0, Y0, 0), (X1, Y1, H), probe=(-24, -.2, 2.4)); sc.room('far', (X0, Y0, 0), (-40, Y1, H), probe=(-50, -.2, 2.4))
+X1, X0, Y0, Y1, H = -12.75, -58.6, -8.4, 8.0, 6.3; sc = Scene('dining', density=9 if DRAFT else 17, exposure=2.0); sc.room('dining', (X0, Y0, 0), (X1, Y1, H), probe=(-24, -.2, 2.4)); sc.room('far', (X0, Y0, 0), (-40, Y1, H), probe=(-50, -.2, 2.4)); sc.room('place', (X0, -4.3, 0), (-55.3, .1, H), probe=(-55.9, -2.1, 1.30))          # the head of one table has a name of its own
 o = rect(X0, Y0, X1, Y1); B = 5.6; nb = 8; wx = [X0 + .53 + B / 2 + i * B for i in range(nb)]; win = [(x - X0 - .8, x - X0 + .8, .55, 4.65) for x in wx]; door = [(-.2 - Y0 - 1.0, -.2 - Y0 + 1.0, 0, 3.5)]
 holes = {0: win, 1: door}; sc.add(shell(o, H, holes=holes, floor='parquet', wallm='trim', dado=.95, cornice=crown(1.35), depth=.4))
 E = edges(o)
@@ -51,7 +51,7 @@ for x in (-22, -35.7, -49.4): c, pts = chandelier(1.25, 1.9, 22, 2, metal='gold'
 N = 63; P = .62; TL = N * P + .5; xc = X1 - 3.6 - TL / 2; ys = [-.2 + d for d in (-5.7, -1.9, 1.9, 5.7)]
 sc.kind('chair', ballroom_chair(), [ballroom_chair(far=1), ballroom_chair(far=2)], dist=(5, 14)); sc.kind('place', setting(), [setting(1), setting(2)], dist=(4.5, 13)); sc.kind('place_', setting(0, False), [setting(1, False), setting(2, False)], dist=(4.5, 13)); c0, fl = candelabrum(); sc.kind('candles', c0, [candelabrum(far=1)[0], candelabrum(far=2)[0]], dist=(6, 18)); sheets(sc); cartons(sc); sc.kind('ream', ream(), [ream()], dist=(9,)); lag = []
 for ti, y in enumerate(ys):
-    sc.add([q.move(xc, y, 0) for q in clothed_table(TL, 1.35, seed=ti)]); sc.blockbox(xc - TL / 2 - .05, y - 1.05, xc + TL / 2 + .05, y + 1.05)
+    cloth = [q.move(xc, y, 0) for q in clothed_table(TL, 1.35, seed=ti)]; sc.add(cloth); end = cloth if ti == 1 else end if ti else None; sc.blockbox(xc - TL / 2 - .05, y - 1.05, xc + TL / 2 + .05, y + 1.05)
     for i in range(18):
         x = xc - TL / 2 + .9 + i * (TL - 1.8) / 17; a = rng.normal(0, .06); sc.put('candles', mat4(rotm('z', a), (x, y, .76))); sc.lamp((x, y, .76 + .47), (.92, .56, .26), r=.05, range=14, glow=.0022)
     for k in range(N):
@@ -63,6 +63,12 @@ for ti, y in enumerate(ys):
             f = lambda dx, dy, dz, a, kind='sheet0': sc.put(kind, mat4(R @ rotm('z', a), np.array([x, y + side * .47, .76]) + rotm('z', r) @ np.array([dx, dy, dz])), tint=(1, .985, .95), seed=rng.random())
             f(.0, -.02, .021, rng.normal(0, .05)); n = int(rng.integers(1, 5)); [f(-.20 + rng.normal(0, .012), .25 + rng.normal(0, .02), .002 + .0012 * q, rng.normal(0, .12), f'sheet{int(rng.integers(3))}') for q in range(n)]
             if ream_: sc.put('ream', mat4(R @ rotm('z', rng.normal(0, .08)) @ np.diag([1, 1, rng.uniform(.5, 3.2)]), np.array([x, y + side * .47, .76]) + rotm('z', r) @ np.array([.12, .30, 0])))
+# at the end of one of them a place is laid for nobody: a page of the household's budget, a bar of glass across one line of it, a lamp to read it by
+MT.M('budget', None, 1, (1, 1, 1), .85, trans=.2, two=1, uv=1); MT.M('budgetbar', None, 1, (1, 1, 1), .05, coat=1.0, flags=1, uv=1); MT.M('rodend', None, 1, (.42, .52, .47), .04, flags=1); MT.M('bankglass', None, 1, (.004, .070, .030), .07, coat=1.0, emit=(.0015, .024, .0095), flags=3); MT.M('banklit', None, 1, (.95, .93, .88), .5, emit=(5.2, 4.1, 2.5), flags=3); MT.M('flex', None, 1, (.055, .042, .030), .8); MT.M('jacket', 'poplin', .16, (.030, .036, .060), .95, nrm=.7, sheen=.25); MT.M('lining', None, 1, (.15, .022, .034), .38, sheen=.3); MT.M('horn', None, 1, (.022, .016, .012), .3); MT.BAKE.update(budget=[.80, .78, .72], budgetbar=[.74, .74, .68])
+for k in ('sheet0', 'sheet1', 'sheet2'):          # the loose sheets of the last seat are out of its way, on the floor
+    for i, (m, *r_) in enumerate(sc.inst[k]):
+        if abs(m[0, 3] + 55.55) < .12 and abs(m[1, 3] - ys[1] + .22) < .12: m[:3, 3] = (-56.32 + .011 * i % .05, -3.12 + .017 * i % .06, .014 + (m[2, 3] - .76))
+head.lay(sc, -55.745, ys[1], .76, WORK / 'fonts', end, (-57.4, -2.62), (-56.90, -2.72), math.radians(-55), WORK / 'zones/jacket.pkl'); sc.extra['lean'] = dict(z=.785, x=[-55.885, -55.605], y=[ys[1] - .216, ys[1] + .216], q=[-55.832, ys[1] + .148], r=1.25); sc.extra['pics'] = dict(budget=dict(src=['dining/budget'], mode=1), budgetbar=dict(src=['dining/bar'], mode=1, rod=1))
 # what has been done lies under the tables' ends and along the walls
 D = Drift(X0, Y0, X1, Y1)
 for i in range(700 if DRAFT else 1900):

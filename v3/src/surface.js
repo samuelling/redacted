@@ -285,6 +285,9 @@ void main(){
     else t = .86; alb *= t; rough = mix(.45, .9, t); }
 #endif
   float nv = min(abs(dot(N, V)) + 1e-3, 1.);
+#ifdef ROD
+  { float e = 1. - nv; alb = alb * (1. - .86 * smoothstep(.30, .92, e)) + vec3(.030, .062, .046) * smoothstep(.45, .95, e); }          // a bar of glass darkens and greens toward its outline
+#endif
   // light that was worked out beforehand
   vec3 E, D; 
 #if defined(LM)
@@ -311,7 +314,11 @@ void main(){
   float lum = dot(E, vec3(.3, .6, .1));
   if (uFlash.w > .001) { vec3 l = uFlash.xyz - vW; float d2 = dot(l, l); l *= inversesqrt(d2); E += uFlashC * uFlash.w * (max(dot(N, l), 0.) * .8 + .2) / (d2 + .4); }
   if (uTorch.w > .001) { vec3 l = uTorch.xyz - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float c = dot(-l, uTorchD); E += vec3(1., .93, .8) * uTorch.w * max(dot(N, l), 0.) * smoothstep(.80, .97, c) * (.35 + .65 * smoothstep(.93, .99, c)) / (d2 + .3); }
-  vec3 F0 = mix(vec3(.04), alb, uMetal), diff = alb * (1. - uMetal); vec3 col = diff * E + alb * uMetal * E * .42;
+  vec3 F0 = mix(vec3(.04), alb, uMetal), diff = alb * (1. - uMetal); float mk = .42; if (uMetal > .5) { vec3 m = reflect(-V, N); float b = .5 + .5 * dot(m, L), p = 1. - smoothstep(.34, .62, rough); mk = mix(mk, .08 + 1.22 * b * b * b, p * smoothstep(.08, .45, r)) * mix(1., .42 + 1.05 * smoothstep(.04, .85, abs(m.z)), p); }          // polished, it shows what is above and below it brighter than what is level with it
+  vec3 col = diff * E + alb * uMetal * E * mk;
+#ifdef WARE
+  { vec3 c = env(vW, reflect(-V, N), .02); float e = 1. - nv, F = .04 + .96 * e * e * e * e * e, g = e * e; vec3 H = normalize(V + L); vec3 k = c * F + E * (.012 + .13 * g) + E * r * min(ggx(max(dot(N, H), 0.), .17), 34.) * .055; outC = vec4(done(k), .035 + .42 * g * e); return; }
+#endif
 #ifdef CRYSTAL
   { vec3 r1 = refract(-V, N, .66), r2 = refract(-V, normalize(N + .35 * r1), .72); vec3 a = env(vW, r1, .02), b = env(vW, r2, .02), c = env(vW, reflect(-V, N), .02); float F = .06 + .94 * pow(1. - nv, 4.); outC = vec4(done(mix(vec3(a.r, mix(a.g, b.g, .5), b.b) * .8, c, F) + E * .12), 1.); return; }
 #endif
@@ -347,7 +354,7 @@ const dummy = (r, g, b, a = 255) => { const t = new THREE.DataTexture(new Uint8A
 export const BLACKCUBE = (() => { const t = new THREE.WebGLCubeRenderTarget(4, { type: THREE.HalfFloatType }); return t.texture; })();
 
 export function surface(m, mode, tex, o = {}) {
-  const d = { [mode]: '' }; const g = m.gild; if (m.tex && tex) d.TEX = ''; if (o.uv) d.OWNUV = ''; if (m.coat) d.COAT = ''; if (m.sheen) d.SHEEN = ''; if (m.floor && !o.phone) d.MIRRORF = ''; if (m.floor || m.breakup) d.BREAKUP = ''; if (o.ao) d.AO = ''; if (m.crystal) d.CRYSTAL = ''; if (o.repeat) d.REPEAT = `(${o.repeat})`; if (o.col) d.VCOL = ''; if (m.atlas) { delete d.TEX; d.ATLAS = ''; } if (o.defines) Object.assign(d, o.defines);
+  const d = { [mode]: '' }; const g = m.gild; if (m.tex && tex) d.TEX = ''; if (o.uv) d.OWNUV = ''; if (m.coat) d.COAT = ''; if (m.sheen) d.SHEEN = ''; if (m.floor && !o.phone) d.MIRRORF = ''; if (m.floor || m.breakup) d.BREAKUP = ''; if (o.ao) d.AO = ''; if (m.crystal) d.CRYSTAL = ''; if (m.ware) d.WARE = ''; if (o.repeat) d.REPEAT = `(${o.repeat})`; if (o.col) d.VCOL = ''; if (m.atlas) { delete d.TEX; d.ATLAS = ''; } if (o.defines) Object.assign(d, o.defines);
   const u = { ...U, uQ: { value: new THREE.Vector4() }, uHaze: { value: /obelisk|beacon/.test(o.name || '') ? .1 : 1 }, uTint: { value: new THREE.Vector3(...(m.tint || [1, 1, 1])) }, uEmit: { value: new THREE.Vector3(...(m.emit || [0, 0, 0])) }, uTile: { value: m.tile || 1 }, uRough: { value: m.rough ?? 1 }, uMetal: { value: m.metal || 0 }, uNrm: { value: m.nrm ?? 1 }, uCoat: { value: m.coat || 0 }, uSheen: { value: m.sheen || 0 }, uTrans: { value: m.trans || 0 }, uGain: o.gain || { value: 1 }, uVoid: { value: m.void ? 1 : 0 }, uEnv: { value: BLACKCUBE }, uEnvLod: { value: 6 }, uProbeL: { value: .3 }, uRoomLo: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, uRoomHi: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, uProbe: { value: new THREE.Vector3() }, tA: { value: tex?.a || null }, tN: { value: tex?.n || null }, uLs: { value: 1 }, uLg: { value: 2.6 }, tE: { value: null }, tD: { value: null }, tX: { value: null }, tL: { value: null } };
-  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, defines: d, vertexShader: VERT, fragmentShader: FRAG, side: m.trans || m.two ? THREE.DoubleSide : THREE.FrontSide, name: `${o.name || ''}/${mode}` }); return mat;
+  const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, defines: d, vertexShader: VERT, fragmentShader: FRAG, side: m.trans || m.two ? THREE.DoubleSide : THREE.FrontSide, name: `${o.name || ''}/${mode}` }); if (m.ware) { mat.transparent = true; mat.depthWrite = false; mat.premultipliedAlpha = true; } return mat;
 }

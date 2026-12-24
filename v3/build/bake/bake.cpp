@@ -97,7 +97,9 @@ static inline bool trace(V o, V d, float tn, float tf, Hit& h, uint32_t skip = 0
   }
   return false;
 }
-static inline bool blocked(V o, V d, float tf) { RTCRay r; r.org_x = o.x; r.org_y = o.y; r.org_z = o.z; r.dir_x = d.x; r.dir_y = d.y; r.dir_z = d.z; r.tnear = EPS; r.tfar = tf; r.time = 0; r.mask = 2; r.flags = 0; rtcOccluded1(top, &r, nullptr); return r.tfar < 0; }
+static inline bool blocked(V o, V d, float tf, uint32_t skip = 0xffffffff) {
+  if (skip != 0xffffffff) { float tn = EPS; for (int k = 0; k < 24; k++) { RTCRayHit r; r.ray.org_x = o.x; r.ray.org_y = o.y; r.ray.org_z = o.z; r.ray.dir_x = d.x; r.ray.dir_y = d.y; r.ray.dir_z = d.z; r.ray.tnear = tn; r.ray.tfar = tf; r.ray.time = 0; r.ray.mask = 2; r.ray.flags = 0; r.hit.geomID = RTC_INVALID_GEOMETRY_ID; r.hit.instID[0] = RTC_INVALID_GEOMETRY_ID; rtcIntersect1(top, &r, nullptr); if (r.hit.geomID == RTC_INVALID_GEOMETRY_ID) return false; if (r.hit.instID[0] != skip) return true; tn = r.ray.tfar + 5e-4f; } return false; }          // a thing does not stand in its own light: it is asked from its middle
+  RTCRay r; r.org_x = o.x; r.org_y = o.y; r.org_z = o.z; r.dir_x = d.x; r.dir_y = d.y; r.dir_z = d.z; r.tnear = EPS; r.tfar = tf; r.time = 0; r.mask = 2; r.flags = 0; rtcOccluded1(top, &r, nullptr); return r.tfar < 0; }
 
 static vector<uint32_t> suns;
 static inline void basis(V n, V& t, V& b) { float s = n.z >= 0 ? 1.f : -1.f, a = -1 / (s + n.z), c = n.x * n.y * a; t = V(1 + s * n.x * n.x * a, s * c, -s * n.x); b = V(c, s + n.y * n.y * a, -n.y); }
@@ -129,14 +131,14 @@ static inline size_t choose(const float* w, float t, float u) { u *= t; const in
 static inline const Light& lampOf(size_t j) { return lights[(int)j < LP.n ? LP.id[j] : LP.rid[j - LP.n]]; }
 
 // One lamp sampled from p: the direction to it, and the radiance times solid angle that arrives (before any cosine), zero if hidden.
-static inline V lampSample(const Light& l, V p, Rng& r, V& wi) {
-  if (l.type == 3) { V t, b; basis(l.d * -1.f, t, b); float a = 6.2831853f * r.f(), q = sqrtf(r.f()) * l.r; wi = norm(l.d * -1.f + t * (q * cosf(a)) + b * (q * sinf(a))); return blocked(p + wi * EPS, wi, 1e4f) ? V(0) : l.c; }
-  if (l.type == 2) { V q = l.p + l.u * (2 * r.f() - 1) + l.v * (2 * r.f() - 1), d = q - p; float d2 = dot(d, d), dd = sqrtf(d2); wi = d * (1 / dd); float c = -dot(wi, l.d); if (c <= 0) return V(0); float A = 4 * len(cross(l.u, l.v)); if (blocked(p, wi, dd - 2 * EPS)) return V(0); return l.c * (c * A / max(d2, 1e-3f)); }
+static inline V lampSample(const Light& l, V p, Rng& r, V& wi, uint32_t skip = 0xffffffff, float near2 = 0) {
+  if (l.type == 3) { V t, b; basis(l.d * -1.f, t, b); float a = 6.2831853f * r.f(), q = sqrtf(r.f()) * l.r; wi = norm(l.d * -1.f + t * (q * cosf(a)) + b * (q * sinf(a))); return blocked(p + wi * EPS, wi, 1e4f, skip) ? V(0) : l.c; }
+  if (l.type == 2) { V q = l.p + l.u * (2 * r.f() - 1) + l.v * (2 * r.f() - 1), d = q - p; float d2 = dot(d, d), dd = sqrtf(d2); wi = d * (1 / dd); float c = -dot(wi, l.d); if (c <= 0) return V(0); float A = 4 * len(cross(l.u, l.v)); if (blocked(p, wi, dd - 2 * EPS, skip)) return V(0); return l.c * (c * A / max(d2, 1e-3f)); }
   V d = l.p - p; float d2 = dot(d, d), dd = sqrtf(d2); V to = d * (1 / max(dd, 1e-6f));
-  V q = l.p + sphereDir(r) * l.r; V e = q - p; float ed = len(e); wi = e * (1 / max(ed, 1e-6f)); float att = 1 / max(d2, max(l.r * l.r, 1e-4f));
+  V q = l.p + sphereDir(r) * l.r; V e = q - p; float ed = len(e); wi = e * (1 / max(ed, 1e-6f)); float att = 1 / max(d2, max(l.r * l.r, max(near2, 1e-4f)));
   if (l.type == 1) { float c = -dot(to, l.d); if (c <= l.c1) return V(0); float s = min(1.f, (c - l.c1) / max(1e-4f, l.c0 - l.c1)); att *= s * s * (3 - 2 * s); }
   if (l.range > 0) { float k = d2 / (l.range * l.range); k = max(0.f, 1 - k * k); att *= k * k; }
-  if (att <= 0) return V(0); return blocked(p, wi, max(ed - 2 * EPS, EPS)) ? V(0) : l.c * att;
+  if (att <= 0) return V(0); return blocked(p, wi, max(ed - 2 * EPS, EPS), skip) ? V(0) : l.c * att;
 }
 static inline V sky(V d) { return d.z > 0 ? skyHor + (skyTop - skyHor) * powf(d.z, .5f) : skyHor + (skyGnd - skyHor) * powf(-d.z, .35f); }
 
@@ -173,13 +175,14 @@ static Rec gather(V p, V n, V ng, int spp, Rng& r) {
   return o;
 }
 // First-order harmonics round a point: [mean rgb, x rgb, y rgb, z rgb], scaled so mean is irradiance / pi for an even field.
-static bool gatherSH(V p, int spp, Rng& r, uint32_t skip, float start, float* out) {
+// near2: a lamp inside a thing (a flame on a candlestick) lights it from no nearer than its own half breadth.
+static bool gatherSH(V p, int spp, Rng& r, uint32_t skip, float start, float* out, float near2 = 0) {
   for (int k = 0; k < 12; k++) out[k] = 0; int back = 0, S = max(1, (int)sqrtf((float)spp)), cnt = S * S;
   auto add = [&](V d, V L) { const float c[3] = { L.x, L.y, L.z }; for (int k = 0; k < 3; k++) { out[k] += c[k]; out[3 + k] += c[k] * d.x; out[6 + k] += c[k] * d.y; out[9 + k] += c[k] * d.z; } };
   for (int k = 0; k < cnt; k++) { float z = 1 - 2 * ((k % S) + r.f()) / S, a = 6.2831853f * ((k / S) + r.f()) / S, s = sqrtf(max(0.f, 1 - z * z)); V d(s * cosf(a), s * sinf(a), z); if (skip == 0xffffffff && (k & 7) == 0) { Hit h; if (trace(p, d, start, 1e6f, h) && h.back && h.m->trans <= 0 && !(h.m->flags & 5)) back++; } add(d, radiance(p, d, r, skip, start)); }
   for (int k = 0; k < 12; k++) out[k] /= cnt; int nl = max(16, cnt / 3); float q[12]; memcpy(q, out, sizeof q);
-  float W[512], all = shares(p, nullptr, W); if (all > 0) { for (int k = 0; k < 12; k++) out[k] = 0; for (int k = 0; k < nl; k++) { size_t j = choose(W, all, (k + r.f()) / nl); V wi; V E = lampSample(lampOf(j), p, r, wi); add(wi, E * (all / W[j])); } for (int k = 0; k < 12; k++) q[k] += out[k] / (nl * 4 * 3.14159265f); }
-  for (uint32_t s : suns) { for (int k = 0; k < 12; k++) out[k] = 0; for (int k = 0; k < 8; k++) { V wi; V E = lampSample(lights[s], p, r, wi); add(wi, E); } for (int k = 0; k < 12; k++) q[k] += out[k] / (8 * 4 * 3.14159265f); }
+  float W[512], all = shares(p, nullptr, W); if (all > 0) { for (int k = 0; k < 12; k++) out[k] = 0; for (int k = 0; k < nl; k++) { size_t j = choose(W, all, (k + r.f()) / nl); V wi; V E = lampSample(lampOf(j), p, r, wi, skip, near2); add(wi, E * (all / W[j])); } for (int k = 0; k < 12; k++) q[k] += out[k] / (nl * 4 * 3.14159265f); }
+  for (uint32_t s : suns) { for (int k = 0; k < 12; k++) out[k] = 0; for (int k = 0; k < 8; k++) { V wi; V E = lampSample(lights[s], p, r, wi, skip); add(wi, E); } for (int k = 0; k < 12; k++) q[k] += out[k] / (8 * 4 * 3.14159265f); }
   memcpy(out, q, sizeof q); return back * 8 < cnt / 4;
 }
 
@@ -246,7 +249,7 @@ int main(int argc, char** argv) {
   // instances
   { vector<uint32_t> L; for (size_t i = 0; i < insts.size(); i++) if (insts[i].mode == 3) L.push_back(i); if (!L.empty()) { vector<float> R(L.size() * 12), G(cspp ? L.size() * 8 : 0);
 #pragma omp parallel for schedule(dynamic, 16)
-      for (long k = 0; k < (long)L.size(); k++) { const Inst& in = insts[L[k]]; const Mesh& m = meshes[in.mesh]; V lo(1e9f), hi(-1e9f); for (auto& p : m.P) { lo = V(min(lo.x, p.x), min(lo.y, p.y), min(lo.z, p.z)); hi = V(max(hi.x, p.x), max(hi.y, p.y), max(hi.z, p.z)); } Rng r(k + 1, 31337); gatherSH(xfp(in.m, (lo + hi) * .5f), ispp, r, L[k], EPS, &R[k * 12]);
+      for (long k = 0; k < (long)L.size(); k++) { const Inst& in = insts[L[k]]; const Mesh& m = meshes[in.mesh]; V lo(1e9f), hi(-1e9f); for (auto& p : m.P) { lo = V(min(lo.x, p.x), min(lo.y, p.y), min(lo.z, p.z)); hi = V(max(hi.x, p.x), max(hi.y, p.y), max(hi.z, p.z)); } Rng r(k + 1, 31337); V half = xfp(in.m, hi) - xfp(in.m, (lo + hi) * .5f); float near2 = dot(half, half) * .64f; gatherSH(xfp(in.m, (lo + hi) * .5f), ispp, r, L[k], EPS, &R[k * 12], near2);
         if (cspp) for (int c = 0; c < 8; c++) { float q[12]; V u((c & 1 ? .43f : -.43f) * (hi.x - lo.x), (c & 2 ? .43f : -.43f) * (hi.y - lo.y), (c & 4 ? .43f : -.43f) * (hi.z - lo.z)); gatherSH(xfp(in.m, (lo + hi) * .5f + u), cspp, r, L[k], EPS, q); G[k * 8 + c] = lum(V(q[0], q[1], q[2])); } }
       if (cspp) save(out + "/inst8.f32", G.data(), G.size() * 4);          // how bright it is at each corner of the thing: dark where others press on it
       save(out + "/inst.f32", R.data(), R.size() * 4); fprintf(stderr, "  %zu loose things  %.0fs\n", L.size(), omp_get_wtime() - t0); } }

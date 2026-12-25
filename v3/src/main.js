@@ -188,7 +188,8 @@ const million = k => { const [w, h] = pixels(k); return w * h / 1e6; };
 // from what a picture of A and one of B million pixels took (and one of B with the corners shaded), in thousandths of a second: what each would take, and which it is to be
 function choose(A, B, ta, tb, tc) {
   const each = Math.max(.05, (tb - ta) / Math.max(.05, B - A)), base = Math.max(.3, ta - each * A), shade = Math.max(0, (tc - tb) / B), T = LV.map((L, i) => +(base * (.5 + .5 * L[1]) + (each + (shaded(i) ? shade : 0)) * million(L[0])).toFixed(1));
-  let pick = T.findIndex(t => t <= 12.5); if (pick < 0 || pick > GOOD) { pick = T.findIndex((t, i) => i >= GOOD && t <= 24); if (pick < 0 || pick > FLOOR) pick = FLOOR; } return { ta: +ta.toFixed(1), tb: +tb.toFixed(1), tc: +tc.toFixed(1), T, pick };
+  let pick = T.findIndex(t => t <= 10.5); if (pick < 0 || pick > GOOD) { pick = T.findIndex((t, i) => i >= GOOD && t <= 18); if (pick < 0 || pick > FLOOR) pick = FLOOR; } return {          // measured on an Apple M6: most rooms take about as long as the lawn, a few views half as long again, one or two twice as long; hence room to spare
+    ta: +ta.toFixed(1), tb: +tb.toFixed(1), tc: +tc.toFixed(1), T, pick };
 }
 async function trial() {
   if (test || Q.has('lv') || Q.has('scale')) return; const px = new Uint8Array(4), rest = () => new Promise(r => setTimeout(r, 0)), was = U.uTime.value; let rt = null, pick = FLOOR;

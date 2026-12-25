@@ -6,13 +6,13 @@ const W = 1.10, H = 2.10, T = .03;
 //            name, x, y, floor, which way it faces (degrees, 0 = north, 90 = west), how much light of its own
 export const PANELS = {
   lawn_n: [['lawn_n', 3.2, 40.0, -1.22, 0]],
-  state: [['red', -7.45, -2.3, 0, 0], ['blue', 1.95, -2.3, 0, 0], ['green', 7.7, -2.3, 0, 0], ['second', 5.95, 10.1, 0, 62]],
+  state: [['state', -4.75, 10.9, 0, -58], ['red', -7.45, -2.3, 0, 0], ['blue', 1.95, -2.3, 0, 0], ['green', 7.7, -2.3, 0, 0], ['second', 5.95, 10.1, 0, 62]],
   dining: [['dining', -15.2, 2.9, 0, -70]],
   ball: [['ball', 15.35, -3.05, 0, 33.5, null]],          // that one is part of the room
   east: [['east', 45.2, 31.2, -.75, 20]],
   wing: [['wing', 2.9, .6, -.1, 165], ['host', -3.1, 95.6, .1, 170]],
   second: [],
-  ground: [['messages', -8.1, 4.15, -4.9, 160], ['laundry', 12.0, 4.4, -4.9, 160]],
+  ground: [['ground', -17.5, 1.52, -4.9, 90], ['messages', -8.1, 4.15, -4.9, 160], ['laundry', 12.0, 4.4, -4.9, 160], ['dip', 1.75, -4.75, -4.9, 20]],
   west: [['west', .9, 3.2, 0, 180], ['press', 2.37, 13.9, 0, -90], ['cabinet', -9.6, 37.7, 0, 160]],
   oval: [['oval', 3.05, 2.2, 0, 68]],
   lawn_s: [['lawn_s', 2.6, -134.0, -5.64, 180], ['stone', 3.6, -178.0, -5.6, 0]],

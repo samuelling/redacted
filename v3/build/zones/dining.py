@@ -86,7 +86,7 @@ for i, x in enumerate(np.arange(X0 + 1.2, X1 - 1, .47)):
     if 1.9 < k < 3.7 and rng.random() < .3: continue
     if rng.random() < .55 and not 1.7 < k < 3.9: stack(x, Y0 + .33, math.pi, int(rng.integers(1, 5)))
 # the staff
-sc.grid((X0, Y0, .2), (X1, Y1, 4.4), 1.5); sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05)))
+sc.grid((X0, Y0, .2), (X1, Y1, 4.4), 1.5); sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .372, -.05)))
 a = [(xc + (TL / 2 + .9), ys[i] + 1.9) for i in range(3)]; b_ = [(xc - (TL / 2 + .9), ys[i] + 1.9) for i in range(3)]; L0, L1 = xc - TL / 2 - .9, xc + TL / 2 + .9; ym = -.2
 sc.extra['paths'] = [dict(pts=[(-11.5, ym), (L1, ym), (L0, ym), (L0, ym + 3.8), (L1, ym + 3.8), (L1 + .9, ym + .5), (-11.5, ym + .4)], loop=False), dict(pts=[(-11.5, ym - .3), (L1 + .8, ym - .5), (L1, ym - 3.8), (L0, ym - 3.8), (L0, Y0 + .9), (L1, Y0 + .9), (L1 + 1.2, ym - 1), (-11.5, ym - .5)], loop=False)]
 for p in (0, 1):

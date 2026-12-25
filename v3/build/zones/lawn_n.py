@@ -80,14 +80,14 @@ for _ in range(900 if DRAFT else 1700):
     M_ = Df.lay(x, y, rng.uniform(0, 6.28))
     if M_ is not None: sc.put(f'sheet{int(rng.choice(5, p=(.4, .22, .13, .12, .13)))}', M_, room='house', tint=(1, .985, .95))
 # ---- people
-paths = [[(-96, 104), (-58, 70), (-22, 42), (-4.2, 31), (-1.0, 26), (-.8, 20.5), (-.6, 13.2)], [(.7, 13.2), (.9, 20.5), (1.2, 26), (6, 32), (26, 46), (62, 78), (100, 112)], [(98, 96), (56, 62), (22, 38), (4, 29.5), (.35, 25.5), (.1, 20.5), (0, 13.2)], [(-1.2, 13.2), (-1.4, 20.5), (-2.2, 26), (-9, 34), (-30, 52), (-64, 84), (-102, 118)]]
+paths = [[(-96, 104), (-58, 70), (-22, 42), (-4.6, 31), (-1.30, 26), (-1.0, 20.5), (-.70, 16), (-.70, 13.0)], [(.24, 13.0), (.26, 16), (.45, 20.5), (.55, 26), (5, 32), (26, 46), (56.4, 73.4), (66.6, 78.5), (100, 112)], [(98, 96), (56, 61), (33.4, 44.3), (22, 38), (4.4, 29.6), (1.30, 26), (1.0, 20.5), (.70, 16), (.70, 13.0)], [(-.24, 13.0), (-.26, 16), (-.45, 20.5), (-.55, 26), (-5.5, 34), (-28, 53), (-64, 84), (-76.8, 91.0), (-102, 118)]]          # four lanes through the door and between the columns, the ones coming outside, the ones going inside; none crosses another
 def lift(x, y):
     """The front steps and the portico floor."""
     if abs(x) < 9 and y < 28.7: return 0.0 if y < 26.0 else GZ * min(1, (y - 26.0) / 2.6)
     return float(hgt(np.array(x), np.array(y))) + .01
 P3 = []
 for p in paths: q = dense(np.array(p, float), 1.0); P3.append([(round(float(x), 2), round(float(y), 2), round(lift(x, y), 3)) for x, y in q])
-sc.extra['paths'] = [dict(pts=p, loop=False) for p in P3]; sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05))); sc.grid((-110, 14, -1), (110, 120, 5), 6.0)
+sc.extra['paths'] = [dict(pts=p, loop=False) for p in P3]; sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .372, -.05))); sc.grid((-110, 14, -1), (110, 120, 5), 6.0)
 for pi in range(4):
     n = 46
     for i in range(n): full = pi in (0, 2); sc.fig(cast.ALL[int(rng.integers(8))], ('carry2', 'carry1', 'carry2')[i % 3] if full else ('walk2', 'walk4', 'walk3')[i % 3], 0, 0, 0, ghost=False, on=pi, s=round((i + rng.uniform(-.3, .3)) / n, 4) % 1, sp=.92, **({'held': 'box'} if full else {}))

@@ -113,6 +113,7 @@ def cells():
     for (i, j), q in J.items(): M[i + 20, j + 4] = math.log(max(q['c'] @ W, 1e-4))
     ok = ~np.isnan(M); A_ = np.where(ok, M, 0); B = gaussian_filter(A_, 2.3) / np.maximum(gaussian_filter(ok.astype(float), 2.3), 1e-6)
     for (i, j), q in J.items(): q['c'] = q['c'] * math.exp(np.clip(EDGE * (M[i + 20, j + 4] - B[i + 20, j + 4]), -1.6, .7)) if q['h'] < .3 else q['c']
+    for q in out: q['p'], q['f'], q['w'] = q['p'] * [-1, 1, 1], q['f'] * [-1, 1, 1], dict(L='R', R='L', l='r', r='l').get(q['w'], q['w'])          # his lit side is the one the South Lawn sees
     return out
 def stand(p, f, neck, at):
     """From the body to the hall, metres: he looks towards -y and nods. -> place, way it looks, its upright."""

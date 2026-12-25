@@ -422,7 +422,7 @@ def east_s(GZ, eyes, hgt, high=HIGH_S):
     for r_ in range(37):
         for c in range(27): S.put('goldchair', mat4(rotm('z', q.normal(0, .012)), ((c - 12.5) * .565 + (.70 if c >= 13 else -.70), 90.6 + r_ * .985 + q.normal(0, .005), .162)), (t := float(q.uniform(.93, 1)), t, t)); n += 1
     assert n == 999
-    for i, (x, y) in enumerate((a, b) for b in (93.5, 104.5, 115.5) for a in (-5.6, 5.6)): S.add([p.rot('z', i * .7).move(x, y, 9.4) for p in over.lean([yard.bagged(2.4, 1.15, i)[0]], 300, 60)], tube([(x, y, 9.0), (x, y, 11.3)], .014, 4, 'iron', bake=V)); i < 2 and S.lamp((x, y, 7.9), (62, 42, 23), r=.42, range=60, glow=.022)
+    for i, (x, y) in enumerate((a, b) for b in (93.5, 104.5, 115.5) for a in (-5.6, 5.6)): S.add([p.rot('z', i * .7).move(x, y, 9.4) for p in over.lean([yard.bagged(2.4, 1.15, i, lit=i < 2)[0]], 300, 60)], tube([(x, y, 9.0), (x, y, 11.3)], .014, 4, 'iron', bake=V)); i < 2 and S.lamp((x, y, 7.9), (46, 31, 17), r=.42, range=60, glow=.022)
     host.afar(S, (0, 131.6, 0)); mast(S, 15.2, 63.2, 10.7, (-1.5, 30, 2), (900, 965, 1070), on=False); mast(S, -15.2, 63.2, 10.7, (2.5, 28, 2), (760, 815, 900), on=False); mast(S, 34, 70, 12.5, (2, 50, 4), (420, 450, 500), (24, 46), 0.0)
     S.at(PI, (SITE[0], SITE[1] + 5.2, GZ - PIT)); up = np.array([0, 5.2, -.99])
     d = crane_(S, 63.0, 21.0, 1.98, 17.0, 5.8); S.spot((52, 26.0, 12.5), d + [0, 0, 1.0], (230, 208, 168), 12, 26, r=.2, range=40); S.spot((47, -21.0, 7.0), d + [0, 0, 1.0], (1250, 1130, 920), 4, 8, r=.2, range=80)

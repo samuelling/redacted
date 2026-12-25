@@ -7,7 +7,7 @@ U.uHostAt = { value: new THREE.Vector4(0, 0, 1, 2) };         // where it stands
 const PLAIN = 'alb = uTint;';
 export const TUBES = {
   cctv: { defines: { SKIN_CALL: 'alb = uTint * mix(.55, 1.45, vTint.b);' } }, cctv_black: { defines: { SKIN_CALL: PLAIN } }, tube_back: { defines: { SKIN_CALL: PLAIN } },
-  tubefar: { uniforms: { uHost: U.uHost }, defines: { SKIN_CALL: PLAIN, CUSTOM_CALL: '{ float up = .12 + 1.15 * vTint.a; col += vTint.rgb * 1.05 * smoothstep(up, up + .4, uHost.y); }' } },          // from the lawn
+  tubefar: { uniforms: { uHost: U.uHost }, defines: { SKIN_CALL: PLAIN, CUSTOM_CALL: '{ float up = .12 + 1.15 * vTint.a; col += vTint.rgb * 2.3 * smoothstep(up, up + .4, uHost.y); }' } },          // from the lawn
   tubescreen: { uniforms: { uHost: U.uHost }, defines: {
     CUSTOM: 'uniform sampler2D tPic, tRect, tClock; float r1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }', SKIN_CALL: PLAIN,
     CUSTOM_CALL: `{ int id = int(sqrt(vTint.r) * 255. + .5) + 256 * int(sqrt(vTint.g) * 255. + .5); vec4 rc = texelFetch(tRect, ivec2(id, 0), 0); float n0 = float(id), h1 = r1(n0 + .13), h2 = r1(n0 * 1.37 + 7.7), h3 = r1(n0 * 1.71 + 3.1), h4 = r1(n0 * .83 + 5.9), T = uTime, c = uHost.y; vec2 q = vUV, qx = dFdx(q), qy = dFdy(q); float wide = max(length(qx), length(qy));

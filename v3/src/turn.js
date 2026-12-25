@@ -4,13 +4,15 @@
 export const view = window.__view;
 const again = () => { for (const d of [0, 120, 350, 800]) setTimeout(() => view.fit(), d); };          // Safari gives the old size for a while after a turn
 for (const e of ['resize', 'orientationchange', 'fullscreenchange', 'webkitfullscreenchange', 'pageshow']) addEventListener(e, again);
-window.visualViewport?.addEventListener('resize', again);
+window.visualViewport?.addEventListener('resize', again); let tick = 0; if (view.iph) addEventListener('scroll', () => { tick ||= requestAnimationFrame(() => { tick = 0; view.fit(); }); }, { passive: true });
 /** where on the page a finger or the mouse is */
 export const at = e => view.turned ? [e.clientY, view.h - e.clientX] : [e.clientX, e.clientY];
 /** where on the page an element is */
 export const rect = n => { const r = n.getBoundingClientRect(); return view.turned ? { left: r.top, right: r.bottom, top: view.h - r.right, bottom: view.h - r.left } : r; };
 /** from now on sideways, or as the phone is held */
-export function sideways(v) { if (view.want === v) return; view.want = v; if (view.hand) scrollTo(0, 0); view.fit(); again(); }
+export function sideways(v, top) { if (view.want === v) return; view.want = v; if (view.hand && top) scrollTo(0, 0); view.fit(); again(); }
+/** what the page is long now it stays, though its text goes: shorter, it would be pulled back, and Safari's bar would come down again */
+export const stay = () => { if (view.iph && !view.turned) document.documentElement.style.setProperty('--page', document.documentElement.scrollHeight + 'px'); };
 /** all of the screen, where a page may have it; and there the turn can be asked for too */
 export const full = () => document.fullscreenElement || document.webkitFullscreenElement;
 const ask = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
@@ -31,4 +33,4 @@ for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => {
   let u = v, y = n.scrollTop, last = now(); const go = () => { const h = Math.min(40, now() - last), was = n.scrollTop; last = now(); y += u * h; u *= .998 ** h; n.scrollTop = y; run = Math.abs(u) > .025 && !(h > 0 && Math.abs(y - was) > 1 && n.scrollTop === was) ? requestAnimationFrame(go) : 0; }; run = requestAnimationFrame(go);
 }, true);
 addEventListener('click', e => { if (now() < moved + 60) { e.preventDefault(); e.stopPropagation(); } }, true);          // the finger was scrolling, or stopping what ran on
-document.addEventListener('touchmove', e => { if (view.turned && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (view.turned && e.cancelable && !(view.iph && !S?.on && e.target.closest?.('#intro, #bar'))) e.preventDefault(); }, { passive: false });          // but on the opening page and the menu a swipe along the phone is left to Safari, for its bar

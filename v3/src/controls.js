@@ -11,7 +11,7 @@ function follow(i) {
   i.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }); i.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; id = e.pointerId; try { i.setPointerCapture(id); } catch (_) {} to(e); });
   i.addEventListener('pointermove', e => { if (e.pointerId === id) to(e); }); for (const k of ['pointerup', 'pointercancel']) i.addEventListener(k, e => { if (e.pointerId === id) { id = null; save(); } });
 }
-/** H: { phone, hand: one that is held sideways, home: an iPhone that could have the page on its Home Screen, wide(), still(), flash(), change(name) } */
+/** H: { phone, hand: one that is held sideways, home: an iPhone that could have the page on its Home Screen, drawn(): how fine the picture is, wide(), still(), flash(), change(name) } */
 export function controls(root, H) {
   const dl = el('dl'); for (const [k, t] of touching() ? THUMBS() : BOARD()) dl.append(el('dt', '', ...[].concat(k)), el('dd', '', t));
   const pads = el('p', 'fine', Array.from(navigator.getGamepads?.() || []).some(Boolean) ? 'On your gamepad the left stick walks, and pressed in it runs; the right one looks. Right trigger opens, left trigger looks closer, A jumps, B crouches, Y lists the files, View the rooms, Menu this page.' : 'A gamepad works too.');
@@ -21,6 +21,6 @@ export function controls(root, H) {
   const big = () => document.getElementById('touch').style.setProperty('--bs', set.btn);
   root.replaceChildren(el('div', 'how', dl, ...(touching() ? [] : [pads])), el('div', 'sets',
     slide('Look speed', 'sens', .2, 3, .05, v => v.toFixed(2)), slide('Look speed, closer', 'near', .3, 1.4, .05, v => v.toFixed(2)), slide('Field of view', 'fov', -12, H.phone ? 14 : 22, 1, across), slide('Volume', 'vol', 0, 1, .05, pc), ...(touching() ? [slide('Button size', 'btn', .75, 1.4, .05, v => { big(); return pc(v); })] : []),
-    el('div', 'cs', box('Invert up and down', set.invert, v => { set.invert = v; }), ...(touching() ? [] : [box('Arrow keys look', set.arrows, v => { set.arrows = v; })]), box('Hold the view steady', H.still(), v => { set.still = v; H.change('still'); }), box('Camera flash', H.flash(), v => { set.flash = v; H.change('flash'); }), ...(H.hand ? [box('Always sideways', set.side, v => { set.side = v; H.change('side'); })] : [])), ...(H.home ? [el('p', 'fine', 'To be rid of Safari’s bars, use Share, then Add to Home Screen.')] : [])));
+    el('div', 'cs', box('Invert up and down', set.invert, v => { set.invert = v; }), ...(touching() ? [] : [box('Arrow keys look', set.arrows, v => { set.arrows = v; })]), box('Hold the view steady', H.still(), v => { set.still = v; H.change('still'); }), box('Camera flash', H.flash(), v => { set.flash = v; H.change('flash'); }), ...(H.hand ? [box('Always sideways', set.side, v => { set.side = v; H.change('side'); })] : [])), ...(H.home ? [el('p', 'fine', `${view.turned ? 'To be rid of Safari’s bars' : 'Swipe up on the menu, and Safari’s bar shrinks. To be rid of it'}, use Share, then Add to Home Screen.`)] : []), el('p', 'fine', H.drawn())));
 }
 if (set.btn !== 1) addEventListener('DOMContentLoaded', () => document.getElementById('touch')?.style.setProperty('--bs', set.btn));

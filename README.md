@@ -55,9 +55,16 @@ is asked for, `main.js` moves you, `feet.js` takes the steps, and `controls.js` 
   by itself and you turn the phone; this works with the lock on. The script at the head of `index.html` does it, and
   whoever needs the size of the picture or the place of a finger on it asks `turn.js`, not the window. The pages are laid
   out for it: a file's words have the full height, and the right thumb reaches close, back and on. "Always sideways" in
-  the controls can be taken out. A tablet is used either way up.
+  the controls can be taken out. A tablet is used either way up. An iPhone shrinks its own bar only when a page is
+  scrolled, so there is a little more page than the screen holds: read on in the opening text, or swipe up on the menu,
+  and the bar gives way. On the Home Screen the piece has the whole screen.
 - **A gamepad** walks and looks with the sticks (press the left one to run). The right trigger opens, the left looks
   closer, A jumps, B crouches or closes, Y lists the files, View the rooms, Menu the controls. In a list the cross moves.
+- **How fine the picture is** is found out as you come in. `trial()` in `main.js` draws the lawn a few times out of sight,
+  at two sizes, waits for the card to finish, and from the times works out what any size would take. The finest that
+  runs smoothly is chosen, up to 2.5 pixels for each of the page's on a phone. It is not made coarse for speed alone: down
+  to a good size a smooth picture comes first, below it only a real stutter counts, and there is a floor. While you walk
+  it is adjusted a step at a time. The controls say at what size it is drawn; `?lv=0` to `?lv=7` fixes it.
 - **The feet** are at full pace, and at a stop, within a few hundredths of a second: 2.6 m/s, 5.4 running, 7 running
   outdoors. The floor is kept as a grid of cells, and stepping from cell to cell shook the view along anything not
   square to the grid. Now a step near an edge goes by a smooth line drawn from the grid, slips round the corner of a

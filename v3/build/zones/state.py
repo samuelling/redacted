@@ -96,7 +96,7 @@ for x in (-4.6 + 1.42 - .0, 4.6 - 1.42 + .0): pass
 for x, w, h in ((-5.8, 1.3, 1.9), (5.8, 1.3, 1.9), (-3.18, 1.25, 1.75), (3.18, 1.25, 1.75)): A(place(picture(w, h, 'gold', .15), *E[0], x - X0, 2.35, .012))
 A(place(surround(1.25, 2.75, .2, .06), *E[3], -7.1 + 9.75)); A(place(flat(quad((.625, .02, 0), (-.625, .02, 0), (-.625, .02, 2.75), (.625, .02, 2.75), 'void', bake='vtx')), *E[3], -7.1 + 9.75))
 # ---- lights
-ch1, pts = chandelier(.62, 1.35, 14, 2); lamps = [((0, 7.75, 5.05), 1.25, .42), ((-6.2, .2, H), 1.0, .85), ((6.2, .2, H), 1.0, .85), ((9.6, 4.65, 5.55), 1.0, 1.15)]          # low: the light is on the work
+ch1, pts = chandelier(.62, 1.35, 14, 2); lamps = [((0, 7.75, 5.05), 1.25, .42), ((-6.2, .2, H), 1.0, 1.25), ((6.2, .2, H), 1.0, 1.25), ((9.6, 4.65, 5.55), 1.0, 1.15)]          # low: the light is on the work
 if G['chand']:
     byc = collections.defaultdict(list); [byc[m].append(t[t.mean(1)[:, 0] < 5]) for m, t in G['chand']]
     model_ch = []
@@ -131,7 +131,7 @@ A(flat(box(BX - NX * PX / 2 + .024, BY - NY * PY / 2 + .024, 0, BX + NX * PX / 2
 X_, Y_, Z_ = NX * PX / 2, NY * PY / 2, NZ * PZ; print(f'the block: {2 * X_ / .3048:.2f} x {2 * Y_ / .3048:.2f} x {Z_ / .3048:.2f} feet')
 # the lamps on it: a black rail round it under the ceiling, as in a gallery, and three heads to a side
 from lib import gallery; RX, RY0, RY1, RZ = 4.25, 3.98, 11.15, 4.72; gallery.rail(sc, [(-RX, RY0), (RX, RY0), (RX, RY1), (-RX, RY1)], RZ, H, 'entrance')
-for x, y, tx, ty, tz, k in (*[(d, RY1, d * .55, BY + Y_, 1.15, 34) for d in (-2.6, 0, 2.6)], *[(sg * RX, BY + d, sg * X_, BY + d * .75, 1.15, 34) for sg in (-1, 1) for d in (-2.0, .1, 2.2)], *[(d, RY0, d * .9, BY - Y_, .8, 15) for d in (-1.7, 0, 1.7)]): gallery.head(sc, (x, y, RZ), (tx, ty, tz), k, 'entrance')
+for x, y, tx, ty, tz, k in (*[(d, RY1, d * .55, BY + Y_, 1.15, 34) for d in (-2.6, 0, 2.6)], *[(sg * RX, BY + d, sg * X_, BY + d * .75, 1.15, 34) for sg in (-1, 1) for d in (-2.0, .1, 2.2)], *[(d, RY0, d * .9, BY - Y_, .9, 27) for d in (-1.7, 0, 1.7)]): gallery.head(sc, (x, y, RZ), (tx, ty, tz), k, 'entrance')
 # ---- who is here
 sc.grid((X0, YS, .1), (X1, 12.2, 4.0), .9)
 sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05)))

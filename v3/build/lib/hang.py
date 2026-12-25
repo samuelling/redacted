@@ -6,7 +6,7 @@ import numpy as np, cv2
 from . import catalog as K, cast
 W = pathlib.Path(os.environ.get('REDACTED_WORK', '/home/claude/work')) / 'hang'; REPO = pathlib.Path(__file__).resolve().parents[3]
 X0, X1, YH, H = 13.45, 43.45, 12.1, 16.0; EYE = np.array([13.7, -.2, 1.64]); BX0, BX1, BY = 17.3, 41.9, 10.3; Z0, PITCH, NS = 2.30, 1.60, 8
-FIG = ('f_dress', 'walk3', 6, 90)          # who is left out: a body, a stance, a moment of it (cast.py), turned by so many degrees
+FIG = ('f_coat', 'f_maid', 'walk3', 6, 65)          # who is left out: a woman in her coat, her hair pinned up so that she has a neck; a stance, a moment of it (cast.py), turned by so many degrees
 G0, GMAX, GX = .34, .85, .34          # least room between neighbours, the most, and least between one line and the next
 TOPS = {'lamp': ('nightstand', 'side_table', 'desk', 'dresser', 'coffee_table', 'dining_table', 'filing'), 'pillow': ('sofa', 'armchair', 'bed', 'chair', 'office_chair', 'ottoman'), 'tv': ('dresser', 'coffee_table', 'side_table', 'desk'), 'clock': ('dresser', 'side_table', 'desk', 'filing')}
 ORD = {k: i for i, k in enumerate('bed nightstand sofa armchair coffee_table side_table desk office_chair dresser dining_table chair piano ottoman bookshelf filing lamp pillow mirror tv clock rug chandelier'.split())}
@@ -20,6 +20,18 @@ def shapes():
         for e in E:
             z = np.load(W / f'fine/{e[0]}.npz'); V = z['V'].astype(float); F = L[f'{e[0]}_1']; T = V[z['F']]; a = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1); r = np.random.default_rng(1); f = r.choice(len(T), 1100, p=a / a.sum()); b = r.dirichlet((1, 1, 1), 1100); i = np.unique(F); P[(kind, e[0])] = dict(size=np.ptp(V, 0), V=V, F=F, W=np.concatenate([V[r.permutation(i)[:900]], (T[f] * b[:, :, None]).sum(1)]))
     return P
+
+def figure():
+    """her, flat: triangles on a plane, one unit high, her feet at 0"""
+    cast._load(); body, hair, clip, f, yaw = FIG; HEAD = [16, 17, 18]; out = []
+    for name in (body, hair):
+        b = next(x for x in cast._b if x['name'] == name); q = b['lods'][0]; d = q.idx[np.arange(len(q.V)), q.w.argmax(1)]; J = b['J']; g, p, _ = cast._c[clip]; g = g[f % len(g)]; hip = (J[0][1] - b['floor']) / (cast._b[0]['J'][0][1] - cast._b[0]['floor']); X = np.empty_like(J); X[0] = p[f % len(p)] * [1, hip, 1]
+        for i in range(1, len(J)): X[i] = X[cast.PAR[i]] + g[cast.PAR[i]] @ (J[i] - J[cast.PAR[i]])
+        V = np.zeros_like(q.V)
+        for j in range(4): k = q.idx[:, j]; V += (q.w[:, j:j + 1] / 255.) * (np.einsum('nij,nj->ni', g[k], q.V - J[k]) + X[k])
+        out.append((V @ cast.Z.T, q.F, np.isin(d, HEAD)[q.F].all(1), (X @ cast.Z.T)[17]))
+    (V, F, t, n), (W_, G, u, m) = out; A = np.concatenate([V[F[~t]], (W_[G[u]] - m) * 1.14 + n])          # her head a little larger: one looks up at her
+    a = math.radians(yaw); S = np.stack([A[..., 0] * math.cos(a) + A[..., 1] * math.sin(a), A[..., 2]], -1); lo, hi = S.reshape(-1, 2).min(0), S.reshape(-1, 2).max(0); return (S - [(lo[0] + hi[0]) / 2, lo[1]]) / (hi[1] - lo[1])
 
 def arrange(seed=18, draw=True):
     RNG = np.random.default_rng(seed); M = json.load(open(REPO / 'v2/data/manifest.json'))['objects']; GAL = json.load(open(REPO / 'v2/data/gallery.json')); SEEN = {x[0] for v in GAL.values() for x in v}; P = shapes()
@@ -36,12 +48,14 @@ def arrange(seed=18, draw=True):
     DK = {k: deck(k) for k in K.KINDS}; its = []
     for n, ds, k in ITEMS: e = next(DK[k]); t = It(); t.n, t.ds, t.kind, t.src = n, ds, k, e[0]; t.tint = e[5][RNG.integers(len(e[5]))]; t.size = P[(k, e[0])]['size']; t.tops = []; t.base = None; t.seen = f'EFTA{n:08d}' in SEEN; its.append(t)
     # ---- the figure that is left out
-    p = cast.posed(*FIG[:3], lod=0); a_ = math.radians(FIG[3]); V = np.c_[p.V[:, 0] * math.cos(a_) + p.V[:, 1] * math.sin(a_), p.V[:, 1], p.V[:, 2]]; c = (V[:, 0].min() + V[:, 0].max()) / 2; S2 = np.c_[V[:, 0] - c, V[:, 2] - V[:, 2].min()] / np.ptp(V[:, 2]); V0, V1 = math.tan(math.radians(4.5)), math.tan(math.radians(23.9)); RES = .0009; UH = .55; mw, mh = int(2 * UH / RES), int(.75 / RES); MASK = np.zeros((mh, mw), np.uint8); X_ = np.c_[(S2[:, 0] * (V1 - V0) + UH) / RES, (S2[:, 1] * (V1 - V0) + V0 + .08) / RES]
-    for t in np.round(X_[p.F] * 16).astype(np.int32): cv2.fillConvexPoly(MASK, t, 255, cv2.LINE_8, 4)
+    S2 = figure(); V0, V1 = math.tan(math.radians(4.5)), math.tan(math.radians(23.9)); RES = .0009; UH = .55; mw, mh = int(2 * UH / RES), int(.75 / RES); MASK = np.zeros((mh, mw), np.uint8); X_ = np.stack([(S2[..., 0] * (V1 - V0) + UH) / RES, (S2[..., 1] * (V1 - V0) + V0 + .08) / RES], -1)
+    for t in np.round(X_ * 16).astype(np.int32): cv2.fillConvexPoly(MASK, t, 255, cv2.LINE_8, 4)
     k_ = max(cv2.findContours(MASK, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea); MASK[:] = 0; cv2.drawContours(MASK, [k_], -1, 255, -1); DIST = cv2.distanceTransform(255 - MASK, cv2.DIST_L2, 5) * RES
     global HER; HER = (MASK, RES, UH)
     def look(t, x, y, z): Q = P[(t.kind, t.src)]['W']; dx = Q[:, 0] + x - EYE[0]; return (Q[:, 1] + y - EYE[1]) / dx, (Q[:, 2] + z - EYE[2]) / dx
-    def clear(t, x, y, z, m=.0011): u, v = look(t, x, y, z); i = ((u + UH) / RES).astype(int); j = ((v + .08) / RES).astype(int); ok = (i >= 0) & (j >= 0) & (i < mw) & (j < mh); return not (ok.any() and (DIST[j[ok], i[ok]] < m).any())
+    def clear(t, x, y, z, m=.0011):
+        if t.kind in ('lamp', 'chandelier'): m = .010          # nothing lit close to her
+        u, v = look(t, x, y, z); i = ((u + UH) / RES).astype(int); j = ((v + .08) / RES).astype(int); ok = (i >= 0) & (j >= 0) & (i < mw) & (j < mh); return not (ok.any() and (DIST[j[ok], i[ok]] < m).any())
     # ---- what floats over what
     HOVER = .13
     def topz(b, t, x, y): d, w = t.size[0] / 2 * .8, t.size[1] / 2 * .8; C = P[(b.kind, b.src)]['W']; s = (np.abs(C[:, 0] - x) < d) & (np.abs(C[:, 1] - y) < w); return float(C[s, 2].max()) if s.any() else 0.
@@ -68,7 +82,7 @@ def arrange(seed=18, draw=True):
             b = its[j]; z = max([b.size[2]] + [o.z + o.size[2] for o in b.tops]) + .16
             if z + t.size[2] < PITCH - .07: t.x, t.y, t.z = 0., float(RNG.uniform(-.05, .05)), z; t.base = b; b.tops.append(t); break
     base = [t for t in its if t.base is None]; print(len(base), 'stand by themselves;', len(its) - len(base), 'float over something'); ext = lambda t: (max([t.size[0] / 2] + [abs(o.x) + o.size[0] / 2 for o in t.tops]), max([t.size[1] / 2] + [abs(o.y) + o.size[1] / 2 for o in t.tops])); allclear = lambda t, x, y, z: clear(t, x, y, z) and all(clear(o, x + o.x, y + o.y, z + o.z) for o in t.tops)
-    thin = [i for i, t in enumerate(base) if not t.tops and t.kind in ('chair', 'lamp', 'nightstand', 'side_table', 'office_chair', 'clock', 'filing', 'armchair', 'mirror', 'ottoman', 'tv', 'bookshelf', 'pillow') and t.size[1] < .95]; KEPT = [base[i] for i in thin[3::max(1, len(thin) // 150)]][:150]; kept = set(map(id, KEPT)); base = [t for t in base if id(t) not in kept]
+    thin = [i for i, t in enumerate(base) if not t.tops and t.kind in ('chair', 'nightstand', 'side_table', 'office_chair', 'clock', 'filing', 'armchair', 'mirror', 'ottoman', 'tv') and t.size[1] < .95]; KEPT = [base[i] for i in thin[3::max(1, len(thin) // 150)]][:150]; kept = set(map(id, KEPT)); base = [t for t in base if id(t) not in kept]
     # ---- the lines
     CY = .05; NY = int(2 * BY / CY); sky = np.full((NS, NY), BX0); q = collections.deque(base); placed = []; lines = [0]; yi = lambda y: int(np.clip((y + BY) / CY, 0, NY - 1)); front = lambda k, y0, y1: float(sky[k, yi(y0 + .01):yi(y1 - .01) + 1].max())
     def down(t, k, x, y): ex, ey = ext(t); t.x, t.y, t.z, t.k = x, y, Z0 + PITCH * k, k; placed.append(t); sky[k, yi(y - ey + .01):yi(y + ey - .01) + 1] = x + ex
@@ -135,42 +149,14 @@ def arrange(seed=18, draw=True):
         if s is None: full(k)
         else: e = half(k, 1); half(k, -1, None if e is False else e - G0)
         if len(placed) == before and not full(k, 400): dead.add(k)
-    # round the figure nothing may shine through that is not her: the ones kept back hang behind, where the light still comes between
-    R2 = .0027; w2, h2 = int(2 * UH / R2), int(.75 / R2); cov = np.zeros((h2, w2), np.uint8)
-    def lay(t, x, y, z, im): V = P[(t.kind, t.src)]['V'] + [x, y, z] - EYE; d = np.maximum(V[:, 0], .05); T = np.clip(np.round(np.c_[(V[:, 1] / d + UH) / R2 - .5, (V[:, 2] / d + .08) / R2 - .5][P[(t.kind, t.src)]['F']] * 16), -3e5, 3e5).astype(np.int32); [cv2.fillConvexPoly(im, a, 255, cv2.LINE_8, 4) for a in T]
-    for t in placed:
-        for o, x, y, z in [(t, t.x, t.y, t.z)] + [(o, t.x + o.x, t.y + o.y, t.z + o.z) for o in t.tops]: lay(o, x, y, z, cov)
-    near_ = cv2.resize(DIST, (w2, h2), interpolation=cv2.INTER_AREA); jj = (np.arange(h2) + .5) * R2 - .08; want = np.where((near_ > 1e-4) & (near_ < .075) & (jj[:, None] > V0 - .002) & (jj[:, None] < V1 + .10), np.exp(-near_ / .022), 0).astype(np.float32); want[cov > 0] = 0; first = float(want.sum()); used_ = 0; el = np.ones((3, 3), np.uint8)
-    for _ in range(len(KEPT)):
-        best = None
-        for m, t in enumerate(KEPT):
-            if any(KEPT[a].src == t.src for a in range(m)): continue
-            ex, ey = t.size[0] / 2, t.size[1] / 2
-            for k in range(NS):
-              for dz in np.arange(0, max(.02, PITCH - .08 - t.size[2]), .16):          # these may hang a little higher than their storey
-                z = Z0 + PITCH * k + dz; dd = 24.; a, b = (z - EYE[2]) / dd, (z + t.size[2] - EYE[2]) / dd; a, b = max(0, int((a + .08) / R2) - 4), min(h2, int((b + .08) / R2) + 40)
-                if b <= a or want[a:b].sum() < 1.5: continue
-                for x_ in (0, 1, 2, 3, 4):
-                    xs = (21., 25., 29., 33., 37.)[x_]; d_ = xs - EYE[0]; a, b = max(0, int(((z - EYE[2]) / d_ + .08) / R2)), min(h2, int(((z + t.size[2] - EYE[2]) / d_ + .08) / R2) + 1)
-                    if b <= a: continue
-                    c_ = want[a:b].sum(0); cols = np.flatnonzero(c_ > .6)
-                    if not len(cols): continue
-                    for q0 in np.unique(np.r_[cols[::4], cols[-1]]):
-                        y = ((q0 + .5) * R2 - UH) * d_ + EYE[1]; lo = front(k, y - ey, y + ey)
-                        x = max(xs, lo + ex + GX)
-                        if x + ex > BX1 or x > xs + 4 or abs(y) + ey > BY: continue
-                        u, v = look(t, x, y, z); i, j = ((u + UH) / R2).astype(int), ((v + .08) / R2).astype(int); ok = (i >= 0) & (j >= 0) & (i < w2) & (j < h2)
-                        if not ok.any(): continue
-                        un = np.unique(j[ok] * w2 + i[ok]); g = float(want[un // w2, un % w2].sum())
-                        if g > 1.2 and (best is None or g > best[0]) and allclear(t, x, y, z): best = (g, m, k, x, y, dz)
-        if best is None: break
-        g, m, k, x, y, dz = best; t = KEPT.pop(m); down(t, k, x, y); t.z += dz; used_ += 1; im = np.zeros_like(cov); lay(t, x, y, t.z, im); want[im > 0] = 0
-    print(f'round the figure: {used_} hung in the gaps, light left there {float(want.sum()) / max(first, 1e-6):.0%} of what it was'); q.extend(KEPT)
+    # round the figure nothing may shine through that is not her: small pieces, the ones kept back and some from the rows, are hung along her outline
+    if os.environ.get('HANG_DUMP'): pickle.dump((placed, KEPT, P, MASK, DIST, RES, UH, V0, V1), open(W / 'before.pkl', 'wb'))
+    placed, left = outline(placed, KEPT, P, MASK, DIST, RES, UH, V0, V1); q.extend(left)
     # what is left over goes wherever there is still room for it: behind, between, beside
     left = list(q); q.clear(); n0 = len(left)
     if left:
         CG = .06; gx, gy = int((BX1 - BX0) / CG) + 1, int(2 * BY / CG) + 1; occ = np.zeros((NS, gx, gy), np.uint8)
-        for t in placed: ex, ey = ext(t); occ[t.k, max(0, int((t.x - ex - BX0 - .10) / CG)):int((t.x + ex - BX0 + .10) / CG) + 1, max(0, int((t.y - ey + BY - .14) / CG)):int((t.y + ey + BY + .14) / CG) + 1] = 1
+        for t in placed: ex, ey = ext(t); occ[max(0, int((t.z - Z0) / PITCH + 1e-6)):int((t.z + max([t.size[2]] + [o.z + o.size[2] for o in t.tops]) - Z0) / PITCH) + 1, max(0, int((t.x - ex - BX0 - .10) / CG)):int((t.x + ex - BX0 + .10) / CG) + 1, max(0, int((t.y - ey + BY - .14) / CG)):int((t.y + ey + BY + .14) / CG) + 1] = 1
         for t in sorted(left, key=lambda t: -ext(t)[0] * ext(t)[1]):
             ex, ey = ext(t); a, b = int(math.ceil(2 * ex / CG)) + 1, int(math.ceil(2 * ey / CG)) + 1; best = None
             for k in RNG.permutation(NS):
@@ -186,9 +172,94 @@ def arrange(seed=18, draw=True):
         allp.append((t, t.x, t.y, t.z))
         for o in t.tops: allp.append((o, t.x + o.x, t.y + o.y, t.z + o.z))
     print(len(allp), 'hang; storeys end at', [round(float(sky[k].mean()), 1) for k in range(NS)]); out = [dict(n=t.n, ds=t.ds, kind=t.kind, src=t.src, tint=tuple(t.tint), size=t.size, p=(float(x), float(y), float(z)), floats=t.base is not None, seen=t.seen) for t, x, y, z in allp]
+    shade(out, P, DIST, RES, UH)
     # each one hangs from one to four cables, which end at whatever is over them
     if draw: door(out, P, MASK, RES, UH)
     return out, P
+
+SMALL = 'chair mirror office_chair side_table ottoman nightstand filing clock tv pillow'.split()
+def light(src, _c={}):
+    """how light a model is, on the whole"""
+    if src not in _c: z = np.load(W / f'fine/{src}.npz'); A = z['A'].astype(float) / 255; T = z['V'][z['F']].astype(float); a = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1); u = z['U'][z['F']].mean(1); n = A.shape[0]; C = A[np.clip((u[:, 1] * n).astype(int), 0, n - 1), np.clip((u[:, 0] * n).astype(int), 0, n - 1), :3] ** 2.2; _c[src] = (C * a[:, None]).sum(0) / a.sum()
+    return _c[src]
+lum = lambda src, tint: float((light(src) * np.array(tint)) @ [.3, .6, .1])
+def outline(placed, kept, P, MASK, DIST, RES, UH, V0, V1, most=260):
+    """The last hour of hanging: small pieces taken from the back of the room and hung one by one along her outline, each where it shuts out most of the light that is not her."""
+    import heapq
+    R2 = .0018; w2, h2 = int(2 * .16 / R2), int(.56 / R2); U0, Y0 = -.16, .02; E = EYE; GAP = .06          # a window on the plane before the eye: (y, z) / x
+    px = lambda V: np.c_[(V[:, 1] / V[:, 0] - U0) / R2 - .5, (V[:, 2] / V[:, 0] - Y0) / R2 - .5]
+    def sil(q, x, y, z, im=None):
+        V = q['V'] + [x, y, z] - E; V[:, 0] = np.maximum(V[:, 0], .05); T = np.clip(np.round(px(V)[q['F']] * 16), -3e5, 3e5).astype(np.int32); im = np.zeros((h2, w2), np.uint8) if im is None else im
+        for a in T: cv2.fillConvexPoly(im, a, 1, cv2.LINE_8, 4)
+        return im
+    ii, jj = np.meshgrid(((np.arange(w2) + .5) * R2 + U0 + UH) / RES - .5, ((np.arange(h2) + .5) * R2 + Y0 + .08) / RES - .5); far = cv2.remap(DIST.astype(np.float32), ii.astype(np.float32), jj.astype(np.float32), cv2.INTER_LINEAR, borderValue=1.); her = (cv2.remap(MASK, ii.astype(np.float32), jj.astype(np.float32), cv2.INTER_LINEAR) > 127) | (far < .0012); vv = (np.arange(h2)[:, None] + .5) * R2 + Y0
+    hull = np.zeros((h2, w2), np.uint8); cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(her)[:, ::-1].astype(np.int32)), 1); W_ = np.where(~her & (far < .085) & (vv > V0 - .020) & (vv < V1 + .08), np.exp(-far / .02) * (1 + 2. * hull), 0).astype(np.float32)
+    n = np.zeros((h2, w2), np.int32); own = {}; ALL = [(o, t.x + dx, t.y + dy, t.z + dz) for t in placed for o, dx, dy, dz in [(t, 0, 0, 0)] + [(o, o.x, o.y, o.z) for o in t.tops]]
+    for o, x, y, z in ALL:
+        im = sil(P[(o.kind, o.src)], x, y, z); n += im
+        if o.kind in SMALL and not o.tops and o.base is None and o.size[1] < .95 and o.size[2] < 1.45 and x > 19.5: own[id(o)] = im
+    take = [t for t in placed if id(t) in own and float(W_[(own[id(t)] > 0) & (n == 1)].sum()) < 1.5]; take.sort(key=lambda t: (float(W_[(own[id(t)] > 0) & (n == 1)].sum()) > 0, -t.x)); per = {}; out_ = []          # at most so many of one model, from the back
+    for t in take:
+        if per.get(t.src, 0) < 14: per[t.src] = per.get(t.src, 0) + 1; out_.append(t)
+    for t in out_: n -= own[id(t)]
+    home = {id(t): (t.x, t.y, t.z, t.k) for t in out_}; have = collections.defaultdict(list); [have[(t.kind, t.src)].append(t) for t in out_ + list(kept)]; gone = set(map(id, out_)); dark = {k: 1.1 - min(.75, 1.6 * min(lum(k[1], c) for c in next(e[5] for e in K.KINDS[k[0]] if e[0] == k[1]))) for k in have}; BOX = [(x, y, z, o.size[0] / 2, o.size[1] / 2, o.size[2]) for o, x, y, z in ALL if id(o) not in gone]; want = np.where(n == 0, W_, 0).astype(np.float32); first = float(want.sum()); print(len(out_), 'small pieces taken down,', len(kept), 'kept back, to be hung along the outline')
+    C = {}; Q = []
+    def shut(c, b): x, y, z, dx, dy, h = b; d = c['d']; ex, ey, eh = c['s']; X = E[0] + d; return None if abs(x - X) >= dx + ex + GAP else ((y - dy - ey - GAP - E[1]) / d, (y + dy + ey + GAP - E[1]) / d, (z - eh - GAP - E[2]) / d, (z + h + GAP - E[2]) / d)
+    def bar(c, b):          # where its middle, or its foot, may not be because something hangs there
+        r = shut(c, b)
+        if r: i0, i1, j0, j1 = [int(round(v)) for v in ((r[0] - U0) / R2 - .5, (r[1] - U0) / R2 - .5, (r[2] - Y0) / R2 - .5, (r[3] - Y0) / R2 - .5)]; c['no'][max(0, j0):max(0, j1 + 1), max(0, i0):max(0, i1 + 1)] = 1
+    for key in have:
+        q = P[key]; s = q['size']
+        for d in (9., 11., 13., 15., 17., 19., 21., 23., 25., 26.5, 27.6):
+            for v in (.13, .22, .31, .40):
+                x = E[0] + d; z = E[2] + v * d
+                if x + s[0] / 2 > BX1 or x - s[0] / 2 < BX0: continue
+                im = sil(q, x, E[1], z); jx = np.flatnonzero(im.any(1)); ix = np.flatnonzero(im.any(0))
+                if not len(jx): continue
+                k = im[jx[0]:jx[-1] + 1, ix[0]:ix[-1] + 1].astype(np.float32); c = dict(key=key, d=d, v=v, s=(s[0] / 2, s[1] / 2, s[2]), k=k, a=(int(round(-U0 / R2 - .5)) - ix[0], int(round((v - Y0) / R2 - .5)) - jx[0]))          # the anchor: its middle, its foot
+                pad = 80; H_ = cv2.copyMakeBorder(her.astype(np.float32), pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0); c['hit'] = cv2.filter2D(H_, cv2.CV_32F, k, anchor=(min(max(c['a'][0], 0), k.shape[1] - 1), min(max(c['a'][1], 0), k.shape[0] - 1)), borderType=cv2.BORDER_CONSTANT)[pad:-pad, pad:-pad] > .5
+                c['off'] = (c['a'][0] - min(max(c['a'][0], 0), k.shape[1] - 1), c['a'][1] - min(max(c['a'][1], 0), k.shape[0] - 1)); c['no'] = np.zeros((h2, w2), np.uint8); y_ = (np.arange(w2) + .5) * R2 + U0; z_ = (np.arange(h2) + .5) * R2 + Y0; c['no'][:, np.abs(E[1] + y_ * d) + s[1] / 2 > BY] = 1; c['no'][(E[2] + z_ * d < Z0) | (E[2] + z_ * d + s[2] > GRID - .9) | (np.abs(z_ - v) > .062)] = 1
+                for b in BOX: bar(c, b)
+                C[len(C)] = c; heapq.heappush(Q, (-1e9, len(C) - 1))
+    def best(c):
+        """where on the plane it shuts out most; its gain there"""
+        k = c['k']; a = (min(max(c['a'][0], 0), k.shape[1] - 1), min(max(c['a'][1], 0), k.shape[0] - 1)); g = cv2.filter2D(want, cv2.CV_32F, k, anchor=a, borderType=cv2.BORDER_CONSTANT); no = c['no'] > 0; g = np.where(c['hit'] | no, -1, g); m = int(g.argmax()); return float(g.flat[m]) * dark[c['key']], m % w2, m // w2
+    hung = 0; NEW, on = [], []; exact = lambda q, x, y, z: q['W'] + [x, y, z] - E
+    def free(q, x, y, z, m=.0010): V = exact(q, x, y, z); i, j = ((V[:, 1] / V[:, 0] + UH) / RES).astype(int), ((V[:, 2] / V[:, 0] + .08) / RES).astype(int); ok = (i >= 0) & (j >= 0) & (i < MASK.shape[1]) & (j < MASK.shape[0]); return not (DIST[j[ok], i[ok]] < m).any()
+    while Q and hung < most:
+        g0, i = heapq.heappop(Q); c = C[i]
+        if not have[c['key']]: continue
+        g, u, v = best(c)
+        if g < 2.2: continue
+        if Q and g < -Q[0][0] - 1e-6: heapq.heappush(Q, (-g, i)); continue
+        q = P[c['key']]; d = c['d']; x = E[0] + d; y0, z0 = E[1] + ((u + .5) * R2 + U0) * d, E[2] + ((v + .5) * R2 + Y0) * d; top = None
+        for dy in np.arange(-3, 3.1, .5):
+            for dz in np.arange(-3, 3.1, .5):
+                y, z = y0 + dy * R2 * d, z0 + dz * R2 * d
+                if not free(q, x, y, z) or any(abs(b[0] - x) < b[3] + c['s'][0] + .03 and abs(b[1] - y) < b[4] + c['s'][1] + .03 and z < b[2] + b[5] + .03 and b[2] < z + c['s'][2] + .03 for b in BOX): continue
+                e = float(want[sil(q, x, y, z) > 0].sum()) * dark[c['key']]
+                if top is None or e > top[0]: top = (e, y, z)
+        if top is None or top[0] < .5 * g: c['no'][max(0, v - 2):v + 3, max(0, u - 2):u + 3] = 1; heapq.heappush(Q, (-g, i)); continue
+        t = have[c['key']].pop(); t.x, t.y, t.z = x, top[1], top[2]; t.k = int(np.clip((t.z - Z0) / PITCH, 0, NS - 1)); t.tint = min(next(e[5] for e in K.KINDS[t.kind] if e[0] == t.src), key=lambda c: lum(t.src, c)); b = (t.x, t.y, t.z, t.size[0] / 2, t.size[1] / 2, t.size[2]); BOX.append(b); NEW.append(b); want[sil(q, t.x, t.y, t.z) > 0] = 0; hung += 1; gone.discard(id(t)); on.append(t)
+        for c_ in C.values(): bar(c_, b)
+        heapq.heappush(Q, (-g, i))
+    left = []; back = 0
+    for t in (t for v in have.values() for t in v):          # the others go back where they hung, unless something is there now
+        if id(t) not in home: left.append(t); continue
+        t.x, t.y, t.z, t.k = home[id(t)]
+        if any(abs(b[0] - t.x) < b[3] + t.size[0] / 2 + GAP and abs(b[1] - t.y) < b[4] + t.size[1] / 2 + GAP and t.z < b[2] + b[5] + GAP and b[2] < t.z + t.size[2] + GAP for b in NEW): left.append(t)
+        else: on.append(t); back += 1
+    print(f'{hung} hung along the outline; stray light left {float(want.sum()) / max(first, 1e-6):.0%}; {back} went back, {len(left)} look for a new place'); return [t for t in placed if id(t) not in home] + on, left
+
+def shade(L, P, DIST, RES, UH):
+    """what hangs close to her is dark wood and dark cloth: a light piece there gets a darker coat"""
+    n = 0
+    for t in L:
+        Q = P[(t['kind'], t['src'])]['W'] + t['p'] - EYE; i, j = ((Q[:, 1] / Q[:, 0] + UH) / RES).astype(int), ((Q[:, 2] / Q[:, 0] + .08) / RES).astype(int); ok = (Q[:, 0] > .2) & (i >= 0) & (j >= 0) & (i < DIST.shape[1]) & (j < DIST.shape[0])
+        if not ok.any() or t['kind'] in ('lamp', 'chandelier', 'mirror'): continue
+        d = float(DIST[j[ok], i[ok]].min()); l = lum(t['src'], t['tint']); m = .13 + max(0, d - .010) * 9
+        if d < .045 and l > m: k = max(.2, round(m / l * 5) / 5); t['tint'] = tuple(round(float(c) * k, 3) for c in t['tint']); n += 1
+    print(n, 'pieces near her darkened')
 
 def door(L, P, MASK, RES, UH, path=None, f=2600, Wd=1000, Hd=1500):
     im = np.full((Hd, Wd), 255, np.uint8)

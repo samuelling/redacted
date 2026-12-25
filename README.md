@@ -48,9 +48,14 @@ is asked for, `main.js` moves you, `feet.js` takes the steps, and `controls.js` 
   Files, About and Rooms. `Esc` or `P` opens the controls: look speed, look speed when closer, field of view, volume, and
   boxes for inverting up and down, looking with the arrows, holding the view steady, and the camera flash. A browser that
   will not give up the mouse gets a cursor instead: a drag looks, a click opens.
-- **On a phone** or tablet, either way up, the left thumb walks (well past the ring, it runs) and the right one looks. A
-  tap opens what is tapped. The three buttons sit where Betamax has fire, sights and crouch: open what is in the middle,
-  look closer, crouch. The big one lights up when there is something to open, and a drag on it looks.
+- **On a phone**, held sideways, the left thumb walks (well past the ring, it runs) and the right one looks. A tap opens
+  what is tapped. The three buttons sit where Betamax has fire, sights and crouch: open what is in the middle, look
+  closer, crouch. The big one lights up when there is something to open, and a drag on it looks. An iPhone lets no page
+  turn its screen, and most are locked upright. So past the gate, when the phone says it is upright, the page lies down
+  by itself and you turn the phone; this works with the lock on. The script at the head of `index.html` does it, and
+  whoever needs the size of the picture or the place of a finger on it asks `turn.js`, not the window. The pages are laid
+  out for it: a file's words have the full height, and the right thumb reaches close, back and on. "Always sideways" in
+  the controls can be taken out. A tablet is used either way up.
 - **A gamepad** walks and looks with the sticks (press the left one to run). The right trigger opens, the left looks
   closer, A jumps, B crouches or closes, Y lists the files, View the rooms, Menu the controls. In a list the cross moves.
 - **The feet** are at full pace, and at a stop, within a few hundredths of a second: 2.6 m/s, 5.4 running, 7 running
@@ -181,7 +186,7 @@ over the chairs upstairs, and `jacket.py` hangs one on the empty chair in the St
 The scripts in `v3/build/tools` (Node, playwright-core, a server on port 8765) look at the result: `shot.js` takes
 pictures from given places, `rand.js` from random ones, `walk.js` walks a route as a visitor would, `enter.js` goes
 through the gate and in, `hands_keys.js`, `hands_thumbs.js` and `hands_pad.js` try every control on a computer, a phone
-and a gamepad, `ui.js` and `phone.js` try the pages on a phone, `files.js` asks every room what is under a grid of points. `backs.py` finds what has been built inside out, `lods.py` what turns
+(`up`, `side` or `free`: upright and so turned, turned by the browser, or upright and left so) and a gamepad, `webkit.js` tries the thumbs in Safari's engine, `ui.js` and `phone.js` try the pages on a phone, `files.js` asks every room what is under a grid of points. `backs.py` finds what has been built inside out, `lods.py` what turns
 inside out from afar, and `fight.py` surfaces that lie in one another (`bake/rays.c` does their looking). The Node ones open a local page, `v3/test.html`, which is
 `v3/index.html` without the gate and with a `window.__v3` handle. It is not published.
 

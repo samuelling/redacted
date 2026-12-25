@@ -1,12 +1,12 @@
 """How the furniture hangs in the East Room: 2,766 pieces, one for every search photograph that shows such a thing, set as a page is set. Storey over storey,
-line behind line, flush left and right, all facing the door, in the order of the files. One figure is left out: seen from the door, the gaps make a woman walking out.
+line behind line, flush left and right, all facing the door, in the order of the files. One figure is left out: seen from the door, the gaps make a grown woman walking out.
     python -m lib.hang      -> work/hang/layout.pkl, work/hang/door.png"""
 import sys, os, json, pickle, math, collections, pathlib
 import numpy as np, cv2
 from . import catalog as K, cast
 W = pathlib.Path(os.environ.get('REDACTED_WORK', '/home/claude/work')) / 'hang'; REPO = pathlib.Path(__file__).resolve().parents[3]
 X0, X1, YH, H = 13.45, 43.45, 12.1, 16.0; EYE = np.array([13.7, -.2, 1.64]); BX0, BX1, BY = 17.3, 41.9, 10.3; Z0, PITCH, NS = 2.30, 1.60, 8
-FIG = ('f_coat', 'f_maid', 'walk3', 6, 65)          # who is left out: a woman in her coat, her hair pinned up so that she has a neck; a stance, a moment of it (cast.py), turned by so many degrees
+FIG = ('f_slacks', 'f_maid', 'walk3', 6, 72)          # who is left out: a woman, walking; whose body, whose hair, a stance and a moment of it (cast.py), turned by so many degrees
 G0, GMAX, GX = .34, .85, .34          # least room between neighbours, the most, and least between one line and the next
 TOPS = {'lamp': ('nightstand', 'side_table', 'desk', 'dresser', 'coffee_table', 'dining_table', 'filing'), 'pillow': ('sofa', 'armchair', 'bed', 'chair', 'office_chair', 'ottoman'), 'tv': ('dresser', 'coffee_table', 'side_table', 'desk'), 'clock': ('dresser', 'side_table', 'desk', 'filing')}
 ORD = {k: i for i, k in enumerate('bed nightstand sofa armchair coffee_table side_table desk office_chair dresser dining_table chair piano ottoman bookshelf filing lamp pillow mirror tv clock rug chandelier'.split())}
@@ -22,16 +22,18 @@ def shapes():
     return P
 
 def figure():
-    """her, flat: triangles on a plane, one unit high, her feet at 0"""
-    cast._load(); body, hair, clip, f, yaw = FIG; HEAD = [16, 17, 18]; out = []
+    """her, flat: triangles on a plane, one unit high, her feet at 0. A grown woman, and nobody must take her for less: eight heads tall, in trousers, upright, with a long stride; her hair is pinned up so that she has a neck, and the neck is a little longer than life, because what outlines it is chairs."""
+    cast._load(); body, hair, clip, f, yaw = FIG; HEAD = [16, 17, 18]; r = math.radians(11); big, lift, slim, legs = .96, .03, .80, 1.06; got = []
     for name in (body, hair):
         b = next(x for x in cast._b if x['name'] == name); q = b['lods'][0]; d = q.idx[np.arange(len(q.V)), q.w.argmax(1)]; J = b['J']; g, p, _ = cast._c[clip]; g = g[f % len(g)]; hip = (J[0][1] - b['floor']) / (cast._b[0]['J'][0][1] - cast._b[0]['floor']); X = np.empty_like(J); X[0] = p[f % len(p)] * [1, hip, 1]
         for i in range(1, len(J)): X[i] = X[cast.PAR[i]] + g[cast.PAR[i]] @ (J[i] - J[cast.PAR[i]])
         V = np.zeros_like(q.V)
         for j in range(4): k = q.idx[:, j]; V += (q.w[:, j:j + 1] / 255.) * (np.einsum('nij,nj->ni', g[k], q.V - J[k]) + X[k])
-        out.append((V @ cast.Z.T, q.F, np.isin(d, HEAD)[q.F].all(1), (X @ cast.Z.T)[17]))
-    (V, F, t, n), (W_, G, u, m) = out; A = np.concatenate([V[F[~t]], (W_[G[u]] - m) * 1.14 + n])          # her head a little larger: one looks up at her
-    a = math.radians(yaw); S = np.stack([A[..., 0] * math.cos(a) + A[..., 1] * math.sin(a), A[..., 2]], -1); lo, hi = S.reshape(-1, 2).min(0), S.reshape(-1, 2).max(0); return (S - [(lo[0] + hi[0]) / 2, lo[1]]) / (hi[1] - lo[1])
+        got.append((V @ cast.Z.T, q.F, d, X @ cast.Z.T))
+    (V, F, d, X), (W_, G, e, Y) = got; W_ = W_ - Y[17] + X[17]; A = W_.copy(); H = e == 18; N = np.isin(e, HEAD[:2]); t = np.clip((W_[:, 2] - X[17][2]) / max(1e-6, X[18][2] - X[17][2]), 0, 1); q = (W_[H] - X[18]) * big
+    A[H] = np.stack([q[:, 0], q[:, 1] * math.cos(r) - q[:, 2] * math.sin(r), q[:, 1] * math.sin(r) + q[:, 2] * math.cos(r)], -1) + X[18] + [0, 0, lift]          # her chin up
+    for c in (0, 1): A[N, c] = X[17][c] + (W_[N, c] - X[17][c]) * slim
+    A[N, 2] = W_[N, 2] + lift * t[N]; sh = max(X[10][2], X[20][2]); loose = (V[:, 2] > sh + .015) & (V[:, 1] < X[16][1] - .055); T = V[F[~(np.isin(d, HEAD)[F].all(1) | loose[F].any(1))]]; T = np.concatenate([T, A[G[np.isin(e, HEAD)[G].all(1)]]]); a = math.radians(yaw); S = np.stack([T[..., 0] * math.cos(a) + T[..., 1] * math.sin(a), T[..., 2]], -1); hip = X[0][2]; S[..., 1] = np.where(S[..., 1] < hip, hip + (S[..., 1] - hip) * legs, S[..., 1]); lo, hi = S.reshape(-1, 2).min(0), S.reshape(-1, 2).max(0); return (S - [(lo[0] + hi[0]) / 2, lo[1]]) / (hi[1] - lo[1])
 
 def arrange(seed=18, draw=True):
     RNG = np.random.default_rng(seed); M = json.load(open(REPO / 'v2/data/manifest.json'))['objects']; GAL = json.load(open(REPO / 'v2/data/gallery.json')); SEEN = {x[0] for v in GAL.values() for x in v}; P = shapes()
@@ -50,7 +52,7 @@ def arrange(seed=18, draw=True):
     # ---- the figure that is left out
     S2 = figure(); V0, V1 = math.tan(math.radians(4.5)), math.tan(math.radians(23.9)); RES = .0009; UH = .55; mw, mh = int(2 * UH / RES), int(.75 / RES); MASK = np.zeros((mh, mw), np.uint8); X_ = np.stack([(S2[..., 0] * (V1 - V0) + UH) / RES, (S2[..., 1] * (V1 - V0) + V0 + .08) / RES], -1)
     for t in np.round(X_ * 16).astype(np.int32): cv2.fillConvexPoly(MASK, t, 255, cv2.LINE_8, 4)
-    k_ = max(cv2.findContours(MASK, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea); MASK[:] = 0; cv2.drawContours(MASK, [k_], -1, 255, -1); DIST = cv2.distanceTransform(255 - MASK, cv2.DIST_L2, 5) * RES
+    MASK[:] = cv2.morphologyEx(MASK, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))); k_ = max(cv2.findContours(MASK, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea); MASK[:] = 0; cv2.drawContours(MASK, [k_], -1, 255, -1); DIST = cv2.distanceTransform(255 - MASK, cv2.DIST_L2, 5) * RES
     global HER; HER = (MASK, RES, UH)
     def look(t, x, y, z): Q = P[(t.kind, t.src)]['W']; dx = Q[:, 0] + x - EYE[0]; return (Q[:, 1] + y - EYE[1]) / dx, (Q[:, 2] + z - EYE[2]) / dx
     def clear(t, x, y, z, m=.0011):
@@ -193,7 +195,7 @@ def outline(placed, kept, P, MASK, DIST, RES, UH, V0, V1, most=260):
         for a in T: cv2.fillConvexPoly(im, a, 1, cv2.LINE_8, 4)
         return im
     ii, jj = np.meshgrid(((np.arange(w2) + .5) * R2 + U0 + UH) / RES - .5, ((np.arange(h2) + .5) * R2 + Y0 + .08) / RES - .5); far = cv2.remap(DIST.astype(np.float32), ii.astype(np.float32), jj.astype(np.float32), cv2.INTER_LINEAR, borderValue=1.); her = (cv2.remap(MASK, ii.astype(np.float32), jj.astype(np.float32), cv2.INTER_LINEAR) > 127) | (far < .0012); vv = (np.arange(h2)[:, None] + .5) * R2 + Y0
-    hull = np.zeros((h2, w2), np.uint8); cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(her)[:, ::-1].astype(np.int32)), 1); W_ = np.where(~her & (far < .085) & (vv > V0 - .020) & (vv < V1 + .08), np.exp(-far / .02) * (1 + 2. * hull), 0).astype(np.float32)
+    hull = np.zeros((h2, w2), np.uint8); cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(her)[:, ::-1].astype(np.int32)), 1); W_ = np.where(~her & (far < .085) & (vv > V0 - .020) & (vv < V1 + .08), np.exp(-far / .02) * (1 + 2. * hull) * (1 + 2.5 * np.clip((vv - V0 - .74 * (V1 - V0)) / (.05 * (V1 - V0)), 0, 1)), 0).astype(np.float32)
     n = np.zeros((h2, w2), np.int32); own = {}; ALL = [(o, t.x + dx, t.y + dy, t.z + dz) for t in placed for o, dx, dy, dz in [(t, 0, 0, 0)] + [(o, o.x, o.y, o.z) for o in t.tops]]
     for o, x, y, z in ALL:
         im = sil(P[(o.kind, o.src)], x, y, z); n += im
@@ -230,7 +232,7 @@ def outline(placed, kept, P, MASK, DIST, RES, UH, V0, V1, most=260):
         g0, i = heapq.heappop(Q); c = C[i]
         if not have[c['key']]: continue
         g, u, v = best(c)
-        if g < 2.2: continue
+        if g < 1.6: continue
         if Q and g < -Q[0][0] - 1e-6: heapq.heappush(Q, (-g, i)); continue
         q = P[c['key']]; d = c['d']; x = E[0] + d; y0, z0 = E[1] + ((u + .5) * R2 + U0) * d, E[2] + ((v + .5) * R2 + Y0) * d; top = None
         for dy in np.arange(-3, 3.1, .5):

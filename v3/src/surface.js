@@ -114,7 +114,7 @@ void main(){
 const FRAG = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp samplerCube;
 in vec3 vW, vN, vO, vON; in vec4 vTint; out vec4 outC;
-uniform float uHaze; uniform vec3 uEye, uTint, uEmit; uniform float uTile, uRough, uMetal, uNrm, uCoat, uSheen, uTime, uClip, uFlat, uProbeL, uTrans, uGain; uniform vec4 uAir, uAirK, uFlash, uTorch; uniform vec3 uTorchD, uFlashC, uRoomLo, uRoomHi, uProbe; uniform samplerCube uEnv; uniform float uEnvLod; uniform sampler2D uMirror; uniform float uMirrorOn, uMirrorZ; uniform vec2 uRes; uniform mat4 uMirrorM; uniform float uVoid;
+uniform float uHaze; uniform vec3 uEye, uTint, uEmit; uniform float uTile, uRough, uMetal, uNrm, uCoat, uSheen, uTime, uClip, uFlat, uProbeL, uTrans, uGain; uniform vec4 uAir, uAirK, uFlash, uTorch, uHost, uHostAt; uniform vec3 uTorchD, uFlashC, uRoomLo, uRoomHi, uProbe; uniform samplerCube uEnv; uniform float uEnvLod; uniform sampler2D uMirror; uniform float uMirrorOn, uMirrorZ; uniform vec2 uRes; uniform mat4 uMirrorM; uniform float uVoid;
 #ifdef REPEAT
 flat in vec4 vOff;
 #endif
@@ -308,6 +308,7 @@ void main(){
   E *= clamp(shape(dot(N, L), r) / max(shape(dot(Ng, L), r), .12), 0., 2.6);
 #endif
   E *= uGain;
+  if (uHost.w > .0005) E *= 1. - uHost.w * (1. - smoothstep(uHostAt.z, uHostAt.w, length(vW.xy - uHostAt.xy)));
 #ifdef WITHHELD
   E += vigil(vW, N);
 #endif

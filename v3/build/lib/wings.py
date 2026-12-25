@@ -6,7 +6,7 @@ import math
 import numpy as np
 from .mesh import *
 from .arch import wall, along, place, crown, small_crown, facing, ogee
-from . import front, wreck, big, site, crane, yard, west_things as T, over, mound as MD
+from . import front, wreck, big, site, crane, yard, west_things as T, over, mound as MD, host
 from .drawn import WORK, sided
 from .materials import M as mk, MATS
 V, PI = 'vtx', math.pi
@@ -416,19 +416,19 @@ def row_kinds(sc):
     for k, f in (('car_far', big.suburban), ('car_far2', big.escalade)): P = [p for p in f() if p.mat != 'strike']; sc.kind(k, over.lean([p.copy() for p in P], 2200, 34), [over.lean([p.copy() for p in P], 520, 44)], dist=(34,), far=150)
 PIT = 1.6
 def east_s(GZ, eyes, hgt, high=HIGH_S):
-    """From the South Lawn: the steel from its long side, the aeroplane in it, and at this end 999 gold chairs under lamps in bags."""
-    S = Set(); q = np.random.default_rng(999); S.add([p.move(0, 30, 0) for p in over.lean(wreck.facade(plain=True), 3600, 30)]); S.add(steel(np.arange(36, 127, 9.0), range(6, 10)), plane(17000))
+    """From the South Lawn: the steel from its long side, the aeroplane in it, at this end 999 gold chairs, and over them the host."""
+    S = Set(); q = np.random.default_rng(999); S.add([p.move(0, 30, 0) for p in over.lean(wreck.facade(plain=True), 3600, 30)]); S.add(steel(np.arange(36, 118, 9.0), range(6, 9)), plane(17000)); S.add([yard.ibeam((x, 126, 0), (x, 126, 13.4), .46, .40, .032, .022, 'steel_primer', (0, 1, 0), 2.6) for x in (-21, 21)], [sliced(yard.beam((x, 117, z), (x, 126, z), .20, .36, 'steel_primer'), 3.1) for x in (-21, 21) for z in (13.1, 4.6)], bake=V)
     x0, y0, x1, y1 = -12.2, 88.0, 12.2, 128.4; S.add(polygon([[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]], .16, 'marble'), box(x0 - .05, y0 - .05, -.6, x1 + .05, y1 + .05, .155, 'concrete', skip='zZ')); n = 0
     for r_ in range(37):
-        for c in range(27): S.put('goldchair', mat4(rotm('z', PI + q.normal(0, .012)), ((c - 12.5) * .565 + (.70 if c >= 13 else -.70), 90.6 + r_ * .985 + q.normal(0, .005), .162)), (t := float(q.uniform(.93, 1)), t, t)); n += 1
+        for c in range(27): S.put('goldchair', mat4(rotm('z', q.normal(0, .012)), ((c - 12.5) * .565 + (.70 if c >= 13 else -.70), 90.6 + r_ * .985 + q.normal(0, .005), .162)), (t := float(q.uniform(.93, 1)), t, t)); n += 1
     assert n == 999
-    for i, (x, y) in enumerate((a, b) for b in (93.5, 104.5, 115.5) for a in (-5.6, 5.6)): S.add([p.rot('z', i * .7).move(x, y, 9.4) for p in over.lean([yard.bagged(2.4, 1.15, i)[0]], 300, 60)], tube([(x, y, 9.0), (x, y, 11.3)], .014, 4, 'iron', bake=V)); S.lamp((x, y, 7.9), (92, 63, 35), r=.42, range=60, glow=.022)
-    mast(S, 15.2, 63.2, 10.7, (-1.5, 30, 2), (900, 965, 1070), on=False); mast(S, -15.2, 63.2, 10.7, (2.5, 28, 2), (760, 815, 900), on=False); mast(S, 34, 70, 12.5, (2, 50, 4), (420, 450, 500), (24, 46), 0.0)
+    for i, (x, y) in enumerate((a, b) for b in (93.5, 104.5, 115.5) for a in (-5.6, 5.6)): S.add([p.rot('z', i * .7).move(x, y, 9.4) for p in over.lean([yard.bagged(2.4, 1.15, i)[0]], 300, 60)], tube([(x, y, 9.0), (x, y, 11.3)], .014, 4, 'iron', bake=V)); i < 2 and S.lamp((x, y, 7.9), (62, 42, 23), r=.42, range=60, glow=.022)
+    host.afar(S, (0, 131.6, 0)); mast(S, 15.2, 63.2, 10.7, (-1.5, 30, 2), (900, 965, 1070), on=False); mast(S, -15.2, 63.2, 10.7, (2.5, 28, 2), (760, 815, 900), on=False); mast(S, 34, 70, 12.5, (2, 50, 4), (420, 450, 500), (24, 46), 0.0)
     S.at(PI, (SITE[0], SITE[1] + 5.2, GZ - PIT)); up = np.array([0, 5.2, -.99])
     d = crane_(S, 63.0, 21.0, 1.98, 17.0, 5.8); S.spot((52, 26.0, 12.5), d + [0, 0, 1.0], (230, 208, 168), 12, 26, r=.2, range=40); S.spot((47, -21.0, 7.0), d + [0, 0, 1.0], (1250, 1130, 920), 4, 8, r=.2, range=80)
     def move(p): w = np.clip((p[:, 0] - 25.5) / 9, 0, 1) * np.clip((8 - p[:, 2]) / 9.4, 0, 1); return p + EO + up - np.c_[np.zeros((len(p), 2)), (-.99 - GZ - 1.4) * w]
     m, core = MD.mound(list(eyes) + high, [(-26, -8.0, -6, 13.4, 18.4, 16), (25.62, -8.0, -6, 26.0, -.04, 10), (25.62, 10.76, -6, 26.0, 18.4, 10), (25.62, -.04, 4.2, 26.0, 10.76, 16), (13.4, -8.6, -6, 25.6, -8.0, 16)], move, high=high, keep=lambda p: (p[:, 1] < 30) & (p[:, 0] > 13.6) & (p[:, 1] > np.interp(p[:, 0], [25, 30, 63, 80], [-7, -18.0, -21.6, -22.5])) & (p[:, 0] < 92))
     S.pile = m; S.add(m, core); mast(S, 41, -21.0, 9.5, (57, 3, 2.5), (300, 324, 360), (26, 48), GZ); mast(S, 70.5, -21.5, 10.5, (62, 2, 5), (260, 280, 312), (26, 48), GZ)
-    breach(S, .16 + 5.2, 5.4, 5.25 - .99, -.99, -1.6); ground_(S, 25.8, -21.2, 63.0, 32, GZ + .07, 5.0); ground_(S, 66.8, -120.5, 152, 32, GZ - PIT, 5.0); ground_(S, 62.9, -21.2, 66.8, 32, GZ - .7, 3.0); b = grid(lambda u, v: (63.4 + 3.6 * u, -120.5 + 99.6 * v, GZ + .06 - PIT * u ** .8 + .06 * np.sin(v * 160) * u * (1 - u) * 4), 5, 40, 'mud', uv=False, bake=V); b.UV = None; b = smooth(b, 80); S.add(b if b.N[:, 2].mean() > 0 else b.flip())
-    F = [(25.5, -8.3), (30, -20.0), (62.8, -23.4), (63.6, -118.5), (76, -122.0), (130, -122.0), (146, -100), (147, 20)]; fence(S, F, lambda x, y: float(hgt(np.array(float(x)), np.array(float(y)))) if x < 66 else GZ + .05, bars=[(49, 64), (84, 126)])
+    breach(S, .16 + 5.2, 5.4, 5.25 - .99, -.99, -1.6); ground_(S, 25.8, -21.2, 63.0, 32, GZ + .07, 5.0); ground_(S, 66.8, -120.5, 152, 32, GZ - PIT, 5.0); ground_(S, 66.8, -143, 152, -120.5, GZ - PIT, 5.0); ground_(S, 62.9, -21.2, 66.8, 32, GZ - .7, 3.0); b = grid(lambda u, v: (63.4 + 3.6 * u, -142.5 + 121.6 * v, GZ + .06 - PIT * u ** .8 + .06 * np.sin(v * 160) * u * (1 - u) * 4), 5, 40, 'mud', uv=False, bake=V); b.UV = None; b = smooth(b, 80); S.add(b if b.N[:, 2].mean() > 0 else b.flip())
+    F = [(25.5, -8.3), (30, -20.0), (62.8, -23.4), (63.6, -118.5), (63.9, -139.5), (76, -141.0), (130, -141.0), (146, -110), (147, 20)]; fence(S, F, lambda x, y: float(hgt(np.array(float(x)), np.array(float(y)))) if x < 66 else GZ + .05, bars=[(49, 64), (84, 126)])
     return S

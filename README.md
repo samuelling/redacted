@@ -19,13 +19,14 @@ Whatever has a number is shown at that number.
 | Entrance Hall, Grand Staircase, Cross Hall | people carry boxes in and go back for more; women go up the stairs and none comes down |
 | State Dining Room | 504 people at table by candlelight, striking out lines together: the Department said more than 500 reviewers. The blessing on the mantel is struck out too. At the far end a place is laid for nobody, with the household's budget for 2014 on the plate |
 | East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through to a gap in the fence round where the ballroom is going up |
-| East Wing | the wing that was pulled down in October 2025 and the steel of the ballroom that is replacing it, both standing at once, and between them the large things in the files: a Boeing 727 coming through the torn front, three Gulfstreams, helicopters, a landing craft with fifteen palms, boats, eleven Mules (nine red, two blue), nine cars, two generators, a pool. The names and numbers on the tails, the hulls and the plates are struck out. At the end 999 chairs, the ballroom's number, with a folded towel on each |
+| East Wing | the wing that was pulled down in October 2025 and the steel of the ballroom that is replacing it, both standing at once, and between them the large things in the files: a Boeing 727 coming through the torn front, three Gulfstreams, helicopters, a landing craft with fifteen palms, boats, eleven Mules (nine red, two blue), nine cars, two generators, a pool. The names and numbers on the tails, the hulls and the plates are struck out. At the end 999 chairs, the ballroom's number, with a folded towel on each, all turned to the host |
+| The Host | over the chairs, higher than the roof, a man's head stacked from 2,179 old security monitors. Each screen shows one colour, a plain piece of one of the 647 search photographs that show no one; a click opens the photograph. The face is nobody's, and across the eyes the screens are off. Their vertical hold slips. From behind it is a scaffold, and all the cable comes out of one recorder on a gold chair, the thousandth. When the clock on it skips its minute the face goes dark and has to find its picture again |
 | Red Room | a dental chair under a work light and 983 hollow faces, which seem to turn as you pass |
 | Blue Room | 2,000 screens with no signal, for more than 2,000 videos, and one clock that skips a minute. When it does, everyone in the house has moved |
 | Green Room | dark. Tissue boxes to the ceiling and clocks between them, each with a lens and a red eye; one screen that shows you from behind, and who else is there. Every clock in the house has stopped at 11:59, the minute the Blue Room skips |
 | Second Floor | 1,008 doors on the same room. What is on the chair changes |
 | Ground Floor | 647 of the search photographs, hung unsorted round blacked-out portraits; the message slips and 51 telephones; the laundry; a scenic paper whose people have been painted out, all but one |
-| South Lawn | two million black sheets, for the pages held back, and 1,008 women facing the house, each holding a light the shape of a redaction. On the left the West Wing's garden, which is open; on the right, past a fence, the steel of the ballroom and its 999 gold chairs |
+| South Lawn | two million black sheets, for the pages held back, and 1,008 women facing the house, each holding a light the shape of a redaction. On the left the West Wing's garden, which is open; on the right, past a fence, the steel of the ballroom, its 999 gold chairs, and the host leaning over them |
 | The Monument | behind them, the Washington Monument at its true size, clad in one black sheet for every file this piece holds back, 136,875 of them. Their addresses at justice.gov fall down it in light, one a second on each side. A window cleaner's stage goes up it. It rises behind the house in the opening view, and stands on the horizon of every other place out of doors; from there only the numbers fall, large enough to make out, and they open |
 | West Wing | the colonnade, with 305 gilt frames round nothing, one for each name on the list of public figures the Attorney General sent Congress; the Rose Garden shut for the night, its parasols tied up; past it the Monument |
 | Press Briefing Room | 49 seats, 49 hands up, nobody at the lectern, a struck-out speech rolling up the prompters. Under a hatch, the swimming pool that is still there |
@@ -167,7 +168,16 @@ Nothing graphic, no likenesses, no children. The only photographs are the 647 in
    is the East Room's own, thing by thing where each one came to rest: `lib/mound.py` finds the 19,000 or so that show from
    the lawns and gives the ones that take up most of the view their shape, and the rest a box. Click one and it is still
    that thing. The ballroom's chairs are all 999.
-6. The Monument has nothing to bake. `v3/src/stone.js` draws it: on the South Lawn sheet by sheet, and from the other places
+6. The host (`lib/host.py`) begins as the average figure of MakeHuman with short hair, lit in numbers and cut into cells
+   of .42 m. A cell at the surface becomes a monitor that looks the way the surface does there: ahead, to a side, or down.
+   A feature is drawn out against what lies round it, or one could not read a face in thirty rows. Then every screen is
+   given a nearly plain square out of the photographs, matched by hue; its brightness is turned up or down and its colour
+   left alone. One screen is set aside for each of the 647 photographs first (an assignment problem), so all of them are
+   in it. The light it throws on the hall is 146 panes in front of the face. `v3/src/host.js` draws the screens: scan
+   lines, a slipping vertical hold with the black bar between two pictures, a shiver that runs up through all of them
+   now and then, and the cut. "Hold the view steady" in the controls stops the
+   rolling and the flicker, and so does taking out the camera flash.
+7. The Monument has nothing to bake. `v3/src/stone.js` draws it: on the South Lawn sheet by sheet, and from the other places
    (`stone` in `lib/over.py` says where it stands in the measure of each) by a small shader of its own. By the clock on the
    wall, the number that goes by the foot of the far one is the one that goes by the foot of the near one. From high up, as
    the piece opens, the women's 1,008 lights show over the roof.

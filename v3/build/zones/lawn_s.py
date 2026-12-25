@@ -4,7 +4,7 @@ from lib.scene import *; from lib.mesh import *; from lib.arch import *; from li
 from lib.materials import M as mk
 DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(1008); NW, N = 1884, 2000000; DEP = math.ceil(N / NW) * .26; FX, FY = -188.4, -14.5 - DEP; GZ = -4.9; sc = Scene('lawn_s', density=6 if DRAFT else 9, exposure=2.2)
 MY, SB, SL_ = -215.0, 8.40, (16.80 - 10.50) / 2 / 152.4          # where the Monument stands, half its width at the foot, how much it leans in for each metre up
-sc.room('lawn', (-400, -700, -8), (400, -14, 60), probe=(0, -52, 1)); sc.room('house', (-40, -34, -6), (40, 12, 40), probe=(0, -34, 0)); sc.room('stone', (-60, MY - 74, -9), (60, MY + 52, 260), probe=(0, MY, 178)); sc.room('westwing', (-115, -36, -9), (-37.9, 24, 26), probe=(-54, -17, -1.6)); sc.room('eastwing', (25.6, -124, -9), (160, 36, 42), probe=(64, -45, -1.0)); wings.mats(); wings.kinds(sc); wings.garden_kinds(sc, DRAFT); wings.hall_kinds(sc)
+sc.room('lawn', (-400, -700, -8), (400, -14, 60), probe=(0, -52, 1)); sc.room('house', (-40, -34, -6), (40, 12, 40), probe=(0, -34, 0)); sc.room('stone', (-60, MY - 74, -9), (60, MY + 52, 260), probe=(0, MY, 178)); sc.room('westwing', (-115, -36, -9), (-37.9, 24, 26), probe=(-54, -17, -1.6)); sc.room('eastwing', (25.6, -146, -9), (160, 36, 42), probe=(64, -45, -1.0)); wings.mats(); wings.kinds(sc); wings.garden_kinds(sc, DRAFT); wings.hall_kinds(sc); wings.host.far_kinds(sc)
 MAP = {'_Shingles-Asphalt01_': 'roof', '[Asphalt_New]': None, 'untitled2': 'pane2', 'untitled1': 'limestone', 'ground widow': 'window', '[Translucent_Glass_Blue]': 'window', 'Blue': 'window', '[Color_008]': 'iron', 'red': None, 'South Door': None}
 G = []
 for m, c, t in drawn.load(WORK / 'skp/house_ext.npz'):
@@ -51,7 +51,7 @@ ZS = float(rough(0., MY))
 def hgt(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float); z = rough(x, y); q = np.clip((46 - np.maximum(np.abs(x), np.abs(y - MY))) / 24, 0, 1); q = q * q * (3 - 2 * q); z = z * (1 - q) + ZS * q          # level round the stone, and the sheets drifted up against it, but not where the stage comes down
     d = np.hypot(np.maximum(np.abs(x) - SB, 0), np.maximum(np.abs(y - MY) - SB, 0)); a = .34 + .20 * np.sin(x * .83 + 1.3) * np.sin(y * .71 + .4) + .10 * np.sin(x * 2.1 + y * 1.7); clear = np.clip((np.abs(x) - 3.6) / 2.2, 0, 1) if np.ndim(x) == 0 else np.clip((np.abs(x) - 3.6) / 2.2, 0, 1); return z + a * np.exp(-(d / 2.3) ** 1.35) * np.where(y > MY + SB - .5, clear, 1)
-low = lambda x, y: (wings.PIT + .7) * np.clip((x - 63.9) / 1.2, 0, 1) * np.clip((y + 121.5) / 2, 0, 1) * np.clip((149 - x) / 3, 0, 1)          # under the building site it is laid lower: the sheets are still there
+low = lambda x, y: (wings.PIT + .7) * np.clip((x - 63.9) / 1.2, 0, 1) * np.clip((y + 142.5) / 2, 0, 1) * np.clip((149 - x) / 3, 0, 1)          # under the building site it is laid lower: the sheets are still there
 Z = hgt(XX, YY) - low(XX, YY); i = np.arange((gx - 1) * (gy - 1)); a = (i // (gx - 1)) * gx + i % (gx - 1); F = np.r_[np.c_[a, a + 1, a + gx + 1], np.c_[a, a + gx + 1, a + gx]]; sc.add(smooth(Part(np.c_[XX.ravel(), YY.ravel(), Z.ravel()], F, 'blackfield', bake='lm'), 90), 'lawn', scale=(2.2 if DRAFT else 3.4) / sc.density, tag='blackfield')
 GN, G0, GS = 400, (-60, -288), (120, 273.5); sc.out.mkdir(parents=True, exist_ok=True); paved = lambda x, y: .8 * ((x > -68.4) & (x < -37.6) & (y > -22.0))          # no sheets of paper through the garden's floor
 (lambda a, b: hgt(a, b) - paved(a, b))(*np.meshgrid(np.linspace(G0[0], G0[0] + GS[0], GN), np.linspace(G0[1], G0[1] + GS[1], GN))).astype('<f4').tofile(sc.out / 'ground.f32'); sc.extra['ground'] = dict(o=list(G0), s=list(GS), n=GN); sc.extra['city'] = GZ - 2.0
@@ -81,7 +81,7 @@ for k in range(3): L, tp = trees.bare(k + 2, 17 + k * 2.5, .50 + .06 * k, .42 + 
 for i, (x, y) in enumerate([(s * (62 + 7 * rng.random() + 30 * (j % 2)), -26 - j * 13 + rng.normal(0, 3)) for s in (-1, 1) for j in range(13)] + [(s * rng.uniform(120, 260), rng.uniform(-300, -20)) for s in (-1, 1) for _ in range(30)] + [(rng.uniform(-260, 260), rng.uniform(-420, -300)) for _ in range(60)]):
     if abs(x) < 64 and y > MY - 80 and y < MY + 70 or math.hypot(x, y - MY) < 62: continue
     M_ = mat4(rotm('z', rng.uniform(0, 6.28)) * rng.uniform(.85, 1.2), (x, y, float(hgt(np.array(x), np.array(max(y, FY)))) - .15))
-    if (x > 61 and x < 150 and y > -124) or (x < -60 and x > -118 and y > -35.5): continue          # felled for the wings; they still draw their numbers, or the women would move
+    if (x > 61 and x < 150 and y > -146) or (x < -60 and x > -118 and y > -35.5): continue          # felled for the wings; they still draw their numbers, or the women would move
     sc.put(f'tree{i % 3}', M_, room='lawn'); sc.blockdisc(x, y, .6)
 # ---- light on the house
 for x, tx in ((-29, -24), (-20, -15), (-13, -7), (-8.0, -1.5), (8.0, 1.5), (13, 7), (20, 15), (29, 24)):          # head-high, each in its own housing: on the ground they burnt a white spot into the grass before them, and it speckled every wall that saw it

@@ -1,9 +1,9 @@
 """The East Wing. The old one was pulled down in October 2025 and trucked away; the steel of the ballroom was finished in November 2026. Here they stand at the same time, and between them lie the large
-things in the files (build/files/things.json says which line each comes from): what the house's own list calls AUTOMOBILES, BOATS, AIRCRAFT, and what it took to run them. At the end 999 chairs."""
+things in the files (build/files/things.json says which line each comes from): what the house's own list calls AUTOMOBILES, BOATS, AIRCRAFT, and what it took to run them. At the end 999 chairs, and over them the host (lib/host.py)."""
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from lib.scene import *; from lib.mesh import *; from lib.props import *; from lib import cast, big, yard as Y, wreck as W, site, over, household as hh, office, crane
+from lib.scene import *; from lib.mesh import *; from lib.props import *; from lib import cast, big, yard as Y, wreck as W, site, over, household as hh, office, crane, host
 from lib.materials import M as mk
-DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(999); sc = Scene('wing', density=7 if DRAFT else 14, exposure=2.1); sc.room('site', (-70, -12, -4), (70, 30.3, 40), probe=(1.0, 9.0, 2.4)); sc.room('hall', (-21, 87.5, -1), (21, 134, 14), probe=(0, 104, 2.2)); sc.room('nave', (-21.5, 30.3, -4), (21.5, 87.5, 16), probe=(6.4, 57, 2.4)); sc.room('west', (-70, 30.3, -4), (-21.5, 140, 40), probe=(-29, 62, 2.4)); sc.room('east', (21.5, 30.3, -4), (70, 140, 40), probe=(29, 62, 2.4))          # one place, five mirrors of it
+DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(999); sc = Scene('wing', density=7 if DRAFT else 14, exposure=2.1); sc.room('site', (-70, -12, -4), (70, 30.3, 40), probe=(1.0, 9.0, 2.4)); sc.room('hall', (-21, 87.5, -1), (21, 146, 18), probe=(0, 106, 2.2), exposure=2.15); sc.room('nave', (-21.5, 30.3, -4), (21.5, 87.5, 16), probe=(6.4, 57, 2.4)); sc.room('west', (-70, 30.3, -4), (-21.5, 158, 40), probe=(-29, 62, 2.4)); sc.room('east', (21.5, 30.3, -4), (70, 158, 40), probe=(29, 62, 2.4))          # one place, five mirrors of it
 rm = lambda x, y: 'site' if y < 30.3 else 'west' if x < -21.5 else 'east' if x > 21.5 else 'nave' if y < 87.5 else 'hall'
 C1 = dict(coat=1.0)
 for a in (('skin', None, 1, (.60, .61, .63), .32, .75, 0, .5), ('wing_grey', None, 1, (.33, .34, .36), .42, .3, 0, .2), ('rubber', None, 1, (.022, .022, .022), .85), ('hub', None, 1, (.30, .30, .31), .45, .6), ('pane', None, 1, (.010, .012, .015), .05, 0, 0, 1.0), ('hollow', None, 1, (.003, .003, .003), 1.0), ('jet_blue', None, 1, (.014, .030, .125), .22, 0, 0, 1.0), ('jet_white', None, 1, (.80, .80, .78), .3, 0, 0, .8),
@@ -33,14 +33,14 @@ def ground(x0, y0, x1, y1, nx, ny, bake, holes=()):
     g = grid(lambda u, v: (x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, lie(x0 + (x1 - x0) * u, y0 + (y1 - y0) * v)), nx, ny, 'mud', uv=False, bake=bake); g.UV = None; c = g.V[g.F].mean(1)
     for a, b, d, e in holes: g.F = g.F[~((c[:, 0] > a) & (c[:, 0] < d) & (c[:, 1] > b) & (c[:, 1] < e))]; c = g.V[g.F].mean(1)
     return smooth(g, 80)
-px0, px1, py0, py1 = POOL[0] - PW / 2, POOL[0] + PW / 2, POOL[1] - PL / 2, POOL[1] + PL / 2; FL = (-12.2, 88.0, 12.2, 128.4)
+px0, px1, py0, py1 = POOL[0] - PW / 2, POOL[0] + PW / 2, POOL[1] - PL / 2, POOL[1] + PL / 2; FL = (-12.2, 88.0, 12.2, 128.4); HOST = (0.0, 131.6, 0.0)
 gx = np.unique(np.r_[np.linspace(-22, 22, 45), px0, px1]); gy = np.unique(np.r_[np.linspace(-6, 88.5, 96), py0, py1])
 def sheetof(X, Y_, mat, bake, hole=None):
     A, B = np.meshgrid(X, Y_); z = lie(A, B); V_ = np.c_[A.ravel(), B.ravel(), z.ravel()]; n, m = len(X), len(Y_); i, j = np.meshgrid(np.arange(n - 1), np.arange(m - 1)); a = (j * n + i).ravel(); cx, cy = (X[i] + X[i + 1]).ravel() / 2, (Y_[j] + Y_[j + 1]).ravel() / 2
     if hole: k = ~((cx > hole[0]) & (cx < hole[2]) & (cy > hole[1]) & (cy < hole[3])); a = a[k]
     p = smooth(Part(V_, np.r_[np.c_[a, a + 1, a + n + 1], np.c_[a, a + n + 1, a + n]], mat), 80); p.bake = bake; return p
 for y_, r_ in ((gy[gy < 30.4], 'site'), (gy[gy > 30.2], 'nave')): sc.add(sheetof(gx, np.unique(np.r_[y_, 30.3]), 'mud', 'lm', (px0, py0, px1, py1)), r_)
-for r in ((-70, -12, -22, 140), (22, -12, 70, 140), (-22, 88.5, 22, 140), (-22, -12, 22, -6)): sc.add(sheetof(np.linspace(r[0], r[2], max(2, int((r[2] - r[0]) / 2.0) + 1)), np.linspace(r[1], r[3], max(2, int((r[3] - r[1]) / 2.0) + 1)), 'mud', 'lm'), rm((r[0] + r[2]) / 2, 60), scale=.36)
+for r in ((-70, -12, -22, 158), (22, -12, 70, 158), (-22, 88.5, 22, 158), (-22, -12, 22, -6)): sc.add(sheetof(np.linspace(r[0], r[2], max(2, int((r[2] - r[0]) / 2.0) + 1)), np.linspace(r[1], r[3], max(2, int((r[3] - r[1]) / 2.0) + 1)), 'mud', 'lm'), rm((r[0] + r[2]) / 2, 60), scale=.36)
 sc.add(site.ruts(over.RUTS, lie, 2.3), 'site'); sc.add(site.ruts([(4.0, 21), (9, 27.0), (13.5, 21.5), (22, 18.6), (32, 18.4), (46, 20)], lie, 2.0, 5), 'site')
 sc.add(HP.parts(), 'site')
 # ---- the wreck of the old wing: its front, torn open where the plane comes through
@@ -71,10 +71,10 @@ for i in range(260):
     x, y = rng.uniform(-9, 9), rng.uniform(-3, 87); x = x if y < 25 or y > 66 else rng.uniform(2.6, 14); k = f'sheet{int(rng.integers(5))}'
     if (np.hypot(x, y + 3.4) > 1.2) and not (px0 - .3 < x < px1 + .3 and py0 - .3 < y < py1 + .3) and HP(x, y) < .01: sc.put(k, mat4(rotm('z', rng.uniform(0, 6.28)), (x, y, float(lie(x, y)) + .028)), tint=(1, .985, .95), room=rm(x, y), seed=rng.random())
 # ---- the steel
-YS = np.arange(36, 127, 9.0); put(W.frame(YS, deck=(6, 10)), 0, 0, 0, 0)
+YS = np.arange(36, 127, 9.0); put(W.frame(YS, deck=(6, 9), gone=(10,)), 0, 0, 0, 0)          # the last truss was never put up: what stands there is too high for it
 for x in (-20.7, 20.7):          # a string of bare lamps down each side
-    pts = [(x, y, 4.55 - .42 * abs(math.sin((y - 36) / 9 * PI))) for y in np.arange(36, 126.01, 1.5)]; sc.add(tube(pts, .009, 4, 'iron', caps=False, bake='vtx'), 'site')
-    for y in np.arange(37.5, 126, 4.5): z = 4.55 - .42 * abs(math.sin((y - 36) / 9 * PI)); sc.add([tube([(x, y, z), (x, y, z - .10)], .012, 5, 'plastic_black', bake='vtx'), sphere(.036, 8, 6, 'bulb', bake='vtx').move(x, y, z - .14)], 'site'); sc.lamp((x, y, z - .20), (15, 9.6, 4.7), r=.05, range=14, glow=.012)
+    pts = [(x, y, 4.55 - .42 * abs(math.sin((y - 36) / 9 * PI))) for y in np.arange(36, 90.01, 1.5)]; sc.add(tube(pts, .009, 4, 'iron', caps=False, bake='vtx'), 'site')
+    for y in np.arange(37.5, 90, 4.5): z = 4.55 - .42 * abs(math.sin((y - 36) / 9 * PI)); sc.add([tube([(x, y, z), (x, y, z - .10)], .012, 5, 'plastic_black', bake='vtx'), sphere(.036, 8, 6, 'bulb', bake='vtx').move(x, y, z - .14)], 'site'); sc.lamp((x, y, z - .20), (15, 9.6, 4.7), r=.05, range=14, glow=.012)
 # ---- aircraft
 A727 = PI + .035; put(big.boeing(), .1, 44.2, 0, A727, 'boeing')
 def fr(x, y, z=0): c, s = math.cos(A727), math.sin(A727); return (.1 + x * c - y * s, 44.2 + x * s + y * c, z)
@@ -128,17 +128,18 @@ put(Y.hangar(), -44, 113, 0, .28, 'hangar')
 # ---- somebody else's work
 put(Y.gorilla(), -9.6, 86.2, .0, .2, 'statue'); put(Y.lionhorse(), 9.8, 86.6, 0, -.1, 'statue'); hd = hh.shrouded('dust_sheet', 7); hd[0].mat = hd[1].mat = 'marble_black'; put(hd, -7.2, 85.6, 0, .4, 'statue')
 put(Y.safedoor(), 2.55, 2.3, .03, -.5, 'safe')
-# ---- the ballroom: a floor laid in the mud, and 999 chairs, 27 to a row
-x0, y0, x1, y1 = FL; f = grid(lambda u, v: (x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, .16 + 0 * u), 24, 40, 'marble', uv=False, bake='lm'); f.UV = None; sc.add(smooth(f, 30), 'hall')
+# ---- the ballroom: a floor laid in the mud, and 999 chairs, 27 to a row, looking at the host
+x0, y0, x1, y1 = FL; f = grid(lambda u, v: (x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, .16 + 0 * u), 24, 40, 'marble_floor', uv=False, bake='lm'); f.UV = None; sc.add(smooth(f, 30), 'hall')
 sc.add([box(x0 - .02, y0 - .05, -.2, x1 + .02, y0, .16, 'concrete', bake='vtx'), box(x0 - .05, y0, -.2, x0, y1, .16, 'concrete', bake='vtx'), box(x1, y0, -.2, x1 + .05, y1, .16, 'concrete', bake='vtx'), box(-1.5, y0 - .42, -.1, 1.5, y0 - .05, .08, 'plywood', bake='vtx')], 'site')
 sc.kind('chair', merged(ballroom_chair('gold', 'linen_white')), [merged(ballroom_chair('gold', 'linen_white', 1)), merged(ballroom_chair('gold', 'linen_white', 2))], dist=(5, 13)); nc = 0
 for r_ in range(37):
-    for c_ in range(27): x = (c_ - 13) * .565 + (.62 if c_ > 13 else -.62 if c_ < 13 else (.62 if False else 0)); x = (c_ - 12.5) * .565 + (.70 if c_ >= 13 else -.70); sc.put('chair', mat4(rotm('z', PI + rng.normal(0, .010)), (x + rng.normal(0, .004), 90.6 + r_ * .985 + rng.normal(0, .005), .162)), room='hall'); nc += 1
+    for c_ in range(27): x = (c_ - 13) * .565 + (.62 if c_ > 13 else -.62 if c_ < 13 else (.62 if False else 0)); x = (c_ - 12.5) * .565 + (.70 if c_ >= 13 else -.70); sc.put('chair', mat4(rotm('z', rng.normal(0, .010)), (x + rng.normal(0, .004), 90.6 + r_ * .985 + rng.normal(0, .005), .162)), room='hall'); nc += 1
 sc.kind('towel', office.towel(0, 0, 'towel'), [office.towel(k, 0, 'towel') for k in (1, 2, 3)], dist=(2.4, 5.0, 11)); [sc.put('towel', M @ mat4(rotm('z', rng.normal(0, .035)), (rng.normal(0, .006), .005, .478)), tint=(t,) * 3, room='hall') for (M, *_), t in zip(list(sc.inst['chair']), rng.uniform(.93, 1, 999))]          # on each a towel, folded
 assert nc == 999; S.append([-9, 90, .1, 9, 127, 1.4, 'chair'])
-for i, (x, y) in enumerate((a, b) for b in (93.5, 104.5, 115.5) for a in (-5.6, 5.6)): z = 9.4; put(Y.bagged(2.4, 1.15, i), x, y, z, i * .7, 'chandelier'); sc.add(tube([(x, y, z), (x, y, 11.3)], .010, 5, 'iron', bake='vtx'), 'site'); sc.lamp((x, y, z - 1.5), (210, 145, 80), r=.42, range=60, glow=.030)
+for i, (x, y) in enumerate((a, b) for b in (93.5, 104.5, 115.5) for a in (-5.6, 5.6)): z = 9.4; put(Y.bagged(2.4, 1.15, i, lit=i < 2), x, y, z, i * .7, 'chandelier'); sc.add(tube([(x, y, z), (x, y, 11.3)], .010, 5, 'iron', bake='vtx'), 'site'); i < 2 and sc.lamp((x, y, z - 1.5), (62, 42, 22), r=.42, range=40, glow=.022)          # only the first two burn: the rest of the light comes from the face
+host.build(sc, HOST, 'hall', ROOT / 'data/wing', DRAFT); S += host.spots(HOST)
 # ---- the fence, the lamps, the sky
-FN = np.array([(-1.9, -5.0), (-30, -7.5), (-56, 8), (-60, 60), (-60, 126), (-20, 134.5), (24, 134.5), (54, 126), (59, 70), (57, 12), (32, -7.5), (1.9, -5.0)], float); sc.add(site.fence(FN), 'site'); sc.add([tube([(s * 1.9, -5.0, 0), (s * 1.9, -5.0, 3.0)], .05, 8, 'galv', bake='vtx') for s in (-1, 1)], 'site')
+FN = np.array([(-1.9, -5.0), (-30, -7.5), (-56, 8), (-60, 60), (-60, 126), (-26, 151.5), (26, 151.5), (54, 126), (59, 70), (57, 12), (32, -7.5), (1.9, -5.0)], float); sc.add(site.fence(FN), 'site'); sc.add([tube([(s * 1.9, -5.0, 0), (s * 1.9, -5.0, 3.0)], .05, 8, 'galv', bake='vtx') for s in (-1, 1)], 'site')
 # behind it the house, and the mound that came out of its side
 hs, md, cs = over.behind(); [mk(f'far{i}', None, 1, c, .7) for i, c in enumerate(cs)]; sc.add(hs + md, 'site'); bg = grid(lambda u, v: (-75 + 150 * u, -100 + 88 * v, -.10 + 0 * u), 40, 24, 'mud', uv=False, bake='vtx'); bg.UV = None; sc.add(smooth(bg, 80), 'site'); sc.add(sheetof(np.linspace(-30, 30, 31), np.linspace(-46, -12, 18), 'mud', 'lm'), 'site', scale=.25); rb = np.random.default_rng(7); sc.add([box(-.62 + rb.normal(0, .03), y, .012, .62 + rb.normal(0, .03), y + .235, .054 + rb.uniform(0, .006), 'plywood', .006, bake='lm') for y in np.arange(-9.4, -.6, .262)], 'site')
 for a, b in (((37, -40, 15), (58, -6, 5)), ((31, 42, 14), (56, 4, 5)), ((95, -34, 17), (62, -2, 5)), ((97, 40, 17), (62, 0, 5)), ((52, 46, 13), (47, 20, 5)), ((52, 46, 13), (25, 4, 7))): p_, t_ = over.to_wing([a, b]); sc.spot(tuple(p_), unit(t_ - p_), (12500, 13600, 15200), 24, 46, r=.3, range=140); sc.add([tube([(p_[0], p_[1], p_[2] * t) for t in np.linspace(0, 1, 9)], .10, 6, 'galv', bake='vtx'), box(p_[0] - .9, p_[1] - .1, p_[2], p_[0] + .9, p_[1] + .1, p_[2] + .5, 'iron', bake='vtx')], 'site')
@@ -146,13 +147,13 @@ FLD = ((-26.5, -5.4, 13.0, 7, 30, 3.6, .30, 1), (27.5, -5.4, 13.0, 30, 14, 1.0, 
 [site.flood(sc, x, y, z, tx, ty, tz, k=k, mast=bool(m), room=rm(x, y)) for x, y, z, tx, ty, tz, k, m in FLD]
 sc.sky = ((.010, .015, .028), (.034, .032, .038), (.01, .01, .01)); sc.sun((-.4, .5, -.75), (.08, .10, .15), soft=.03); sc.air = dict(c=[.046, .046, .052], k=.0095, d=30, h=1 / 30, z=-2)
 # ---- people: nobody is in charge
-F_ = sc.fig; F_('m_service', 'wipe', -3.95, 36.6, -PI / 2, z=1.86); F_('m_suit', 'stand2', 1.0, 65.5, .3); F_('f_coat', 'wait2', -4.2, 12.4, 1.2); F_('m_heavy', 'phone', 7.5, 24.4, 2.0) if False else None; F_('m_suit', 'phone', 6.9, 17.2, -1.2); F_('f_slacks', 'pick', -8.4, 27.6, .6, z=float(HP(-8.4, 27.6))); F_('m_service', 'pick', 12.6, 24.4, -.5, z=float(HP(12.6, 24.4))); F_('m_heavy', 'stand1', -16.6, 16.8, 1.5); F_('m_service', 'wipe', 8.1, 6.4, -PI / 2 + .1); F_('f_maid', 'tidy', -4.0, 91.7, PI); F_('f_maid', 'tidy', 5.2, 97.6, PI); F_('m_service', 'stand0', 3.4, 73.6, 2.4); F_('m_suit', 'stand0', -.3, 126.9, PI, z=.16); F_('m_heavy', 'stand1', 33.9, 26.9, 3.72); F_('m_suit', 'phone', 37.6, 16.4, 2.3)          # and two by the crane, one of them looking up
+F_ = sc.fig; F_('m_service', 'wipe', -3.95, 36.6, -PI / 2, z=1.86); F_('m_suit', 'stand2', 1.0, 65.5, .3); F_('f_coat', 'wait2', -4.2, 12.4, 1.2); F_('m_heavy', 'phone', 7.5, 24.4, 2.0) if False else None; F_('m_suit', 'phone', 6.9, 17.2, -1.2); F_('f_slacks', 'pick', -8.4, 27.6, .6, z=float(HP(-8.4, 27.6))); F_('m_service', 'pick', 12.6, 24.4, -.5, z=float(HP(12.6, 24.4))); F_('m_heavy', 'stand1', -16.6, 16.8, 1.5); F_('m_service', 'wipe', 8.1, 6.4, -PI / 2 + .1); F_('f_maid', 'tidy', -4.0, 91.7, PI); F_('f_maid', 'tidy', 5.2, 97.6, PI); F_('m_service', 'stand0', 3.4, 73.6, 2.4); F_('m_suit', 'stand0', -.35, 127.3, .04, z=.16); F_('m_service', 'wipe', HOST[0] - 2.55, HOST[1] + 2.7, 2.62, z=4.363, ghost=False); F_('m_heavy', 'stand1', 33.9, 26.9, 3.72); F_('m_suit', 'phone', 37.6, 16.4, 2.3)          # and two by the crane, one of them looking up
 for g in sc.figs[-3:-1]: pass
 P1 = [(-20.2, 5.9), (-14.6, 4.4), (-12.9, -.8), (-6, -1.4), (-1.2, 4), (-.9, 14), (2.2, 20.5), (2.45, 25.6), (3.1, 30), (4.7, 37.5), (5.9, 41.8), (5.9, 45.4), (4.4, 52), (3.4, 59.6), (1.4, 61.8), (-.42, 61.4), (-.456, 60.2), (-.36, 57.5, 2.05), (-.3, 56.5, 2.45)]; P2 = [(-.6, 62.4), (-3.4, 60), (-3.3, 52), (-3.4, 47), (-7.0, 43.4), (-7.0, 40)]; sc.extra['paths'] = [dict(pts=[(*p, 0)[:3] for p in P1], loop=False)]; sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', PI) for q in carton()])], 'Hips', (0, .335, -.05)))
 for i in range(7): sc.fig(cast.ALL[(i * 3) % 8], 'carry2' if i % 3 else 'carry1', 0, 0, 0, ghost=False, on=0, held='box', s=round((i + rng.uniform(-.25, .25)) / 7, 3) % 1, sp=.86)
-print(sorted(CNT.items(), key=lambda e: -e[1])); sc.grid((-12, -4, .2), (12, 128, 5), 4.0); sc.kinds and None
+print(sorted(CNT.items(), key=lambda e: -e[1])); sc.grid((-12, -4, .2), (12, 148, 5), 4.0); sc.kinds and None
 # ---- walking
-fence_in = [(-1.2, -4.4), (-29.6, -6.8), (-55.2, 8.4), (-59.2, 60), (-59.2, 125.4), (-19.8, 133.7), (23.8, 133.7), (53.3, 125.4), (58.2, 70), (56.2, 12.4), (31.6, -6.8), (1.2, -4.4)]; sc.walk(fence_in, 0.0); sc.walkbox(-1.2, -5.7, 1.2, -4.0); sc.blockbox(px0 - .2, py0 - .2, px1 + .2, py1 + .2); sc.solid = sc.solid | {'winlit', 'scrim', 'glass'} if False else sc.solid; sc.soft = ('brick0', 'brick1', 'brick2', 'chunk0', 'chunk2', 'chunk5', 'lath0', 'slate'); sc.free = [(-1.1, -5.8, 1.1, -4.0)]
-sc.spawn = [0, -3.4, 0, 0]; sc.extra.update(outdoor=1, floorz=.0125, spots=S, stone=over.stone('wing')); sc.extra['ports'] = [dict(box=[-1.3, -6.2, 1.3, -4.9], to='east', at=[47.24, 52.64, -1.37], mid=[0, -5], u=[1, 0], v=[*over.FD], turn=over.OA, near=17)]
+fence_in = [(-1.2, -4.4), (-29.6, -6.8), (-55.2, 8.4), (-59.2, 60), (-59.2, 125.4), (-25.7, 150.7), (25.7, 150.7), (53.3, 125.4), (58.2, 70), (56.2, 12.4), (31.6, -6.8), (1.2, -4.4)]; sc.walk(fence_in, 0.0); sc.walkbox(-1.2, -5.7, 1.2, -4.0); sc.walkbox(FL[0], FL[1], FL[2], FL[3], .16); sc.blockbox(px0 - .2, py0 - .2, px1 + .2, py1 + .2); sc.solid = sc.solid | {'winlit', 'scrim', 'glass'} if False else sc.solid; sc.soft = ('brick0', 'brick1', 'brick2', 'chunk0', 'chunk2', 'chunk5', 'lath0', 'slate'); sc.free = [(-1.1, -5.8, 1.1, -4.0)]
+sc.spawn = [0, -3.4, 0, 0]; sc.extra.update(outdoor=1, floorz=.0125, mirrors=[[-21, 86.6, 21, 129.4, .16]], spots=S, stone=over.stone('wing')); sc.extra['ports'] = [dict(box=[-1.3, -6.2, 1.3, -4.9], to='east', at=[47.24, 52.64, -1.37], mid=[0, -5], u=[1, 0], v=[*over.FD], turn=over.OA, near=17)]
 big.credits(ROOT / 'data/wing/credits.json') if (ROOT / 'data/wing').exists() or not (ROOT / 'data/wing').mkdir(parents=True) else None
 sc.outdoors(soft=True); _nav = sc.nav; sc.nav = lambda: _nav(cell=.15, body=.25); sc.finish(spp=16 if DRAFT else 144, vspp=40 if DRAFT else 196, ispp=128 if DRAFT else 576, bounces=3)

@@ -16,6 +16,8 @@ export async function account(base, v) {
     p('I set aside every file that had one of these words, so that nobody in it would be put on show. That is also how a crime comes to look like housekeeping.'),
     h('The officials named'),
     p('The law asks for a list of every government official and public figure in the files. The Department gave one. Mine is empty. By their names I cannot tell the powerful from the people they hurt, so I struck out everybody.'),
+    h('The face in the ballroom'),
+    p('The artist asked for Epstein’s head, as high as the hall, in security monitors. I do not make likenesses of real people. The head is there. The face on it is nobody’s, and I laid a bar across its eyes as well.'),
     h('What I got wrong'),
     p('The law does not ask for this one.'),
     list('The first version of this piece showed photographs that only software had checked, and the software had let some people through. It came off the site on 8 December 2026.',

@@ -1,4 +1,5 @@
-"""Entrance Hall, Cross Hall and Grand Staircase: the way in. Hall and stair from Sam's model; the Cross Hall built to meet it."""
+"""Entrance Hall, Cross Hall and Grand Staircase: the way in. Hall and stair from Sam's model; the Cross Hall built to meet it.
+In the hall stands every page the Department published, in boxes, 2,500 to a box: a block the size of a bedroom."""
 import sys, pathlib, pickle; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib import drawn, stairs; from lib.props import *
 DRAFT = '--draft' in sys.argv
@@ -95,7 +96,7 @@ for x in (-4.6 + 1.42 - .0, 4.6 - 1.42 + .0): pass
 for x, w, h in ((-5.8, 1.3, 1.9), (5.8, 1.3, 1.9), (-3.18, 1.25, 1.75), (3.18, 1.25, 1.75)): A(place(picture(w, h, 'gold', .15), *E[0], x - X0, 2.35, .012))
 A(place(surround(1.25, 2.75, .2, .06), *E[3], -7.1 + 9.75)); A(place(flat(quad((.625, .02, 0), (-.625, .02, 0), (-.625, .02, 2.75), (.625, .02, 2.75), 'void', bake='vtx')), *E[3], -7.1 + 9.75))
 # ---- lights
-ch1, pts = chandelier(.62, 1.35, 14, 2); lamps = [((0, 7.75, 5.05), 1.25, 1.5), ((-6.2, .2, H), 1.0, 2.2), ((6.2, .2, H), 1.0, 2.2), ((9.6, 4.65, 5.55), 1.0, 2.0)]
+ch1, pts = chandelier(.62, 1.35, 14, 2); lamps = [((0, 7.75, 5.05), 1.25, .42), ((-6.2, .2, H), 1.0, .85), ((6.2, .2, H), 1.0, .85), ((9.6, 4.65, 5.55), 1.0, 1.15)]          # low: the light is on the work
 if G['chand']:
     byc = collections.defaultdict(list); [byc[m].append(t[t.mean(1)[:, 0] < 5]) for m, t in G['chand']]
     model_ch = []
@@ -109,48 +110,43 @@ for i, (at, k, w) in enumerate(lamps):
     R = .42 if i in (0, 3) else .5; z = at[2] - 1.35 * .52
     for a in range(6): c, s_ = math.cos(a * math.tau / 6), math.sin(a * math.tau / 6); sc.lamp((at[0] + R * c, at[1] + R * s_, z), tuple(w * v for v in (1.0, .80, .56)), r=.09, glow=.0045)
 sc.spot((2.5, 27, 8.5), (-.05, -1, -.30), (980, 1230, 1650), 34, 52, r=.35)                                            # floodlight off the lawn, through the fanlight and the tall windows
-# ---- what has come in
-rng = np.random.default_rng(3); sheets(sc); cartons(sc); D = Drift(-7.6, YS, 7.4, 12.6)
-def drift(n, pos, tilt=.0, curl=(.45, .2, .12, .11, .12)):
-    k = 0
-    while k < n:
-        x, y = pos(); 
-        if not (-6.9 < x < 6.7 and YS + .15 < y < 12.05) or (abs(y - (YN - .02)) < .5 and any(abs(x - c) < .55 for c in (-5.75, -4.75, -1.62, 1.62, 4.75, 5.75))): continue
-        if (abs(x) < .95 and y < 10.4 and rng.random() < .82) or (abs(y + .2) < 1.0 and rng.random() < .86): continue                          # where people walk
-        if x > 6.0 and 4.5 < y < 10.5 and rng.random() < .9: continue
-        hh = D.H[int((y - D.o[1]) / D.c), int((x - D.o[0]) / D.c)]
-        if hh > max(.05, .50 - .16 * math.hypot(x, max(0, 12.0 - y) * 1.0)): k += .02; continue
-        yaw = rng.uniform(0, math.tau); M = D.lay(x, y, yaw)
-        if M is not None:
-            if rng.random() < .12: M = M @ mat4(rotm('x', math.pi), (0, 0, .004))
-            sc.put(f'sheet{rng.choice(5, p=curl)}', M, tint=(1, rng.uniform(.96, 1), rng.uniform(.88, 1)), room='entrance' if y > YN else 'cross')
-        k += 1
-def fan():
-    d = abs(rng.gamma(1.5, 1.9)); a = rng.normal(0, .66) - math.pi / 2; return .0 + d * math.cos(a) * 1.35 + rng.normal(0, .4), 12.05 + d * math.sin(a)
-drift(2600 if not DRAFT else 1500, fan); drift(500, lambda: (rng.uniform(-6.9, 6.7), rng.uniform(YS + .2, 12))); drift(420, lambda: (rng.choice([-1, 1]) * (6.75 - abs(rng.normal(0, .5))), rng.uniform(4, 11.8)))
-def stack(x, y, yaw, n, jit=.02):
-    z = 0
-    for i in range(n): a = yaw + rng.normal(0, .035); M = mat4(rotm('z', a), (x + rng.normal(0, jit), y + rng.normal(0, jit), z)); sc.put('carton' if rng.random() < .8 else 'carton2', M, tint=(1, rng.uniform(.95, 1), rng.uniform(.86, 1)), room='entrance' if y > YN else 'cross'); z += .270
-for i in range(9): stack(-6.62 + (i % 2) * .0, 4.35 + i * .37 + (0 if i < 5 else 2.6), -math.pi / 2, int(rng.integers(2, 6)))
-for i in range(5): stack(-6.18, 4.5 + i * .39, -math.pi / 2 + rng.normal(0, .1), int(rng.integers(1, 4)))
-for i in range(7): stack(-3.9 + i * .47, 11.75 - (i % 3 == 0) * .05, math.pi, int(rng.integers(2, 6))) if not -1.6 < -3.9 + i * .47 < 1.6 else None
-for i in range(6): stack(2.1 + i * .47, 11.72, math.pi, int(rng.integers(1, 6)))
-for x in (-11.7, -11.2, -8.15, -7.7, 7.9, 8.35, 11.7, 12.15): stack(x, YN - .35, math.pi, int(rng.integers(2, 6)))
-for x in (-11.7, -11.2, 5.0, 5.45, 5.9, 11.9, 12.35): stack(x, YS + .32, 0, int(rng.integers(1, 6)))
+# ---- the work: 3.5 million pages, 2,500 to a box, 1,400 boxes, stacked without a gap; as many as are being carried are missing from the far corner of the top
+rng = np.random.default_rng(3); from lib.materials import M as mk; mk('boxcard', None, 1, (.84, .835, .82), .88); NX, NY, NZ = 10, 14, 10; PX, PY, PZ = .414, .334, .2705; BX, BY = 0.0, 6.62; HANDS = 14
+gone = {(i, j, NZ - 1) for i, j in ((9, 0), (8, 0), (7, 0), (6, 0), (9, 1), (8, 1), (7, 1), (9, 2), (8, 2), (7, 2), (9, 3), (8, 3), (9, 4), (9, 5))}; assert len(gone) == HANDS and NX * NY * NZ == 1400
+there = lambda i, j, k: 0 <= i < NX and 0 <= j < NY and 0 <= k < NZ and (i, j, k) not in gone; one = [q if q.N is not None else flat(q) for q in merged(carton())]; pile = {q.mat: ([], [], []) for q in one}; shut = []
+for k in range(NZ):
+    for j in range(NY):
+        for i in range(NX):
+            if not there(i, j, k): continue
+            D = [np.array(d, float) for d, n in (((-1, 0, 0), (i - 1, j, k)), ((1, 0, 0), (i + 1, j, k)), ((0, -1, 0), (i, j - 1, k)), ((0, 1, 0), (i, j + 1, k)), ((0, 0, 1), (i, j, k + 1))) if not there(*n)]
+            if not D: continue          # those inside are there, but nobody sees them
+            a = math.pi + rng.normal(0, .0022); M = mat4(rotm('z', a), (BX + (i - (NX - 1) / 2) * PX + rng.normal(0, .0011), BY + (j - (NY - 1) / 2) * PY + rng.normal(0, .0011), k * PZ)); shut.append((BX + (i - (NX - 1) / 2) * PX, BY + (j - (NY - 1) / 2) * PY, k * PZ))
+            for q in one:          # only the sides that show, and the lip of the lid over them
+                N = q.N @ M[:3, :3].T; V = q.V @ M[:3, :3].T + M[:3, 3]; c = V[q.F].mean(1) - M[:3, 3] - [0, 0, PZ / 2]; f = N[q.F].mean(1); keep = np.zeros(len(q.F), bool)
+                for d in D: keep |= (f @ d > .25) | ((c @ d > (.15 if abs(d[1]) else .19 if abs(d[0]) else .125)) & (f @ d > -.2))
+                if keep.any(): F = q.F[keep]; u, inv = np.unique(F, return_inverse=True); L = pile[q.mat]; L[2].append(inv.reshape(-1, 3) + sum(map(len, L[0]))); L[0].append(V[u]); L[1].append(N[u])
+for m, (V, N, F) in pile.items(): q = Part(np.concatenate(V), np.concatenate(F), m, N=np.concatenate(N)); q.bake = 'vtx'; A(q, 'entrance')
+for x, y, z in shut: A(flat(box(x - PX / 2 + .022, y - PY / 2 + .022, z, x + PX / 2 - .022, y + PY / 2 - .022, z + PZ - .012, 'void', skip='z', bake='vtx')), 'entrance') if False else None
+A(flat(box(BX - NX * PX / 2 + .024, BY - NY * PY / 2 + .024, 0, BX + NX * PX / 2 - .024, BY + NY * PY / 2 - .024, (NZ - 1) * PZ - .02, 'void', skip='z', bake='vtx')), 'entrance'); print('boxes that show', len(shut), {m: sum(map(len, F)) for m, (V, N, F) in pile.items()})
+X_, Y_, Z_ = NX * PX / 2, NY * PY / 2, NZ * PZ; print(f'the block: {2 * X_ / .3048:.2f} x {2 * Y_ / .3048:.2f} x {Z_ / .3048:.2f} feet')
+# the lamps on it: a black rail round it under the ceiling, as in a gallery, and three heads to a side
+from lib import gallery; RX, RY0, RY1, RZ = 4.25, 3.98, 11.15, 4.72; gallery.rail(sc, [(-RX, RY0), (RX, RY0), (RX, RY1), (-RX, RY1)], RZ, H, 'entrance')
+for x, y, tx, ty, tz, k in (*[(d, RY1, d * .55, BY + Y_, 1.15, 34) for d in (-2.6, 0, 2.6)], *[(sg * RX, BY + d, sg * X_, BY + d * .75, 1.15, 34) for sg in (-1, 1) for d in (-2.0, .1, 2.2)], *[(d, RY0, d * .9, BY - Y_, .8, 15) for d in (-1.7, 0, 1.7)]): gallery.head(sc, (x, y, RZ), (tx, ty, tz), k, 'entrance')
 # ---- who is here
 sc.grid((X0, YS, .1), (X1, 12.2, 4.0), .9)
 sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05)))
-P1 = [(0, 12.5), (0, 9.5), (-.3, 4.2), (-.6, .9), (-2.4, -.35), (-13.2, -.3)]; P2 = [(-13.2, .25), (-3, .35), (.5, 1.1), (.75, 4.2), (.6, 9.5), (.45, 12.6)]; P3 = [(.1, 12.5), (.2, 9), (.5, 4.0), (1.2, .7), (3.2, -.25), (13.9, -.3)]; P4 = [(13.9, .15), (4, .3), (1.6, 1.3), (1.0, 4.4), (.9, 9), (.7, 12.6)]
-P5 = [(-.1, 12.5, 0), (1.7, 10.0, 0), (5.1, 7.95, 0), (5.95, 7.8, 0), (6.11, 7.8, 0), (6.21, 7.8, 0), (6.31, 7.8, .045), (7.43, 7.8, .549), (7.53, 7.8, .594), (7.63, 7.8, .594), (8.1, 7.72, .594), (8.45, 7.3, .594), (8.45, 6.68, .594), (8.45, 6.58, .594), (8.45, 6.48, .639), (8.45, 5.04, 1.283), (8.45, 4.94, 1.328), (8.45, 4.84, 1.328), (8.75, 4.38, 1.328), (10.35, 4.35, 1.328), (10.75, 4.70, 1.328), (10.75, 4.82, 1.328), (10.75, 4.92, 1.328), (10.75, 5.02, 1.373), (10.75, 10.31, 3.778), (10.75, 10.41, 3.823), (10.75, 10.51, 3.823), (10.5, 11.1, 3.823), (8.8, 11.15, 3.823), (8.45, 10.8, 3.823), (8.45, 10.55, 3.823), (8.45, 10.456, 3.823), (8.45, 10.35, 3.871), (8.45, 6.2, 5.746), (8.45, 5.5, 5.80)]          # women, up the stairs and into the dark; none comes down
+P1 = [(0, 12.5), (-1.1, 10.9), (-2.95, 9.6), (-3.1, 5.2), (-3.1, 3.4), (-3.4, 1.1), (-4.6, -.35), (-13.2, -.3)]; P2 = [(-13.2, .25), (-5.2, .35), (-3.95, 1.5), (-3.72, 3.5), (-3.7, 9.4), (-1.5, 11.3), (-.45, 12.6)]
+P3 = [(.1, 12.5), (1.2, 10.9), (2.95, 9.6), (3.1, 5.2), (3.1, 3.4), (3.4, 1.1), (4.6, -.25), (13.9, -.3)]; P4 = [(13.9, .15), (5.2, .3), (3.95, 1.5), (3.72, 3.5), (3.7, 9.5), (1.7, 11.4), (.65, 12.6)]
+P5 = [(-.1, 12.5, 0), (2.0, 11.0, 0), (4.35, 8.9, 0), (5.1, 7.95, 0), (5.95, 7.8, 0), (6.11, 7.8, 0), (6.21, 7.8, 0), (6.31, 7.8, .045), (7.43, 7.8, .549), (7.53, 7.8, .594), (7.63, 7.8, .594), (8.1, 7.72, .594), (8.45, 7.3, .594), (8.45, 6.68, .594), (8.45, 6.58, .594), (8.45, 6.48, .639), (8.45, 5.04, 1.283), (8.45, 4.94, 1.328), (8.45, 4.84, 1.328), (8.75, 4.38, 1.328), (10.35, 4.35, 1.328), (10.75, 4.70, 1.328), (10.75, 4.82, 1.328), (10.75, 4.92, 1.328), (10.75, 5.02, 1.373), (10.75, 10.31, 3.778), (10.75, 10.41, 3.823), (10.75, 10.51, 3.823), (10.5, 11.1, 3.823), (8.8, 11.15, 3.823), (8.45, 10.8, 3.823), (8.45, 10.55, 3.823), (8.45, 10.456, 3.823), (8.45, 10.35, 3.871), (8.45, 6.2, 5.746), (8.45, 5.5, 5.80)]          # women, up the stairs and into the dark; none comes down
 CLIMB = [((6.21, 7.8, 0), (7.53, 7.8, .594), 4), ((8.45, 6.58, .594), (8.45, 4.94, 1.328), 5), ((10.75, 4.92, 1.328), (10.75, 10.41, 3.823), 17), ((8.45, 10.456, 3.823), (8.45, 6.2, 5.746), 13.07)]          # its flights: from, to, how many steps
 sc.extra['paths'] = [dict(pts=p, loop=False) for p in (P1, P2, P3, P4, P5)]; sc.extra['paths'][4]['climb'] = CLIMB; fig = lambda b, c, x, y, r, **k: sc.figs.append(dict(b=b, c=c, p=[round(float(x), 3), round(float(y), 3), 0], r=round(float(r), 3), **k))
 men, women = ['m_suit', 'm_heavy', 'm_service'], ['f_slacks', 'f_maid', 'f_dress', 'f_coat', 'f_wavy']; al = men + women
-for i in range(9): fig(al[(i * 3) % 8], 'carry2' if i % 3 else 'carry1', 0, 0, 0, on=0, s=round((i + rng.uniform(-.25, .25)) / 9, 3) % 1, held='box', sp=.92 + .06 * (i % 3))
-for i in range(6): fig(al[(i * 5 + 1) % 8], ('walk2', 'walk4', 'walk3')[i % 3], 0, 0, 0, on=1, s=round((i + rng.uniform(-.3, .3)) / 6, 3) % 1)
-for i in range(9): fig(al[(i * 5 + 2) % 8], 'carry2' if i % 2 else 'carry1', 0, 0, 0, on=2, s=round((i + rng.uniform(-.25, .25)) / 9, 3) % 1, held='box', sp=.9 + .05 * (i % 3))
-for i in range(6): fig(al[(i * 7 + 3) % 8], ('walk4', 'walk2', 'walk3')[i % 3], 0, 0, 0, on=3, s=round((i + rng.uniform(-.3, .3)) / 6, 3) % 1)
+for i in range(HANDS // 2): fig(al[(i * 3) % 8], 'carry2' if i % 3 else 'carry1', 0, 0, 0, on=0, s=round((i + rng.uniform(-.25, .25)) / (HANDS // 2), 3) % 1, held='box', sp=.92 + .06 * (i % 3))
+for i in range(4): fig(al[(i * 5 + 1) % 8], ('walk2', 'walk4', 'walk3')[i % 3], 0, 0, 0, on=1, s=round((i + rng.uniform(-.3, .3)) / 4, 3) % 1)
+for i in range(HANDS // 2): fig(al[(i * 5 + 2) % 8], 'carry2' if i % 2 else 'carry1', 0, 0, 0, on=2, s=round((i + rng.uniform(-.25, .25)) / (HANDS // 2), 3) % 1, held='box', sp=.9 + .05 * (i % 3))
+for i in range(4): fig(al[(i * 7 + 3) % 8], ('walk4', 'walk2', 'walk3')[i % 3], 0, 0, 0, on=3, s=round((i + rng.uniform(-.3, .3)) / 4, 3) % 1)
 for i in range(10): fig(women[(i * 2) % 5], ('walk2', 'walk3', 'walk4')[i % 3], 0, 0, 0, on=4, s=round((i + rng.uniform(-.12, .12)) / 10, 3) % 1, sp=.57)
-for b, c, x, y, r in (('m_suit', 'stand2', -5.1, 8.6, -1.9), ('m_heavy', 'phone', 5.3, 5.2, 1.2), ('f_coat', 'wait4', 4.7, 5.7, -2.2), ('f_maid', 'wipe', -3.35, YS + .62, math.pi), ('m_service', 'pick', 3.95, 10.5, -.6), ('f_wavy', 'tidy', -2.7, 9.4, 2.2), ('m_suit', 'stand1', 7.9, 1.9, .9), ('f_slacks', 'wait2', -8.4, 1.9, -2.4), ('m_suit', 'stand3', 12.2, -2.0, 1.3), ('m_heavy', 'stand2', 12.2, 1.6, 1.8)): fig(b, c, x, y, r)
+for b, c, x, y, r in (('m_suit', 'stand2', -5.3, 8.2, -1.75), ('m_heavy', 'phone', 5.3, 5.2, 1.2), ('f_coat', 'wait4', -5.6, 6.9, -1.35), ('f_maid', 'wipe', -3.35, YS + .62, math.pi), ('f_wavy', 'tidy', -2.50, 7.3, -math.pi / 2), ('m_suit', 'wait2', -5.1, 5.6, -1.25), ('m_suit', 'stand1', 7.9, 1.9, .9), ('f_slacks', 'wait2', -8.4, 1.9, -2.4), ('m_suit', 'stand3', 12.2, -2.0, 1.3), ('m_heavy', 'stand2', 12.2, 1.6, 1.8)): fig(b, c, x, y, r)
 sc.extra['floorz'] = 0.0
 if DRAFT:
     k = collections.Counter()
@@ -160,6 +156,6 @@ sc.walkbox(X0, YS, X1, YN); sc.walkbox(-7.1, YN - .1, 6.9, 12.2); sc.walkbox(X0 
 [sc.walkbox(x - w / 2, YS - .6, x + w / 2, YS + .1) for x, w, _ in dS]; [sc.blockdisc(x, YN - .02, .36) for x in (-5.75, -4.75, -1.62, 1.62, 4.75, 5.75)]
 sc.walkbox(-.88, 12.0, .88, 13.5); sc.walk([(6.1, 6.95), (7.6, 6.95), (7.6, 8.7), (6.1, 8.7)], 0, .594, ((6.21, 7.8), (7.53, 7.8))); sc.walkbox(7.5, 6.5, 9.25, 8.7, .594); sc.walk([(7.6, 4.85), (9.25, 4.85), (9.25, 6.65), (7.6, 6.65)], 1.328, .594, ((8.4, 4.94), (8.4, 6.58))); sc.walkbox(7.55, 3.75, 11.7, 5.0, 1.328); sc.walk([(9.55, 4.85), (11.7, 4.85), (11.7, 10.5), (9.55, 10.5)], 1.328, 3.823, ((10.5, 4.92), (10.5, 10.41))); sc.walkbox(7.55, 10.35, 11.7, 11.9, 3.823)
 sc.walk([(7.55, 6.4), (9.40, 6.4), (9.40, 10.6), (7.55, 10.6)], 3.823, 5.656, ((8.45, 10.456), (8.45, 6.4))); sc.extra['dusk'] = [7.3, 9.5, 10.15, 8.1, 3.9]; sc.extra['ports'] = [dict(box=[7.4, 6.0, 9.45, 8.1], to='second', at=[-1.7, .0, 6.6, -math.pi / 2]), dict(box=[-10.4, 2.75, -9.1, 3.6], to='ground', at=[-19.2, .75, -4.9, -math.pi / 2])]
-sc.walkbox(-10.35, 3.2, -9.15, 3.75); sc.spawn = [0, 11.2, 0, math.pi]
+sc.walkbox(-10.35, 3.2, -9.15, 3.75); sc.spawn = [0, 12.35, 0, math.pi]
 sc.finish(spp=32 if DRAFT else 256, vspp=96 if DRAFT else 448)
 if not getattr(sc, 'dry', False): from flush import flush; flush('state')          # the marble goes on under its pink squares, and so must the light

@@ -30,54 +30,39 @@ for s, X in ((-1, -XE), (1, XE)):                                  # its two end
     t = np.linspace(-1, 1, 33); ring = [(-B_, 0), *([(-.75, 0), (-.75, 2.75), (.75, 2.75), (.75, 0)] if s < 0 else []), (B_, 0), *[(-q * B_, ZS + R_ * math.sqrt(max(0, 1 - q * q))) for q in t]]; p = polygon([ring], 0, 'plaster'); p.V = np.c_[np.full(len(p.V), X), p.V[:, 0], p.V[:, 1]]; p.N = None; p = flat(p); sc.add(p if p.N[0][0] * s < 0 else flat(p.flip()), 'hall')
 W0, W1 = (-XE, 9), (-XE, -9); sc.add(place(surround(1.5, 2.75, .17, .055), W0, W1, 9), 'hall'); sc.add(place(quad((.75, .015, 0), (-.75, .015, 0), (-.75, .015, 2.75), (.75, .015, 2.75), 'void', bake='vtx'), W0, W1, 9), 'hall'); sc.add(place(quad((.625, -.9, 0), (-.625, -.9, 0), (-.625, -.9, 2.42), (.625, -.9, 2.42), 'void', bake='vtx'), (bays[0] + 9, B_), (bays[0] - 9, B_), 9), 'hall')
 sc.add(place(picture(1.9, 2.35, 'gold', .20), (XE, -9), (XE, 9), 9, 1.72, .015), 'hall')
-sc.add(polygon([rect(-XE, -B_, XE, B_)], 0, 'marble_floor'), 'hall'); sc.add(extrude(rect(-21.4, -.95, 22.0, .95), 0, .012, 'red_carpet'), 'hall'); [sc.add(box(-21.4, y - .045, .012, 22.0, y + .045, .0135, 'gold_border', skip='z'), 'hall') for y in (-.84, .84)]
+sc.add(polygon([rect(-XE, -B_, XE, B_)], 0, 'marble_floor'), 'hall')
 def lantern(h=.62, r=.17):
     P = []; n = 6; v = [(r * math.cos(k * math.tau / n), r * math.sin(k * math.tau / n)) for k in range(n)]
     for z, q in ((0, 1.0), (h, 1.0)): P.append(tube([(a * q, b * q, z) for a, b in v], .010, 6, 'brass', closed=True))
     P += [tube([(a, b, 0), (a, b, h)], .007, 5, 'brass') for a, b in v]; P += [lathe([(r * 1.08, h), (r * .7, h + .06), (r * .35, h + .15), (.02, h + .20), (.012, h + .24), (0, h + .24)], 6, 'brass'), lathe([(0, -.05), (.02, -.045), (.035, -.02), (r * .8, .0), (r, .004)], 12, 'brass'), tube([(0, 0, h + .22), (0, 0, h + .62)], .006, 5, 'brass')]
     for k in range(3): a = k * math.tau / 3; P += [lathe([(0, .10), (.013, .10), (.013, .24), (0, .24)], 8, 'candle').move(.055 * math.cos(a), .055 * math.sin(a), 0), sphere(.021, 8, 6, 'bulb').move(.055 * math.cos(a), .055 * math.sin(a), .275)]
     return P
-for cx in bays: sc.add([p.move(cx, 0, HC - 1.24) for p in lantern()], 'hall', bake='vtx'); sc.lamp((cx, 0, HC - .93), (7.4, 4.9, 2.6), r=.09, glow=.010)
-# ---- the photographs, hung as they came
-ids = list(PH); SZ = (.30, .37, .45, .58); PS = (.30, .32, .24, .14); size = rng.choice(4, len(ids), p=PS); order = np.argsort(-np.array(SZ)[size] + rng.normal(0, .035, len(ids))); AS = dict(a=1.5, b=1 / 1.5, c=1.19, d=1 / 1.24); FW = .020; GAP = .022; C = .01
-def hang(scale):
-    M = []; big = []
-    for s, i, cx in panels:
-        w, h = int(2 * AH / C), int(3.5 / C); xx = (np.arange(w) + .5) * C - AH; zz = (np.arange(h) + .5) * C; ok = (zz[:, None] > .24) & (zz[:, None] < ZS + R_ * np.sqrt(np.maximum(0, 1 - (xx[None] / (AH - .02)) ** 2)) - .05) & (np.abs(xx[None]) < AH - .07); o = (~ok).astype(np.uint8)
-        if (s, i) in DOORS: dw, dh = DOORS[s, i]; o[:int((dh + .42) / C), int((AH - dw / 2 - .20) / C):int((AH + dw / 2 + .20) / C)] = 1; c = (0, 1.7)
-        else: o[int(.86 / C):int(2.80 / C), int((AH - .76) / C):int((AH + .76) / C)] = 1; c = (0, 1.75); big.append((s, cx))
-        M.append(dict(o=o, c=c, s=s, cx=cx, L=[]))
-    left = list(order); turn = 0; dead = set()
-    while left and len(dead) < len(M):
-        k = turn % len(M); turn += 1
-        if k in dead: continue
-        m = M[k]; done = False
-        for t in range(min(len(left), 40)):
-            j = left[t]; q = PH[ids[j]]; L = SZ[size[j]] * scale; r = AS[q['k']]; w, h = (L, L / r) if r > 1 else (L * r, L); pw, ph = int(math.ceil((w + 2 * FW + GAP) / C)), int(math.ceil((h + 2 * FW + GAP) / C)); S = cv2.integral(m['o']); 
-            if ph >= m['o'].shape[0] or pw >= m['o'].shape[1]: continue
-            f = S[ph:, pw:] - S[:-ph, pw:] - S[ph:, :-pw] + S[:-ph, :-pw]; zz, xx = np.nonzero(f == 0)
-            if not len(zz): continue
-            x = (xx + pw / 2) * C - AH; z = (zz + ph / 2) * C; d = np.hypot((x - m['c'][0]) * .72, z - m['c'][1]); b = d.argmin(); m['o'][zz[b]:zz[b] + ph, xx[b]:xx[b] + pw] = 1; m['L'].append((j, x[b], z[b], w, h)); left.pop(t); done = True; break
-        if not done: dead.add(k)
-    return M, big, left
-scale = 1.4
-while True:
-    M, big, left = hang(scale)
-    if not left: break
-    scale *= .975
-print('photographs hung', sum(len(m['L']) for m in M), 'scale', round(scale, 3), 'black portraits', len(big))
-for s, cx in big: sc.add(place(picture(1.16, 1.58, 'gold', .15), (cx + 9 * s, s * B_), (cx - 9 * s, s * B_), 9, 1.83, .012), 'hall')
-rects = []; frames = []
-def frame(w, h, m, far=0):
-    pr = [(0, .004), (.004, .016), (.010, .020), (.016, .018), (.020, .010), (.020, 0)] if not far else [(0, .004), (.008, .020), (.020, 0)]; q = [(-w / 2, 0, -h / 2), (w / 2, 0, -h / 2), (w / 2, 0, h / 2), (-w / 2, 0, h / 2)]; return [facing(sweep(pr, q, closed=True, mat=m, up=(0, 1, 0), caps=False), (0, 1, 0))]
-sc.kind('photo', [Part([(-.5, 0, -.5), (.5, 0, -.5), (.5, 0, .5), (-.5, 0, .5)], [(1, 0, 3), (1, 3, 2)], 'photo', N=[(0, 1, 0)] * 4, UV=[(1, 0), (0, 0), (0, 1), (1, 1)])])
-for m in M:
-    a, b = (m['cx'] + 9 * m['s'], m['s'] * B_), (m['cx'] - 9 * m['s'], m['s'] * B_)
-    for j, x, z, w, h in m['L']:
-        q = PH[ids[j]]; fm = 'gold_dull' if rng.random() < .62 else 'frame_black'; k = f"fr_{q['k']}{size[j]}_{fm[0]}"
-        if k not in sc.kinds: sc.kind(k, frame(w, h, fm), [frame(w, h, fm, 1)], dist=(3.5,))
-        s_ = 9 - x * m['s']; tilt = mat4(rotm('y', rng.normal(0, .006))); sc.put(k, wall_m(a, b, s_, z, .004) @ tilt, room='hall'); n = len(rects); sc.put('photo', wall_m(a, b, s_, z, .010) @ tilt @ np.diag([w, 1, h, 1.0]), tint=((n % 256 / 255) ** 2, (n // 256 / 255) ** 2, 1), room='hall'); rects.append([q['r'][0] + 2 * q['s'], *q['r'][1:]]); frames.append(dict(f=ids[j], ds=q['ds'], c=[round(m['cx'] + x, 3), round(m['s'] * (B_ - .010), 3), round(z + Z, 3)], n=[0, -m['s']], w=round(w, 3), h=round(h, 3)))
-sc.extra['frames'] = frames; sc.extra['pics'] = dict(photo=dict(src=['ground/photos0', 'ground/photos1'], mode=3, rects=[[round(v, 6) for v in r] for r in rects]), slip=dict(src=['ground/slips'], mode=2, cells=[8, 4], back=[.93, .70, .75]), zuber=dict(src=['ground/zuber'], mode=1))
+for cx in bays: sc.add([p.move(cx, 0, HC - 1.24) for p in lantern()], 'hall', bake='vtx'); sc.lamp((cx, 0, HC - .93), (.62, .42, .24), r=.09, glow=.0035)
+# ---- the photographs: forty-five to a wall, nine by five, by what they show; what there was only one of hangs beside the doors
+from lib import typologies as TY, gallery, label
+PU, FW, PZ0 = .42, .385, 1.475; walls_, _, of_ = TY.assign(); T_ = {t: k for k, (t, _, _) in enumerate(TY.WALLS)}; rects = []; frames = []; caps = []
+WHERE = {(-1, 0): 'Beds', (-1, 1): 'Bathrooms', (1, 1): 'Boxes', (-1, 2): 'Clothes and towels', (-1, 3): 'Bottles', (1, 3): 'Kitchens', (1, 4): 'Signs', (-1, 5): 'Lamps', (1, 5): 'Pipes', (-1, 6): 'Chairs', (-1, 7): 'Desks', (1, 7): 'Hoses and buckets', (-1, 8): 'Telephones and screens', (1, 8): 'Stores and yards'}; assert sorted(WHERE.values()) == sorted(T_)
+def framed():
+    h = FW / 2; pr = [(0, .002), (.0, .030), (.011, .030), (.011, .012)]; q = [(-h, 0, -h), (h, 0, -h), (h, 0, h), (-h, 0, h)]; m = h - .010; return [facing(sweep(pr, q, closed=True, mat='frame_black', up=(0, 1, 0), caps=False), (0, 1, 0)), flat(quad((m, .013, -m), (-m, .013, -m), (-m, .013, m), (m, .013, m), 'mat_board'))]
+mk('mat_board', None, 1, (.86, .855, .84), .9); sc.kind('fr45', framed()); sc.kind('photo', [Part([(-.5, 0, -.5), (.5, 0, -.5), (.5, 0, .5), (-.5, 0, .5)], [(1, 0, 3), (1, 3, 2)], 'photo', N=[(0, 1, 0)] * 4, UV=[(1, 0), (0, 0), (0, 1), (1, 1)])])
+def put_(f, s, cx, x, z):          # one photograph: its middle on the wall, x along the hall
+    q = PH[f]; r = dict(a=1.5, b=1 / 1.5, c=1.19, d=1 / 1.24)[q['k']]; L = .288; w, h = (L, L / r) if r > 1 else (L * r, L); a, b = (cx + 9 * s, s * B_), (cx - 9 * s, s * B_); s_ = 9 - x * s; sc.put('fr45', wall_m(a, b, s_, z, .002), room='hall'); n = len(rects)
+    sc.put('photo', wall_m(a, b, s_, z, .0165) @ np.diag([w, 1, h, 1.0]), tint=((n % 256 / 255) ** 2, (n // 256 / 255) ** 2, 1), room='hall'); rects.append([q['r'][0] + 2 * q['s'], *q['r'][1:]]); frames.append(dict(f=f, ds=q['ds'], c=[round(cx + x, 3), round(s * (B_ - .0165), 3), round(z + Z, 3)], n=[0, -s], w=round(w, 3), h=round(h, 3)))
+for (s, i), t in WHERE.items():
+    L_ = walls_[T_[t]]; ar = lambda f: PH[f]['k'] in 'ac'; L_ = sorted(L_, key=lambda f: (ar(f), int(f[4:]))); cx = bays[i]          # upright ones first, then the wide, each in the order of the files: a wall reads in blocks
+    for n_, f in enumerate(L_): c_, r_ = n_ % 9, n_ // 9; put_(f, s, cx, (c_ - 4) * PU * -s, PZ0 + (2 - r_) * PU)          # read from left to right by whoever faces the wall
+    k_ = sum(bool(v & set(TY.WALLS[T_[t]][1].split())) for v in of_.values()); caps.append((s, i, t, k_))
+ONES = walls_[-1]; spots_ = [(s, i, sg, r_) for (s, i) in ((1, 0), (1, 2), (-1, 4), (1, 6)) for sg in (-1, 1) for r_ in ((.5, -.5) if True else ())] ; spots_ = spots_ + [(1, 0, 1, 1.5)]
+for f, (s, i, sg, r_) in zip(ONES, spots_): dw = DOORS[s, i][0]; put_(f, s, bays[i], sg * (dw / 2 + .16 + (AH - dw / 2 - .16) / 2), PZ0 + r_ * PU)
+print('photographs hung', len(frames), caps)
+sc.extra['frames'] = frames; sc.extra['pics'] = dict(photo=dict(src=['ground/photos0', 'ground/photos1'], mode=3, rects=[[round(v, 6) for v in r] for r in rects]), slip=dict(src=['ground/slips'], mode=2, cells=[8, 4], back=[.93, .70, .75]), zuber=dict(src=['ground/zuber'], mode=1), text_=dict(src=['ground/label'], mode=1)); mk('text_', None, 1, (1, 1, 1), .8, uv=1)
+# the words under each wall, and the lamps on it: two rails under the vault, each lighting the wall across from it
+CW_, CH_ = .62, .085; label.captions(sc, 'label', [(t, f'{45} of {k}') for _, _, t, k in caps], CW_, CH_)
+for n_, (s, i, t, k) in enumerate(caps):
+    x0 = bays[i] + s * (4 * PU + FW / 2); z1 = PZ0 - 2 * PU - FW / 2 - .045; y_ = s * (B_ - .0022); v0, v1 = 1 - n_ / 14, 1 - (n_ + 1) / 14; q = flat(quad((x0, y_, z1 - CH_), (x0 - s * CW_, y_, z1 - CH_), (x0 - s * CW_, y_, z1), (x0, y_, z1), 'text_', uv=[(0, v1), (1, v1), (1, v0), (0, v0)], bake='vtx')); sc.add(q if q.N[0][1] * s < 0 else flat(q.flip()), 'hall')
+for sd in (-1, 1): gallery.rail(sc, [(-XE + .5, sd * .66), (XE - .5, sd * .66)], 2.86, 3.36, 'hall', closed=False)
+for (s, i) in [*WHERE, *DOORS]:
+    for d in ((-1.35, 0, 1.35) if (s, i) in WHERE else (-1.55, 1.55)): gallery.head(sc, (bays[i] + d, -s * .66, 2.86), (bays[i] + d * 1.02, s * B_, 1.36), 17 if (s, i) in WHERE else 11, 'hall', inner=20, outer=34)
 # ------------------------------------------------------------------ the messages
 MX0, MX1, MY0, MY1, MH = -16, -4, 3.2, 12.2, 3.6; o = rect(MX0, MY0, MX1, MY1); E = edges(o); cx = bays[2]
 sc.add(shell(o, MH, holes={0: [(cx - MX0 - .8, cx - MX0 + .8, 0, 2.55)]}, floor='parquet2', wallm='slipwall', baseh=.12, cornice=None, depth=MY0 - B_, reveal='plaster'), 'messages'); sc.add(polygon([rect(cx - .8, B_, cx + .8, MY0)], 0, 'marble_floor2'), 'messages')
@@ -177,15 +162,26 @@ for i, (a, b) in enumerate(Eo):                                    # the paper g
 for z in (3.42,): sc.add(along(chair(1.3), ov, True, z - .03, 'gold_dull'), 'oval')
 sc.add([q for q in place(surround(1.5, 2.62, .17, .05), (1.2, OY + OB - .04), (-1.2, OY + OB - .04), 1.2)] + place(surround(1.48, 2.52, .24, .06), (-1.16, OY - OB + .09), (1.24, OY - OB + .09), 1.2) + [box(-1.0, -16.14, 0, -.70, -15.86, 2.74, 'trim', bake='vtx'), box(.78, -16.14, 0, 1.0, -15.86, 2.74, 'trim', bake='vtx'), box(-.71, -16.14, 2.52, .79, -15.86, 2.78, 'trim', bake='vtx')], 'oval'); sc.add([polygon([rect(-.75, -3.62, .75, -B_)], 0, 'marble_floor2'), *[flat(quad(*q, 'plaster')) for q in (((-.75, -3.55, 0), (-.75, -B_, 0), (-.75, -B_, 2.62), (-.75, -3.55, 2.62)), ((.75, -B_, 0), (.75, -3.55, 0), (.75, -3.55, 2.62), (.75, -B_, 2.62)), ((-.75, -3.55, 2.62), (-.75, -B_, 2.62), (.75, -B_, 2.62), (.75, -3.55, 2.62)))]], 'oval'); sc.add(polygon([rect(-.70, -16.32, .78, -15.7)], 0.002, 'marble_floor2'), 'oval')
 sc.add(extrude(oval(OX, OY, OA - 1.0, OB - 1.0, 72), 0, .014, 'blue_silk'), 'oval'); sc.add(sweep([(0, 0), (0, .017), (.16, .017), (.16, 0)], [(x, y, 0) for x, y in oval(OX, OY, OA - 1.12, OB - 1.12, 72)], closed=True, mat='gold_border', caps=False, bake='vtx'), 'oval')
-sc.kind('chair', merged(ballroom_chair('gold_dull', 'gold_silk')), [merged(ballroom_chair('gold_dull', 'gold_silk', 1))], dist=(6,))
-for t in np.linspace(0, math.tau, 24, endpoint=False) + math.tau / 48:
-    x, y = OX + (OA - .52) * math.cos(t), OY + (OB - .52) * math.sin(t)
-    if abs(x) < 1.35: continue
-    sc.put('chair', mat4(rotm('z', math.atan2((x - OX) / OA, -(y - OY) / OB)), (x, y, 0)), room='oval'); sc.blockdisc(x, y, .26)
-ch, _ = chandelier(.62, 1.15, 12, 2, sparse=.8); sc.add([p.move(OX, OY, OH - .02) for p in ch], 'oval', bake='vtx'); sc.lamp((OX, OY, OH - 1.55), (9.5, 6.8, 4.0), r=.35, glow=.004); [sc.lamp((OX + .45 * math.cos(a), OY + .45 * math.sin(a), OH - 1.2), (1.5, 1.04, .60), r=.08, glow=.0022) for a in np.arange(8) * math.tau / 8]
+# its chairs, pushed together out of the painter's way, and a sheet over them (covered.py)
+import pickle as _p; CV = _p.load(open(WORK / 'zones/covered.pkl', 'rb')); CX, CY, CA = 1.30, -9.05, .35; mk('dust_cloth', 'linen', .9, (.86, .855, .83), .95, nrm=.5, trans=.12)
+sh_ = CV['sheet'].copy(); sh_.UV = None; sh_ = smooth(sh_, 180); sh_.bake = 'vtx'; sc.add(sh_.rot('z', CA).move(CX, CY, .016), 'oval'); sc.kind('chair', merged(ballroom_chair('gold_dull', 'gold_silk')), [merged(ballroom_chair('gold_dull', 'gold_silk', 1))], dist=(6,))
+for x, y, z, a, up in CV['pile']:
+    if z == 0 and max(abs(x), abs(y)) > .7: sc.put('chair', mat4(rotm('z', CA), (CX, CY, .014)) @ mat4(rotm('z', a), (x, y, z)), room='oval')          # only the outer ones can be seen, under the hem
+[sc.blockdisc(CX + math.cos(CA) * u - math.sin(CA) * v, CY + math.sin(CA) * u + math.cos(CA) * v, .62) for u in (-.9, -.3, .3, .9) for v in (-.8, 0, .8)]
+ch, _ = chandelier(.62, 1.15, 12, 2, sparse=.8); sc.add([p.move(OX, OY, OH - .02) for p in ch], 'oval', bake='vtx'); sc.lamp((OX, OY, OH - 1.55), (1.05, .74, .43), r=.35, glow=.0016); [sc.lamp((OX + .45 * math.cos(a), OY + .45 * math.sin(a), OH - 1.2), (.30, .205, .115), r=.08, glow=.0012) for a in np.arange(8) * math.tau / 8]
 LASTU = 3020 / 8192; k = int(np.argmin([abs((1 - (cum[i] + cum[i + 1]) / 2 / per_) - LASTU) for i in range(NO)])); a, b = map(np.array, Eo[k]); m_ = (a + b) / 2; nn = nrm(m_); tg_ = np.array([-nn[1], nn[0]]); fx, fy = m_ + nn * .56 + tg_ * -.92; at_ = m_ + tg_ * -.50 - np.array([fx, fy]); print('painter at', round(fx, 2), round(fy, 2)); mk('beechwood', 'oak', 1.5, (.80, .60, .40), .6); mk('bristle', None, 1, (.34, .27, .19), .9); mk('wetblack', None, 1, (.006, .006, .006), .25, coat=.8)
 sc.held = {**getattr(sc, 'held', {}), 'brush': (merged([box(-.052, .012, -.012, .052, .030, .012, 'beechwood', .004), tube([(0, .012, 0), (0, -.05, -.008), (0, -.125, -.030)], .011, 8, 'beechwood', bake='vtx'), box(-.054, .030, -.013, .054, .058, .013, 'steel'), box(-.053, .058, -.012, .053, .098, .012, 'bristle'), box(-.053, .098, -.009, .053, .128, .009, 'wetblack')]), 'RightHand', (0.0, .062, .012))}
 sc.fig('m_service', 'paint', fx, fy, math.atan2(-at_[0], at_[1]), held='brush'); sc.blockdisc(fx, fy, .3)          # to one side of her: he has got as far as the hem
+# the only strong light: his lamp, on its tripod, a little to one side, so that his shadow falls on her
+lp = m_ + nn * 2.55 - tg_ * 2.7; lz = 1.62; aim = np.array([*(m_ + tg_ * .15), 1.40]); d_ = unit(aim - np.array([*lp, lz])); mk('lamp_yellow', None, 1, (.72, .47, .03), .45); mk('worklight', None, 1, (1, 1, 1), 1, 0, emit=(16, 15, 13), flags=2); mk('cablex', None, 1, (.62, .20, .02), .6); mk('tin', None, 1, (.62, .63, .64), .3, .9)
+la, le = math.atan2(-d_[0], d_[1]), math.asin(d_[2]); hd = [box(-.17, -.10, -.12, .17, .0, .12, 'lamp_yellow', .012, bake='vtx'), box(-.15, -.002, -.10, .15, .006, .10, 'worklight', bake='vtx')] + [tube([(sx * .185, -.05, -.14), (sx * .185, -.05, .02)], .008, 6, 'steel', bake='vtx') for sx in (-1, 1)] + [tube([(-.185, -.05, -.14), (.185, -.05, -.14)], .008, 6, 'steel', bake='vtx')]; [p.rot('x', le).rot('z', la).move(*lp, lz) for p in hd]
+tri = [tube([(*lp, .62), (*lp, lz - .13)], .014, 8, 'steel', bake='vtx')] + [tube([(lp[0], lp[1], .80), (lp[0] + .52 * math.cos(a), lp[1] + .52 * math.sin(a), .014)], .011, 7, 'steel', bake='vtx') for a in la + np.array([.4, 2.5, 4.6])]; sc.add([smooth(p, 40) if p.N is None else p for p in hd + tri], 'oval'); sc.spot(tuple(np.array([*lp, lz]) + d_ * .03), tuple(d_), (38, 35.5, 31), 36, 66, r=.07, glow=.012, range=40); sc.blockdisc(*lp, .42)
+q_ = np.array([*lp]); tgt = np.array([-1.6, -4.3]); cab = [q_ + (tgt - q_) * t + np.array([math.sin(t * 9) * .22, math.cos(t * 7) * .10]) for t in np.linspace(0, 1, 60)]; sc.add(tube([(*c, .010) for c in cab], .0065, 5, 'cablex', bake='vtx'), 'oval')
+# at his feet a cloth, his tins and a ladder
+at__ = lambda u, v, c: m_[c] + tg_[c] * (-2.1 + 3.0 * u) + nn[c] * (.10 + 1.25 * v); gc = grid(lambda u, v: (at__(u, v, 0), at__(u, v, 1), .018 + .010 * np.maximum(0, np.sin(u * 23 + 3 * np.sin(v * 5)) * np.sin(v * 11 + u * 7))), 60, 26, 'dust_cloth', uv=False, bake='vtx'); gc.UV = None; gc = smooth(gc, 80); sc.add(gc if gc.N[:, 2].mean() > 0 else gc.flip(), 'oval')
+for u, v, op in ((-1.35, .95, 1), (-1.68, .72, 0), (-1.52, 1.16, 0)):
+    c = m_ + tg_ * u + nn * v; P = [lathe([(.075, 0), (.0755, .003), (.0755, .165), (.078, .168), (.072, .168), (.070, .160 if op else .164), (0, .150 if op else .164)], 26, 'tin', bake='vtx')] + ([lathe([(0, .151), (.0695, .151)], 26, 'wetblack', bake='vtx')] if op else []) + [tube([(.077 * math.cos(t), .077 * math.sin(t) * .3 - .07, .13 - .07 * math.sin(t)) for t in np.linspace(0, math.pi, 12)], .0016, 4, 'tin', bake='vtx')]; sc.add([smooth(p, 40).rot('z', u * 9).move(*c, .026) if p.N is None else p.rot('z', u * 9).move(*c, .026) for p in P], 'oval')
+lc = m_ + tg_ * 1.75 + nn * .95; sc.add(gallery.ladder(lc[0], lc[1], math.atan2(-nn[0], nn[1]) + .35, 1.9), 'oval'); sc.blockdisc(*lc, .4)
 # ------------------------------------------------------------------ who is about, where you can go
 for b, c, x, y, r in (('m_suit', 'stand2', -13.6, -1.35, 2.7), ('f_coat', 'stand0', -5.9, 1.3, .3), ('m_heavy', 'hold', 3.3, 1.35, -.2), ('f_dress', 'stand1', 8.0, -1.3, 3.0), ('f_wavy', 'stand3', 16.1, 1.3, .1), ('m_service', 'stand0', 20.4, -.9, -1.5)): sc.fig(b, c, x, y, r); sc.blockdisc(x, y, .3)
 sc.walkbox(-XE + .05, -B_, XE - .15, B_); sc.walkbox(cx - .8, B_ - .3, cx + .8, MY0 + .3); sc.walkbox(MX0 + .1, MY0 + .1, MX1 - .1, MY1 - .1); sc.blockbox(TX0, TY0 - .55, TX1, TY1); sc.walkbox(lx - .8, B_ - .3, lx + .8, LY0 + .5); sc.walkbox(LX0 + .35, LY0 + .35, LX1 - .35, WY - .5); [sc.blockbox(x - .62, y - .62, x + .62, y + .62) for x in (lx - 2.95, lx + 2.95) for y in YS]; sc.blockbox(LX0, WY - .85, lx - 1.6, LY1); sc.blockbox(lx + 1.6, WY - .85, LX1, LY1); sc.walkbox(-.75, -3.7, .75, -B_ + .3); sc.walk(oval(OX, OY, OA - .12, OB - .12, 48)); sc.walkbox(-.70, -17.2, .78, -15.6); sc.walkbox(bays[0] - .62, B_ - .3, bays[0] + .62, B_ + .7)

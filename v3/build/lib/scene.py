@@ -57,7 +57,7 @@ def write_sheets(tmp, out, W, H, sc=None, retouch=None):
 
 class Scene:
     def __init__(s, name, density=22, sky=None, exposure=1.0, air=None):
-        s.name, s.density, s.exposure = name, density, exposure; s.parts, s.rooms, s.kinds, s.inst, s.lights, s.grids = [], [], {}, {}, [], []; s.sky = sky or ((0, 0, 0), (0, 0, 0), (0, 0, 0)); s.walks, s.blocks, s.figs, s.links, s.doors, s.glows, s.cues, s.extra, s.blockers = [], [], [], [], [], [], [], {}, []; s.air = air; s.out = ROOT / 'data' / name; s.ghosts = {}; s.expand = None; s.spawn = [0, 0, 0, 0]; s.t0 = time.time()
+        s.name, s.density, s.exposure = name, density, exposure; s.parts, s.rooms, s.kinds, s.inst, s.lights, s.grids = [], [], {}, {}, [], []; s.sky = sky or ((0, 0, 0), (0, 0, 0), (0, 0, 0)); s.walks, s.blocks, s.figs, s.links, s.doors, s.glows, s.cues, s.extra, s.blockers = [], [], [], [], [], [], [], {}, []; s.air = air; s.out = ROOT / 'data' / name; s.ghosts = {}; s.expand = None; s.spawn = [0, 0, 0, 0]; s.t0 = time.time(); s.baker = BAKE
 
     # ---- what is in it
     def room(s, name, lo, hi, probe=None, exposure=None, **k): s.rooms.append(dict(name=name, lo=list(map(float, lo)), hi=list(map(float, hi)), probe=list(probe) if probe else [(a + b) / 2 for a, b in zip(lo[:2], hi[:2])] + [min(hi[2] - .5, lo[2] + 1.8)], **({'exposure': exposure} if exposure else {}), **k)); return len(s.rooms) - 1
@@ -195,12 +195,12 @@ class Scene:
         for c in s.sky[:3]: f.write(struct.pack('<3f', *c))
         f.write(struct.pack('<I', 1 if lm else 0)); lm and f.write(struct.pack('<2I', *s.lmsize)); f.write(struct.pack('<I', len(s.grids)))
         for o, d, n3 in s.grids: f.write(struct.pack('<6f3I', *o, *d, *n3))
-        f.close(); o = dict(spp=64, vspp=256, ispp=400, pspp=1024, bounces=4); any(k['heap'] is not None for k in s.kinds.values()) and o.update(cspp=64); o.update(opt); own = open(path, 'rb').read() + repr(sorted(o.items())).encode(); mark = lambda b: hashlib.sha1(own + open(b, 'rb').read()).hexdigest(); tag = mark(BAKE); done = tmp / 'done'; keep = os.environ.get('KEEP')          # KEEP=1: write the place again with the light it has, or stop; KEEP=PATH:… also takes light from an older build of the baker; KEEP=renew: the change does not touch the light (its files have been brought into step by hand)
+        f.close(); o = dict(spp=64, vspp=256, ispp=400, pspp=1024, bounces=4); any(k['heap'] is not None for k in s.kinds.values()) and o.update(cspp=64); o.update(opt); own = open(path, 'rb').read() + repr(sorted(o.items())).encode(); mark = lambda b: hashlib.sha1(own + open(b, 'rb').read()).hexdigest(); tag = mark(s.baker); done = tmp / 'done'; keep = os.environ.get('KEEP')          # KEEP=1: write the place again with the light it has, or stop; KEEP=PATH:… also takes light from an older build of the baker; KEEP=renew: the change does not touch the light (its files have been brought into step by hand)
         if keep == 'renew': done.write_text(tag)
         if keep and done.exists() and done.read_text() in [mark(b) for b in keep.split(':') if os.path.isfile(b)]: tag = done.read_text()
         if not (done.exists() and done.read_text() == tag):
             if keep: sys.exit(f'  {s.name}: something has changed, the light would have to be worked out again')
-            t = time.time(); r = subprocess.run([str(BAKE), str(path), str(tmp)] + [f'{k}={v}' for k, v in o.items()], capture_output=True, text=True)
+            t = time.time(); r = subprocess.run([str(s.baker), str(path), str(tmp)] + [f'{k}={v}' for k, v in o.items()], capture_output=True, text=True)
             if r.returncode: print(r.stdout[-800:], r.stderr[-800:]); sys.exit('bake failed')
             print('  ' + (r.stdout.strip().splitlines() or [''])[-1], f'[{time.time() - t:.0f} s]', flush=True); done.write_text(tag)
         else: print('  light unchanged', flush=True)

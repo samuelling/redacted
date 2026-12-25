@@ -4,7 +4,7 @@ import { GLSL as OWN } from './print_glsl.js';
 import { GLSL as NET } from './drape.js';
 
 export const U = {                          // shared by every surface
-  uTime: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, 0, 0) }, uAirK: { value: new THREE.Vector4(.12, 0, 0, 0) }, uFlat: { value: 0 }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEye: { value: new THREE.Vector3() }, uClip: { value: -1e6 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTorch: { value: new THREE.Vector4(0, 0, 0, 0) }, uTorchD: { value: new THREE.Vector3(0, 1, 0) }, uFly: { value: new THREE.Vector4(24, 24, 6, -1) }, uWind: { value: new THREE.Vector3(.5, -1.5, .06) }, uField: { value: new THREE.Vector4(-188.4, 13, 2731783, 0) }, uVig: { value: new THREE.Vector4(0, 0, 1, 1) }, uVig2: { value: new THREE.Vector4(0, 0, 1, 0) }, uNE: { value: new THREE.Vector3(.1, .1, .1) }, uND: { value: new THREE.Vector3(0, 0, .4) }, uVeil: { value: null }, uVeilR: { value: new THREE.Vector4(0, 0, 1, 1) }, tGround: { value: null }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) }, uG0: { value: new THREE.Vector4() }, uG1: { value: new THREE.Vector4() }, uW0: { value: new THREE.Vector4() }, uW1: { value: new THREE.Vector4() },
+  uTime: { value: 0 }, uAir: { value: new THREE.Vector4(0, 0, 0, 0) }, uAirK: { value: new THREE.Vector4(.12, 0, 0, 0) }, uFlat: { value: 0 }, uMirror: { value: null }, uMirrorOn: { value: 0 }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorZ: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uEye: { value: new THREE.Vector3() }, uClip: { value: -1e6 }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uFlashC: { value: new THREE.Vector3(1, 1, 1) }, uTorch: { value: new THREE.Vector4(0, 0, 0, 0) }, uTorchD: { value: new THREE.Vector3(0, 1, 0) }, uFly: { value: new THREE.Vector4(24, 24, 6, -1) }, uWind: { value: new THREE.Vector3(.5, -1.5, .06) }, uField: { value: new THREE.Vector4(-188.4, 13, 2731783, 0) }, uVig: { value: new THREE.Vector4(0, 0, 1, 1) }, uVig2: { value: new THREE.Vector4(0, 0, 1, 0) }, uNE: { value: new THREE.Vector3(.1, .1, .1) }, uND: { value: new THREE.Vector3(0, 0, .4) }, uVeil: { value: null }, uVeilR: { value: new THREE.Vector4(0, 0, 1, 1) }, uMixA: { value: new THREE.Vector3(1, 1, 1) }, uMixB: { value: new THREE.Vector3(1, 1, 1) }, uMixK: { value: new THREE.Vector4(1, 1, 1, 0) }, tGround: { value: null }, uGr: { value: new THREE.Vector4(0, 0, 1, 1) }, uG0: { value: new THREE.Vector4() }, uG1: { value: new THREE.Vector4() }, uW0: { value: new THREE.Vector4() }, uW1: { value: new THREE.Vector4() },
 };
 // a place next door is seen through its doorway and nowhere else: which way the door faces, where it is, which side the place is on; the door's middle, half its width, how deep it is
 export const GATE = /* glsl */`uniform vec4 uG0, uG1;
@@ -114,7 +114,7 @@ void main(){
 const FRAG = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp samplerCube;
 in vec3 vW, vN, vO, vON; in vec4 vTint; out vec4 outC;
-uniform float uHaze; uniform vec3 uEye, uTint, uEmit; uniform float uTile, uRough, uMetal, uNrm, uCoat, uSheen, uTime, uClip, uFlat, uProbeL, uTrans, uGain; uniform vec4 uAir, uAirK, uFlash, uTorch, uHost, uHostAt; uniform vec3 uTorchD, uFlashC, uRoomLo, uRoomHi, uProbe; uniform samplerCube uEnv; uniform float uEnvLod; uniform sampler2D uMirror; uniform float uMirrorOn, uMirrorZ; uniform vec2 uRes; uniform mat4 uMirrorM; uniform float uVoid;
+uniform float uHaze; uniform vec3 uEye, uTint, uEmit, uMixA, uMixB; uniform vec4 uMixK; uniform float uTile, uRough, uMetal, uNrm, uCoat, uSheen, uTime, uClip, uFlat, uProbeL, uTrans, uGain; uniform vec4 uAir, uAirK, uFlash, uTorch, uHost, uHostAt; uniform vec3 uTorchD, uFlashC, uRoomLo, uRoomHi, uProbe; uniform samplerCube uEnv; uniform float uEnvLod; uniform sampler2D uMirror; uniform float uMirrorOn, uMirrorZ; uniform vec2 uRes; uniform mat4 uMirrorM; uniform float uVoid;
 #ifdef REPEAT
 flat in vec4 vOff;
 #endif
@@ -170,7 +170,11 @@ vec3 env(vec3 p, vec3 r, float rough){
 #ifdef REPEAT
   p -= vOff.xyz; p.xy *= vOff.w; r.xy *= vOff.w;
 #endif
-  vec3 ir = 1. / (abs(r) + 1e-5) * sign(r + 1e-6); vec3 a = (uRoomHi - p) * ir, b = (uRoomLo - p) * ir; vec3 m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.); vec3 d = p + r * t - uProbe; return textureLod(uEnv, d, clamp(sqrt(rough) * uEnvLod, 0., uEnvLod)).rgb; }
+  vec3 ir = 1. / (abs(r) + 1e-5) * sign(r + 1e-6); vec3 a = (uRoomHi - p) * ir, b = (uRoomLo - p) * ir; vec3 m = max(a, b); float t = max(min(min(m.x, m.y), m.z), 0.); vec3 d = p + r * t - uProbe; vec3 q = textureLod(uEnv, d, clamp(sqrt(rough) * uEnvLod, 0., uEnvLod)).rgb;
+#ifdef GROUPS
+  q *= mix(.05 + .6 * smoothstep(.1, .9, r.x), 1., uMixK.y);          // the picture was taken with all the lamps on
+#endif
+  return q; }
 float ggx(float nh, float r){ float a = r * r, a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (3.1416 * d * d); }
 vec2 brdf(float r, float nv){ vec4 c0 = vec4(-1., -.0275, -.572, .022), c1 = vec4(1., .0425, 1.04, -.04), t = r * c0 + c1; float a = min(t.x * t.x, exp2(-9.28 * nv)) * t.x + t.y; return vec2(-1.04, 1.04) * a + t.zw; }
 vec3 done(vec3 c){ return uFlat > .5 ? min(c, vec3(60.)) : c / (1. + max(c.r, max(c.g, c.b))); }
@@ -295,6 +299,9 @@ void main(){
 #else
   E = vE; D = vD;
 #endif
+#ifdef GROUPS
+  E = uMixA * E.r + uMixB * E.g;          // two sets of lamps, mixed here
+#endif
 #ifdef REPEAT
   D.xy *= vOff.w;
 #endif
@@ -315,6 +322,9 @@ void main(){
   float lum = dot(E, vec3(.3, .6, .1));
   if (uFlash.w > .001) { vec3 l = uFlash.xyz - vW; float d2 = dot(l, l); l *= inversesqrt(d2); E += uFlashC * uFlash.w * (max(dot(N, l), 0.) * .8 + .2) / (d2 + .4); }
   if (uTorch.w > .001) { vec3 l = uTorch.xyz - vW; float d2 = dot(l, l); l *= inversesqrt(d2); float c = dot(-l, uTorchD); E += vec3(1., .93, .8) * uTorch.w * max(dot(N, l), 0.) * smoothstep(.80, .97, c) * (.35 + .65 * smoothstep(.93, .99, c)) / (d2 + .3); }
+#if defined(HEAP) || defined(FADE)
+  { float g = dot(alb, vec3(.2126, .7152, .0722)); alb = max(mix(vec3(g) * vec3(1.03, 1., .95), alb, .50), 0.); }          // years of use, and the rain
+#endif
   vec3 F0 = mix(vec3(.04), alb, uMetal), diff = alb * (1. - uMetal); float mk = .42; if (uMetal > .5) { vec3 m = reflect(-V, N); float b = .5 + .5 * dot(m, L), p = 1. - smoothstep(.34, .62, rough); mk = mix(mk, .08 + 1.22 * b * b * b, p * smoothstep(.08, .45, r)) * mix(1., .42 + 1.05 * smoothstep(.04, .85, abs(m.z)), p); }          // polished, it shows what is above and below it brighter than what is level with it
   vec3 col = diff * E + alb * uMetal * E * mk;
 #ifdef WARE
@@ -355,7 +365,7 @@ const dummy = (r, g, b, a = 255) => { const t = new THREE.DataTexture(new Uint8A
 export const BLACKCUBE = (() => { const t = new THREE.WebGLCubeRenderTarget(4, { type: THREE.HalfFloatType }); return t.texture; })();
 
 export function surface(m, mode, tex, o = {}) {
-  const d = { [mode]: '' }; const g = m.gild; if (m.tex && tex) d.TEX = ''; if (o.uv) d.OWNUV = ''; if (m.coat) d.COAT = ''; if (m.sheen) d.SHEEN = ''; if (m.floor && !o.phone) d.MIRRORF = ''; if (m.floor || m.breakup) d.BREAKUP = ''; if (o.ao) d.AO = ''; if (m.crystal) d.CRYSTAL = ''; if (m.ware) d.WARE = ''; if (o.repeat) d.REPEAT = `(${o.repeat})`; if (o.col) d.VCOL = ''; if (m.atlas) { delete d.TEX; d.ATLAS = ''; } if (o.defines) Object.assign(d, o.defines);
+  const d = { [mode]: '' }; const g = m.gild; if (m.tex && tex) d.TEX = ''; if (o.uv) d.OWNUV = ''; if (m.coat) d.COAT = ''; if (m.sheen) d.SHEEN = ''; if (m.floor && !o.phone) d.MIRRORF = ''; if (m.floor || m.breakup) d.BREAKUP = ''; if (o.ao) d.AO = ''; if (m.crystal) d.CRYSTAL = ''; if (m.ware) d.WARE = ''; if (o.repeat) d.REPEAT = `(${o.repeat})`; if (o.col) d.VCOL = ''; if (o.groups) d.GROUPS = ''; if (m.atlas) { delete d.TEX; d.ATLAS = ''; } if (o.defines) Object.assign(d, o.defines);
   const u = { ...U, uQ: { value: new THREE.Vector4() }, uHaze: { value: /obelisk|beacon/.test(o.name || '') ? .1 : 1 }, uTint: { value: new THREE.Vector3(...(m.tint || [1, 1, 1])) }, uEmit: { value: new THREE.Vector3(...(m.emit || [0, 0, 0])) }, uTile: { value: m.tile || 1 }, uRough: { value: m.rough ?? 1 }, uMetal: { value: m.metal || 0 }, uNrm: { value: m.nrm ?? 1 }, uCoat: { value: m.coat || 0 }, uSheen: { value: m.sheen || 0 }, uTrans: { value: m.trans || 0 }, uGain: o.gain || { value: 1 }, uVoid: { value: m.void ? 1 : 0 }, uEnv: { value: BLACKCUBE }, uEnvLod: { value: 6 }, uProbeL: { value: .3 }, uRoomLo: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, uRoomHi: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, uProbe: { value: new THREE.Vector3() }, tA: { value: tex?.a || null }, tN: { value: tex?.n || null }, uLs: { value: 1 }, uLg: { value: 2.6 }, tE: { value: null }, tD: { value: null }, tX: { value: null }, tL: { value: null } };
   const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: u, defines: d, vertexShader: VERT, fragmentShader: FRAG, side: m.trans || m.two ? THREE.DoubleSide : THREE.FrontSide, name: `${o.name || ''}/${mode}` }); if (m.ware) { mat.transparent = true; mat.depthWrite = false; mat.premultipliedAlpha = true; } return mat;
 }

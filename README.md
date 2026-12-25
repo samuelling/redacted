@@ -13,12 +13,16 @@ this one, with more rooms, is kept at `v2/`.
 
 Whatever has a number is shown at that number.
 
+Every room has a label, a white panel that stands by itself, as in any exhibition: what the work is called, what it is made of,
+what there is to know. A click on it opens the longer text (`v3/src/texts.js`).
+
 | Where | What is there |
 |---|---|
-| North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. Click one for the file it is a page of. One in 34 is black, the share of files a keyword count flagged for sexual language. From where you stand the print is black with bars; look down, and the words come up and the bars turn white. Left of the house, behind black cloth, is the site of the East Wing, where the East Room's heap has come out through the wall; right of it is the West Wing, with the press waiting outside. The gate in the cloth, the press door and the porch are open |
+| North Lawn | 2,731,783 sheets, one for every file number in the release, each with its number in the corner. Click one for the file it is a page of. One in 34 is black, the share of files a keyword count flagged for sexual language. From where you stand the print is black with bars; look down, and the words come up and the bars turn white. Left of the house, behind black cloth, is the site of the East Wing, where a heap of household things leans on the torn end of the East Room; right of it is the West Wing, with the press waiting outside. The gate in the cloth, the press door and the porch are open |
 | Entrance Hall, Grand Staircase, Cross Hall | people carry boxes in and go back for more; women go up the stairs and none comes down |
 | State Dining Room | 504 people at table by candlelight, striking out lines together: the Department said more than 500 reviewers. The blessing on the mantel is struck out too. At the far end a place is laid for nobody, with the household's budget for 2014 on the plate |
-| East Room | its east wall is open. 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through to a gap in the fence round where the ballroom is going up |
+| East Room | 2,766 pieces of furniture hang from the ceiling on 26 kilometres of steel cable, level, all facing the door, in the order of the file numbers: a chair for every search photograph that is said to show a chair and nobody, a lamp for every one with a lamp, and so on through 22 kinds. Each has a paper tag. Where the photograph has been looked at, the tag carries its number and opens it; where it has not, the number is a black bar. The end of the room is a white sheet, lit from behind, with the shadows of what lies against it. A cross is taped to the floor inside the door: from there the gaps between the pieces are a woman walking out. When the clock skips its minute, the 417 lamps go out, everything drops by an inch, and she is what is left |
+| The Heap | behind the sheet, where the East Wing stood: 180,000 household things, one for each image the Department counted, dropped one at a time by a program until they lay still, with a path cut through to a gap in the fence round where the ballroom is going up. What was counted hangs inside; what was only tipped out lies here |
 | East Wing | the wing that was pulled down in October 2025 and the steel of the ballroom that is replacing it, both standing at once, and between them the large things in the files: a Boeing 727 coming through the torn front, three Gulfstreams, helicopters, a landing craft with fifteen palms, boats, eleven Mules (nine red, two blue), nine cars, two generators, a pool. The names and numbers on the tails, the hulls and the plates are struck out. At the end 999 chairs, the ballroom's number, with a folded towel on each, all turned to the host |
 | The Host | over the chairs, higher than the roof, a man's head stacked from 2,179 old security monitors. Each screen shows one colour, a plain piece of one of the 647 search photographs that show no one; a click opens the photograph. The face is nobody's, and across the eyes the screens are off. Their vertical hold slips. From behind it is a scaffold, and all the cable comes out of one recorder on a gold chair, the thousandth. When the clock on it skips its minute the face goes dark and has to find its picture again |
 | Red Room | a dental chair under a work light and 983 hollow faces, which seem to turn as you pass |
@@ -101,7 +105,7 @@ any file by its number.
   look down, and you bend to read.
 - **The things.** 195 kinds of thing, from towels to landing craft, each with the search photographs that show one and
   some of the files that mention one: 1,972 sentences, all of them read before they were used (`keep.json`), and marked
-  in the file they come from. The East Room's models are matched to them by what they are.
+  in the file they come from. The heap's models are matched to them by what they are.
 - **The page on the plate.** At the end of a table in the State Dining Room, by the mantel, a place is laid for nobody. On
   the plate is the household's budget for 2014, EFTA01119283, and a bar of glass lies across one of its 47 lines. The
   page is set again from the file's struck text (`v3/build/lib/head.py`), with bars as long as the names. The text runs
@@ -148,7 +152,7 @@ Nothing graphic, no likenesses, no children. The only photographs are the 647 in
    models Sam supplied.
 2. `v3/build/bake/bake.cpp` (Embree, Open Image Denoise) works out its light: a sheet for
    large surfaces, per vertex for small ones, per copy for the things there are many of.
-   `heap.cpp` drops the East Room's 180,000 things; `phys/settle.mjs` (Rapier) lets the ones
+   `heap.cpp` drops the heap's 180,000 things; `phys/settle.mjs` (Rapier) lets the ones
    beside the path fall again as solid bodies, so that they lean on each other; `seen.cpp`
    keeps for drawing only what a visitor can see from the path. `sides.cpp` turns every face of
    the SketchUp models the way it is looked at. `lib/under.py` mends the light pictures afterwards: it carries the
@@ -165,7 +169,7 @@ Nothing graphic, no likenesses, no children. The only photographs are the 647 in
    stands there, behind her light.
 5. The two lawns see both wings from outside (`lib/wings.py`). These are built in the measure of the places themselves, so
    whoever walks out of the garden or the press door and turns round sees what they came out of. The heap beside the house
-   is the East Room's own, thing by thing where each one came to rest: `lib/mound.py` finds the 19,000 or so that show from
+   is the one behind the East Room, thing by thing where each one came to rest: `lib/mound.py` finds the 19,000 or so that show from
    the lawns and gives the ones that take up most of the view their shape, and the rest a box. Click one and it is still
    that thing. The ballroom's chairs are all 999.
 6. The host (`lib/host.py`) begins as the average figure of MakeHuman with short hair, lit in numbers and cut into cells
@@ -181,6 +185,16 @@ Nothing graphic, no likenesses, no children. The only photographs are the 647 in
    (`stone` in `lib/over.py` says where it stands in the measure of each) by a small shader of its own. By the clock on the
    wall, the number that goes by the foot of the far one is the one that goes by the foot of the near one. From high up, as
    the piece opens, the women's 1,008 lights show over the roof.
+
+8. The furniture in the East Room is 166 models by other people and seven of ours. `fine.py` brings each to one measure and one
+   skin: the detail of the original is baked into it (`bake/finebake.cpp`), thin panels are kept whole, and what is wood,
+   cloth, leather, metal or glass is marked, so that a mirror is a mirror. `fine_lods.py` makes the coarser levels.
+   `lib/hang.py` sets the pieces like type, storey over storey and line behind line, flush left and right, and keeps every
+   one clear of a woman's outline as it is seen from the cross on the floor; a few that were held back close the gaps
+   round her. `bake/hangsee.cpp` finds what each cable ends at, and which pieces can be seen from which two metres of floor.
+   `lib/sheetlight.py` throws the heap's shadows on the sheet, `lib/sheetglow.py` the furniture's on the side that faces the
+   heap. The light is worked out in two parts, the sheet's and the lamps', each at eight corners of every piece, and
+   `src/hang.js` mixes them, which is how the lamps can go out. Its sounds are 37 clocks, no two together.
 
 `v3/build/tools/wincap.js` photographs the finished rooms from their own windows, and `v3/build/windows.py` hangs
 those pictures behind the panes outside, so what you see from the lawn is what is in there: hands up in the press room,

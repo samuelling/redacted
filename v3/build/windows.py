@@ -1,7 +1,7 @@
 """What is behind each window of the house, on one sheet: fourteen rooms, each seen to the left, ahead and to the right from just inside the glass (work/wincap.js takes them); and a shadow for the curtains."""
 import sys, math, pickle, pathlib, numpy as np, cv2
 W = pathlib.Path('/home/claude/work'); T = pathlib.Path(__file__).resolve().parents[1] / 'tex'; F, H, P = 192, 384, 16; CW, CH = 3 * F + 2 * P, H + 2 * P
-GAIN = [3.4] * 4 + [2.4, 2.4, 2.4, 2.2, 1.6, 1.6, 1.2, 2.6, 2.6, 2.4]          # brighter than they are inside: the eye is used to the dark
+GAIN = [3.4] * 4 + [1.5, 1.5, 1.5, 2.2, 1.6, 1.6, 1.2, 2.6, 2.6, 2.4]          # brighter than they are inside: the eye is used to the dark
 A = np.zeros((4 * CH, 4 * CW, 3), np.float32)
 for n in range(14):
     L = []

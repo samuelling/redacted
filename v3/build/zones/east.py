@@ -1,8 +1,8 @@
-"""The East Room, and what has come through its wall: 180,000 household things, dropped one at a time."""
+"""What lies outside the torn wall of the East Room, where the East Wing stood: 180,000 household things, dropped one at a time. A white sheet hangs in the breach, lit from the ballroom."""
 import sys, pathlib, pickle, struct, subprocess, hashlib, json; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from lib.scene import *; from lib.mesh import *; from lib.arch import *; from lib.props import *; from lib import cast, stocklib, site as ST, over, yard as YD, household as hh
-DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(180000); X0, X1, Y0, Y1, H = 13.45, 24.7, -12.1, 12.1, 6.1; GZ = -1.1; NT = 180000
-sc = Scene('east', density=9 if DRAFT else 17, exposure=2.1); sc.room('east', (X0, Y0, 0), (X1, Y1, H), probe=(16.5, -.2, 2.2)); sc.room('site', (X1, -60, -4), (120, 60, 60), probe=(42, 20, 9))
+DRAFT = '--draft' in sys.argv; rng = np.random.default_rng(180000); X0, X1, Y0, Y1, H = 13.45, 24.7, -12.1, 12.1, 6.1; GZ = -1.1; NT = 180000; SX = X1 + .30
+sc = Scene('east', density=9 if DRAFT else 17, exposure=2.1); sc.room('site', (X1 - .4, -60, -4), (120, 60, 60), probe=(42, 20, 9))
 from lib.materials import M as mk, MATS
 WAY = np.array([(47.6, 39.6), (47.0, 45.0), (46.8, 50.0), (46.72, 55.6)]); GAP = (46.72, 54.78)          # on to the East Wing, through the cloth
 # ---- the pile
@@ -39,11 +39,11 @@ def poses(p):
         d = unit((n * a[:, None])[inv.reshape(-1) == j].sum(0)); t = np.array([0, 0, -1.0]); v = np.cross(d, t); c = d @ t; K_ = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); R = np.eye(3) + K_ + K_ @ K_ / (1 + c) if c > -.9999 else np.diag([1.0, -1, -1]); out += [quat(R[None])[0]] * (1 + int(3 * ar[j] / ar[o[0]]))
     return np.array(out)
 cell = .06; HX0, HY0, HX1, HY1 = 12.6, -44, 100, 46; nx, ny = int((HX1 - HX0) / cell), int((HY1 - HY0) / cell); gx = HX0 + (np.arange(nx) + .5) * cell; gy = HY0 + (np.arange(ny) + .5) * cell; GX, GY = np.meshgrid(gx, gy); HB = 5.4   # half width of the breach
-H0 = np.where(GX < X1 + .1, 0.0, GZ - .012 * (GX - X1)).astype(np.float32); inroom = (GX > X0) & (GX < X1) & (GY > Y0) & (GY < Y1); breach = (np.abs(GX - X1 - .1) < .45) & (np.abs(GY - .6) < HB); H0[(GX < X1 + .5) & ~inroom & ~breach] = 9.0
-TR = dense(np.array([(13.4, -.2), (15.8, -.2), (18.2, .4), (20.6, 2.2), (22.8, 3.3), (25.4, 3.9), (28.6, 5.6), (31.6, 9.2), (34.0, 14.0), (36.6, 19.5), (40.5, 25.5), (46, 31)], float), .25); d2 = np.full(GX.shape, 1e9, np.float32)
+H0 = np.where(GX < X1 + .1, 0.0, GZ - .012 * (GX - X1)).astype(np.float32); inroom = (GX > X0) & (GX < X1) & (GY > Y0) & (GY < Y1); breach = (np.abs(GX - X1 - .1) < .45) & (np.abs(GY - .6) < HB); H0[GX < SX + .1] = 9.0          # the breach is closed by a white sheet, lit from the ballroom
+TR = dense(np.array([(24.9, 3.72), (25.4, 3.9), (28.6, 5.6), (31.6, 9.2), (34.0, 14.0), (36.6, 19.5), (40.5, 25.5), (46, 31)], float), .25); d2 = np.full(GX.shape, 1e9, np.float32)
 for a, b in TR: q = (GX - a) ** 2 + (GY - b) ** 2; d2 = np.minimum(d2, q)
-path = d2 < .82 ** 2; clear = ((GX - 48) ** 2 + (GY - 34) ** 2 < 7.0 ** 2); H0[path] = 7.0; H0[clear] = 7.0; H0[(GX < 15.6) & (np.abs(GY + .2) < 1.7)] = np.maximum(H0[(GX < 15.6) & (np.abs(GY + .2) < 1.7)], 3)
-src = [(60, -3, 7.5, 8.5, 98000, 0, 9, 0), (58, -2, 13, 13, 47000, 0, 1.3, 0), (45, 6, 16, 15, 7500, 0, .5, 0), (32, -4.5, 3.6, 5.0, 12500, 0, 2.2, 1), (38, 3, 5, 6, 3000, 0, 1.6, 1), (20.8, -5.6, 1.9, 3.4, 5000, 0, 2.2, 1), (20.4, 8.0, 1.8, 2.0, 2200, 0, 1.6, 1), (30, 14, 5, 5, 1800, 0, 1.4, 1), (22, -1, 4.6, 6.5, 3000, 0, .45, 1)]; assert sum(s[4] for s in src) == NT
+path = d2 < .82 ** 2; clear = ((GX - 48) ** 2 + (GY - 34) ** 2 < 7.0 ** 2); H0[path] = 7.0; H0[clear] = 7.0
+src = [(60, -3, 7.5, 8.5, 98000, 0, 9, 0), (58, -2, 13, 13, 47000, 0, 1.3, 0), (45, 6, 16, 15, 7500, 0, .5, 0), (32, -4.5, 3.6, 5.0, 12500, 0, 2.2, 1), (38, 3, 5, 6, 3000, 0, 1.6, 1), (27.5, -2.0, 1.7, 2.6, 5000, 0, 2.2, 1), (27.4, 8.2, 1.6, 1.7, 2200, 0, 1.6, 1), (30, 14, 5, 5, 1800, 0, 1.4, 1), (29, -1, 3.2, 6.0, 3000, 0, .45, 1)]; assert sum(s[4] for s in src) == NT
 # the things that stand out and of which there is only one model turn up seldom, or one would keep meeting the same one
 LOUD = {'lifebuoy', 'WetFloorSign_01', 'bronze_whale_statue', 'bronze_shark_statue', 'bronze_ray_statue', 'rubber_duck_toy', 'garden_gnome', 'lion_head', 'horse_head', 'bull_head', 'concrete_cat_statue', 'carved_wooden_elephant', 'surfboard', 'trampoline', 'parasol', 'life_jacket', 'fishermans_hat', 'standing_chalkboard_01', 'spinning_wheel_01', 'treasure_chest', 'saxophone', 'metal_detector', 'propane_tank', 'plastic_jerrycan', 'metal_jerrycan_green', 'Barrel_01', 'Barrel_02', 'barrel_03', 'cement_bag', 'old_tyre', 'rusted_wheel_rim_01', 'rusted_wheel_rim_02', 'ladder_sectioned_01', 'wooden_ladder', 'wooden_ladder_02', 'baseball_bat', 'golfcart'}
 W_ = [KS.get(c, min(1.0, .24 * cc[c] ** .8) * (.22 if c in LOUD else 1)) / cc[c] / max(s, .10) ** .55 for _, c, s, _ in info]; cache = WORK / 'zones/east'; cache.mkdir(exist_ok=True); fi = open(cache / 'in.bin', 'wb'); fi.write(struct.pack('<5I4f', len(use), nx, ny, len(src), 7, HX0, HY0, cell, math.tan(math.radians(36)))); fi.write(H0.astype('<f4').tobytes())
@@ -53,15 +53,15 @@ fi.close(); tag = hashlib.sha1(open(cache / 'in.bin', 'rb').read()).hexdigest()
 if not (cache / 'tag').exists() or (cache / 'tag').read_text() != tag: print(subprocess.run([str(WORK / 'bake/heap'), str(cache / 'in.bin'), str(cache / 'out.bin')], capture_output=True, text=True, check=True).stdout.strip()); (cache / 'tag').write_text(tag)
 raw = open(cache / 'out.bin', 'rb').read(); n = struct.unpack('<I', raw[:4])[0]; O = np.frombuffer(raw, np.dtype([('k', '<u4'), ('p', '<f4', 3), ('q', '<f4', 4), ('show', '<f4')]), n, 4); HF = np.frombuffer(raw, '<f4', nx * ny, 4 + n * 36).reshape(ny, nx); top = float(HF[(GX > 40) & ~clear].max()); ip = lambda q, a, lim: np.clip(((q - a) / cell).astype(int), 0, lim - 1); from scipy.ndimage import distance_transform_edt as edt; dp = edt(~(path | clear)) * cell; dq = dp[ip(O['p'][:, 1], HY0, ny), ip(O['p'][:, 0], HX0, nx)]; print(f'{n} dropped; {top - GZ:.1f} m high')
 # near the path they are let fall again, as solid bodies, and the banks are filled from the unseen middle of the mound
-NODES = np.array([(13.4, -.2), (15.8, -.2), (18.2, .4), (20.6, 2.2), (22.8, 3.3), (25.4, 3.9), (28.6, 5.6), (31.6, 9.2), (34.0, 14.0), (36.6, 19.5), (40.5, 25.5), (46, 31)], float); from phys.settle import settle; from scipy.spatial import cKDTree
+NODES = np.array([(24.9, 3.72), (25.4, 3.9), (28.6, 5.6), (31.6, 9.2), (34.0, 14.0), (36.6, 19.5), (40.5, 25.5), (46, 31)], float); from phys.settle import settle; from scipy.spatial import cKDTree
 def pathd(P): return np.minimum(cKDTree(dense(NODES, .05)).query(P)[0], np.maximum(0, np.hypot(P[:, 0] - 48, P[:, 1] - 34) - 6.2))
-TALL = [[15.5, .15], [16.6, 1.4], [18.6, 3.0], [21, 4.2], [24.2, 4.6], [26, 4.7], [30, 4.3], [36, 3.5], [42, 2.7], [46, 1.9], [60, 1.4]]; stag = hashlib.sha1((tag + str(TALL) + ''.join(open(pathlib.Path(__file__).resolve().parents[1] / 'phys' / f).read() for f in ('settle.py', 'settle.mjs', 'shapes.py'))).encode()).hexdigest()
-if not (cache / 'settled.npz').exists() or str(np.load(cache / 'settled.npz')['tag']) != stag: N_, fell = settle(O, info, LODS, dense(NODES, 1.1), pathd, cache / 'phys', lambda k: len(LODS[k]) == 3, tall=TALL, geom=dict(X0=X0, X1=X1, Y0=Y0, Y1=Y1, GZ=GZ, HB=HB)); np.savez(cache / 'settled.npz', O=N_, fell=fell, tag=stag)
+TALL = [[24.8, 4.3], [26, 4.6], [30, 4.3], [36, 3.5], [42, 2.7], [46, 1.9], [60, 1.4]]; stag = hashlib.sha1((tag + str(TALL) + ''.join(open(pathlib.Path(__file__).resolve().parents[1] / 'phys' / f).read() for f in ('settle.py', 'settle.mjs', 'shapes.py'))).encode()).hexdigest()
+if not (cache / 'settled.npz').exists() or str(np.load(cache / 'settled.npz')['tag']) != stag: N_, fell = settle(O, info, LODS, dense(NODES, 1.1), pathd, cache / 'phys', lambda k: len(LODS[k]) == 3, tall=TALL, geom=dict(X0=X0, X1=X1, Y0=Y0, Y1=Y1, GZ=GZ, HB=HB, shut=SX)); np.savez(cache / 'settled.npz', O=N_, fell=fell, tag=stag)
 Z_ = np.load(cache / 'settled.npz'); O, fell = Z_['O'], Z_['fell']; 
 if '--things' in sys.argv:          # every one of them, where it lies, in its two coarser shapes: for the lawns, which see the mound from outside (lib/mound.py)
     out = {}
     for j, i in ((1, -2), (2, -1)): P_ = [L[max(-len(L), i)] for L in LODS]; out |= {f'V{j}': np.concatenate([p.V for p in P_]).astype('<f4'), f'F{j}': np.concatenate([p.F for p in P_]).astype('<i4'), f'C{j}': np.concatenate([p.COL[:, :3] for p in P_]).astype(np.uint8), f'n{j}': np.array([(len(p.V), len(p.F)) for p in P_], '<i4')}
-    np.savez(cache / 'things.npz', k=O['k'], p=O['p'], q=O['q'], kind=np.array([c for _, c, _, _ in info]), size=np.array([s for _, _, s, _ in info], '<f4'), gx=GX[10::20, 10::20], gy=GY[10::20, 10::20], gz=np.where(path | clear, GZ, HF)[10::20, 10::20], **out); print('things', len(O), {k_: v_.shape for k_, v_ in out.items()}); sys.exit()
+    np.savez(cache / ('things_ball.npz' if 'ball' in sys.argv else 'things.npz'), k=O['k'], p=O['p'], q=O['q'], kind=np.array([c for _, c, _, _ in info]), size=np.array([s for _, _, s, _ in info], '<f4'), gx=GX[10::20, 10::20], gy=GY[10::20, 10::20], gz=np.where(path | clear, GZ, HF)[10::20, 10::20], **out); print('things', len(O), {k_: v_.shape for k_, v_ in out.items()}); sys.exit()
 if '--far' in sys.argv:          # the mound as it stands behind the East Wing's site (lib/over.py): each thing a box of its size and colour
     from lib.seen import seen; er = np.random.default_rng(4); WL = [(X0 - .3, -14, GZ - .5, X1 + .4, 14, 11)]; E_ = over.to_east(np.array([(x + er.uniform(-1, 1), y + er.uniform(-1, 1), 1.64) for y in (-3, 0, 4, 9, 15, 22, 34, 48, 62, 78, 96, 120) for x in ((0,) if y < 0 else (-9, -4, 0, 4, 9) if y < 30 else (-30, -14, 0, 14, 30))])); L_ = [L[-1] for L in LODS]; cnt = seen(L_, O['k'], O['p'], O['q'], E_, WL, 300000); w = np.flatnonzero(cnt > 0)
     w = w[~((O['p'][w][:, 0] < 27.6) & (O['p'][w][:, 2] > 5.3))]; x, y, z, q_ = O['q'][w].astype(float).T; R_ = np.stack([np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - q_ * z), 2 * (x * z + q_ * y)], -1), np.stack([2 * (x * y + q_ * z), 1 - 2 * (x * x + z * z), 2 * (y * z - q_ * x)], -1), np.stack([2 * (x * z - q_ * y), 2 * (y * z + q_ * x), 1 - 2 * (x * x + y * y)], -1)], 1)
@@ -73,9 +73,9 @@ if '--far' in sys.argv:          # the mound as it stands behind the East Wing's
     from scipy.ndimage import minimum_filter; ds = 20; l_ = minimum_filter(np.where(path | clear, GZ, HF), 31)[ds // 2::ds, ds // 2::ds] - .8; np.savez(cache / 'far.npz', T=np.concatenate(ts), col=np.concatenate(cs), gx=GX[ds // 2::ds, ds // 2::ds], gy=GY[ds // 2::ds, ds // 2::ds], gz=l_); print('far', len(w), 'things', sum(map(len, ts)), 'triangles'); sys.exit()
 # what a visitor can see of it, from anywhere on the way: only that is drawn
 from lib.seen import seen; from phys.shapes import surface; zg = lambda x: 0.0 if x < X1 else (GZ - .012 * (x - X1)) if x > X1 + 1.9 else (x - X1) / 1.9 * (GZ - .02); er = np.random.default_rng(4)
-STAND = ((14.5, -3.7, 'stand0', -1.3), (14.2, 3.2, 'wait4', -1.75), (15.0, -2.3, 'pick', -1.6)); at_ = np.array([(x, y) for x, y, *_ in STAND]); inw = (np.linalg.norm(O['p'][:, None, :2] - at_[None], axis=2) < .55).any(1) & (O['p'][:, 0] < X1)
-EYE = [(a + er.uniform(-.42, .42), b + er.uniform(-.42, .42), zg(a) + h) for a, b in dense(NODES, .34) for h in (1.66, 1.62, 1.0)] + [(48 + r * math.cos(t), 34 + r * math.sin(t), zg(48) + 1.64) for r in (0, 2, 4, 6) for t in np.arange(0, math.tau, 6.4 if r == 0 else 1.7 / r)] + [(x, y, 1.64) for x in (13.0, 13.7, 14.4) for y in (-1.0, -.2, .6)] + [(a + o, b, zg(48) + h) for a, b in dense(WAY[:-1], 1.1) for o in (-1.2, 0, 1.2) for h in (1.64, 1.1)]
-WL = [(X0 - .3, Y0 - .3, -.2, X0, -1.4, 6.1), (X0 - .3, 1.0, -.2, X0, Y1 + .3, 6.1), (X0, Y1, 0, X1, Y1 + .3, 7), (X0, Y0 - .3, 0, X1, Y0, 7), (X1, -34, GZ - .5, X1 + .4, .6 - HB, 11), (X1, .6 + HB, GZ - .5, X1 + .4, 34, 11), (X1, .6 - HB, 5.2, X1 + .4, .6 + HB, 11), (X0, Y0, H, X1, Y1, H + .3)]
+inw = np.zeros(len(O), bool)
+EYE = [(a + er.uniform(-.42, .42), b + er.uniform(-.42, .42), zg(a) + h) for a, b in dense(NODES, .34) for h in (1.66, 1.62, 1.0)] + [(48 + r * math.cos(t), 34 + r * math.sin(t), zg(48) + 1.64) for r in (0, 2, 4, 6) for t in np.arange(0, math.tau, 6.4 if r == 0 else 1.7 / r)] + [(a + o, b, zg(48) + h) for a, b in dense(WAY[:-1], 1.1) for o in (-1.2, 0, 1.2) for h in (1.64, 1.1)]
+WL = [(X0 - .3, Y0 - .3, -.2, X0, -1.4, 6.1), (X0 - .3, 1.0, -.2, X0, Y1 + .3, 6.1), (X0, Y1, 0, X1, Y1 + .3, 7), (X0, Y0 - .3, 0, X1, Y0, 7), (X1, -34, GZ - .5, X1 + .4, .6 - HB, 11), (X1, .6 + HB, GZ - .5, X1 + .4, 34, 11), (X1, .6 - HB, 5.2, X1 + .4, .6 + HB, 11), (X1, .6 - HB, GZ - .5, SX, .6 + HB, 5.4)]
 FENCE = np.array([(22.5, 34), (29, 50.5), (58, 57.5), (90, 53), (106.5, 26), (104, -36)], float)          # the black cloth round the site
 def beyond(P, m=.9):          # outside it, or in it
     out = np.zeros(len(P), bool)
@@ -102,28 +102,20 @@ for j in w[:260]:
     sc.lamp(up, tuple(np.array([2.6, 1.7, .85]) * rng.uniform(.5, 1.6)), r=.07, range=9, glow=.0035); nl += 1
     if nl >= 150: break
 print('lamps on', nl)
-# ---- the room
-o = rect(X0, Y0, X1, Y1); B4 = [(x, .5, 4.6) for x in (16.3, 21.9)]; wn = lambda e: [(abs(x - (X0 if e == 0 else X1)) - .8, abs(x - (X0 if e == 0 else X1)) + .8, .5, 4.6) for x, _, _ in B4]; dr = (Y1 - (-.2) - 1.15, Y1 - (-.2) + 1.15, 0, 3.5); E = edges(o)
-sc.add(shell(o, H, holes={0: wn(0), 2: wn(2), 3: [dr], 1: [(.6 - HB - Y0 - .01, .6 + HB - Y0 + .01, 0, 5.3)]}, floor='parquet2', wallm='trim', dado=1.0, cornice=crown(1.4), depth=.4), 'east')
-for e in (0, 2): [sc.add(place(window(1.6, .5, 4.6, swagm='drape_gold'), *E[e], abs(x - (X0 if e == 0 else X1))), 'east') for x, _, _ in B4]
-for y in (-10.9, -6.8, -2.6, 2.2, 6.8, 10.9): sc.add(place(pilaster(H - 1.0, .55, .13, 'trim'), *E[3], Y1 - y), 'east')
-for x in (14.4, 19.1, 23.9): [sc.add(place(pilaster(H - 1.0, .55, .13, 'trim'), *E[e], abs(x - (X0 if e == 0 else X1))), 'east') for e in (0, 2)]
-sc.add(place(surround(2.3, 3.5, .24, .08), *E[3], Y1 + .2), 'east')
-for y in (-4.7, 4.5, -8.85, 8.85): sc.add(place(picture(1.5, 2.4, 'gold', .2), *E[3], Y1 - y, 2.75, .02), 'east')
-# the wall it came through: plaster, lath and brick, torn open
+# the wall it came through, limestone on brick, torn open; and the sheet that hangs in it
 def torn(z0, z1, half, seed):
     r = np.random.default_rng(seed); ys = np.sort(r.uniform(-half, half, 130)); ys[0], ys[-1] = -half, half; w = sum(a_ * np.interp(ys, np.linspace(-half, half, k_), r.normal(0, 1, k_)) for a_, k_ in ((.42, 7), (.20, 17), (.10, 41), (.055, 97))); return np.c_[ys, np.clip(z1 - .55 - 1.7 * (np.abs(ys) / half) ** 4 + w, z0 + 1.0, z1 - .02)]
-for (x, mat, sd, wd) in ((X1 + .0, 'trim', 1, 0), (X1 + .16, 'brick', 2, .18), (X1 + .42, 'limestone', 3, .02)):
-    t_ = torn(0, 5.3, HB - .1 + wd * .0, sd); t_[:, 1] -= wd; ring = np.r_[[(-HB - .02, 5.32), (-HB - .02, GZ)], [(-HB + .25 + .2 * sd * .3, GZ)], np.c_[t_[:, 0] * .965, t_[:, 1]], [(HB - .25, GZ)], [(HB + .02, GZ), (HB + .02, 5.32)]]; P2 = polygon([ring[::-1]], 0, mat); V = P2.V; q = Part(np.c_[np.full(len(V), x), V[:, 0] + .6, V[:, 1]], P2.F, mat); q = flat(q); (q.N[:, 0].mean() > 0 and sd < 3) and q.flip(); (q.N[:, 0].mean() < 0 and sd == 3) and q.flip(); q.bake = 'lm'; sc.add(q, 'east')
-    if sd < 3: b_ = q.copy().flip(); b_.V = b_.V + [.004, 0, 0]; b_.N = None; b_.mat = 'brick' if sd == 2 else 'plaster'; b_ = flat(b_); b_.bake = 'lm'; sc.add(b_, 'east')          # each skin has a back, seen from outside
-    r_ = np.c_[np.full(len(t_), x), t_[:, 0] * .965 + .6, t_[:, 1]]; sc.add(sweep([(0, 0), (0, .16 if sd < 3 else .1)], r_, mat='brick' if sd > 1 else 'plaster', up=(1, 0, 0), bake='vtx', caps=False), 'east')
+for (x, mat, sd, wd) in ((SX + .05, 'brick', 2, .18), (X1 + .42, 'limestone', 3, .02)):
+    t_ = torn(0, 5.3, HB - .1 + wd * .0, sd); t_[:, 1] -= wd; ring = np.r_[[(-HB - .02, 5.32), (-HB - .02, GZ)], [(-HB + .25 + .2 * sd * .3, GZ)], np.c_[t_[:, 0] * .965, t_[:, 1]], [(HB - .25, GZ)], [(HB + .02, GZ), (HB + .02, 5.32)]]; P2 = polygon([ring[::-1]], 0, mat); V = P2.V; q = Part(np.c_[np.full(len(V), x), V[:, 0] + .6, V[:, 1]], P2.F, mat); q = flat(q); (q.N[:, 0].mean() < 0) and q.flip(); q.bake = 'lm'; sc.add(q, 'site')
+    r_ = np.c_[np.full(len(t_), x), t_[:, 0] * .965 + .6, t_[:, 1]]; sc.add(sweep([(0, 0), (0, .16 if sd < 3 else .1)], r_, mat='brick' if sd > 1 else 'plaster', up=(1, 0, 0), bake='vtx', caps=False), 'site')
 for (y0, y1) in ((-60, Y0 - 0), (Y1, 60)): pass
 from lib.eastend import east_end
 [sc.add(p, 'site', scale=9 / sc.density) for p in east_end([(a, b, zg(a) + h) for a, b in dense(NODES, .8) if a > 26.5 for h in (1.64, 1.1)] + [(48 + r * math.cos(t), 34 + r * math.sin(t), zg(48) + 1.64) for r in (2, 6) for t in np.arange(0, math.tau, .7)], .6, HB, 5.25, GZ)]
-# chandeliers: two burning, the last one dark over the pile
-for y, on in ((-7.6, 1), (0, 1), (7.6, 0)):
-    c, pts = chandelier(.95, 1.9, 20, 3, metal='gold'); [p.move(18.2, y, H) for p in c]; [setattr(p, 'mat', 'candle' if p.mat == 'bulb' and not on else p.mat) for p in c]; sc.add(c, 'east')
-    if on: [sc.lamp((18.2 + .7 * math.cos(a), y + .7 * math.sin(a), H - 1.05), (5.6, 4.3, 2.8), r=.16, glow=.004) for a in np.arange(5) * math.tau / 5]
+mk('glowsheet', None, 1, (.80, .81, .82), .8); rc = np.random.default_rng(6); FC = [(rc.uniform(.8, 4), rc.uniform(0, 6.28), rc.uniform(-.3, .3), rc.uniform(.004, .014)) for _ in range(8)]
+gs = grid(lambda u, v: (SX - .035 + sum(k * np.sin((.6 - HB + 2 * HB * u) * f + p + q * v * 6) for f, p, q, k in FC) * (.5 + .7 * (1 - v)) - .05 * np.sin(math.pi * v), .6 - HB - .1 + (2 * HB + .2) * u, -.62 + 5.98 * v), 110, 50, 'glowsheet', uv=False, bake='lm'); gs.UV = None; gs = smooth(gs, 80); gs = gs if gs.N[:, 0].mean() > 0 else gs.flip(); sc.add(gs, 'site')
+from lib import sheetglow; GL = sheetglow.picture(sc, .6 - HB - .1, .6 + HB + .1, -.62, 5.36)          # what shows on it from inside
+for i in range(5):
+    for j in range(3): y0, y1 = .6 - HB + 2 * HB * i / 5, .6 - HB + 2 * HB * (i + 1) / 5; z0, z1 = -.5 + 5.2 * j / 3, -.5 + 5.2 * (j + 1) / 3; e = GL(y0, y1, z0, z1); sc.panel((SX + .03, (y0 + y1) / 2, (z0 + z1) / 2), (0, (y1 - y0) / 2, 0), (0, 0, (z1 - z0) / 2), (1.36 * e, .86 * e, .43 * e), range=30)
 # ---- the site
 def lie(x, y): return GZ - .012 * (x - X1 - .3) + .10 * np.sin((x - X1 - .3) / 105 * 31) * np.sin((y + 62) / 132 * 37) * np.minimum(1, (x - X1 - .3) / 105 * 9) * np.clip((pathd(np.c_[np.ravel(x), np.ravel(y)]).reshape(np.shape(x)) - 1.5) / 9, .12, 1)
 gp = grid(lambda u, v: (X1 + .3 + u * 105, -62 + v * 132, lie(X1 + .3 + u * 105, -62 + v * 132)), 46, 56, 'mud', uv=False, bake='vtx'); gp.UV = None; q_ = gp.V[gp.F].mean(1); gp.F = gp.F[(over.to_wing(q_)[:, 1] < -4.0) | (np.abs(over.to_wing(q_)[:, 0]) > 25.5) | (over.to_wing(q_)[:, 1] > 43)]; q_ = gp.V[gp.F].mean(1); gp.F = gp.F[~((q_[:, 0] < X1 + .3 + 20 * 105 / 46) & (q_[:, 1] > -62 + 20 * 132 / 56) & (q_[:, 1] < -62 + 48 * 132 / 56))]; gp.V = gp.V - [0, 0, .03]; gp = weld(gp, 1e-5); gp.UV = None; sc.add(smooth(gp, 80), 'site')
@@ -171,9 +163,9 @@ for i in range(34):
     a = rng.uniform(1.6, 5.2); d = 6 + 22 * rng.random(); x, y = 59 + d * math.cos(a), -2 + d * math.sin(a)
     if path[min(ny - 1, max(0, int((y - HY0) / cell))), min(nx - 1, max(0, int((x - HX0) / cell)))] or x < 30: continue
     on(cast.ALL[int(rng.integers(8))], str(rng.choice(['pick', 'tidy', 'stand1', 'stand2', 'wait2', 'pick'])), x, y, rng.uniform(0, 6.28))
-for x, y, c, r in (*[(x, y, c, r) for x, y, c, r in STAND], (44.5, 36.0, 'stand0', -1.9), (47.5, 38.2, 'stand2', -2.3), (51.8, 36.5, 'wait2', 2.6), (43.6, 31.6, 'pick', -1.0)): sc.fig(cast.ALL[int(rng.integers(8))], c, x, y, r, z=0 if x < X1 else GZ - .012 * (x - X1))
-far_ = [tuple(v) for v in over.to_east([(-.45, -6, 0), (-.5, 4, 0), (1.0, 15, 0), (3.0, 23.5, 0), (3.7, 31.5, 0), (9.5, 33.4, 0)])]; line = [(12.3, -.35)] + [(float(a), float(b) - .22) for a, b in TR[4::6]] + [(45.6, 32.4), (46.7, 38), (46.5, 46)] + far_; back = [tuple(v) for v in over.to_east([(9.0, 34.2, 0), (4.5, 31.5, 0), (3.8, 23.5, 0), (1.9, 15, 0), (.5, 4, 0), (.45, -6, 0)])] + [(47.5, 46), (48.2, 38), (47.2, 32.2)] + [(float(a), float(b) + .26) for a, b in TR[::-1][2::6]] + [(12.3, .1)]
-sc.extra['paths'] = [dict(pts=[(round(p[0], 2), round(p[1], 2), round(p[2] if len(p) > 2 else zg(p[0]), 3)) for p in q], loop=False) for q in (line, back)]; sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05))); sc.grid((14, -10, .2), (50, 38, 5), 2.4)
+for x, y, c, r in ((44.5, 36.0, 'stand0', -1.9), (47.5, 38.2, 'stand2', -2.3), (51.8, 36.5, 'wait2', 2.6), (43.6, 31.6, 'pick', -1.0)): sc.fig(cast.ALL[int(rng.integers(8))], c, x, y, r, z=0 if x < X1 else GZ - .012 * (x - X1))
+far_ = [tuple(v) for v in over.to_east([(-.45, -6, 0), (-.5, 4, 0), (1.0, 15, 0), (3.0, 23.5, 0), (3.7, 31.5, 0), (9.5, 33.4, 0)])]; line = [(24.55, 3.42)] + [(float(a), float(b) - .22) for a, b in TR[4::6]] + [(45.6, 32.4), (46.7, 38), (46.5, 46)] + far_; back = [tuple(v) for v in over.to_east([(9.0, 34.2, 0), (4.5, 31.5, 0), (3.8, 23.5, 0), (1.9, 15, 0), (.5, 4, 0), (.45, -6, 0)])] + [(47.5, 46), (48.2, 38), (47.2, 32.2)] + [(float(a), float(b) + .26) for a, b in TR[::-1][2::6]] + [(24.55, 3.95)]
+sc.extra['paths'] = [dict(pts=[(round(p[0], 2), round(p[1], 2), round(p[2] if len(p) > 2 else zg(p[0]), 3)) for p in q], loop=False) for q in (line, back)]; sc.held = dict(box=([p.copy() for p in merged([q.copy().rot('z', math.pi) for q in carton()])], 'Hips', (0, .335, -.05))); sc.grid((25.2, -4, -.9), (50, 38, 5), 2.4)
 for (x, y, r), b_, c_ in (((-4.2, 12.4, 1.2), 'f_coat', 'wait2'), ((6.9, 17.2, -1.2), 'm_suit', 'phone')): p_ = over.to_east([(x, y, 0)])[0]; sc.fig(b_, c_, p_[0], p_[1], r + over.OA, z=p_[2])
 for i in range(7): sc.fig(cast.ALL[(i * 3) % 8], 'carry2', 0, 0, 0, ghost=False, on=0, held='box', s=round((i + rng.uniform(-.10, .10)) / 7, 3) % 1, sp=.86)
 for i in range(4): sc.fig(cast.ALL[(i * 5 + 1) % 8], 'walk2', 0, 0, 0, ghost=False, on=1, s=round((i + .4 + rng.uniform(-.10, .10)) / 4, 3) % 1, sp=.92)
@@ -183,7 +175,7 @@ rp = grid(lambda u, v: (X1 - .1 + u * 2.1, 2.7 + v * 2.6 + u * .6, .012 + (GZ - 
 wid = .62
 for i in range(len(TR) - 1):
     a, b = TR[i], TR[i + 1]; d = unit(b - a); nn = np.array([-d[1], d[0]]) * wid; e = d * .3; z0, z1 = zg(a[0]), zg(b[0]); sc.walk([a - nn - e, b - nn + e, b + nn + e, a + nn - e], z0, z1, (tuple(a), tuple(b)))
-sc.walk([(48 + 6.4 * math.cos(t), 34 + 6.4 * math.sin(t)) for t in np.linspace(0, math.tau, 24, endpoint=False)], zg(48)); sc.walkbox(12.7, -1.2, 14.5, .8, 0)
-sc.walk([(45.4, 39.0), (49.2, 39.0), (48.25, 55.1), (45.2, 54.5)], zg(47.5)); sc.blockbox(42.6, 43.2, 44.75, 45.7); sc.extra['ports'] = [dict(box=[45.3, 54.35, 48.1, 56.4], to='wing', at=[0, -3.9, 0], mid=[*over.GAP], u=[*over.FD], v=[1, 0], turn=-over.OA, near=17)]
-sc.extra.update(outdoor=1, floorz=None, stone=over.stone('east')); sc.spawn = [14.2, -.2, 0, -math.pi / 2]
+sc.walk([(48 + 6.4 * math.cos(t), 34 + 6.4 * math.sin(t)) for t in np.linspace(0, math.tau, 24, endpoint=False)], zg(48)); sc.walk([(24.5, 2.95), (25.6, 2.95), (25.6, 4.75), (24.5, 4.75)], 0, zg(25.6), ((24.5, 3.8), (25.6, 3.8)))
+sc.walk([(45.4, 39.0), (49.2, 39.0), (48.25, 55.1), (45.2, 54.5)], zg(47.5)); sc.blockbox(42.6, 43.2, 44.75, 45.7); sc.extra['ports'] = [dict(box=[45.3, 54.35, 48.1, 56.4], to='wing', at=[0, -3.9, 0], mid=[*over.GAP], u=[*over.FD], v=[1, 0], turn=-over.OA, near=17), dict(box=[24.2, 2.9, 25.32, 4.7], to='ball', at=[42.3, 3.4, 0], mid=[25.3, 3.8], u=[0, 1], v=[0, 1], turn=0, near=16)]
+sc.extra.update(outdoor=1, floorz=None, stone=over.stone('east')); sc.spawn = [25.95, 3.98, round(zg(25.95), 3), -math.pi / 2]
 sc.outdoors(25.3, soft=True); sc.finish(spp=24 if DRAFT else 256, vspp=64 if DRAFT else 256, ispp=64 if DRAFT else 144, bounces=3)

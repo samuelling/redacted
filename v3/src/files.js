@@ -8,6 +8,8 @@ const EPOCH = Date.UTC(1980, 0, 1), day = d => new Date(EPOCH + d * 864e5).toLoc
 let W = null, D = null, base = './', v = ''; const parts = new Map(), get = u => fetch(`${base}data/${u}${v}`).then(r => { if (!r.ok) throw new Error(r.status); return r; });
 export const setup = (b, q) => { base = b; v = q; };
 export const words = () => W ||= get('files/words.json').then(r => r.json()).then(j => { for (const [k, w] of Object.entries(j.words)) { w.k = k; w.items = mix(w.p.map(n => ({ n, photo: 1 })), w.t.map(([n, x, t, d]) => ({ n, x, t: j.types[t], d, word: 1 }))); } words.now = j; return j; }).catch(e => { W = null; throw e; });
+/** both lists, before anybody asks for a file */
+export const ahead = () => Promise.all([words(), docs()]).catch(() => {});
 // photographs and lines by turns, for as long as there are both
 function mix(a, b) { const o = [], n = Math.max(a.length, b.length); let i = 0, j = 0; while (i < a.length || j < b.length) { if (i < a.length) o.push(a[i++]); if (j < b.length) o.push(b[j++]); if (j < b.length && (b.length - j) > (a.length - i)) o.push(b[j++]); } return o.slice(0, a.length + b.length || n); }
 // ------------------------------------------------------------------ the documents, some hundreds to a block

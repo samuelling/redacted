@@ -5,11 +5,11 @@ import { pad } from './pad.js';
 import { set } from './hands.js';
 // each a row of [milliseconds, heavy, light], from 0 to 1. Below nothing: nothing at all, not even the hum of the room
 const DEAD = -1, TAP = {
-  paper: [[38, 0, .22]], stone: [[36, .10, .30]], dirt: [[50, .28, .22]], carpet: [[42, .15, .06]],          // a step, by what is underfoot
-  land: [[60, .55, .32], [70, .24, 0]],
+  paper: [[42, .04, .28]], stone: [[40, .14, .34]], dirt: [[54, .32, .26]], carpet: [[46, .18, .08]],          // a step, by what is underfoot
+  land: [[80, .75, .40], [90, .30, 0]],
   door: [[36, .12, .55], [50, 0, 0], [40, .12, .42], [260, .28, .06], [460, .15, .03]],          // a latch, and two heavy leaves
   page: [[34, 0, .42]], held: [[110, .85, .32], [120, .36, 0]],          // a file that opens, and one that is held back
-  bar: [[34, .13, .28]],          // the crosshair comes onto something struck out
+  bar: [[38, .13, .28]],          // the crosshair comes onto something struck out
   lever: [[44, .30, .50]], stop: [[90, .40, .16]], flash: [[30, 0, .50]],
   mark: [[70, .32, .12], [120, 0, 0], [70, .24, .08]],          // the cross on the ballroom floor, from which the gaps close into somebody
   creak: [[30, 0, .20], [34, 0, 0], [30, 0, .25], [26, 0, 0], [30, 0, .16]], ring: [[1150, .04, .36]],

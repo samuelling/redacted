@@ -63,8 +63,21 @@ is asked for, `main.js` moves you, `feet.js` takes the steps, and `controls.js` 
   the controls can be taken out. A tablet is used either way up. An iPhone shrinks its own bar only when a page is
   scrolled, so there is a little more page than the screen holds: read on in the opening text, or swipe up on the menu,
   and the bar gives way. On the Home Screen the piece has the whole screen.
-- **A gamepad** walks and looks with the sticks (press the left one to run). The right trigger opens, the left looks
-  closer, A jumps, B crouches or closes, Y lists the files, View the rooms, Menu the controls. In a list the cross moves.
+- **A PS5 controller**, or an Xbox one, by cable or Bluetooth: a browser shows it once a button has been pressed. The left
+  stick walks, and pressed in it runs; the right one looks. `R2` or `□` opens what you look at, `L2` looks closer, and with
+  it up and down on the D-pad set how close. `✕` jumps, `○` crouches or puts a page away, `L1` and `R1` leaf through the
+  files, `△` is Files, D-pad up About, `Create` or the touchpad Rooms, `Options` the controls. In a list the D-pad or the
+  left stick goes from one thing to the next and `✕` takes it, and the opening screens can be passed the same way. While it
+  is in use the words on the screen are the controller's, a phone's thumb buttons are gone, and the screen is kept from
+  going dark. `v3/src/pad.js` reads it.
+- **Rumble** is `v3/src/feel.js`. Its rule: what is let through is light in the hand, and what is held back is heavy. Leaf
+  through the files with `R1`, and you know which ones are black without looking. The crosshair ticks when it comes onto
+  something struck out. You also feel your steps, by what is underfoot; the doors; the markers in the State Dining Room;
+  the washing machines and the telephones on the Ground Floor; the generators in the East Wing, and the Host's screens;
+  the lift and the Monument; and the jail video's missing minute, when all of it stops, and in the East Room everything
+  drops an inch. What goes on and on is felt less and less, as by a hand. "Rumble" in the controls sets how strong it is.
+  On a Mac, Safari and Chrome pass it on. On Windows, Chrome and Edge do for an Xbox controller, but not for a PS5's. An
+  iPhone or iPad does not, though the controller works there; Firefox does for few controllers so far.
 - **How fine the picture is** is found out as you come in. `trial()` in `main.js` draws the lawn a few times out of sight,
   at two sizes, waits for the card to finish, and from the times works out what any size would take. The finest that
   runs smoothly is chosen, up to 2.5 pixels for each of the page's on a phone. It is not made coarse for speed alone: down
@@ -217,7 +230,7 @@ over the chairs upstairs, and `jacket.py` hangs one on the empty chair in the St
 The scripts in `v3/build/tools` (Node, playwright-core, a server on port 8765) look at the result: `shot.js` takes
 pictures from given places, `rand.js` from random ones, `walk.js` walks a route as a visitor would, `enter.js` goes
 through the gate and in, `hands_keys.js`, `hands_thumbs.js` and `hands_pad.js` try every control on a computer, a phone
-(`up`, `side` or `free`: upright and so turned, turned by the browser, or upright and left so) and a gamepad, `webkit.js` tries the thumbs in Safari's engine, `ui.js` and `phone.js` try the pages on a phone, `files.js` asks every room what is under a grid of points. `backs.py` finds what has been built inside out, `lods.py` what turns
+(`up`, `side` or `free`: upright and so turned, turned by the browser, or upright and left so) and browsers that will not give up the mouse, `pads.js` everything on a controller, with what it is given to feel (made up in the page: a PS5's as Chrome, Safari and an older Firefox show it, and an Xbox one), `webkit.js` tries the thumbs in Safari's engine, `ui.js` and `phone.js` try the pages on a phone, `files.js` asks every room what is under a grid of points. `backs.py` finds what has been built inside out, `lods.py` what turns
 inside out from afar, and `fight.py` surfaces that lie in one another (`bake/rays.c` does their looking). The Node ones open a local page, `v3/test.html`, which is
 `v3/index.html` without the gate and with a `window.__v3` handle. It is not published.
 

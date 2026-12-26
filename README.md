@@ -78,6 +78,14 @@ is asked for, `main.js` moves you, `feet.js` takes the steps, and `controls.js` 
   drops an inch. What goes on and on is felt less and less, as by a hand. "Rumble" in the controls sets how strong it is.
   On a Mac, Safari and Chrome pass it on. On Windows, Chrome and Edge do for an Xbox controller, but not for a PS5's. An
   iPhone or iPad does not, though the controller works there; Firefox does for few controllers so far.
+- **The trigger resists** before something that is held back. `R2` then has to be pulled all the way, and strains in the hand
+  as it goes; what is let through opens halfway. Which of the two it is, the file's own entry says, looked up when the
+  crosshair has rested on it for a moment, and once more as it opens. `□` opens anything at once. In Chrome and Edge on
+  a computer a PS5 controller can do it by itself: the motor in the trigger pushes back until four fifths of the way down
+  and there gives. For that the page speaks to the controller directly (WebHID, `v3/src/ps5.js`). The visitor allows it
+  once, in the browser's own dialog, from the opening screen or the controls, and then it brings the rumble too where the
+  browser has none. All it is sent is the two weights and the right trigger, in the packets of Sony's own driver in the
+  Linux kernel, and it is let go whenever the page is left. "R2 resists" in the controls turns it off.
 - **How fine the picture is** is found out as you come in. `trial()` in `main.js` draws the lawn a few times out of sight,
   at two sizes, waits for the card to finish, and from the times works out what any size would take. The finest that
   runs smoothly is chosen, up to 2.5 pixels for each of the page's on a phone. It is not made coarse for speed alone: down
@@ -230,7 +238,7 @@ over the chairs upstairs, and `jacket.py` hangs one on the empty chair in the St
 The scripts in `v3/build/tools` (Node, playwright-core, a server on port 8765) look at the result: `shot.js` takes
 pictures from given places, `rand.js` from random ones, `walk.js` walks a route as a visitor would, `enter.js` goes
 through the gate and in, `hands_keys.js`, `hands_thumbs.js` and `hands_pad.js` try every control on a computer, a phone
-(`up`, `side` or `free`: upright and so turned, turned by the browser, or upright and left so) and browsers that will not give up the mouse, `pads.js` everything on a controller, with what it is given to feel (made up in the page: a PS5's as Chrome, Safari and an older Firefox show it, and an Xbox one), `webkit.js` tries the thumbs in Safari's engine, `ui.js` and `phone.js` try the pages on a phone, `files.js` asks every room what is under a grid of points. `backs.py` finds what has been built inside out, `lods.py` what turns
+(`up`, `side` or `free`: upright and so turned, turned by the browser, or upright and left so) and browsers that will not give up the mouse, `pads.js` everything on a controller, with what it is given to feel (made up in the page: a PS5's as Chrome, Safari and an older Firefox show it, and an Xbox one), `ps5.js` the trigger, on a controller made up in the page that checks every packet as the real one would, `webkit.js` tries the thumbs in Safari's engine, `ui.js` and `phone.js` try the pages on a phone, `files.js` asks every room what is under a grid of points. `backs.py` finds what has been built inside out, `lods.py` what turns
 inside out from afar, and `fight.py` surfaces that lie in one another (`bake/rays.c` does their looking). The Node ones open a local page, `v3/test.html`, which is
 `v3/index.html` without the gate and with a `window.__v3` handle. It is not published.
 

@@ -1,8 +1,9 @@
 // What the hands feel. A controller holds two weights that can be set spinning, a heavy one on the left and a light one on the right, and a page may turn them. On a Mac, Safari and Chrome pass that on;
-// on Windows, Chrome does for an Xbox controller and not for a PS5's; an iPhone does not.
+// on Windows, Chrome does for an Xbox controller and not for a PS5's; an iPhone does not. A PS5's can also be spoken to directly in Chrome (ps5.js), and then its trigger can push back.
 // The rule here: what is let through is light, and what is held back is heavy. Leaf through the files with the shoulder buttons, and you know which ones are black without looking.
-import { pad } from './pad.js';
+import { pad, five } from './pad.js';
 import { set } from './hands.js';
+import * as own from './ps5.js';
 // each a row of [milliseconds, heavy, light], from 0 to 1. Below nothing: nothing at all, not even the hum of the room
 const DEAD = -1, TAP = {
   paper: [[42, .04, .28]], stone: [[40, .14, .34]], dirt: [[54, .32, .26]], carpet: [[46, .18, .08]],          // a step, by what is underfoot
@@ -16,10 +17,10 @@ const DEAD = -1, TAP = {
   cut: [[160, DEAD, DEAD], [60, .48, .36], [90, .16, 0]],          // the missing minute: everything stops, and goes on
   fall: [[200, DEAD, DEAD], [130, 1, .55], [300, .52, .17], [420, .21, .06]],          // and in the ballroom two thousand pieces drop by an inch
   wake: [[300, 0, 0], [1300, .06, .30]], test: [[170, .9, .5]] };
-const now = () => performance.now(), MOST = 16; let taps = [], hum = [0, 0], used = 0, out = [0, 0], till = 0, bar = 0;
+const now = () => performance.now(), MOST = 16; let taps = [], hum = [0, 0], used = 0, out = [0, 0], till = 0, bar = 0, hard = false;
 
 /** the weights of the controller in use, if this browser lets a page turn them */
-const weights = (g = pad.g) => { const a = g?.vibrationActuator; return a?.playEffect && (a.effects?.includes('dual-rumble') ?? a.canPlayEffectType?.('dual-rumble') ?? true) ? a : null; };
+const weights = (g = pad.g) => { if (own.connected() && five()) return own.weights; const a = g?.vibrationActuator; return a?.playEffect && (a.effects?.includes('dual-rumble') ?? a.canPlayEffectType?.('dual-rumble') ?? true) ? a : null; };
 export const can = () => !!weights();
 /** One of the above. k: how strong; wait: in so many thousandths of a second. A controller that nobody has touched for three minutes lies on a table, and is left alone */
 export function tap(name, k = 1, wait = 0) { if (!pad.on || !(k > .06) || now() - pad.at > 180000) return; if (name === 'bar') { if (now() < bar) return; bar = now() + 380; } play(name, k, wait); }
@@ -38,6 +39,14 @@ function beat() {
 export function cut(name, P) { tap(name === 'ball' ? 'fall' : 'cut'); if (name === 'wing') tap('wake', 1 / (1 + (P.x ** 2 + (P.y - 126) ** 2) / 169)); }
 export function quiet() { taps = []; hum = [0, 0]; beat(); }
 
+/** can a trigger be made to resist: by its own motor, or if not, in the rumble */
+export const resists = () => set.push && (own.connected() && five() || set.rumble > 0 && can());
+/** What the right trigger is up against, once a frame. v: something that is held back. It has to be pulled all the way, and strains in the hand; where the page can speak to the controller itself the trigger pushes back, and then gives.
+ *  show: only to let somebody try it. */
+export function against(v, show = false) {
+  const was = hard; hard = !!v && resists() && (show || pad.on && now() - pad.at < 60000); if (was && !hard && pad.pull > .25) pad.fresh = false;          // whoever turns away with it half down does not open the next thing
+  pad.need = hard ? .9 : .4; own.stiff(hard && five());
+}
 /** What hums in a place, once a frame: the generators in the wreck, the screens the Host is made of, the washing machines, five hundred markers at their lines, the lift, and the Monument.
  *  A hand stops feeling what goes on and on; so does this, to about a third in half a minute, and it is fresh again soon after you walk away.
  *  P: where you stand; o: { time, still: a page is open, lift: its speed, stone: how far off its wall is } */
@@ -50,6 +59,6 @@ export function room(dt, name, P, o) {
     if (o.stone !== undefined) { const w = 1 / (1 + (o.stone / 7) ** 2); add(.24 * w, 0); } if (o.lift > .05) add(Math.min(.34, .10 + .035 * o.lift), .05);
     if (Math.max(h, l) < .03) h = l = 0;
   }
-  used += ((here > .03 ? 1 : 0) - used) * Math.min(1, dt / (here > .03 ? 14 : 5)); const k = 1 - .68 * used; hum = [h * k, l * k]; if (taps.length || h || l || out[0] || out[1]) beat();
+  used += ((here > .03 ? 1 : 0) - used) * Math.min(1, dt / (here > .03 ? 14 : 5)); const k = 1 - .68 * used, p = hard && !pad.b[7] ? Math.max(0, Math.min(1, (pad.pull - .12) / .7)) : 0; hum = [Math.max(h * k, p && .08 + .52 * p * p), Math.max(l * k, .30 * p)]; if (taps.length || hum[0] || hum[1] || out[0] || out[1]) beat();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) quiet(); }); addEventListener('padlost', () => { taps = []; hum = out = [0, 0]; till = 0; });

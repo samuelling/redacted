@@ -3,7 +3,7 @@
 import { view, at } from './turn.js';
 import { pad, read, watch } from './pad.js';
 const KEY = 'redacted-hands', held = new Set(), once = new Set(), F = new Map(), now = () => performance.now();
-export const keys = held, set = { sens: 1, near: .7, fov: 0, vol: .9, rumble: .8, btn: 1, invert: false, arrows: false, still: null, flash: null, side: true };
+export const keys = held, set = { sens: 1, near: .7, fov: 0, vol: .9, rumble: .8, push: true, btn: 1, invert: false, arrows: false, still: null, flash: null, side: true };
 try { Object.assign(set, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (_) {} };
 export const inp = { f: 0, r: 0, run: false, near: false, dx: 0, dy: 0, lx: 0, ly: 0, hit: k => once.has(k) };
@@ -82,13 +82,13 @@ export const touching = () => !!T;
 function gamepad(dt, busy) {
   const list = busy && on.list(), woke = read(list, 120, busy), { e, r, b, walk: [x, y], look: [lx, ly] } = pad; if (woke) on.pad?.(); if (!pad.on) return;
   if (busy) {
-    if (e[1] || e[2] || e[7] || e[9]) on.back(); else if (e[0]) on.press(); else if (e[3]) on.files(); else if (e[8] || e[17]) on.places();
+    if (e[7] && on.trying()) on.given(); else if (e[1] || e[2] || e[7] || e[9]) on.back(); else if (e[0]) on.press(); else if (e[3]) on.files(); else if (e[8] || e[17]) on.places();
     else if (r[4] || r[5]) on.page(r[4] ? 'arrowleft' : 'arrowright'); else if (r[12] || r[13]) on.roam(r[12] ? -1 : 1); else if (r[14] || r[15]) on.side(r[14] ? -1 : 1);
     const v = list || Math.abs(ly) > Math.abs(y) ? ly : y; if (v) on.scroll(v * Math.abs(v) * dt); return;
   }
   const l = Math.hypot(lx, ly); inp.lx += lx * l; inp.ly += ly * l; if (x || y) { inp.r = x; inp.f = -y; } if (b[6]) inp.near = true; if (b[10]) pad.run = true; if (Math.hypot(x, y) < .3) pad.run = false; if (pad.run) inp.run = true;
   if (e[0]) once.add('jump'); if (e[1]) once.add('crouch'); if (b[6] && (r[12] || r[13])) on.wheel(r[12] ? -.16 : .16);
-  else if (e[7] || e[2] || e[13]) on.open(); else if (e[3]) on.files(); else if (e[12]) on.about(); else if (e[8] || e[17]) on.places(); else if (e[9]) on.controls();
+  else if (e[7]) on.pull(); else if (e[2] || e[13]) on.open(); else if (e[3]) on.files(); else if (e[12]) on.about(); else if (e[8] || e[17]) on.places(); else if (e[9]) on.controls();
 }
 /** has anything been pressed on it since last time? */
 export const pressed = () => { read(); return pad.on && pad.e.some(Boolean); };

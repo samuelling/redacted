@@ -6,6 +6,8 @@ const LIST = ['CNN, on the list sent to Congress', 'https://www.aol.com/articles
 // the few things with a card of their own
 const bar_ = () => { const i = document.createElement('i'); i.className = 'bar'; i.style.width = '7em'; return i; }, night = b => { b.className = 'page black'; };
 const who = (text, name, link) => ({ get title() { return [bar_()]; }, text, name, link });
+// when the browser is asked for the controller itself
+export const SAID = { no: 'No controller was picked. You can try again.', click: 'The browser wants a click for this. Use the mouse.', busy: 'Something else is holding the controller, Steam perhaps. Close that and try again.' };
 export const WHAT = { office_chair: 'office chair', side_table: 'side table', coffee_table: 'coffee table', dining_table: 'dining table', filing: 'filing cabinet', tv: 'television' };
 export const CARD = {
   person_: who('Everyone in the house is the same black. Nothing here says who this is.'),

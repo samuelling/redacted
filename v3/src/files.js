@@ -22,6 +22,8 @@ async function flagged(f) { const { O, K } = docs.now; if (f.how !== 'S' || !O.l
 function made(j, k, o, i, n) { const q = docs.now, [a, t, d, x] = o[i], end = o[i + 1]?.[0] ?? q.A[k + 1] ?? LAST + 1, s = q.X.has(a) ? 'P' : t.slice(-1); return { n: a, page: Math.max(1, n - a + 1), pages: end - a, how: /[A-Z]/.test(s) ? s : '', t: j.types[parseInt(t.replace(/[A-Z]$/, '') || '0', 36)], d: d ? parseInt(d, 36) : null, x, at: q.N[k] + i + 1, k, i }; }
 // the file a number belongs to, and the ones either side of a file
 export async function file(n) { const [q, j] = await Promise.all([docs(), words()]), k = below(q.A, n), o = await part(k); return flagged(made(j, k, o, below(o, n, r => r[0]), n)); }
+/** is the file a number belongs to held back? */
+export async function held(n) { const [q, j] = await Promise.all([docs(), words()]), k = below(q.A, n), o = await part(k), f = made(j, k, o, below(o, n, r => r[0]), n); return !!HOW[f.how] && !(f.how === 'S' && q.O.length && q.O[below(q.O, f.n)] === f.n); }
 async function beside(f, d) { let { k, i } = f; const [q, j] = await Promise.all([docs(), words()]); let o = await part(k); i += d; if (i < 0) { k = (k - 1 + q.A.length) % q.A.length; o = await part(k); i = o.length - 1; } else if (i >= o.length) { k = (k + 1) % q.A.length; o = await part(k); i = 0; } return flagged(made(j, k, o, i, o[i][0])); }
 // ------------------------------------------------------------------ the page as it is let through
 export const bar = n => { const i = el('i', 'bar w'); i.style.width = n * .62 + 'em'; return i; }, rnd = (n, k) => { let h = Math.imul(n + k * 7919, 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return ((h ^ h >>> 13) >>> 0) / 4294967296; };
